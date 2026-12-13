@@ -1,4 +1,4 @@
-"""Backwards-compatible triangular-lattice factory for explicit Pin/Wire/Duct objects."""
+"""Triangular-lattice factory for explicit Pin/Wire/Duct objects."""
 from dataclasses import dataclass,replace
 from functools import cached_property
 import numpy as np

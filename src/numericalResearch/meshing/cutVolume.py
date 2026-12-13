@@ -1,7 +1,8 @@
 """Interface-cut tetrahedra on a structured background for pin/wire/duct geometry.
 
 The conforming interface is the zero of a piecewise-linear implicit field, not
-an exact CAD surface. No automatic local refinement or sliver elimination.
+an exact CAD surface. Optional background and post-cut local refinement;
+sliver elimination is not guaranteed.
 """
 from dataclasses import dataclass
 from itertools import permutations

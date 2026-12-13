@@ -62,14 +62,14 @@ The sectioned geometry uses circular transverse wire sections, not the exact nor
 - `meshVolume`: transverseSpacing and axialSpacing control structured cells independently; zRange and xyBounds optionally crop the volume; maxGridCells caps background cell count.
 - `plotGeometry` highlights a selected axial plane on a 3D outline preview; `plotSection` previews the fluid polygon. `plotSectionMesh` displays actual triangles, optionally zoomed with limits in mm. `plotVolumeMesh` displays actual voxel layers or cropped 3D cells. All return Matplotlib figures.
 - Section meshes include points, triangle connectivity, boundary edges and area/perimeter/topology/quality metrics. Volume meshes include face arrays, active-cell mask, layerwise node/hex connectivity and face-connected component count.
-- 2D meshes conform to polygonal boundaries, but grid clipping may produce severe slivers. No quality guarantee. The 3D mesh is a center-classified staircase approximation, not a body-fitted or cut-cell discretization. It can falsely close or open gaps. Neither method has been qualified for CFD in the helical benchmark; quality-controlled physical boundary representation, mesh quality improvement and body-fitted/cut-cell volume methods remain open. Only XY transverse plane cuts are supported at present; arbitrary oblique planes are not implemented.
+- 2D meshes conform to polygonal boundaries, but grid clipping may produce severe slivers. No quality guarantee. The 3D mesh is a center-classified staircase approximation, not a body-fitted or cut-cell discretization. It can falsely close or open gaps. Neither method has been qualified for CFD in the helical benchmark; quality-controlled physical boundary representation, mesh quality improvement and body-fitted/cut-cell volume methods remain open. The grid-clipping meshSection method remains transverse; meshFittedSection now supports all three axis-normal planes. Arbitrary oblique cuts are not implemented.
 
 See [Benchmark 010](../benchmarks/010_helical_interstitial_channels/README.md) for executed geometry and mesh diagnostics.
 
 
 ## Object-oriented components and surface queries
 
-The immutable `BundleGeometry` owns a tuple of `Pin` objects and one `Duct`. A pin optionally owns a distinct `Wire`; IDs are stable and unique within the assembly. The existing `HelicalBundle` class is a convenient backwards-compatible lattice factory. For mixed pins, construct `BundleGeometry` explicitly or use `withPinWire` to return a new assembly. An independently clocked wire is allowed only when a conservative all-phase clearance bound is positive; independently phased pairs can require wider spacing.
+The immutable `BundleGeometry` owns a tuple of `Pin` objects and one `Duct`. A pin optionally owns a distinct `Wire`; IDs are stable and unique within the assembly. The `HelicalBundle` class is a convenient lattice factory. For mixed pins, construct `BundleGeometry` explicitly or use `withPinWire` to return a new assembly. An independently clocked wire is allowed only when a conservative all-phase clearance bound is positive; independently phased pairs can require wider spacing.
 
 ```python
 from numericalResearch.geometry import Pin, Wire, Duct, BundleGeometry, HelicalBundle
@@ -139,7 +139,7 @@ g = HelicalBundle(.0508,.0518,1,2.,.0782,
                   wireDiameter=.001, wireOverlap=.0001, wrapPitch=.2,
                   junctionFill=.5)
 plotSection(g,.05)
-m = meshFittedSection(g,z=.05,spacing=.0004,chordTolerance=1e-5)
+m = meshFittedSection(g,coordinate=.05,axis='z',spacing=.0004,chordTolerance=1e-5)
 plotSectionMesh(m)
 v = meshCutVolume(g,transverseSpacing=.00015,axialSpacing=.00025,
                   zRange=(0,.001),xyBounds=(.024,-.002,.028,.002))
@@ -147,7 +147,7 @@ plotTetMesh(v)
 print(m.metrics,v.metrics)
 ```
 
-All dimensions are metres. `meshFittedSection` uses polygon segment recovery, global Delaunay and boundary/area checks; its fixed numerical snapping and near-collinear filtering tolerances are calibrated to the present geometry scale. The 3D method approximates the implicit fluid boundary by linear interpolation on background tetrahedra; it is not a CAD-exact body-fitted method. Use `minQuality` to reject meshes below a specified mean-ratio metric (0 disables); check connected component counts and actual geometry fidelity independently. `maxGridCells` limits allocation before meshing. The 3D default budget is 200,000 background cells; larger requests require explicit changes and adequate memory. The full-length, narrow-gap mesh is not yet qualified. Transverse XY sections remain the supported 2D plane type.
+All dimensions are metres. `meshFittedSection` uses polygon segment recovery, global Delaunay and boundary/area checks; its fixed numerical snapping and near-collinear filtering tolerances are calibrated to the present geometry scale. The 3D method approximates the implicit fluid boundary by linear interpolation on background tetrahedra; it is not a CAD-exact body-fitted method. Use `minQuality` to reject meshes below a specified mean-ratio metric (0 disables); check connected component counts and actual geometry fidelity independently. `maxGridCells` limits allocation before meshing. The 3D default budget is 200,000 background cells; larger requests require explicit changes and adequate memory. The full-length, narrow-gap mesh is not yet qualified. X/Y longitudinal and Z transverse sections are supported; longitudinal geometry uses implicit-field contour sampling.
 
 ## Geometry and mesh persistence
 
@@ -181,3 +181,64 @@ Geometry JSON is an expanded `BundleGeometry`: length, duct, individual pin name
 Coordinates are written with 17 significant digits; node/element ordering and surface ownership survive round-trip. Import verifies payload checksums, geometry fingerprint, connectivity ranges, orientation and unstructured boundary partition; it does not re-run geometry generation or mesh algorithms. Geometry fingerprint is strict: export the actual geometry used and re-import it alongside the mesh. A mesh with no surface tags can be saved but cannot support component result queries. Voxel and cut-volume wall associations remain approximate. Checksums detect accidental changes; not an authenticated or adversarial-input file format.
 
 The benchmark verification is recorded in [Benchmark 010](../benchmarks/010_helical_interstitial_channels/README.md). Twelve targeted tests passed in isolated local source modules, including exact triangle, tetrahedron and voxel round trips, mismatched geometry rejection, and CSV modification detection.
+
+
+## Secondary wire-to-pin junctions
+
+Set `secondaryGapTolerance` [m] and `secondaryJunctionFill` [0–1] on the bundle factory or an individual Wire. Zero fill disables secondary bridges. For every eligible neighboring pin at z, compute the transverse surface separation of its circle and the wire circle. At or below the tolerance, create a second pair of wire-tangent rays terminating on the other pin. For separated circles, the limiting start ray passes through the nearest point on the target pin; the end ray is the external common tangent. This is a transverse distance criterion, not a true 3D minimum-distance computation. Added surfaces belong to the originating wire.
+
+```python
+from dataclasses import replace
+from numericalResearch.geometry import secondaryBridges
+g_contact = replace(g, secondaryGapTolerance=0.00015,
+                     secondaryJunctionFill=0.5)
+print(list(secondaryBridges(g_contact,0.0)))
+plotSection(g_contact,0.0)
+```
+
+Near-gap bridging deliberately closes a finite fluid gap: even small positive fill can change topology. Activation at the tolerance is discontinuous in z; resolve it axially or leave the option disabled. Pin-pin interference and potential duct interference remain rejected; bounded secondary wire-to-pin overlaps require explicit enabled fill. Independently phased wires with potentially intersecting conservative envelopes remain rejected. This is not a contact solver. Benchmark 010 retains secondary fill disabled.
+
+## Axis-normal fitted sections and coupling
+
+```python
+from numericalResearch.meshing import meshFittedSection, couplePlanes
+from numericalResearch.meshing.plotting import plotPlane, plotMeshArchive
+
+plotPlane(g, axis='x', coordinate=.026, sampleSpacing=.001)
+mx = meshFittedSection(g, coordinate=.026, axis='x', spacing=.004,
+                       sampleSpacing=.001)
+my = meshFittedSection(g, coordinate=.001, axis='y', spacing=.004,
+                       sampleSpacing=.001)
+mz = meshFittedSection(g, coordinate=.01, axis='z', spacing=.002,
+                       refinementIterations=2)
+coupling = couplePlanes(mx,mz,spacing=.0005)
+# coupling: global XYZ samples, nodesA/nodesB, weightsA/weightsB.
+# np.einsum('ij,ij->i', coupling['weightsA'], T_x[coupling['nodesA']])
+# evaluates the x-plane nodal scalar field on the intersection.
+exportMesh(mx,g,'mesh-x')
+plotMeshArchive('mesh-x',g)
+```
+
+`SectionMesh.points` is a two-coordinate local plane array, ordered by the remaining global axes; `nodeCoordinates(ids)` reconstructs global XYZ. `coordinate` replaces the old `z` member. The archive is now `bundle-mesh-v2` with `axis` and `coordinate`; regenerate earlier v1 archives. X/Y planes sample the implicit geometry and contour the positive fluid domain; `sampleSpacing` independently controls geometry resolution. Z uses polygonal circle Boolean operations. Shared-line weights are provided only for perpendicular planes, not a conservative flux transfer or coupled PDE solver.
+
+## Adaptive refinement and full-length meshing
+
+```python
+from numericalResearch.meshing import meshCutVolume, meshPeriodicVolume, refineMesh, qualityDiagnostics
+from numericalResearch.meshing.plotting import plotMeshQuality, plotTetMesh
+
+v = meshCutVolume(g,transverseSpacing=.00025,axialSpacing=.0005,
+                  xyBounds=(.024,-.002,.028,.002),zRange=(0,.001),
+                  geometryRefinementIterations=2,wallSpacing=.0001,
+                  wallBand=.8,refinementIterations=2,
+                  requireConnected=True)
+plotMeshQuality(v,threshold=.1)
+print(v.metrics['refinementHistory'])
+# Repeat a verified periodic seam across the full length. Coarse diagnostic only.
+full = meshPeriodicVolume(g,period=.2,transverseSpacing=.004,
+                          axialSpacing=.02,maxElements=5_000_000)
+```
+
+Pre-cut adaptation samples newly inserted midpoints using the actual implicit geometry. Each edge star is bisected together; `wallSpacing`, `wallBand`, `geometryRefinementIterations`, and `maxBackgroundTetrahedra` control effort. Post-cut refinement can also be applied to imported simplex meshes with `refineMesh`. `refinementOptions` accepts `targetQuality`, `maxAspectRatio`, `maxSizeRatio`, `maxElementSize`, `maxSplits`, `maxSmooth`, and `minEdge`. Element quality is normalized mean ratio; aspect is longest/shortest edge; neighbor ratio is adjacent area/volume ratio. Interior smoothing and conforming edge-star subdivision preserve positive measures and cannot reduce the local minimum mean ratio. The post-cut geometry stays piecewise linear; refining it cannot restore a missing physical passage. `minQuality` is an optional rejection threshold, and `requireConnected=True` rejects a disconnected 3D fluid mesh. These controls are not universal CFD quality standards.
+
+Periodic stitching requires integral wire turns and an integral number of periods. It checks matching end-face nodes and triangulations before sharing them, validates boundary partition and positive tetrahedron volumes, and caps element allocation. It does not force adaptive seam equivalence; if independent refinement creates unequal seams the stitch rejects it. The coarse full-length trial has 18 disconnected components and is rejected. Local adaptation does not yet deliver a qualified full-length mesh; see the updated benchmark evidence. Sixteen isolated targeted tests passed; the full repository suite was not run.
