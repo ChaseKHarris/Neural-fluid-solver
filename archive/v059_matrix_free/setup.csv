@@ -1,0 +1,7 @@
+n,cells,method,setup_ms,stored_operator_bytes,stored_hierarchy_bytes
+16,4096,Assembled stencil MG,7.27103300005183,382472,1153944
+16,4096,Matrix-free stencil MG,2.866070999971271,0,771472
+32,32768,Assembled stencil MG,50.09972900006687,3192332,10093284
+32,32768,Matrix-free stencil MG,25.362024000060046,0,6900952
+64,262144,Assembled stencil MG,89.13542899972526,25966096,84152880
+64,262144,Matrix-free stencil MG,62.75593299960747,0,58186784
