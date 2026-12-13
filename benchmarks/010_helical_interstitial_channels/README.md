@@ -59,7 +59,9 @@ Three targeted tests passed locally, including all three enclosure shapes. The r
 
 ## Component and junction verification
 
-The source now constructs seven independently identifiable Pin objects, each with an optional Wire, and one Duct. The mesh retains exposed fluid-facing boundary entities by component ID. The six targeted section/volume and component tests passed locally, including independent mesh associations, combined selection, extraction of synthetic nodal histories, and exhaustive voxel boundary-face assignment on a short crop. Voxel surface assignment is approximate.
+The source now constructs seven independently identifiable Pin objects, each with an optional Wire, and one Duct. The mesh retains exposed fluid-facing boundary entities by component ID. The six targeted section/volume and component tests passed locally, including independent mesh associations, combined selection, extraction of synthetic nodal histories, and exhaustive voxel boundary-face assignment on a short crop. Voxel surface assignment is approximate. The original four section mesh counts were reproduced exactly after the refactor; every exposed section edge was assigned to a component. The 804,944-cell first-turn voxel mesh also reproduced its previous active-cell and connectivity counts; all seven wires had 590–624 associated nodes, and the mesh retained 206,392 total boundary faces.
+
+![Original, partial and full wire-to-pin junction fill](junctionFill.svg)
 
 The original benchmark definition is unchanged (`junctionFill=0`). At z = 0, a 0.1 µm chord tolerance gives the following geometry-only sensitivity for the seven-pin bundle:
 
