@@ -2,7 +2,7 @@
 
 The step changes active ring topology; it is not a fixed-connectivity helical sweep.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 from .inflation import InflationZone
 from .mesh import SectionMesh, PrismMesh
@@ -113,6 +113,63 @@ class GradedAnnulusMesher:
         q=qualityDiagnostics(m)
         m.metrics.update(minimumQuality=float(q['quality'].min()),qualityP01=float(np.quantile(q['quality'],.01)),fractionBelow005=float(np.mean(q['quality']<.05)),maximumAspect=float(q['aspect'].max()),firstHeight=float(InflationZone.fromThickness('wall',self.totalThickness,self.layers,self.growth).firstHeight))
         return m
+
+
+    def periodicStencil(self, geometry: AnnularDomain) -> "PeriodicPrismStencil":
+        """Build a six-angular-cell stencil for a two-cell periodic repeat.
+
+        Generate only the local mesh needed by the periodic flow operators.
+        The full angular spacing is retained, without allocating its repeats.
+        """
+        if self.angularPoints < 8 or self.angularPoints % 2 or not self.symmetricDiagonals:
+            raise ValueError("Periodic stencil requires even angular count and symmetric diagonals")
+
+        # Use the eight-sector topology as a template for the local stencil.
+        points, cells, kind, r, z = replace(self, angularPoints=8).arrays(geometry, 3)
+        angle = np.mod(np.arctan2(points[:, 1], points[:, 0]), 2 * np.pi)
+        angularIndex = np.rint(angle * 8 / (2 * np.pi)).astype(int) % 8
+        radius = np.linalg.norm(points[:, :2], axis=1)
+
+        # Remap each angular address to the actual circumferential spacing.
+        theta = angularIndex * 2 * np.pi / self.angularPoints
+        points[:, :2] = radius[:, None] * np.column_stack((np.cos(theta), np.sin(theta)))
+        cells = cells[np.all(angularIndex[cells] <= 6, axis=1)]
+        return PeriodicPrismStencil(geometry, self, points, cells, r, z)
+
+
+@dataclass(frozen=True)
+class PeriodicPrismStencil:
+    """Prebuilt local prism geometry and full-domain reconstruction information.
+
+    This object contains mesh data only. The solver owns numerical assembly
+    and periodic field restrictions.
+    """
+
+    geometry: AnnularDomain
+    mesher: GradedAnnulusMesher
+    points: np.ndarray
+    cells: np.ndarray
+    radialStations: np.ndarray
+    axialStations: np.ndarray
+
+    @property
+    def angularPoints(self) -> int:
+        return self.mesher.angularPoints
+
+    @property
+    def symmetricDiagonals(self) -> bool:
+        return self.mesher.symmetricDiagonals
+
+    def arrays(self, geometry: AnnularDomain, dimension: int) -> tuple[np.ndarray, np.ndarray, str, np.ndarray, np.ndarray]:
+        """Return prebuilt local arrays; never regenerate the stencil."""
+        if dimension != 3 or geometry != self.geometry:
+            raise ValueError("Geometry or dimension differs from the prebuilt prism stencil")
+        return self.points, self.cells, "prism", self.radialStations, self.axialStations
+
+    def fullMesh(self) -> tuple[np.ndarray, np.ndarray]:
+        """Reconstruct the full-volume point and cell arrays on demand."""
+        points, cells, _, _, _ = self.mesher.arrays(self.geometry, 3)
+        return points, cells
 
 
 # Historical import retained for archived source; active examples use GradedAnnulusMesher.

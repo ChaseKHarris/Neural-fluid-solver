@@ -123,9 +123,10 @@ def run(
         independentNodes = solver.n
         quality = solver.quality
     else:
-        # Assemble the repeated stencil without allocating the full circumference.
+        # Generate the local mesh explicitly, without full-circle allocation.
+        stencil = mesher.periodicStencil(geometry)
         solver = CompactPeriodicPrismFlow(
-            geometry, mesher, **flowControls, **compactLinearControls
+            geometry, stencil, **flowControls, **compactLinearControls
         )
         r, z = solver.r, solver.z
         nodes = solver.fullNodeCount

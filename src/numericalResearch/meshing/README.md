@@ -148,3 +148,5 @@ The example is a workflow, not a qualified mesh recommendation. The [mesh resear
 | `steppedMesh.py` | `GradedAnnulusMesher` meshes arbitrary piecewise-constant annular radius profiles, with grading and symmetric diagonal controls |
 
 See [Benchmark 003 run.py](../../../benchmarks/003_stepped_annulus/run.py) for an explicit implementation example.
+
+For rotationally periodic calculations, call `stencil = mesher.periodicStencil(geometry)` to explicitly build a local mesh. Pass that prebuilt stencil to `CompactPeriodicPrismFlow`; call `stencil.fullMesh()` only when full-domain geometry is needed. This keeps meshing and numerical assembly separate without changing the element discretization.

@@ -4,33 +4,18 @@ The physical equations are unchanged from PeriodicPrismFlow. Only the central
 two angular rows and their six-cell stencil are needed. The full domain can
 be reconstructed on request; it is not allocated during compact assembly.
 """
-from dataclasses import replace
 import numpy as np
+from scipy.sparse import spmatrix
 from scipy.sparse.linalg import spilu, bicgstab, LinearOperator, splu
 from .periodicPrismFlow import PeriodicPrismFlow
 from .incompressible import Liquid
 from numericalResearch.geometry.annularDomain import AnnularDomain
-from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher
+from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher, PeriodicPrismStencil
 from numericalResearch.meshing.quality import prismQuality
-
-class _StencilMesher:
-    def __init__(self, mesher):
-        self.base=mesher
-        self.angularPoints=mesher.angularPoints
-        self.symmetricDiagonals=mesher.symmetricDiagonals
-    def arrays(self,g,dimension):
-        if dimension!=3:
-            raise ValueError('Prism stencil requires dimension 3')
-        p,c,kind,r,z=replace(self.base,angularPoints=8).arrays(g,dimension)
-        k=np.rint(np.mod(np.arctan2(p[:,1],p[:,0]),2*np.pi)*8/(2*np.pi)).astype(int)%8
-        rho=np.linalg.norm(p[:,:2],axis=1)
-        theta=k*2*np.pi/self.angularPoints
-        p[:,:2]=rho[:,None]*np.column_stack((np.cos(theta),np.sin(theta)))
-        return p,c[np.all(k[c]<=6,axis=1)],kind,r,z
 
 class CompactPeriodicPrismFlow(PeriodicPrismFlow):
     """Equivalent two-angular-cell restriction, without allocating full mesh."""
-    def __init__(self, g: AnnularDomain, mesher: GradedAnnulusMesher,
+    def __init__(self, g: AnnularDomain, mesher: GradedAnnulusMesher | PeriodicPrismStencil,
                  mode: str, dt: float = .02, heat: float = 20000., speed: float = .05,
                  *, liquid: Liquid = Liquid(), turbulenceIntensity: float = .05,
                  turbulenceLengthScaleFraction: float = .07,
@@ -38,7 +23,11 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
                  linearTolerance: float = 1e-10, residualTolerance: float = 1e-9,
                  iluDropTolerance: float = 1e-3, iluFillFactor: float = 8,
                  maxLinearIterations: int = 150) -> None:
-        """Build a compact stencil and configure checked iterative linear solves."""
+        """Assemble a prebuilt stencil and configure checked iterative linear solves.
+
+        Passing a mesher remains supported for earlier callers; new examples
+        explicitly construct the stencil before initializing the solver.
+        """
         if not 0 < linearTolerance <= residualTolerance < 1:
             raise ValueError('Invalid linear tolerances')
         if iluDropTolerance <= 0 or iluFillFactor < 1 or maxLinearIterations < 1:
@@ -48,9 +37,10 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         self.iluDropTolerance = iluDropTolerance
         self.iluFillFactor = iluFillFactor
         self.maxLinearIterations = maxLinearIterations
-        self.mesher=mesher
+        # The preferred input is a prebuilt mesh stencil, not a meshing strategy.
+        self.stencil = mesher if isinstance(mesher, PeriodicPrismStencil) else mesher.periodicStencil(g)
         super().__init__(
-            g, _StencilMesher(mesher), mode, dt, heat, speed,
+            g, self.stencil, mode, dt, heat, speed,
             liquid=liquid,
             turbulenceIntensity=turbulenceIntensity,
             turbulenceLengthScaleFraction=turbulenceLengthScaleFraction,
@@ -71,7 +61,8 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         self.linearResidual=0.
         self.fallbacks=0
         self.solveCalls=0
-    def solve(self,A,b,fixed,free,bc):
+    def solve(self, A: spmatrix, b: np.ndarray, fixed: np.ndarray, free: np.ndarray, bc: np.ndarray) -> np.ndarray:
+        """Solve the constrained sparse system and check its algebraic residual."""
         x=bc.copy()
         mat=A[free][:,free].tocsc()
         rhs=b[free]-A[free][:,fixed]@bc[fixed]
@@ -104,7 +95,7 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         return x
     def fullMesh(self) -> tuple[np.ndarray, np.ndarray]:
         """Build the full Cartesian mesh only when requested."""
-        return self.mesher.arrays(self.g,3)[:2]
+        return self.stencil.fullMesh()
     def fullFields(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return Cartesian full-circle fields in common mesh point order."""
         p,_=self.fullMesh()
