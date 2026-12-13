@@ -2,6 +2,10 @@
 
 Independent scalar numerical verification, algebraic model reduction, and dry linear structural mechanics. This is an initial research package, not a production CFD solver.
 
+## Research progress report
+
+[Read the research findings and verification report](docs/researchReport.md) — research history, benchmark definitions, quantitative results, negative findings, limitations and references through V0.61.
+
 ## Getting started
 
 ```bash
