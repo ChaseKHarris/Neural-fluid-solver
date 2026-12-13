@@ -155,3 +155,5 @@ python -m pytest -q tests/testRadialPrisms.py tests/testPrisms.py tests/testMesh
 Results are written incrementally; use a new output directory to change inputs. The complete parameter matrix, combined case, plots, and selected restart were executed in local groups. Eight final focused tests passed, including edge flip, repeat-period topology, prism validity, restart and mesh architecture; larger combined test invocation timed out. No full-repository CI run. Earlier archived 010 short harmonic-prism evidence is not replaced by these verification data. No flow or thermal solution computed.
 
 [API reference](../../src/numericalResearch/meshing/README.md) · [Compact numerical results](resultsSummary.json) · [Inputs](case.json)
+
+The implementation and all sweep settings are directly in `run.py`; the historical `case.json` remains an evidence snapshot. No benchmark-specific orchestration package is required.
