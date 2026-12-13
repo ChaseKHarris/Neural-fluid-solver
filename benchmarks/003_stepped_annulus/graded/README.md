@@ -1,5 +1,7 @@
 # 003 — Graded triangular / full 3D prism extension
 
+**Latest:** [2,027,520-prism-equivalent refinement](refined/next/README.md). Six additional runs and separate angular, radial/axial and time checks.
+
 **New refinement:** [12-run periodic 3D refinement through 366,912 prism equivalents](refined/README.md); angular convergence improves, radial/axial thermal convergence remains open.
 
 **Status: 26 completed 1-second runs, 1,900 timesteps, preliminary; not mesh-converged.** Higher heat flux and matching geometric partitions, independently solved axisymmetric and full circumference cases. The earlier [orthogonal finite-volume study](../README.md#original-orthogonal-grid-study) is retained for comparison; the new projection backend is experimental.

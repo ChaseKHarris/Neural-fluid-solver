@@ -1,5 +1,7 @@
 # Benchmark 003 — further 3D prism refinement
 
+**New study:** [2,027,520-prism-equivalent refinement](next/README.md); six additional completed runs, thermal spatial convergence remains pending.
+
 **Status: 12 completed runs, 700 timesteps.** Periodic 3D solution, not an unrestricted fine full-circle solve. Angular convergence substantially improved; radial/axial thermal convergence remains open. This extends the [graded study](../README.md) without changing the geometry, boundary conditions or 20,000 W/m² heating.
 
 ## Method

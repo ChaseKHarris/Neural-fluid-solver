@@ -1,5 +1,7 @@
 # 003 — Stepped heated annulus
 
+**Latest:** [2,027,520-prism-equivalent 3D study](graded/refined/next/README.md). Both closures completed; thermal spatial convergence remains open.
+
 **Latest extension:** [refined periodic 3D solution](graded/refined/README.md), 12 runs, 366,912 full-circle-equivalent prisms; thermal reference not yet accepted.
 
 ## Higher-flux graded 2D and 3D extension
