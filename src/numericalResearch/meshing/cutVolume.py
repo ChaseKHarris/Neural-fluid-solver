@@ -1,8 +1,8 @@
 """Interface-cut tetrahedra on a structured background for pin/wire/duct geometry.
 
 The conforming interface is the zero of a piecewise-linear implicit field, not
-an exact CAD surface. Optional background and post-cut local refinement;
-sliver elimination is not guaranteed.
+an exact CAD surface. Optional background and post-cut local refinement,
+interface snapping and pulling triangulation; sliver elimination is not guaranteed.
 """
 from dataclasses import dataclass
 from itertools import permutations
@@ -55,13 +55,17 @@ def clearance(geometry,xyz):
     return val,tags
 
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
     """
-    if not 0<=minQuality<=1: raise ValueError('Invalid quality threshold')
+    if not 0<=minQuality<=1 or cutMethod not in ('centroid','pulling'): raise ValueError('Invalid mesh quality controls')
     x0,y0,z0,x1,y1,z1=geometry.bounds; domain=geometry.bounds
+    if outerPadding<0: raise ValueError('Invalid outer padding')
+    if xyBounds is None:
+        x0-=outerPadding*transverseSpacing; x1+=outerPadding*transverseSpacing
+        y0-=outerPadding*transverseSpacing; y1+=outerPadding*transverseSpacing
     if xyBounds is not None:
         a,b,c,d=xyBounds
         if not x0<=a<c<=x1 or not y0<=b<d<=y1: raise ValueError('Invalid crop')
@@ -83,8 +87,11 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
         p,t,f,backgroundHistory=refineBackground(p,t,lambda points:clearance(geometry,points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra)
     else: f,_=clearance(geometry,p)
     f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
-    count=(f[t]>0).sum(axis=1); inside=t[count==4]; mixed=t[(count>0)&(count<4)]
-    new=[]; cache={}; cutNodes=set(); out=[]; n0=len(p)
+    from .interfaceQuality import snapInterface
+    p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio)
+    positive=(f[t]>0).any(axis=1); negative=(f[t]<0).any(axis=1)
+    inside=t[positive&~negative]; mixed=t[positive&negative]
+    new=[]; cache={}; cutNodes=set(np.flatnonzero(f==0)); out=[]; n0=len(p)
     def point(i): return p[i] if i<n0 else new[i-n0]
     def add(v): new.append(v); return n0+len(new)-1
     def cut(a,b):
@@ -92,24 +99,31 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
         if key not in cache:
             a,b=key; cache[key]=add(p[a]+f[a]/(f[a]-f[b])*(p[b]-p[a])); cutNodes.add(cache[key])
         return cache[key]
+    def rank(i): return tuple(np.round(point(i),12))+(i,)
     def triangulate(poly):
-        j=min(range(len(poly)),key=lambda i:tuple(np.round(point(poly[i]),12))); poly=poly[j:]+poly[:j]
+        j=min(range(len(poly)),key=lambda i:rank(poly[i])); poly=poly[j:]+poly[:j]
         return [[poly[0],poly[i],poly[i+1]] for i in range(1,len(poly)-1)]
     faces=((0,1,2),(0,1,3),(0,2,3),(1,2,3))
     for tet in mixed:
-        polys=[]; interface=set()
+        polys=[]; interface=set(int(i) for i in tet if f[i]==0)
         for face in faces:
             ring=[int(tet[i]) for i in face]; poly=[]
             for a,b in zip(ring,ring[1:]+ring[:1]):
-                if f[a]>0: poly.append(a)
-                if (f[a]>0)!=(f[b]>0): q=cut(a,b); poly.append(q); interface.add(q)
+                if f[a]>=0: poly.append(a)
+                if f[a]*f[b]<0: q=cut(a,b); poly.append(q); interface.add(q)
             if len(poly)>=3: polys.append(poly)
         ids=sorted(interface); pts=np.array([point(i) for i in ids]); c=pts.mean(axis=0)
         u=pts[0]-c; u/=np.linalg.norm(u); normal=np.cross(pts[1]-pts[0],pts[2]-pts[0]); normal/=np.linalg.norm(normal); v=np.cross(normal,u)
         order=np.argsort(np.arctan2((pts-c)@v,(pts-c)@u)); polys.append([ids[i] for i in order])
-        allIds=sorted(set(i for poly in polys for i in poly)); center=add(np.mean([point(i) for i in allIds],axis=0))
-        for poly in polys:
-            out.extend([center,*tr] for tr in triangulate(poly))
+        allIds=sorted(set(i for poly in polys for i in poly))
+        if cutMethod=='pulling':
+            # A global vertex ordering gives a consistent triangulation of shared faces.
+            anchor=min(allIds,key=rank)
+            for poly in polys:
+                if anchor not in poly: out.extend([anchor,*tr] for tr in triangulate(poly))
+        else:
+            center=add(np.mean([point(i) for i in allIds],axis=0))
+            for poly in polys: out.extend([center,*tr] for tr in triangulate(poly))
     tet=np.vstack((inside,np.asarray(out,dtype=int).reshape(-1,4)))
     if not len(tet): raise RuntimeError('No resolved fluid tetrahedra')
     pp=np.vstack((p,np.asarray(new).reshape(-1,3))); used,inv=np.unique(tet,return_inverse=True); pp=pp[used]; tet=inv.reshape(-1,4)
@@ -129,8 +143,10 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
             tags[mask]=tag
     wall=tags==''; cutmask=np.isin(used,list(cutNodes))
     if not np.all(cutmask[boundary[wall]]): raise RuntimeError('Unexpected interior boundary; nonconforming cut')
-    _,tags[wall]=clearance(geometry,bv[wall].mean(axis=1))
+    wallResidual,tags[wall]=clearance(geometry,bv[wall].mean(axis=1))
+    metricsWall=dict(wallCentroidResidualMax=float(np.max(np.abs(wallResidual))) if len(wallResidual) else 0.,wallCentroidResidualRMS=float(np.sqrt(np.mean(wallResidual**2))) if len(wallResidual) else 0.)
     metrics=dict(nodes=len(pp),tetrahedra=len(tet),backgroundCells=nc,backgroundTetrahedra=len(t),backgroundRefinementHistory=backgroundHistory,cutBackgroundTetrahedra=len(mixed),volume=float(vol.sum()),minimumVolume=float(vol.min()),minimumTetQuality=float(quality.min()),qualityP01=float(np.quantile(quality,.01)),faceConnectedComponents=int(components),boundaryFaces=len(boundary),bodyFittedToLinearInterface=True,exactCurvedBoundary=False)
+    metrics.update(snapMetrics,**metricsWall,cutMethod=cutMethod,snapFraction=snapFraction,outerPadding=outerPadding)
     m=TetMesh(pp,tet,boundary,metrics); m.geometryFingerprint=geometryFingerprint(geometry)
     names=[c.name for c in geometry.components]+['inlet','outlet','crop']; m.bindSurfaces(geometry.components,{n:boundary[tags==n] for n in names},approximate=True)
     if refinementIterations:

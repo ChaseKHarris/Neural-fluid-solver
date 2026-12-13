@@ -9,3 +9,5 @@ from .meshIO import exportMesh, importMesh
 from .planes import planePolygon, couplePlanes
 from .refinement import refineMesh, qualityDiagnostics
 from .periodicVolume import meshPeriodicVolume
+
+from .inflation import InflationZone, meshInflatedSection, meshInflatedVolume

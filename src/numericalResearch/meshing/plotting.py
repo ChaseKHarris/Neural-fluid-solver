@@ -125,3 +125,24 @@ def plotMeshArchive(directory,geometry,quality=False,**options):
     if isinstance(mesh,SectionMesh): return plotSectionMesh(mesh,**options)
     if isinstance(mesh,VoxelMesh): return plotVolumeMesh(mesh,**options)
     return plotTetMesh(mesh,**options)
+
+
+
+def plotInflationLayers(mesh,station=0,limits=None):
+    """Plot actual cells of a layered transverse mesh or a swept axial station."""
+    from matplotlib.collections import PolyCollection
+    from .sectionMesh import SectionMesh
+    zones=mesh.metrics.get('inflationZones')
+    if not zones: raise ValueError('Mesh contains no inflation zones')
+    if isinstance(mesh,SectionMesh):
+        p=mesh.points*1000; cells=mesh.triangles; labels=np.zeros(len(cells),int); factor=1
+    else:
+        n=mesh.metrics['sectionNodeCount']; count=mesh.metrics['axialStations']; nz=count-1
+        if not 0<=station<count: raise ValueError('Invalid axial station')
+        t=mesh.tetrahedra.reshape(-1,nz,3,4); k=min(station,nz-1); slab=t[:,k,0 if station<nz else 2,:]
+        cells=np.array([row[row//n==station]%n for row in slab]); p=mesh.points[station*n:(station+1)*n,:2]*1000; labels=np.zeros(len(cells),int); factor=3*nz
+    for zone in zones:
+        for r in zone['ranges']: labels[r['start']//factor:r['stop']//factor]=r['layer']
+    fig,ax=plt.subplots(figsize=(7,6)); poly=PolyCollection(p[cells],array=labels.astype(float),cmap='viridis',edgecolors='#465767',linewidths=.25); ax.add_collection(poly); ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title='Inflation layers (0 = core)'); fig.colorbar(poly,ax=ax,label='Layer from wall')
+    if limits: ax.set(xlim=limits[:2],ylim=limits[2:])
+    return fig

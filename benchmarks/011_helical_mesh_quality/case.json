@@ -1,0 +1,57 @@
+{
+  "geometry": {
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
+    "rings": 1,
+    "length": 0.1016,
+    "outerSize": 0.0185,
+    "outerShape": "circle",
+    "wireDiameter": 0.0015,
+    "wireOverlap": 0.00015,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0.5
+  },
+  "study": {
+    "shortRange": [
+      0,
+      0.004
+    ],
+    "chordTolerance": 1e-8,
+    "baseSpacing": 0.001,
+    "wallSpacing": 0.0004,
+    "wallBand": 0.7,
+    "snapFraction": 0.2,
+    "outerPadding": 0.5,
+    "backgroundIterations": [
+      1,
+      2,
+      3
+    ],
+    "qualityThreshold": 0.05,
+    "screening": {
+      "minimumQuality": 0.05,
+      "qualityP01": 0.15,
+      "maximumRelativeVolumeError": 0.01,
+      "maximumWallResidual": 0.000375,
+      "rmsWallResidual": 0.000075
+    },
+    "fullSpacing": 0.001
+  },
+  "inflation": {
+    "ring": 1,
+    "position": 1,
+    "zone": {
+      "firstHeight": 0.00001,
+      "layers": 3,
+      "growth": 1.2,
+      "tangentialSpacing": 0.00015
+    },
+    "zRange": [
+      0,
+      0.004
+    ],
+    "transverseSpacing": 0.00065,
+    "axialSpacing": 0.00025,
+    "chordTolerance": 0.000005
+  }
+}
