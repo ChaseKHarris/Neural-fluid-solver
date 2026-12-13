@@ -1,34 +1,50 @@
 # 000 — Single cylindrical channel
 
-**Purpose:** Verify steady, fully developed laminar momentum and thermal transport.
+**Status: reference accepted (fully developed, axisymmetric).**
 
-![Geometry and boundary conditions](case.svg)
+## Problem
 
-**Inputs / BCs:** D = 1 mm, L = 200 mm, water (constant ρ = 1000 kg/m³, μ = 0.001 Pa·s, k = 0.6 W/(m·K), cp = 4180 J/(kg·K)); prescribed mean velocity 0.10 m/s, inlet bulk temperature 293.15 K, fully developed profiles, outlet pressure 0 Pa gauge; no-slip wall, uniform inward heat flux 500 W/m². Re = 100.
+![Problem geometry and boundary conditions](case.svg)
 
-**Evaluate:** Pressure drop, velocity and relative-to-bulk temperature profiles, wall temperature, Nusselt number and mass/energy consistency.
+Steady laminar water flow, D = 1 mm, L = 200 mm, mean velocity = 0.10 m/s, bulk inlet temperature = 293.15 K, outlet gauge pressure = 0 Pa, no-slip wall and inward wall heat flux = 500 W/m². Constant properties: density 1000 kg/m³, viscosity 0.001 Pa·s, conductivity 0.6 W/(m·K), specific heat 4180 J/(kg·K). Re = 100. Fully developed momentum and thermal profiles.
 
-**Scope:** Axisymmetric radial finite volumes, with exact axial dependence under the fully developed assumptions; not a general 3D entrance-region simulation. Mass flow and bulk temperature rise are enforced by the flow constraint and energy balance. Pressure drop is predicted numerically, not prescribed.
+**Physics:** pressure loss, radial velocity and temperature, wall temperature, heat transfer.
 
-## Run
+## Reference solution
 
-From the repository root after installing the package (`python -m pip install -e .`):
+**Method:** Conservative axisymmetric radial finite volumes, sparse direct LU, flow-rate constraint to predict the pressure gradient, and fully developed axial reconstruction. This is the reduced steady governing problem, not an entrance-region 3D simulation.
+
+| Quantity | 64-cell reference | Analytical |
+|---|---:|---:|
+| Pressure drop (Pa) | 639.843788 | 640 |
+| Mass flow (mg/s) | 78.539816 | 78.539816 |
+| Bulk temperature rise (K) | 0.956938 | 0.956938 |
+| Wall-to-bulk temperature (K) | 0.190938 | 0.190972 |
+| Nusselt number | 4.364411 | 4.363636 |
+| Outlet wall temperature (K) | 294.297876 | 294.297910 |
+
+Mass flow and bulk temperature rise are constrained by the formulation; they are consistency checks, not independent predictions.
+
+![Numerical reference solution profiles](profiles.svg)
+
+## Reference convergence
+
+| Radial cells | Pressure drop (Pa) | Velocity L2 error (%) | Temperature L2 error (%) | Wall-to-bulk error (%) |
+|---:|---:|---:|---:|---:|
+| 8 | 630.153846 | 1.01342 | 1.17319 | 1.10126 |
+| 16 | 637.509728 | 0.25710 | 0.29752 | 0.28188 |
+| 32 | 639.375610 | 0.06451 | 0.07464 | 0.07088 |
+| 64 | 639.843788 | 0.01614 | 0.01868 | 0.01775 |
+
+![Mesh convergence](convergence.svg)
+
+Observed velocity/temperature orders: 1.999 / 1.999. Fine-grid GCI: pressure drop 0.0306%, wall-to-bulk temperature 0.0224%. Momentum/thermal residuals on finest mesh < 1e-12. All defined acceptance checks passed. No temporal convergence is needed for this steady formulation.
+
+## Reproduce
 
 ```bash
-# Compare a 16-cell CG experiment to the frozen reference
-python benchmarks/000_single_cylindrical_channel/run.py --output pipe-results
-
-# Regenerate the reference in a NEW output directory and plot convergence
-python benchmarks/000_single_cylindrical_channel/run.py --regenerate-reference --output pipe-reference-new
-
-# Isolate linear solver effects at the same mesh resolution
-python benchmarks/000_single_cylindrical_channel/run.py --cells 64 --method cg --output pipe-cg64
+python -m pip install -e .
+python benchmarks/000_single_cylindrical_channel/run.py --output pipe-reference-new
 ```
 
-Outputs: `comparison.json`, `convergence.svg`, `profiles.svg` and (only when regenerating) `reference.json`. The runner delegates everything to [pipeStudy.py](../../src/numericalResearch/benchmarks/pipeStudy.py). Reference and experiment share the [physical solver](../../src/numericalResearch/solvers/fullyDevelopedPipe.py) and [radial grid](../../src/numericalResearch/geometry/radial.py); solver settings are independent of physical inputs.
-
-## Reference acceptance
-
-LU, relative residual tolerance 1e-9; radial cells 8, 16, 32, 64. Compare to analytical Hagen–Poiseuille pressure drop (640 Pa) and constant-flux thermal solution (Nu = 4.363636). Require monotonic field convergence, observed order 1.8–2.2, finest area-weighted field error ≤0.1%, scalar error and fine-grid GCI ≤0.5%, residuals <1e-8 and balance discrepancies <1e-10. No time refinement is needed for the direct steady formulation.
-
-The frozen [reference.json](reference.json) contains all results, convergence metrics and finest radial fields. The new v2 result supersedes the original prescribed-pressure-gradient reference; do not compare across schemas. Keep accepted references unchanged during experimental runs.
+The thin runner calls [source workflow](../../src/numericalResearch/benchmarks/pipeStudy.py), [physical solver](../../src/numericalResearch/solvers/fullyDevelopedPipe.py), and [radial grid](../../src/numericalResearch/geometry/radial.py). Frozen numerical evidence: [reference.json](reference.json). Reference v2 supersedes the earlier pressure-prescribed calculation. Use a new output folder when regenerating. The three targeted tests passed using local isolated source modules; a full repository checkout was unavailable.

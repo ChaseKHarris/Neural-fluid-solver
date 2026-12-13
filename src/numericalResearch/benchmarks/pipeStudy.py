@@ -99,3 +99,20 @@ def runPipeBenchmark(caseDirectory, outputDirectory, *, regenerate=False, cells=
     (out/'comparison.json').write_text(json.dumps(experiment,indent=2)+'\n')
     plotStudy(reference,out,experiment)
     return reference,experiment
+
+
+def runReference(caseDirectory, outputDirectory):
+    """Generate only a verified reference and its plots; refuse to overwrite an accepted file."""
+    case=Path(caseDirectory); out=Path(outputDirectory)
+    config=json.loads((case/'case.json').read_text())
+    out.mkdir(parents=True,exist_ok=True)
+    target=out/'reference.json'
+    if target.exists():
+        raise FileExistsError(f'Reference already exists: {target}')
+    ref=generateReference(config)
+    if ref['status']!='verified_radial_against_exact':
+        (out/'failed_reference.json').write_text(json.dumps(ref,indent=2)+'\n')
+        raise RuntimeError('Reference acceptance failed')
+    target.write_text(json.dumps(ref,indent=2)+'\n')
+    plotStudy(ref,out)
+    return ref
