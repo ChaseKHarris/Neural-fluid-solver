@@ -4,7 +4,7 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 
 | Case | Physics | Status |
 |---|---|---|
-| [000 — Single cylindrical channel](000_single_cylindrical_channel/README.md) | Fully developed laminar flow and heat transfer | Exact / radial verification |
+| [000 — Single cylindrical channel](000_single_cylindrical_channel/README.md) | Fully developed laminar flow and heat transfer | Reference accepted (fully developed radial) |
 | [001 — Heated coupled channels](001_heated_coupled_channels/README.md) | Laminar crossflow and thermal transport | Specified / blocked |
 | [002 — Multiple coupled channels](002_multiple_coupled_channels/README.md) | Multichannel redistribution | Proposed |
 | [003 — Nonuniform wall heating](003_nonuniform_wall_heating/README.md) | Local temperature prediction | Proposed |
@@ -13,6 +13,7 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 | [006 — Turbulent coupled channels](006_turbulent_coupled_channels/README.md) | Turbulent crossflow and mixing | Proposed |
 | [007 — Transient inlet conditions](007_transient_inlet_conditions/README.md) | Temporal response | Proposed |
 | [008 — Conjugate heat transfer](008_conjugate_heat_transfer/README.md) | Solid-fluid thermal coupling | Proposed |
+| [009 — Transient turbulent interstitial channels](009_transient_turbulent_interstitial_channels/README.md) | Complex meshing, transient turbulent crossflow and heat transfer | Geometry verified; CFD pending |
 
 ## Reference policy
 
