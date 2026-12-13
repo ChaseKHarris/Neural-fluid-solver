@@ -41,3 +41,21 @@ After the first refactor, 29 isolated geometry/meshing tests passed in three gro
 - `BundleGeometry.withPin` / `withWire`: immutable component replacement and validation by stable component name, suitable for constant-axial geometry sensitivity cases. A later axial profile abstraction must define cross sections, clearance, gap bounds, and permitted sweep deformation consistently.
 
 The remaining architecture risks are explicit: low-level mesh arrays are mutable and should be treated as fixed once associated with a solution, physical geometry is currently limited to the existing circular-pin model, mesh adjacency snapshots may be memory-intensive for large volumes, and there is no solver-side face quadrature or conservative transfer. The refactor avoids a premature universal solver class and does not change the numerical benchmark inputs.
+
+
+## Final restart check
+
+All 30 distinct geometry/meshing tests completed in explicit local test groups after the final structural changes (including four architecture tests). The single combined invocation timed out after 23 passing tests, so no claim is made that a complete repository suite ran in one invocation. The local source workspace was not a complete git checkout and was not a CI run.
+
+The previous Benchmark 010 CSV/JSON archives were imported with the refactored public package interface, without remeshing:
+
+| Mesh | Nodes | Cells | Face-connected components |
+|---|---:|---:|---:|
+| Z section | 9,208 | 16,724 triangles | 1 |
+| X section | 22,072 | 41,866 triangles | 3 |
+| Y section | 15,865 | 29,059 triangles | 4 |
+| Short prism volume | 82,872 | 133,792 prisms | 1 |
+
+A synthetic two-time-step nodal field was bound to the imported volume and returned a (2,1647) temperature-array selection on the central pin. This tests topology, mesh identity and wall extraction only; no flow or temperature prediction is implied. No new numerical CFD reference was produced. The benchmark runner was updated to use the strategy object, but the entire generation/export runner was not rerun in this review.
+
+The existing section mesh and volume formats were left unchanged because the physical data representation is unchanged, not because a parallel compatibility implementation was added.
