@@ -1,0 +1,43 @@
+{
+  "status": "specified_blocked",
+  "geometry": {
+    "diameter": 0.001,
+    "length": 0.2,
+    "openingChord": 0.0001,
+    "centerSpacing": 0.00099498743710662
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "boundaryConditions": {
+    "inletVelocityA": 0.12,
+    "inletVelocityB": 0.08,
+    "inletTemperature": 293.15,
+    "outletGaugePressure": 0,
+    "wallHeatFlux": 500,
+    "noSlip": true
+  },
+  "refinement": {
+    "diameter": [
+      16,
+      24,
+      36,
+      54
+    ],
+    "opening": [
+      4,
+      6,
+      9,
+      14
+    ],
+    "axial": [
+      100,
+      150,
+      225,
+      338
+    ]
+  }
+}

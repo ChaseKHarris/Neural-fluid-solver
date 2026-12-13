@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "diameter": 0.001,
+    "length": 0.2,
+    "meanVelocity": 0.1,
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180,
+    "heatFlux": 500,
+    "inletBulkTemperature": 293.15
+  },
+  "radialCells": [
+    8,
+    16,
+    32,
+    64
+  ]
+}

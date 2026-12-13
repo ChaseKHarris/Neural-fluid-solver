@@ -1,0 +1,19 @@
+# Physical reference benchmarks
+
+Use reusable geometry, equation assembly, linear solvers, and diagnostics from `src/numericalResearch/`. Case folders contain only problem definitions, diagrams, inputs and accepted reference evidence when available. Existing notebooks are retained. No external CFD software or case-local solver implementations.
+
+| Case | Physics | Status |
+|---|---|---|
+| [000 — Single cylindrical channel](000_single_cylindrical_channel/README.md) | Fully developed laminar flow and heat transfer | Exact / radial verification |
+| [001 — Heated coupled channels](001_heated_coupled_channels/README.md) | Laminar crossflow and thermal transport | Specified / blocked |
+| [002 — Multiple coupled channels](002_multiple_coupled_channels/README.md) | Multichannel redistribution | Proposed |
+| [003 — Nonuniform wall heating](003_nonuniform_wall_heating/README.md) | Local temperature prediction | Proposed |
+| [004 — Varying channel geometry](004_varying_channel_geometry/README.md) | Geometric sensitivity | Proposed |
+| [005 — Turbulent cylindrical flow](005_turbulent_cylindrical_flow/README.md) | Turbulence and heat transfer | Proposed |
+| [006 — Turbulent coupled channels](006_turbulent_coupled_channels/README.md) | Turbulent crossflow and mixing | Proposed |
+| [007 — Transient inlet conditions](007_transient_inlet_conditions/README.md) | Temporal response | Proposed |
+| [008 — Conjugate heat transfer](008_conjugate_heat_transfer/README.md) | Solid-fluid thermal coupling | Proposed |
+
+## Reference policy
+
+Freeze physical inputs, discretization, code commit and solver settings. Use at least three systematic mesh levels and quantify discretization uncertainty; evaluate conservation, field and scalar convergence. For transient cases also refine timestep independently; for turbulent cases quantify sampling error and closure limitations. Do not treat linear residual as physical convergence. Compare experimental solver variants with immutable accepted references, reporting error, wall time and memory. A same-code high-resolution solution provides numerical comparison, not independent physical validation. No pending case is labeled a converged reference.
