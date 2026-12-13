@@ -5,7 +5,7 @@ All cases use single-phase, constant-property incompressible liquid. No external
 | ID | Problem | Physics / approach | Reference status |
 |---|---|---|---|
 | [000](000_single_cylindrical_channel/README.md) | Heated cylindrical pipe | Steady laminar, fully developed | Existing radial solution vs exact |
-| [001](001_heated_lid_cavity/README.md) | Heated lid-driven cavity | Transient laminar, 2D | Planned; analytical conduction limit and conservation |
+| [001](001_heated_lid_cavity/README.md) | Heated lid-driven cavity | Transient laminar and SST URANS, 2D | Executed 13 runs; defined late-transient convergence screen passed |
 | [002](002_heated_annulus/README.md) | Heated pin in circular duct | Steady laminar, fully developed | Analytical targets defined; numerical pending |
 | [003](003_heated_wrapped_pin/README.md) | Heated wrapped pin | Steady laminar equations, 3D | Planned mesh-converged baseline and approximate bare-annulus comparison |
 | [004](004_transient_turbulent_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, 3D | Planned reference for 005 |
