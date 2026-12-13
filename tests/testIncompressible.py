@@ -1,0 +1,80 @@
+import numpy as np
+import pytest
+from numericalResearch.meshing import SectionMesh, PrismMesh, TetMesh
+from numericalResearch.solvers.incompressible import IncompressibleSolver, Liquid, FlowSettings
+from numericalResearch.solvers.flowBoundary import Boundary
+from numericalResearch.solvers.turbulence import SST
+from numericalResearch.solvers.flowElements import FlowElements
+
+
+def square(n=6):
+    x,y=np.meshgrid(np.linspace(0,1,n+1),np.linspace(0,1,n+1)); p=np.column_stack((x.ravel(),y.ravel())); a=np.arange((n+1)**2).reshape(n+1,n+1)[:-1,:-1].ravel(); e=np.vstack((np.column_stack((a,a+1,a+n+2)),np.column_stack((a,a+n+2,a+n+1))))
+    m=SectionMesh.fromArrays(p,e); b=m.boundaryEdges; mid=p[b].mean(axis=1); m.bindSurfaces((),{'left':b[mid[:,0]==0],'right':b[mid[:,0]==1],'bottom':b[mid[:,1]==0],'top':b[mid[:,1]==1]}); return m
+
+
+def testCouetteAndThermal():
+    m=square(); liquid=Liquid(1,.1,.1,1); bc={name:Boundary(velocity=lambda x,t:np.column_stack((x[:,1],0*x[:,1])),temperature=lambda x,t:300+2*x[:,1]) for name in m.surfaceNames}
+    s=IncompressibleSolver(m,bc,liquid); r=s.steady(); print('couette',r.iterations,r.divergenceRMS,r.relativeUpdate)
+    assert np.max(abs(r.state.velocity[:,0]-m.points[:,1]))<1e-6
+    assert np.max(abs(r.state.velocity[:,1]))<1e-6
+    assert np.max(abs(r.state.temperature-(300+2*m.points[:,1])))<1e-6
+    assert abs(r.netVolumeFlux)<1e-10 and r.divergenceRMS<1e-6
+
+
+def testPressureGradient():
+    m=square(4); bc={name:Boundary.noSlip(2,temperature=300.) for name in m.surfaceNames}; s=IncompressibleSolver(m,bc,Liquid(1,.1,.1,1),bodyForce=(2.,0.)); r=s.steady(); print('pressure',r.iterations,r.state.pressure.min(),r.state.pressure.max())
+    assert np.max(abs(r.state.velocity))<1e-7
+    assert np.max(abs(r.state.pressure-2*m.points[:,0]))<1e-6
+
+
+def testTransientConduction():
+    m=square(10); liquid=Liquid(1,.1,.1,1); bc={name:Boundary.noSlip(2,temperature=300.) for name in m.surfaceNames}; s=IncompressibleSolver(m,bc,liquid)
+    mode=lambda x:np.sin(np.pi*x[:,0])*np.sin(np.pi*x[:,1]); old=s.initial(temperature=lambda x,t:300+mode(x)); r=s.step(old,.01)
+    expected=300+mode(m.points)/(1+.01*.1*2*np.pi**2); print('conduction',np.max(abs(r.state.temperature-expected)))
+    assert np.max(abs(r.state.temperature-expected))<.001 and r.state.time==.01
+
+
+def testSSTCoefficientsAndDecay():
+    model=SST(); g=np.zeros((1,2,2)); g[0,0,1]=2.; a=np.ones(1); c=model.coefficients(.01,a,2*a,.001*a,g,np.zeros((1,2)),np.zeros((1,2)))
+    assert np.allclose(c['F1'],1) and np.allclose(c['nut'],.31/2) and np.allclose(c['production'],.62)
+    m=square(3); bc={name:Boundary(velocity=(0.,0.),temperature=300.) for name in m.surfaceNames}; s=IncompressibleSolver(m,bc,Liquid(1,.1,.1,1),model)
+    old=s.initial(k=.01,omega=2.); dt=.1; r=s.step(old,dt); w=2*old.omega[0]/(1+np.sqrt(1+4*.0828*dt*old.omega[0])); k=.01/(1+dt*.09*w)
+    print('SST',r.iterations,r.state.k.min(),r.state.omega.min(),r.clippedTurbulenceNodes)
+    assert np.allclose(r.state.omega,w,rtol=1e-6) and np.allclose(r.state.k,k,rtol=1e-6)
+    assert r.clippedTurbulenceNodes==0
+
+
+def testPrismAndTetQuadrature():
+    p=np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.],[0.,0.,1.],[1.,0.,1.],[0.,1.,1.]])
+    for mesh,measure in [(PrismMesh.fromArrays(p,[[0,1,2,3,4,5]]),.5),(TetMesh.fromArrays(p[:4],[[0,1,2,3]]),1/6)]:
+        fe=FlowElements(mesh); assert np.isclose(fe.measure.sum(),measure); assert np.allclose(fe.grad(mesh.points),np.eye(3))
+        mesh.bindSurfaces((),{'boundary':mesh.boundaryFaces}); solver=IncompressibleSolver(mesh,{'boundary':Boundary(velocity=(0.,0.,0.),temperature=300.)}); r=solver.steady(); assert np.allclose(r.state.velocity,0) and np.allclose(r.state.temperature,300)
+
+
+def testWallSSTRANSandURANS():
+    m=square(6); liquid=Liquid(1,.01,.01,1); model=SST(); k,w=model.inlet(1,.05,.1)
+    inlet=lambda x,t:np.column_stack((4*x[:,1]*(1-x[:,1]),0*x[:,1]))
+    bc={'left':Boundary.inlet(inlet,temperature=300.,k=k,omega=w),'right':Boundary.outlet(0),'top':Boundary.noSlip(2,temperature=300.),'bottom':Boundary.noSlip(2,heatFlux=.01)}
+    s=IncompressibleSolver(m,bc,liquid,model,FlowSettings(maxIterations=200,relaxation=.35,tolerance=1e-6))
+    r=s.steady(); tr=s.step(r.state,.05)
+    for result in (r,tr):
+        assert result.converged and abs(result.netVolumeFlux)<1e-6 and result.clippedTurbulenceNodes==0
+        assert np.all(result.state.k>=0) and np.all(result.state.omega>0)
+        assert np.all(result.state.k[s.bc.wallNodes]==0.) and np.all(result.state.omega[s.bc.wallNodes]==s.wallOmega[s.bc.wallNodes])
+        assert result.state.temperature.max()>300
+    assert tr.state.time==.05 and np.allclose(s.distance[s.bc.wallNodes],0)
+    assert r.field(m,'temperature').onSurface(m,'bottom').shape==(7,)
+
+
+def testPrescribedHeatFlux():
+    m=square(4); bc={name:Boundary.noSlip(2) for name in m.surfaceNames}; bc['top']=Boundary.noSlip(2,temperature=300.); bc['bottom']=Boundary.noSlip(2,heatFlux=2.)
+    r=IncompressibleSolver(m,bc,Liquid(1,.1,1,1)).steady()
+    assert np.max(abs(r.state.temperature-(302-2*m.points[:,1])))<1e-8
+
+
+def testBoundaryValidation():
+    m=square(2)
+    with pytest.raises(ValueError): IncompressibleSolver(m,{'left':Boundary.noSlip(2)})
+    bc={name:Boundary.noSlip(2,temperature=300.) for name in m.surfaceNames}; bc['top']=Boundary.inlet((0,1),temperature=300.)
+    s=IncompressibleSolver(m,bc)
+    with pytest.raises(ValueError,match='nonzero net flux'): s.steady()

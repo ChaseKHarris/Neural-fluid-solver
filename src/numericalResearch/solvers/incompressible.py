@@ -1,0 +1,171 @@
+"""Research incompressible laminar/RANS/URANS solver on linear mesh elements.
+Equal-order stabilized Galerkin, Picard coupling, backward Euler; SI units.
+"""
+from dataclasses import dataclass
+import numpy as np
+from scipy.sparse import bmat, diags
+from .flowElements import FlowElements, constrainedSolve
+from .flowBoundary import FlowBoundaries, valueAt
+from .turbulence import Laminar, SST
+
+
+@dataclass(frozen=True)
+class Liquid:
+    density: float = 1000.
+    viscosity: float = .001
+    conductivity: float = .6
+    specificHeat: float = 4180.
+    def __post_init__(self):
+        a=[self.density,self.viscosity,self.conductivity,self.specificHeat]
+        if not np.isfinite(a).all() or min(a)<=0: raise ValueError('Positive constant liquid properties required')
+    @property
+    def nu(self): return self.viscosity/self.density
+    @property
+    def alpha(self): return self.conductivity/(self.density*self.specificHeat)
+
+
+@dataclass(frozen=True)
+class FlowSettings:
+    tolerance: float = 1e-7
+    maxIterations: int = 100
+    relaxation: float = .7
+    stabilization: float = .5
+    linearTolerance: float = 1e-9
+    def __post_init__(self):
+        if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
+
+
+@dataclass(frozen=True)
+class FlowState:
+    velocity: np.ndarray
+    pressure: np.ndarray # modified pressure Pa for SST
+    temperature: np.ndarray
+    k: np.ndarray
+    omega: np.ndarray
+    time: float
+    meshId: str
+
+
+@dataclass(frozen=True)
+class FlowResult:
+    state: FlowState
+    iterations: int
+    converged: bool
+    relativeUpdate: float
+    divergenceRMS: float
+    netVolumeFlux: float
+    clippedTurbulenceNodes: int
+    def field(self,mesh,name):
+        from numericalResearch.meshing.identity import MeshField
+        if mesh.fingerprint()!=self.state.meshId: raise ValueError('Result belongs to a different mesh')
+        return MeshField.fromMesh(mesh,getattr(self.state,name),entityAxis=0)
+
+
+class IncompressibleSolver:
+    """Same spatial operator for steady laminar/RANS and transient laminar/URANS.
+    No LES, compressibility, buoyancy, periodic BC or transition model.
+    The pressure outlet is a prescribed normal traction, not a nodal pressure BC.
+    """
+    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None):
+        if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
+        self.fe=FlowElements(mesh); self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
+        self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
+
+    def initial(self,velocity=None,pressure=0.,temperature=293.15,k=1e-6,omega=1.,time=0.):
+        f=self.fe; u=valueAt(np.zeros(f.dim) if velocity is None else velocity,f.xyz,time,(f.dim,)); p=valueAt(pressure,f.xyz,time); T=valueAt(temperature,f.xyz,time); K=valueAt(k,f.xyz,time); W=valueAt(omega,f.xyz,time)
+        if np.any(K<0) or np.any(W<=0): raise ValueError('Invalid initial turbulence fields')
+        for name,a in [('velocity',u),('temperature',T)]+([('k',K),('omega',W)] if isinstance(self.model,SST) else []):
+            i,v=self.bc.fixed(name,time,self.wallOmega); a[i]=v
+        return FlowState(u,p,T,K,W,float(time),self.meshId)
+
+    def _scalar(self,w,diff,rate,old,source,reaction,fixed,values,extra=None):
+        f=self.fe; N=f.shape; G=f.G; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,diff,rate,self.settings.stabilization); test=N+tau[...,None]*adv
+        A=f.bilinear(test,(rate+reaction)[...,None]*N+adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
+        b=f.load(test,rate*f.at(old)+source)
+        if extra is not None: b+=extra
+        return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance)
+
+    def _positiveScalar(self,w,diff,rate,old,source,reaction,fixed,values):
+        """Low-order monotone graph transport for positive closure variables.
+
+        Lump mass/reaction and add symmetric edge diffusion to remove positive
+        off-diagonal coefficients. This is intentionally diffusive, not FCT.
+        """
+        f=self.fe; N=f.shape; G=f.G; adv=np.einsum('eqad,eqd->eqa',G,w)
+        A=f.bilinear(N,adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
+        off=A-diags(A.diagonal()); edge=off.maximum(off.T).maximum(0.); edge.eliminate_zeros()
+        A=A+diags(np.asarray(edge.sum(axis=1)).ravel())-edge
+        mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
+        return constrainedSolve(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,self.settings.linearTolerance)
+
+    def _momentum(self,u,nut,rate,old,time,force):
+        f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
+        base=f.bilinear(test,op)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,nu,G,G)); blocks=[]
+        for i in range(d):
+            row=[]
+            for j in range(d):
+                v=f.bilinear(G[...,j]*nu[...,None],G[...,i]); row.append(v+base if i==j else v)
+            row.append(-f.bilinear(G[...,i],N)+f.bilinear(tau[...,None]*adv,G[...,i])); blocks.append(row)
+        blocks.append([f.bilinear(N,G[...,i])+f.bilinear(tau[...,None]*G[...,i],op) for i in range(d)]+[f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,tau,G,G))]); A=bmat(blocks,format='csr')
+        source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
+        b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))]); ids,v=self.bc.fixed('velocity',time)
+        fixed=np.concatenate([ids+i*n for i in range(d)]); vals=v.T.ravel() if len(ids) else np.empty(0)
+        if self.bc.closed:
+            prescribed=np.zeros((n,d)); prescribed[ids]=v; flux=self.bc.flux(prescribed); scale=sum(np.linalg.norm(A) for _,_,rules in self.bc.patches for _,_,_,A in rules)*max(np.linalg.norm(prescribed,axis=1).max(),1e-15)
+            if abs(flux)>1e-9*scale: raise ValueError('Closed velocity boundary has nonzero net flux')
+            fixed=np.r_[fixed,d*n]; vals=np.r_[vals,0.]
+        x=constrainedSolve(A,b,fixed,vals,self.settings.linearTolerance); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
+
+    def _closure(self,u,k,omega):
+        f=self.fe; shape=f.W.shape
+        if isinstance(self.model,Laminar): return dict(nut=np.zeros(shape))
+        # No-wall homogeneous turbulence uses the outer coefficients.
+        y=f.at(self.distance) if np.isfinite(self.distance).all() else np.full(shape,np.inf)
+        return self.model.coefficients(self.liquid.nu,f.at(k),f.at(omega),y,f.grad(u),f.grad(k),f.grad(omega))
+
+    def _turbulence(self,u,k,omega,old,rate,time):
+        f=self.fe; m=self.model; c=self._closure(u,k,omega); w=f.at(u); z=np.zeros_like(c['nut']); nu=self.liquid.nu; K=np.maximum(f.at(k),m.kFloor); W=np.maximum(f.at(omega),m.omegaFloor)
+        ik,vk=self.bc.fixed('k',time,self.wallOmega); iw,vw=self.bc.fixed('omega',time,self.wallOmega)
+        if np.any(vk<0) or np.any(vw<=0): raise ValueError('Invalid turbulence boundary values')
+        knew=self._positiveScalar(w,nu+c['sigmaK']*c['nut'],rate,old.k,c['production'],m.betaStar*W,ik,vk)
+        # Negative cross diffusion is lagged as a positive diagonal sink.
+        onew=self._positiveScalar(w,nu+c['sigmaOmega']*c['nut'],rate,old.omega,c['omegaProduction']+np.maximum(c['cross'],0),c['beta']*W+np.maximum(-c['cross'],0)/W,iw,vw)
+        freeK=np.ones(f.n,bool); freeK[ik]=False; freeW=np.ones(f.n,bool); freeW[iw]=False
+        clipped=int(np.count_nonzero(knew[freeK]<m.kFloor)+np.count_nonzero(onew[freeW]<m.omegaFloor)); knew[freeK]=np.maximum(knew[freeK],m.kFloor); onew[freeW]=np.maximum(onew[freeW],m.omegaFloor); return knew,onew,clipped
+
+    def _solve(self,old,dt):
+        if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
+        if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
+        f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
+        for it in range(1,s.maxIterations+1):
+            c=self._closure(u,k,omega); un,pn=self._momentum(u,c['nut'],rate,old.velocity,time,force); fields=[(u,un,'velocity'),(p,pn,None)]
+            if isinstance(self.model,SST):
+                kn,wn,nclip=self._turbulence(un,k,omega,old,rate,time); clipped=max(clipped,nclip); fields.extend([(k,kn,'k'),(omega,wn,'omega')])
+            error=0.
+            for a,b,name in fields:
+                error=max(error,float(np.linalg.norm(b-a)/max(np.linalg.norm(b),np.linalg.norm(a),np.sqrt(a.size)*{'velocity':1e-3,None:1.,'k':1e-8,'omega':1.}[name]))); a[:]=(1-s.relaxation)*a+s.relaxation*b
+                if name is not None:
+                    ids,v=self.bc.fixed(name,time,self.wallOmega); a[ids]=v
+            if error<=s.tolerance: break
+        c=self._closure(u,k,omega); diff=self.liquid.alpha+c['nut']/self.model.turbulentPrandtl; i,v=self.bc.fixed('temperature',time); _,q=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
+        if dt is None and not len(i): raise ValueError('Steady thermal problem requires a temperature datum')
+        T=self._scalar(f.at(u),diff,rate,old.temperature,np.zeros_like(diff),np.zeros_like(diff),i,v,q)
+        div=np.trace(f.grad(u),axis1=-2,axis2=-1); rms=np.sqrt(np.sum(f.W*div**2)/f.W.sum()); state=FlowState(u,p,T,k,omega,time,self.meshId)
+        return FlowResult(state,it,error<=s.tolerance,error,float(rms),self.bc.flux(u),clipped)
+
+    def steady(self,initial=None,raiseOnFailure=True):
+        r=self._solve(self.initial() if initial is None else initial,None)
+        if raiseOnFailure and not r.converged: raise RuntimeError(f'Steady Picard iteration failed: {r.relativeUpdate:g}')
+        return r
+
+    def step(self,state,dt,raiseOnFailure=True):
+        if not np.isfinite(dt) or dt<=0: raise ValueError('Positive physical time step required')
+        r=self._solve(state,dt)
+        if raiseOnFailure and not r.converged: raise RuntimeError(f'Transient Picard iteration failed: {r.relativeUpdate:g}')
+        return r
+
+    def transient(self,state,dt,steps):
+        """Yield accepted states one at a time; caller controls storage/callbacks."""
+        if not isinstance(steps,int) or steps<1: raise ValueError('Positive step count required')
+        for _ in range(steps):
+            r=self.step(state,dt); state=r.state; yield r

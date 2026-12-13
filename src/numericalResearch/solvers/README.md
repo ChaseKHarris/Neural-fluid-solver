@@ -1,0 +1,109 @@
+# Solvers
+
+**Status:** initial research implementation of steady/transient incompressible laminar flow and SST-2003m RANS/URANS, with passive temperature transport. Focused tests passed; not a qualified CFD solver. The fully developed pipe reference remains separate and unchanged.
+
+## Scope and architecture
+
+| Object | Responsibility |
+|---|---|
+| Liquid | Constant density, dynamic viscosity, conductivity, specific heat (SI) |
+| Boundary | Named velocity or traction condition; temperature or inward heat flux; wall flag; inlet turbulence |
+| Laminar | No turbulent viscosity |
+| SST | Two-equation SST-2003m coefficients, production limit, inlet scales |
+| FlowSettings | Nonlinear iteration, relaxation, stabilization and sparse linear tolerance |
+| IncompressibleSolver | Shared weak-form momentum/pressure, temperature, and closure transport; steady or backward Euler |
+| FlowState / FlowResult | Mesh-associated nodal values, time and diagnostics |
+
+The input is an existing connected SectionMesh, TetMesh or planar PrismMesh with every active node referenced and every exposed face assigned exactly once. Coordinates and physical data use SI; in 2D the velocity components follow local plane axes and fluxes are per unit depth. The solver does not create or modify mesh geometry.
+
+| Mode | Model | Operation |
+|---|---|---|
+| Steady laminar | Laminar() | steady() |
+| Transient laminar | Laminar() | step() / transient() |
+| RANS | SST() | steady() |
+| URANS | SST() | step() / transient() |
+
+## Equations and discretization
+
+Momentum uses the symmetric effective-viscosity stress, incompressible continuity and kinematic modified pressure in assembly. Returned pressure is in Pa; for SST it includes the isotropic Reynolds stress (p_modified = p_static + 2ρk/3). Temperature is passive, with alpha_eff = conductivity/(ρcp) + nu_t/Pr_t. No buoyancy, variable properties, compressibility or viscous heating.
+
+SST uses the [NASA Turbulence Modeling Resource SST-2003m formulation](https://tmbwg.github.io/turbmodels/sst.html): F1/F2 blending, strain-based eddy viscosity limiter, production limited to 10 betaStar k omega in both equations, cross diffusion, and blended destruction/diffusion coefficients. Defaults: betaStar=.09, a1=.31, Pr_t=.9. Turbulence equations use positive lumped mass/reaction and a low-order symmetric graph diffusion to suppress negative off-diagonal violations; this introduces artificial diffusion. Floor activation is reported. No wall functions or transition model. Wall distance is to linear facets (quads triangulated); nodal distances are interpolated at quadrature. Wall k=0 and omega=60 nu/(.075 spacing²), with spacing estimated using nearest off-wall node. This estimate and wall resolution require independent validation.
+
+| Numerical component | Method |
+|---|---|
+| Spatial | Continuous equal-order linear finite elements, SUPG/PSPG-like stabilization |
+| Momentum stabilization | Retains transient, advection, pressure and forcing residual; strong viscous residual omitted (exact only for constant-viscosity affine simplex shape fields) |
+| Time | First-order implicit backward Euler |
+| Nonlinear coupling | Relaxed Picard; closure variables lagged, energy solved after flow (constant properties) |
+| Linear systems | Existing sparse LU with independently checked algebraic residual |
+| Pressure reference | Single nodal gauge for closed velocity boundaries; prescribed normal traction for outlets |
+| Continuity diagnostics | Integrated outward volume flux and quadrature RMS divergence; not exactly locally conservative |
+
+Pressure traction is on the modified pressure in SST mode; it is not a pointwise static pressure Dirichlet condition. No dedicated backflow stabilization. Provide physically consistent inlet temperature, k and omega when using SST. At shared nodes wall values override inlet values; conflicting equal-priority BCs are rejected. Omitted thermal and closure conditions are natural zero diffusive flux. A steady thermal calculation requires a prescribed temperature datum.
+
+The nonlinear stopping criterion is a maximum normalized nodal update, not an independent nonlinear governing-equation residual. Normalization has absolute reference scales (velocity 1e-3 m/s, pressure 1 Pa, k 1e-8 m²/s², omega 1/s). Failure raises by default; do not accept a solution solely because the update converged.
+
+## Example
+
+~~~python
+from numericalResearch.solvers import (
+    Liquid, Boundary, Laminar, SST, FlowSettings, IncompressibleSolver
+)
+
+# mesh is an existing 3D mesh with the named patches below.
+model = SST()
+k, omega = model.inlet(speed=.6, intensity=.05, lengthScale=.0005)
+bc = {
+    "inlet": Boundary.inlet((0., 0., .6), temperature=293.15,
+                           k=k, omega=omega),
+    "outlet": Boundary.outlet(0.),
+    "pin-000": Boundary.noSlip(heatFlux=500.),
+    "pin-000/wire": Boundary.noSlip(),
+    "duct": Boundary.noSlip(),
+}
+# Adapt the names to mesh.surfaceNames, and prescribe a wall-compatible
+# inlet profile when appropriate. All exposed faces must be assigned.
+solver = IncompressibleSolver(mesh, bc, Liquid(), model,
+                              FlowSettings(relaxation=.35))
+rans = solver.steady()
+for result in solver.transient(rans.state, dt=.001, steps=20):
+    T_wall = result.field(mesh, "temperature").onSurface(mesh, "pin-000")
+# To run laminar equations, replace SST() with Laminar().
+~~~
+
+The example is an interface illustration, not an executed wrapped-pin case. Do not assume the coarse research mesh is qualified for SST. For independent 2D cavity meshes use two-component velocity and Boundary.noSlip(2). Boundary values may be functions f(xyz,time) returning scalar or vector arrays.
+
+## Source map
+
+| File | Responsibility |
+|---|---|
+| incompressible.py | Solver, properties, settings, states, results |
+| flowElements.py | Element and face quadrature, sparse assembly, constrained solves |
+| flowBoundary.py | Named patch validation, Dirichlet/traction/heat loads, wall distances |
+| turbulence.py | Laminar and SST closure coefficients |
+| fullyDevelopedPipe.py | Existing reduced analytical/radial verification |
+| linear.py | Sparse LU/CG/GMRES infrastructure |
+| multigrid.py | Existing algebraic multigrid utilities |
+| poisson.py | Existing scalar rectangular verification operator |
+| __init__.py | Public imports |
+
+## Verification
+
+~~~bash
+python -m pytest -q tests/testIncompressible.py
+~~~
+
+Eight tests passed on the isolated local source workspace (2.13 s). These are implementation checks, not a validated SST channel-flow reference.
+
+| Test | Result / check |
+|---|---|
+| Couette and linear temperature | Velocity and temperature errors < 1e-6; RMS divergence 2.51e-8 s^-1 |
+| Hydrostatic body-force balance | Pressure range 0–1.99999997 Pa versus 0–2 Pa; zero-velocity error < 1e-7 m/s |
+| Transient conduction eigenmode | Max difference 4.76e-4 K against backward-Euler continuous-space mode |
+| SST coefficients + homogeneous decay | Analytical strain limiter and backward-Euler decay; relative agreement within 1e-6 |
+| Tetrahedron/prism quadrature | Exact unit-element measures, affine gradients and zero-flow constant-temperature state |
+| Heated SST channel (72 triangles) | RANS converged in 34 iterations; URANS step in 27; outward net flux -2.82e-7 / -2.51e-12 m²/s; no clipping; wall extraction works |
+| Prescribed heat flux | Exact linear conduction within 1e-8 K |
+| Boundary validation | Incomplete assignment and incompatible closed velocity flux rejected |
+
+The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow; RMS divergence in that steady test was 0.05865 s^-1. No nontrivial 3D flow validation, no full repository regression, no periodic flow constraints, no energy-balance certification, no grid or time convergence of the new CFD implementation. Sparse direct solution and quadrature storage are not suited to the million-prism meshes without further work. Next steps: analytical laminar spatial/time convergence, heated cavity, wall-resolved SST comparison against canonical data, scalable linear solvers, then the wrapped-pin study. LES is not implemented.
