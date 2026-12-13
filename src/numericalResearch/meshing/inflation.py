@@ -114,12 +114,13 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     result=SectionMesh(coordinate,points,e,bd,metrics); result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components}); result.geometryFingerprint=geometryFingerprint(geometry); return result
 
 
-def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None):
+def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3):
     """Sweep fitted wall strips and harmonic-deformed core through an axial span.
     Every triangular prism is split conformingly into three tetrahedra. Preserves
     layers and component tags. Large helical rotations may invert core elements;
     reject rather than silently repairing. No full-turn guarantee.
     """
+    if not isinstance(gapCheckStations,int) or isinstance(gapCheckStations,bool) or gapCheckStations<1: raise ValueError('gapCheckStations must be a positive integer')
     z0,z1=zRange
     if not 0<=z0<z1<=geometry.length or axialSpacing<=0 or not 0<=minQuality<=1: raise ValueError('Invalid sweep controls')
     s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
@@ -156,5 +157,14 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
     from .cutVolume import clearance
     wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=clearance(geometry,points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
-    if seeds: metrics.update(seeds=s.metrics['seeds'],gapSeeds=s.metrics['gapSeeds'],acceptedGapSeeds=s.metrics['acceptedGapSeeds'],coreRefinementHistory=s.metrics['coreRefinementHistory'],surfaceSeedCounts=s.metrics['surfaceSeedCounts'],physicalSurfaceNodeCounts=s.metrics['physicalSurfaceNodeCounts'],axialPlaneCoordinates=z.tolist())
+    if seeds:
+        from .seeds import resolvedGapCounts
+        metrics.update(seeds=s.metrics['seeds'],gapSeeds=s.metrics['gapSeeds'],acceptedGapSeeds=s.metrics['acceptedGapSeeds'],coreRefinementHistory=s.metrics['coreRefinementHistory'],surfaceSeedCounts=s.metrics['surfaceSeedCounts'],physicalSurfaceNodeCounts=s.metrics['physicalSurfaceNodeCounts'],axialPlaneCoordinates=z.tolist())
+        checks=[]
+        for i in np.unique(np.rint(np.linspace(0,nz,min(gapCheckStations,len(z)))).astype(int)):
+            zz=float(z[i]); _,gaps=seeds.gapSites(geometry,zz,geometry.section(zz,chordTolerance),chordTolerance)
+            gaps=resolvedGapCounts(sections[i][:,:2],s.triangles,gaps)
+            for gap in gaps: gap.pop('eligibleCoreSites',None)
+            checks.append(dict(station=int(i),z=zz,probeCount=len(gaps),targetsMet=sum(d['resolvedIntervals']>=d['targetCells'] for d in gaps),minimumResolvedIntervals=min((d['resolvedIntervals'] for d in gaps),default=None),maximumResolvedIntervals=max((d['resolvedIntervals'] for d in gaps),default=None),gaps=gaps))
+        metrics['gapStationChecks']=checks
     m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True); m.geometryFingerprint=geometryFingerprint(geometry); return m

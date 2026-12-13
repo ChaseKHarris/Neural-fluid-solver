@@ -17,6 +17,8 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 
 | [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Axis planes, local adaptation and full-length prototype tested; full mesh rejected |
 
+| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Cut-cell quality, wall inflation, physical seeds and planar sweep | Short-span screening and restart verified; full-turn CFD-quality mesh pending |
+
 ## Reference policy
 
 Freeze physical inputs, discretization, code commit and solver settings. Use at least three systematic mesh levels and quantify discretization uncertainty; evaluate conservation, field and scalar convergence. For transient cases also refine timestep independently; for turbulent cases quantify sampling error and closure limitations. Do not treat linear residual as physical convergence. Compare experimental solver variants with immutable accepted references, reporting error, wall time and memory. A same-code high-resolution solution provides numerical comparison, not independent physical validation. No pending case is labeled a converged reference.

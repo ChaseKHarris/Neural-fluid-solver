@@ -21,5 +21,8 @@ def testSeededSweep(tmp_path):
     m=meshInflatedVolume(G,.00065,.00025,(0,.001),[Z],seeds=S,coreRefinementIterations=1)
     assert np.array_equal(np.unique(m.points[:,2]),np.linspace(0,.001,5))
     assert m.metrics['faceConnectedComponents']==1 and m.metrics['minimumTetQuality']>.05
+    checks=m.metrics['gapStationChecks']; assert [d['station'] for d in checks]==[0,2,4]
+    assert all(d['probeCount']>0 and 0<=d['targetsMet']<=d['probeCount'] for d in checks)
     r=importMesh(exportMesh(m,G,tmp_path/'v'),G); assert r.metrics['seeds']==m.metrics['seeds'] and np.array_equal(r.points,m.points)
+    assert r.metrics['gapStationChecks']==checks
     with pytest.raises(ValueError): refineMesh(r,G)

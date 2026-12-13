@@ -242,3 +242,36 @@ full = meshPeriodicVolume(g,period=.2,transverseSpacing=.004,
 Pre-cut adaptation samples newly inserted midpoints using the actual implicit geometry. Each edge star is bisected together; `wallSpacing`, `wallBand`, `geometryRefinementIterations`, and `maxBackgroundTetrahedra` control effort. Post-cut refinement can also be applied to imported simplex meshes with `refineMesh`. `refinementOptions` accepts `targetQuality`, `maxAspectRatio`, `maxSizeRatio`, `maxElementSize`, `maxSplits`, `maxSmooth`, and `minEdge`. Element quality is normalized mean ratio; aspect is longest/shortest edge; neighbor ratio is adjacent area/volume ratio. Interior smoothing and conforming edge-star subdivision preserve positive measures and cannot reduce the local minimum mean ratio. The post-cut geometry stays piecewise linear; refining it cannot restore a missing physical passage. `minQuality` is an optional rejection threshold, and `requireConnected=True` rejects a disconnected 3D fluid mesh. These controls are not universal CFD quality standards.
 
 Periodic stitching requires integral wire turns and an integral number of periods. It checks matching end-face nodes and triangulations before sharing them, validates boundary partition and positive tetrahedron volumes, and caps element allocation. It does not force adaptive seam equivalence; if independent refinement creates unequal seams the stitch rejects it. The coarse full-length trial has 18 disconnected components and is rejected. Local adaptation does not yet deliver a qualified full-length mesh; see the updated benchmark evidence. Sixteen isolated targeted tests passed; the full repository suite was not run.
+
+
+## Physical mesh seeds and fitted inflation
+
+The independent [Benchmark 011](../benchmarks/011_helical_mesh_quality/README.md) uses a 7.62 mm pin, 1.5 mm wire, 10.944 mm triangular pitch and 101.6 mm wire lead with 50% primary junction fill. The fitted sweep uses explicit wall layers and preserves common z planes, unlike the general cut tetrahedron mesh.
+
+```python
+from numericalResearch.geometry import HelicalBundle
+from numericalResearch.meshing import BundleSeeds, InflationZone, meshInflatedVolume
+from numericalResearch.meshing.plotting import plotInflationLayers
+from numericalResearch.meshing.qualityHotspots import plotQualityHotspots
+
+g = HelicalBundle(.00762,.010944,1,.1016,.0185,
+                  wireDiameter=.0015,wireOverlap=.00015,
+                  wrapPitch=.1016,junctionFill=.5)
+seeds = BundleSeeds(pinCircumferentialPoints=96,
+                    wireCircumferentialPoints=48,wireBias=2.,
+                    minimumGapCells=6,maximumGapCells=10,
+                    axialPlanes=17)
+zone = InflationZone(g.pinAt(1,1).wire.name,
+                     firstHeight=10e-6,layers=3,growth=1.2,
+                     tangentialSpacing=.00015)
+m = meshInflatedVolume(g,transverseSpacing=.00065,axialSpacing=.00025,
+                       zRange=(0,.004),zones=[zone],seeds=seeds,
+                       coreRefinementIterations=2,gapCheckStations=3)
+plotInflationLayers(m,station=8)
+plotQualityHotspots(m,g,threshold=.05)
+print(m.metrics['gapStationChecks'])
+```
+
+The circumference counts are nominal full-circle densities, not literal node counts on the exposed arc. The geometry chord tolerance, wire junction, local density bias, and boundary recovery may add points. The angular density multiplier is largest in the direction of the wire; wire seed length targets its own circular circumference. Gap seed targets interpolate between smallest and largest *sampled* open paths between adjacent components and duct. The mesh records actual interval counts; no exact global gap subdivision guarantee. The initial core receives eligible interior gap seed points, and the requested refinement iterations improve the core while fixing contour nodes. Axial planes include both endpoints and are uniformly spaced when seeds are supplied; `axialPlanes` overrides `axialSpacing`. By default three stations (first, middle, last) are audited independently using physical gap probes; set `gapCheckStations` to the number of axial planes to audit all of them. This does not enforce counts between stations. The current connected wire/pin contour is inflated as a unit, and distinct wall IDs are retained. Specify several InflationZone objects for separate pin groups or duct, avoiding overlapping layers; secondary bridges are not currently supported by the fitted sweep. Large rotations can invert the harmonic sweep and are rejected. Ordinary post-sweep simplex refinement is rejected on seeded/layered meshes because it would destroy layer or plane indexing.
+
+For the cut-tetrahedron method, `cutMethod='pulling'`, `snapFraction`, `snapMinVolumeRatio`, and `outerPadding` can reduce slivers. Snap moves require positive background-cell orientation and a minimum volume ratio. Geometry error must be checked independently of shape quality. The benchmark includes a parameter study and representative hotspot plots from the actual meshes; `plotQualityHotspots` reports all flagged elements and the worst cell for each controlling component. Mean-ratio quality penalizes intentionally stretched boundary-layer cells, so evaluate layer thickness, orientation and flow resolution as well as generic quality. No CFD qualification or full-turn layered mesh is claimed.

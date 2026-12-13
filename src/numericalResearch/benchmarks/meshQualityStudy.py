@@ -95,6 +95,7 @@ def runSeededStudy(caseDirectory,outputDirectory):
         m=meshInflatedVolume(g,c['transverseSpacing'],c['axialSpacing'],c['zRange'],zones,c['chordTolerance'],seeds=replace(seeds,axialPlanes=n),coreRefinementIterations=2); vols.append(record(m,f'planes-{n}',2))
         assert np.array_equal(np.unique(m.points[:,2]),np.linspace(*c['zRange'],n))
         if n==max(spec['axialPlaneTrials']):
-            fig=plotInflationLayers(m,station=n//2,limits=(3.4,5.4,-1.2,1.5)); fig.savefig(out/'seededVolumeLayers.png',dpi=150,bbox_inches='tight'); plt.close(fig)
+            r=importMesh(exportMesh(m,g,out/'seededVolume'),importGeometry(gfile)); assert np.array_equal(r.points,m.points) and np.array_equal(r.tetrahedra,m.tetrahedra) and r.metrics['gapStationChecks']==m.metrics['gapStationChecks']
+            fig=plotInflationLayers(r,station=n//2,limits=(3.4,5.4,-1.2,1.5)); fig.savefig(out/'seededVolumeLayers.png',dpi=150,bbox_inches='tight'); plt.close(fig)
     result=dict(status='seeded_short_span_quality_screening_not_CFD',sections=rows,volumes=vols)
     (out/'seedVerification.json').write_text(json.dumps(result,indent=2)+'\n'); return result
