@@ -1,23 +1,34 @@
 # 000 — Single cylindrical channel
 
-**Purpose:** Fully developed laminar flow and heat transfer.
+**Purpose:** Verify steady, fully developed laminar momentum and thermal transport.
 
 ![Geometry and boundary conditions](case.svg)
 
-**Geometry / BCs:** Circular pipe, D = 1 mm, L = 200 mm. Use a fully developed velocity and thermal inlet profile, or prescribe the analytical axial pressure gradient and bulk temperature datum. Outlet gauge pressure 0 Pa.
+**Inputs / BCs:** D = 1 mm, L = 200 mm, water (constant ρ = 1000 kg/m³, μ = 0.001 Pa·s, k = 0.6 W/(m·K), cp = 4180 J/(kg·K)); prescribed mean velocity 0.10 m/s, inlet bulk temperature 293.15 K, fully developed profiles, outlet pressure 0 Pa gauge; no-slip wall, uniform inward heat flux 500 W/m². Re = 100.
 
-**Inputs:** constant-property water: ρ = 1000 kg/m³, μ = 0.001 Pa·s, k = 0.6 W/(m·K), cp = 4180 J/(kg·K). Ū = 0.10 m/s; Tbulk,in = 293.15 K. q″ = 500 W/m². No slip, impermeable exterior walls; no buoyancy. Steady.
+**Evaluate:** Pressure drop, velocity and relative-to-bulk temperature profiles, wall temperature, Nusselt number and mass/energy consistency.
 
-**Evaluate:** Axial velocity profile, mass flow, bulk temperature rise, wall-to-bulk temperature, Nusselt number; establish radial mesh convergence against exact solutions.
+**Scope:** Axisymmetric radial finite volumes, with exact axial dependence under the fully developed assumptions; not a general 3D entrance-region simulation. Mass flow and bulk temperature rise are enforced by the flow constraint and energy balance. Pressure drop is predicted numerically, not prescribed.
 
-**Status:** Analytical reference available; radial finite-volume implementation added. Not an entrance-region 3D solution.
+## Run
 
-## Exact reference and execution
-
-Fully developed laminar solution: pressure drop **640 Pa**, mass flow **7.8539816e-5 kg/s**, bulk temperature rise **0.956938 K**, wall-to-bulk temperature difference **0.190972 K**, Nu **4.363636**. The prescribed pressure gradient is not an independent prediction.
+From the repository root after installing the package (`python -m pip install -e .`):
 
 ```bash
-python -m numericalResearch.solvers.fullyDevelopedPipe benchmarks/000_single_cylindrical_channel/case.json benchmarks/000_single_cylindrical_channel/reference.json
+# Compare a 16-cell CG experiment to the frozen reference
+python benchmarks/000_single_cylindrical_channel/run.py --output pipe-results
+
+# Regenerate the reference in a NEW output directory and plot convergence
+python benchmarks/000_single_cylindrical_channel/run.py --regenerate-reference --output pipe-reference-new
+
+# Isolate linear solver effects at the same mesh resolution
+python benchmarks/000_single_cylindrical_channel/run.py --cells 64 --method cg --output pipe-cg64
 ```
 
-The source module uses the maintained sparse LU API. Radial meshes: 8, 16, 32, 64 cells; analytical axial reconstruction. A local isolated check using SciPy SuperLU (same backend, not the full repository checkout) gave finest velocity/temperature relative L2 errors of 0.0106% / 0.0187%. Re-run the command in the installed repository before accepting its generated numerical reference. No temporal study is required for this exact steady problem.
+Outputs: `comparison.json`, `convergence.svg`, `profiles.svg` and (only when regenerating) `reference.json`. The runner delegates everything to [pipeStudy.py](../../src/numericalResearch/benchmarks/pipeStudy.py). Reference and experiment share the [physical solver](../../src/numericalResearch/solvers/fullyDevelopedPipe.py) and [radial grid](../../src/numericalResearch/geometry/radial.py); solver settings are independent of physical inputs.
+
+## Reference acceptance
+
+LU, relative residual tolerance 1e-9; radial cells 8, 16, 32, 64. Compare to analytical Hagen–Poiseuille pressure drop (640 Pa) and constant-flux thermal solution (Nu = 4.363636). Require monotonic field convergence, observed order 1.8–2.2, finest area-weighted field error ≤0.1%, scalar error and fine-grid GCI ≤0.5%, residuals <1e-8 and balance discrepancies <1e-10. No time refinement is needed for the direct steady formulation.
+
+The frozen [reference.json](reference.json) contains all results, convergence metrics and finest radial fields. The new v2 result supersedes the original prescribed-pressure-gradient reference; do not compare across schemas. Keep accepted references unchanged during experimental runs.
