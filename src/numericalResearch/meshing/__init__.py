@@ -27,4 +27,4 @@ from .periodic import PeriodicPair
 from .settings import SeededMesher, RefinementSettings
 
 from .radialPrisms import RadialPrismMesher
-from .layerQuality import prismLayerQuality, plotPrismLayer
+from .layerQuality import prismLayerQuality, plotPrismLayer, plotTriangleQuality

@@ -29,11 +29,24 @@ def prismLayerQuality(mesh,station=None,metric='prism',threshold=.05):
 
 def plotPrismLayer(mesh,station=None,metric='prism',threshold=.05):
     """Whole transverse plane and actual worst-triangle neighborhood."""
+    d=prismLayerQuality(mesh,station,metric,threshold)
+    return _plotLayer(d)
+
+
+def plotTriangleQuality(mesh,threshold=.05):
+    """Plot actual triangles of an independently meshed section."""
+    if mesh.cellType!="triangle" or not 0<threshold<=1: raise ValueError("Expected triangle mesh and valid threshold")
+    q=elementQuality(mesh.points,mesh.cells)["quality"]
+    return _plotLayer(dict(points=mesh.points,triangles=mesh.cells,quality=q,bad=np.flatnonzero(q<threshold),worst=int(q.argmin()),station=0,z=mesh.coordinate,metric="triangle",planeAxis=mesh.axis))
+
+
+def _plotLayer(d):
     import matplotlib.pyplot as plt
     from matplotlib.collections import PolyCollection
-    d=prismLayerQuality(mesh,station,metric,threshold); p=d['points']*1000; e=d['triangles']; i=d['worst']; bad=d['bad']; fig,axes=plt.subplots(1,2,figsize=(11,5)); color='#b32230' if len(bad) else '#c47b20'
+    metric=d["metric"]; p=d['points']*1000; e=d['triangles']; i=d['worst']; bad=d['bad']; fig,axes=plt.subplots(1,2,figsize=(11,5)); color='#b32230' if len(bad) else '#c47b20'
     show=bad if len(bad) else np.array([i]); neighbors=np.flatnonzero(np.isin(e,e[i]).any(axis=1))
-    for ax,idx,title in [(axes[0],np.arange(len(e)),f'Plane {d["station"]}, z={d["z"]*1000:.3f} mm'),(axes[1],neighbors,f'Worst triangle {i}, q={d["quality"][i]:.4f}')]:
+    axis=d.get("planeAxis","z"); labels=[a+" (mm)" for a in "xyz" if a!=axis]
+    for ax,idx,title in [(axes[0],np.arange(len(e)),f'Plane {d["station"]}, {axis}={d["z"]*1000:.3f} mm'),(axes[1],neighbors,f'Worst triangle {i}, q={d["quality"][i]:.4f}')]:
         ax.add_collection(PolyCollection(p[e[idx]],facecolors='none',edgecolors='#84939b',linewidths=.35)); marked=np.intersect1d(idx,show)
-        ax.add_collection(PolyCollection(p[e[marked]],facecolors=color,edgecolors=color,alpha=.75)); ax.add_collection(PolyCollection(p[e[[i]]],facecolors='none',edgecolors='#171717',linewidths=1.3)); ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title=title)
+        ax.add_collection(PolyCollection(p[e[marked]],facecolors=color,edgecolors=color,alpha=.75)); ax.add_collection(PolyCollection(p[e[[i]]],facecolors='none',edgecolors='#171717',linewidths=1.3)); ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel=labels[0],ylabel=labels[1],title=title)
     fig.suptitle(f'{metric} quality: {len(bad)} flagged triangles on this plane; ' + ('red = below threshold' if len(bad) else 'amber = worst, no failures')); fig.tight_layout(); return fig

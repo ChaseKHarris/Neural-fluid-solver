@@ -34,4 +34,7 @@ Core gap divisor=6, core spacing=0.329 mm for these runs. X/Y sample spacing 0.5
 python benchmarks/010_helical_interstitial_channels/run.py --output flow-mesh-results
 ```
 
-[Inputs](case.json) · [Mesh screening summary](meshVerification.json) · [Parameter graphs](../011_helical_mesh_quality/README.md#current-primary-study--gap-derived-seeding-and-six-node-prism-sweep)
+[Inputs](case.json) · [Mesh screening summary](meshVerification.json) · [Parameter graphs](../011_helical_mesh_quality/README.md)
+
+
+The newer periodic fixed-ray prism strategy in Benchmark 011 now completes a full wire pitch with exact end matching. The numerical results above remain the previous short-span harmonic-mesh screening; regenerate with the new strategy before treating a full-turn mesh as a flow reference.

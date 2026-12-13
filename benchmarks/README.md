@@ -17,7 +17,7 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 
 | [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Revised common 011 geometry; short prism sweep tested; full mesh pending |
 
-| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Cut-cell quality, wall inflation, physical seeds and planar sweep | Parameter graphs, capped refinement and six-node prism sweep verified; full-turn mesh pending |
+| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Periodic prism full-turn mesh, transverse quality and parameter sensitivities | Full-turn shape screened; wall fidelity and CFD convergence pending |
 
 ## Reference policy
 

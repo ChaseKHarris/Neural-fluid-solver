@@ -1,11 +1,6 @@
-"""Thin runner for the independent mesh-quality benchmark."""
+"""Thin runner for the periodic prism mesh-quality benchmark."""
 import argparse
 from pathlib import Path
-from numericalResearch.benchmarks.planarSeedStudy import runPlanarSeedStudy
-from numericalResearch.benchmarks.meshQualityStudy import runMeshQualityStudy,runInflationStudy,runSeededStudy
+from numericalResearch.benchmarks.periodicPrismStudy import runPeriodicPrismStudy
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--output',type=Path,default=Path('mesh-quality-results')); p.add_argument('--full',action='store_true'); p.add_argument('--inflation',action='store_true'); p.add_argument('--seeded',action='store_true'); p.add_argument('--planar',action='store_true'); a=p.parse_args(); case=Path(__file__).resolve().parent
-    if a.planar: runPlanarSeedStudy(case,a.output)
-    elif a.seeded: runSeededStudy(case,a.output)
-    elif a.inflation: runInflationStudy(case,a.output)
-    else: runMeshQualityStudy(case,a.output,a.full)
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--output',type=Path,default=Path('periodic-prism-results')); p.add_argument('--dimension',choices=['2','3','both'],default='both'); p.add_argument('--factor',action='append'); p.add_argument('--save-mesh',action='store_true'); a=p.parse_args(); runPeriodicPrismStudy(Path(__file__).resolve().parent,a.output,a.dimension,a.factor,a.save_mesh)

@@ -59,3 +59,8 @@ The previous Benchmark 010 CSV/JSON archives were imported with the refactored p
 A synthetic two-time-step nodal field was bound to the imported volume and returned a (2,1647) temperature-array selection on the central pin. This tests topology, mesh identity and wall extraction only; no flow or temperature prediction is implied. No new numerical CFD reference was produced. The benchmark runner was updated to use the strategy object, but the entire generation/export runner was not rerun in this review.
 
 The existing section mesh and volume formats were left unchanged because the physical data representation is unchanged, not because a parallel compatibility implementation was added.
+
+
+## Periodic mesh strategy extension
+
+`RadialPrismMesher` is a new immutable geometry-specific strategy consuming the same BundleSeeds, InflationZone, RefinementSettings, SectionMesh, PrismMesh and topology/persistence objects. The stationary core is meshed independently from the radial support strips; strip diagonal selection and core edge flips use shared quality utilities. Linear prism connectivity is a product of a validated triangle topology and axial intervals; boundary construction avoids materializing a second complete volume topology just for validation. Prism quality is evaluated in bounded-size blocks. `layerQuality.py` contains diagnostics, not solver or meshing state. The previous harmonic sweep's full-turn inversion is circumvented for star-shaped, isolated contours by the new fixed-ray strategy; geometries outside its assumptions still require another method. Full-turn mesh shape verified, geometric wall residual still requires convergence.

@@ -1,0 +1,655 @@
+{
+  "status": "mesh_verification_not_CFD",
+  "geometry": {
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
+    "rings": 1,
+    "length": 0.1016,
+    "outerSize": 0.0185,
+    "outerShape": "circle",
+    "wireDiameter": 0.0015,
+    "wireOverlap": 0.00015,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0.5
+  },
+  "minimumGapMM": 1.974,
+  "threshold": 0.05,
+  "baseline": {
+    "pinCircumferentialPoints": 96,
+    "wireCircumferentialPoints": 8,
+    "fluidGapDivisor": 3,
+    "axialPlanes": 65,
+    "radialCells": 3,
+    "supportFraction": 0.5,
+    "totalThickness": 0,
+    "layers": 3,
+    "growth": 1.2,
+    "iterations": 2,
+    "targetQuality": 0.7,
+    "maxFlips": 300,
+    "optimizeDiagonals": true,
+    "interiorPattern": "triangular"
+  },
+  "sectionColumns": [
+    "input",
+    "elements",
+    "minimum",
+    "p01",
+    "percentBelow005",
+    "exteriorCoreP01"
+  ],
+  "section": {
+    "pinCircumferentialPoints": [
+      [
+        48,
+        5097,
+        0.129445,
+        0.1540191,
+        0,
+        0.67951
+      ],
+      [
+        96,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        192,
+        11729,
+        0.2867594,
+        0.3869441,
+        0,
+        0.36815
+      ]
+    ],
+    "wireCircumferentialPoints": [
+      [
+        8,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        16,
+        7881,
+        0.2993548,
+        0.3865389,
+        0,
+        0.54009
+      ],
+      [
+        24,
+        10676,
+        0.1576475,
+        0.4266836,
+        0,
+        0.40456
+      ]
+    ],
+    "fluidGapDivisor": [
+      [
+        2,
+        5745,
+        0.1551875,
+        0.3076739,
+        0,
+        0.47856
+      ],
+      [
+        3,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        6,
+        14204,
+        0.1551875,
+        0.3650758,
+        0,
+        0.47586
+      ],
+      [
+        10,
+        31416,
+        0.1219075,
+        0.3578248,
+        0,
+        0.37455
+      ],
+      [
+        15,
+        64438,
+        0.0659254,
+        0.2980543,
+        0,
+        0.2999
+      ]
+    ],
+    "radialCells": [
+      [
+        2,
+        5640,
+        0.3721753,
+        0.5025662,
+        0,
+        0.68319
+      ],
+      [
+        3,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        5,
+        9672,
+        0.0610712,
+        0.1565542,
+        0,
+        0.68319
+      ]
+    ],
+    "supportFraction": [
+      [
+        0.25,
+        7079,
+        0.1258723,
+        0.2434789,
+        0,
+        0.66507
+      ],
+      [
+        0.5,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        0.8,
+        6882,
+        0.1916702,
+        0.4048707,
+        0,
+        0.59266
+      ]
+    ],
+    "totalThickness": [
+      [
+        0,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        18.2,
+        7560,
+        0.0018684,
+        0.0346824,
+        7.6190476,
+        0.68319
+      ],
+      [
+        36.4,
+        7560,
+        0.0037579,
+        0.0692587,
+        0.3439153,
+        0.68319
+      ],
+      [
+        72.8,
+        7560,
+        0.0076002,
+        0.1377668,
+        0.1587302,
+        0.68319
+      ]
+    ],
+    "layers": [
+      [
+        1,
+        7176,
+        0.0140848,
+        0.2466132,
+        0.0557414,
+        0.68319
+      ],
+      [
+        3,
+        7560,
+        0.0037579,
+        0.0692587,
+        0.3439153,
+        0.68319
+      ],
+      [
+        6,
+        8136,
+        0.0013677,
+        0.0254339,
+        9.7345133,
+        0.68319
+      ]
+    ],
+    "growth": [
+      [
+        1,
+        7560,
+        0.0045705,
+        0.0834301,
+        0.3174603,
+        0.68319
+      ],
+      [
+        1.2,
+        7560,
+        0.0037579,
+        0.0692587,
+        0.3439153,
+        0.68319
+      ],
+      [
+        1.4,
+        7560,
+        0.0031315,
+        0.0578558,
+        0.3174603,
+        0.68319
+      ]
+    ],
+    "iterations": [
+      [
+        0,
+        6970,
+        0.1551875,
+        0.324679,
+        0,
+        0.50756
+      ],
+      [
+        1,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.60815
+      ],
+      [
+        2,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ],
+      [
+        4,
+        6988,
+        0.1551875,
+        0.3291151,
+        0,
+        0.70144
+      ],
+      [
+        6,
+        6988,
+        0.1551875,
+        0.3291151,
+        0,
+        0.70228
+      ]
+    ],
+    "maxFlips": [
+      [
+        0,
+        7040,
+        0.1551875,
+        0.3323189,
+        0,
+        0.67777
+      ],
+      [
+        300,
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ]
+    ],
+    "interiorPattern": [
+      [
+        "cartesian",
+        6784,
+        0.1551875,
+        0.3076739,
+        0,
+        0.65514
+      ],
+      [
+        "triangular",
+        6984,
+        0.1551875,
+        0.3281293,
+        0,
+        0.68319
+      ]
+    ]
+  },
+  "volumeColumns": [
+    "input",
+    "elements",
+    "minimum",
+    "p01",
+    "percentBelow005",
+    "exteriorCoreP01",
+    "wallResidualMaxMM",
+    "wallResidualRMSMM"
+  ],
+  "volume": {
+    "axialPlanes": [
+      [
+        17,
+        111744,
+        0.0180872,
+        0.0191688,
+        6.1712486,
+        0.05303,
+        0.536608,
+        0.106574
+      ],
+      [
+        33,
+        223488,
+        0.0395457,
+        0.047031,
+        1.3029782,
+        0.13122,
+        0.321197,
+        0.062497
+      ],
+      [
+        65,
+        446976,
+        0.0967595,
+        0.1159419,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ],
+      [
+        129,
+        893952,
+        0.079008,
+        0.2454618,
+        0,
+        0.61227,
+        0.168383,
+        0.019882
+      ]
+    ],
+    "pinCircumferentialPoints": [
+      [
+        48,
+        652416,
+        0.0829084,
+        0.2546256,
+        0,
+        0.69007,
+        0.215326,
+        0.030737
+      ],
+      [
+        96,
+        893952,
+        0.079008,
+        0.2454618,
+        0,
+        0.61227,
+        0.168383,
+        0.019882
+      ],
+      [
+        192,
+        1501312,
+        0.1091391,
+        0.1837488,
+        0,
+        0.34726,
+        0.106687,
+        0.012357
+      ]
+    ],
+    "totalThickness": [
+      [
+        0,
+        446976,
+        0.0967595,
+        0.1159419,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ],
+      [
+        36.4,
+        483840,
+        0.0151362,
+        0.0317027,
+        7.6190476,
+        0.3084,
+        0.18079,
+        0.029992
+      ]
+    ],
+    "optimizeDiagonals": [
+      [
+        false,
+        446976,
+        0.0776055,
+        0.1155683,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ],
+      [
+        true,
+        446976,
+        0.0967595,
+        0.1159419,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ]
+    ],
+    "radialCells": [
+      [
+        2,
+        360960,
+        0.12607,
+        0.1552739,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ],
+      [
+        3,
+        446976,
+        0.0967595,
+        0.1159419,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ],
+      [
+        5,
+        619008,
+        0.0639902,
+        0.0820576,
+        0,
+        0.3084,
+        0.18079,
+        0.029992
+      ]
+    ]
+  },
+  "refinementColumns": [
+    "pass",
+    "parentsBefore",
+    "flips",
+    "bisectedParents",
+    "elementsAfter",
+    "minimumCoreQ",
+    "coreP01"
+  ],
+  "refinement": [
+    [
+      1,
+      2938,
+      49,
+      14,
+      2952,
+      0.37638525,
+      0.60814527
+    ],
+    [
+      2,
+      2952,
+      7,
+      0,
+      2952,
+      0.49780026,
+      0.68318508
+    ],
+    [
+      3,
+      2952,
+      1,
+      2,
+      2954,
+      0.50381712,
+      0.7005571
+    ],
+    [
+      4,
+      2954,
+      0,
+      2,
+      2956,
+      0.50682713,
+      0.70143902
+    ],
+    [
+      5,
+      2956,
+      1,
+      0,
+      2956,
+      0.56603681,
+      0.70143902
+    ],
+    [
+      6,
+      2956,
+      0,
+      0,
+      2956,
+      0.56603681,
+      0.70227731
+    ]
+  ],
+  "combined": {
+    "parameters": {
+      "pinCircumferentialPoints": 192,
+      "wireCircumferentialPoints": 8,
+      "fluidGapDivisor": 3,
+      "axialPlanes": 129,
+      "radialCells": 2,
+      "supportFraction": 0.5,
+      "totalThickness": 0,
+      "layers": 3,
+      "growth": 1.2,
+      "iterations": 2,
+      "targetQuality": 0.7,
+      "maxFlips": 300,
+      "optimizeDiagonals": true,
+      "interiorPattern": "triangular"
+    },
+    "nodes": 679056,
+    "prisms": 1157248,
+    "minimumQuality": 0.13119346461126968,
+    "qualityP01": 0.23727946500216804,
+    "medianQuality": 0.4937736126449019,
+    "percentBelow005": 0,
+    "minimumJacobian": 1.0592181450410125e-11,
+    "minimumScaledJacobian": 0.08566908797456659,
+    "volume": 0.00007558148827061007,
+    "referenceVolume": 0.00007554324521460393,
+    "relativeVolumeError": 0.0005062405764737488,
+    "wallCentroidResidualMaxMM": 0.10668710816109221,
+    "wallCentroidResidualRMSMM": 0.012356658598539492,
+    "minimumPlaneTriangleQuality": 0.08215340671807543,
+    "minimumPlaneQualityP01": 0.2768642230958222,
+    "connectedComponents": 1,
+    "periodicMismatch": 0,
+    "optimizedStripDiagonals": 1316,
+    "gapAudit": [
+      [
+        0,
+        30,
+        30
+      ],
+      [
+        50.8,
+        30,
+        30
+      ],
+      [
+        101.6,
+        30,
+        30
+      ]
+    ]
+  },
+  "restart": {
+    "parameters": {
+      "pinCircumferentialPoints": 96,
+      "wireCircumferentialPoints": 8,
+      "fluidGapDivisor": 3,
+      "axialPlanes": 65,
+      "radialCells": 2,
+      "supportFraction": 0.5,
+      "totalThickness": 0,
+      "layers": 3,
+      "growth": 1.2,
+      "iterations": 2,
+      "targetQuality": 0.7,
+      "maxFlips": 300,
+      "optimizeDiagonals": true,
+      "interiorPattern": "triangular"
+    },
+    "nodes": 209625,
+    "prisms": 360960,
+    "exactRoundTrip": true
+  },
+  "provenance": "50 executed local parameter cases, plus combined case and selected restart. Rounded numerical table; full precision JSON generated by runner. Eight final focused tests passed; larger combined regression invocation exceeded time limit."
+}

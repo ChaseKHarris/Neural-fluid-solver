@@ -340,3 +340,23 @@ synthetic = SectionMesh.fromArrays([[0,0],[1,0],[0,1]],[[0,1,2]])
 ```
 
 `withPin` and `withWire` create new validated assemblies; old meshes are not silently attached to modified geometry. `SeededMesher` is a reusable immutable settings object (not a geometry container or solver); `RefinementSettings` validates the controls and delegates to the existing algorithms. Use a strategy without transverse inflation for independent longitudinal cuts. Direct array constructors for sections, wedges and tetrahedra check coordinates, connectivity and positive cell measure/Jacobian, and derive boundary facets; they do not infer physical component IDs. The ordinary mesh constructors remain for efficient internal generator and archive reconstruction. No axial profile or full-turn deformation algorithm was added.
+
+
+## Periodic fixed-ray prism mesh (current Benchmark 011)
+
+The earlier harmonic-sweep full-turn inversion limitation applies to that strategy, not to the new `RadialPrismMesher`. The new strategy uses stationary disjoint circular support neighborhoods and radial intersections of strictly star-shaped pin/wire polygons. It uses a common axial triangle topology with fixed angular addresses. The wire passes through the angular mesh; it does not carry nodes around the pin. This gives exact matching over a common pitch and can repeat that unit with shared seam nodes using `volume(g, period=...)`. Independent X/Y/Z solver-plane meshing remains geometry-derived, not extracted from the prism mesh.
+
+```python
+from numericalResearch.meshing import RadialPrismMesher, BundleSeeds, RefinementSettings, plotPrismLayer
+s = BundleSeeds(wireBias=1,pinCircumferentialPoints=192,wireCircumferentialPoints=8,
+                fluidGapDivisor=3,axialPlanes=129,minimumGapCells=4,maximumGapCells=6)
+strategy = RadialPrismMesher(seeds=s,angularPoints=48,radialCells=2,
+                            refinement=RefinementSettings(iterations=2,targetQuality=.7,
+                                maxFlips=300,maxSmooth=500,maxSplits=100))
+mesh = strategy.volume(g,period=.1016)
+plotPrismLayer(mesh,metric='prism')
+```
+
+Uniform angular rays require wireBias=1. Wire circumference sets a uniform angular density floor, while core gap divisor sets exterior spacing. The min/max gap cell inputs are audit targets for this strategy; not exact seed counts. Optional InflationZone thicknesses are radial (not exact wall-normal); currently only isolated pin/wire groups are supported. No secondary bridges or duct inflation in this strategy. Tight geometry lacking a disjoint circular support or a strictly star-shaped contour is rejected. Named wall tags are approximate and may vary axially. The primary seeded harmonic method remains available for short spans and independent section meshing.
+
+RefinementSettings.maxFlips enables conforming 2-to-2 transverse edge flips in addition to node smoothing and capped bisection; `meshFittedSection(..., interiorPattern="triangular")` seeds staggered equilateral sites. The radial strategy chooses each strip's diagonal against the worst sampled plane and uses the same connectivity at all stations. Plotting functions `prismLayerQuality`, `plotPrismLayer`, and `plotTriangleQuality` expose triangle IDs and adjacent prism quality. Read-only visualization does not create solver discretizations. `coreElements` in radial mesh metadata means the stationary exterior core prefix, not all non-inflation cells; use layer range masks to separate inflation. The full-turn candidate passes provisional shape checks but geometry fidelity needs convergence. See the rewritten [Benchmark 011](../benchmarks/011_helical_mesh_quality/README.md); older benchmark reports and plots were superseded and removed from its directory.
