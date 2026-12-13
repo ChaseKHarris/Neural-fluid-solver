@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from .sectionMesh import SectionMesh, VoxelMesh
 from .cutVolume import TetMesh
+from .prisms import PrismMesh, prismQuality, prismTopology, canonicalFaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
@@ -25,6 +26,8 @@ def exportMesh(mesh,geometry,directory):
         kind='triangle'; points=mesh.nodeCoordinates(np.arange(mesh.nodeCount)); elements=mesh.triangles; width=2; extra={'coordinate':float(mesh.coordinate),'axis':mesh.axis}
     elif isinstance(mesh,TetMesh):
         kind='tetrahedron'; points=mesh.points; elements=mesh.tetrahedra; width=3; extra={}
+    elif isinstance(mesh,PrismMesh):
+        kind="prism"; points=mesh.points; elements=mesh.prisms; width=4; extra={"trianglePadding":"repeat_last_node"}
     elif isinstance(mesh,VoxelMesh):
         kind='voxel'; points=None; elements=None; width=4; extra={'shape':list(mesh.occupied.shape)}
     else: raise TypeError('Unsupported mesh type')
@@ -62,6 +65,12 @@ def importMesh(directory,geometry):
         mask=np.zeros(shape,bool); mask[tuple(active.T)]=True
         if mask.sum()!=len(active): raise ValueError('Duplicate active cells')
         mesh=VoxelMesh(*axes,mask,d['metrics']); width=4
+    elif kind=='prism':
+        points=load('nodes.csv'); elements=load('elements.csv',int); width=4
+        if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=6 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid wedge data')
+        q=prismQuality(points,elements)
+        if np.any(q['minimumDeterminant']<=0): raise ValueError('Invalid prism Jacobian')
+        boundary,_,_,_=prismTopology(elements); mesh=PrismMesh(points,elements,boundary,d['metrics'])
     elif kind in ('triangle','tetrahedron'):
         points=load('nodes.csv'); elements=load('elements.csv',int); width=2 if kind=='triangle' else 3
         if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=width+1 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid node/element data')
@@ -90,6 +99,8 @@ def importMesh(directory,geometry):
             rows[row[0]].append([int(v) for v in row[1:]])
     tags={n:np.asarray(a,dtype=int).reshape(-1,width) for n,a in rows.items()}
     allFacets=np.concatenate(list(tags.values())) if tags else np.empty((0,width),int)
-    if np.any(allFacets<0) or np.any(allFacets>=mesh.nodeCount) or len(np.unique(np.sort(allFacets,axis=1),axis=0))!=len(allFacets): raise ValueError('Invalid/duplicate surface indices')
-    if kind!='voxel' and names and not np.array_equal(np.unique(np.sort(allFacets,axis=1),axis=0),boundary): raise ValueError('Surface partition mismatch')
+    keys=canonicalFaces(allFacets) if kind=='prism' else np.sort(allFacets,axis=1)
+    if np.any(allFacets<0) or np.any(allFacets>=mesh.nodeCount) or len(np.unique(keys,axis=0))!=len(allFacets): raise ValueError('Invalid/duplicate surface indices')
+    if kind!='voxel' and names and not np.array_equal(np.unique(keys,axis=0),boundary): raise ValueError('Surface partition mismatch')
+    if kind=='prism': mesh.boundaryFaces=allFacets
     mesh.bindSurfaces(geometry.components,tags,approximate=d['approximate']); mesh.geometryFingerprint=d['geometryFingerprint']; return mesh

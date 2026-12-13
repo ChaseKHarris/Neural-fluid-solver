@@ -14,11 +14,18 @@ class BundleSeeds:
     minimumGapCells: int = 6  # target intervals across smallest sampled open gap
     maximumGapCells: int = 10  # target intervals across largest sampled open gap
     axialPlanes: int = 17  # includes both end planes of requested axial span
+    fluidGapDivisor: float = 15.0  # conservative minimum clearance / nominal core spacing
     def __post_init__(self):
         counts=(self.pinCircumferentialPoints,self.wireCircumferentialPoints,self.minimumGapCells,self.maximumGapCells,self.axialPlanes)
-        if any(not isinstance(v,Integral) or isinstance(v,bool) for v in counts) or min(counts[:2])<8 or min(counts[2:])<2 or self.maximumGapCells<self.minimumGapCells or not np.isfinite(self.wireBias) or self.wireBias<1: raise ValueError('Invalid bundle seed controls')
+        if any(not isinstance(v,Integral) or isinstance(v,bool) for v in counts) or min(counts[:2])<8 or min(counts[2:])<2 or self.maximumGapCells<self.minimumGapCells or not np.isfinite(self.wireBias) or self.wireBias<1 or not np.isfinite(self.fluidGapDivisor) or self.fluidGapDivisor<=0: raise ValueError('Invalid bundle seed controls')
 
-    def segmentSpacing(self,pin,wall,z,default):
+    def fluidSpacing(self,geometry):
+        """Nominal core size from the conservative, all-phase positive clearance."""
+        gap=float(geometry.minimumGap)
+        if not np.isfinite(gap) or gap<=0: raise ValueError("Gap-based seeding requires a positive minimum clearance")
+        return gap/self.fluidGapDivisor
+
+    def segmentSpacing(self,pin,wall,z,default,limit=None):
         """Maximum chord lengths; geometry chord tolerance may impose more nodes."""
         n=len(wall)
         if pin is None: return np.full(n,default)
@@ -32,7 +39,7 @@ class BundleSeeds:
             wireDist=np.abs(np.linalg.norm(mid-c,axis=1)-w.diameter/2)
             wireMask=(wireDist<pinDist)|(np.linalg.norm(rel,axis=1)>pin.radius+0.05*w.diameter)
             h[wireMask]=np.minimum(h[wireMask],np.pi*w.diameter/self.wireCircumferentialPoints)
-        return np.minimum(h,default)
+        return h if limit is None else np.minimum(h,limit)
 
     def gapSites(self,g,z,core,tol):
         """Seed fluid segments between neighboring component contours and the duct.

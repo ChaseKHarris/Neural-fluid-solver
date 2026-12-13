@@ -3,13 +3,14 @@ import numpy as np
 from .refinement import elementQuality
 from .sectionMesh import SectionMesh
 from .cutVolume import clearance
+from .prisms import prismQuality
 
 
 def hotspotData(mesh, geometry, threshold=.05, maxRegions=15):
     """All low-quality cells and the worst cell near each controlling wall ID."""
     if not 0<threshold<=1 or maxRegions<1: raise ValueError('Invalid hotspot controls')
-    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra
-    p=mesh.points; q=elementQuality(p,e)['quality']; centers=p[e].mean(axis=1)
+    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.prisms if hasattr(mesh,"prisms") else mesh.tetrahedra
+    p=mesh.points; q=(prismQuality(p,e) if hasattr(mesh,'prisms') else elementQuality(p,e))['quality']; centers=p[e].mean(axis=1)
     bad=np.flatnonzero(q<threshold); ids=bad if len(bad) else np.array([q.argmin()])
     if p.shape[1]==2:
         from .planes import liftPlane
@@ -24,7 +25,7 @@ def hotspotData(mesh, geometry, threshold=.05, maxRegions=15):
 
 
 def _edgeLines(points,elements):
-    n=elements.shape[1]; pairs=np.array([(i,j) for i in range(n) for j in range(i)])
+    n=elements.shape[1]; pairs=np.array([(0,1),(1,2),(2,0),(3,4),(4,5),(5,3),(0,3),(1,4),(2,5)] if n==6 else [(i,j) for i in range(n) for j in range(i)])
     edge=np.unique(np.sort(elements[:,pairs].reshape(-1,2),axis=1),axis=0)
     return points[edge]
 
@@ -37,7 +38,7 @@ def plotQualityHotspots(mesh,geometry,threshold=.05,maxRegions=15):
     import matplotlib.pyplot as plt
     from matplotlib.collections import LineCollection
     d=hotspotData(mesh,geometry,threshold,maxRegions); p=mesh.points*1000
-    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra
+    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.prisms if hasattr(mesh,"prisms") else mesh.tetrahedra
     bad=d['badIds']; ids=bad if len(bad) else np.array([d['quality'].argmin()]); color='#bc292c' if len(bad) else '#c5771d'
     regions=d['shownRegions']; nrow=1+int(np.ceil(len(regions)/2)); fig,axes=plt.subplots(nrow,2,figsize=(11,3.7*nrow),squeeze=False)
     boundary=mesh.boundaryEdges if isinstance(mesh,SectionMesh) else mesh.boundaryFaces

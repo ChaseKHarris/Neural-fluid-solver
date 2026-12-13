@@ -87,7 +87,7 @@ def plotTetMesh(mesh,components=None):
     if len(facets)>200_000: raise ValueError('Select surfaces or crop before plotting')
     p=mesh.points*1000; fig=plt.figure(figsize=(8,6)); ax=fig.add_subplot(111,projection='3d')
     ax.add_collection3d(Poly3DCollection(p[facets],facecolors='#86b9cf',edgecolors='#34546b',linewidths=.15,alpha=.8))
-    bounds=p[np.unique(facets)]; ax.auto_scale_xyz(*bounds.T); ax.set_box_aspect(np.maximum(np.ptp(bounds,axis=0),1e-8)); ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Interface-cut tetrahedral boundary mesh'); return fig
+    bounds=p[np.unique(facets)]; ax.auto_scale_xyz(*bounds.T); ax.set_box_aspect(np.maximum(np.ptp(bounds,axis=0),1e-8)); ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Triangular-prism boundary mesh' if hasattr(mesh,'prisms') else 'Tetrahedral boundary mesh'); return fig
 
 
 def plotPlane(geometry,axis,coordinate,chordTolerance=1e-5,sampleSpacing=.0005):
@@ -105,7 +105,7 @@ def plotMeshQuality(mesh,threshold=.1):
     """Mean-ratio histogram and positions of cells below a specified quality."""
     from .refinement import qualityDiagnostics
     from .sectionMesh import SectionMesh
-    q=qualityDiagnostics(mesh); e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; centers=mesh.points[e].mean(axis=1)*1000; bad=q['quality']<threshold
+    q=qualityDiagnostics(mesh); e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.prisms if hasattr(mesh,"prisms") else mesh.tetrahedra; centers=mesh.points[e].mean(axis=1)*1000; bad=q['quality']<threshold
     fig=plt.figure(figsize=(10,4)); ax=fig.add_subplot(121); ax.hist(q['quality'],bins=np.linspace(0,1,41)); ax.axvline(threshold,ls='--'); ax.set(xlabel='Mean-ratio quality',ylabel='Elements',title=f'{bad.sum()} below threshold')
     ax=fig.add_subplot(122,projection='3d' if centers.shape[1]==3 else None); ax.scatter(*centers[bad].T,c=q['quality'][bad],s=5); ax.set_title('Targeted low-quality cells'); ax.set_xlabel('Local coordinate 1 (mm)'); ax.set_ylabel('Local coordinate 2 (mm)')
     if centers.shape[1]==2: ax.set_aspect('equal')
@@ -139,8 +139,12 @@ def plotInflationLayers(mesh,station=0,limits=None):
     else:
         n=mesh.metrics['sectionNodeCount']; count=mesh.metrics['axialStations']; nz=count-1
         if not 0<=station<count: raise ValueError('Invalid axial station')
-        t=mesh.tetrahedra.reshape(-1,nz,3,4); k=min(station,nz-1); slab=t[:,k,0 if station<nz else 2,:]
-        cells=np.array([row[row//n==station]%n for row in slab]); p=mesh.points[station*n:(station+1)*n,:2]*1000; labels=np.zeros(len(cells),int); factor=3*nz
+        if hasattr(mesh,'prisms'):
+            cells=mesh.prisms.reshape(-1,nz,6)[:,0,:3]%n; factor=nz
+        else:
+            t=mesh.tetrahedra.reshape(-1,nz,3,4); k=min(station,nz-1); slab=t[:,k,0 if station<nz else 2,:]
+            cells=np.array([row[row//n==station]%n for row in slab]); factor=3*nz
+        p=mesh.points[station*n:(station+1)*n,:2]*1000; labels=np.zeros(len(cells),int)
     for zone in zones:
         for r in zone['ranges']: labels[r['start']//factor:r['stop']//factor]=r['layer']
     fig,ax=plt.subplots(figsize=(7,6)); poly=PolyCollection(p[cells],array=labels.astype(float),cmap='viridis',edgecolors='#465767',linewidths=.25); ax.add_collection(poly); ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title='Inflation layers (0 = core)'); fig.colorbar(poly,ax=ax,label='Layer from wall')

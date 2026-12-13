@@ -29,13 +29,18 @@ def _topology(e,n):
 
 
 def qualityDiagnostics(mesh):
+    from .prisms import PrismMesh, prismQuality, prismTopology
+    if isinstance(mesh,PrismMesh):
+        d=prismQuality(mesh.points,mesh.prisms); _,a,b,_=prismTopology(mesh.prisms)
+        ratio=np.ones(len(mesh.prisms)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r); d['sizeRatio']=ratio
+        return d
     if not isinstance(mesh,(SectionMesh,TetMesh)): raise TypeError("Quality diagnostics require a simplex mesh")
     e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; d=elementQuality(mesh.points,e); _,a,b,_=_topology(e,len(mesh.points))
     ratio=np.ones(len(e)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r); d['sizeRatio']=ratio
     return d
 
 
-def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,maxSizeRatio=12.,maxElementSize=np.inf,maxSplits=150,maxSmooth=1000,minEdge=1e-7,minQuality=0.):
+def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,maxSizeRatio=12.,maxElementSize=np.inf,maxSplits=150,maxSmooth=1000,minEdge=1e-7,minQuality=0.,maxSplitFraction=1.):
     """Target low mean ratio, edge aspect, neighbor measure ratio and element size.
 
     Interior node moves accept only positive-measure patches with improved minimum
@@ -46,10 +51,11 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
     from numericalResearch.geometry.geometryIO import geometryFingerprint
     if mesh.metrics.get("inflationZones") or mesh.metrics.get("axialPlaneCoordinates"): raise ValueError("Layered mesh requires layer-preserving remeshing; ordinary refinement would invalidate layer ranges")
     if mesh.geometryFingerprint!=geometryFingerprint(geometry): raise ValueError("Geometry mismatch")
-    if iterations<0 or not 0<=targetQuality<=1 or maxSplits<0 or maxSmooth<0 or minEdge<=0 or maxAspectRatio<1 or maxSizeRatio<1: raise ValueError('Invalid refinement settings')
+    if iterations<0 or not 0<=targetQuality<=1 or maxSplits<0 or maxSmooth<0 or minEdge<=0 or maxAspectRatio<1 or maxSizeRatio<1 or not 0<=maxSplitFraction<=1: raise ValueError('Invalid refinement settings')
     p=mesh.points.copy(); e=(mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra).copy(); tags={n:mesh.surface(n).facets.copy() for n in mesh.surfaceNames}; dim=p.shape[1]; hist=[]
     original=elementQuality(p,e)['measure'].sum()
     for it in range(iterations):
+        parentCount=len(e); splitBudget=int(np.floor(maxSplitFraction*parentCount))
         d=elementQuality(p,e); bd,a,b,nc=_topology(e,len(p)); ratio=np.ones(len(e)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r)
         bad=np.flatnonzero((d['quality']<targetQuality)|(d['aspect']>maxAspectRatio)|(ratio>maxSizeRatio)|(d['size']>maxElementSize)); bad=bad[np.argsort(d['quality'][bad])]
         incidence=coo_matrix((np.ones(e.size),(e.ravel(),np.repeat(np.arange(len(e)),dim+1))),shape=(len(p),len(e))).tocsr(); boundary=set(bd.ravel()); smooth=0
@@ -65,7 +71,7 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
             cell=e[i]; pairs=[(a,b) for a in cell for b in cell if a<b]; a,b=max(pairs,key=lambda ab:np.linalg.norm(p[ab[0]]-p[ab[1]]))
             if np.linalg.norm(p[a]-p[b])<2*minEdge: continue
             star=np.intersect1d(incidence.indices[incidence.indptr[a]:incidence.indptr[a+1]],incidence.indices[incidence.indptr[b]:incidence.indptr[b+1]])
-            if any(j in blocked for j in star): continue
+            if any(j in blocked for j in star) or len(remove)+len(star)>splitBudget: continue
             mid=(p[a]+p[b])/2; old=e[star]; local=np.concatenate((p[np.unique(old)],mid[None,:])); ids=np.unique(old); child=np.searchsorted(ids,old); v=len(ids); l=child.copy(); rr=child.copy(); l[child==np.searchsorted(ids,a)]=v; rr[child==np.searchsorted(ids,b)]=v; children=np.vstack((l,rr)); after=elementQuality(local,children); before=elementQuality(p,old)['quality'].min()
             if after['measure'].min()<=0 or after['quality'].min()+1e-12<before: continue
             j=len(p)+len(append); append.append(mid); mapping=np.r_[ids,j]; new.append(mapping[children]); remove.update(star); blocked.update(star); splits.append((a,b,j))
@@ -74,7 +80,8 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
             for a,b,j in splits:
                 for name,f in tags.items():
                     hit=np.any(f==a,axis=1)&np.any(f==b,axis=1); l=f[hit].copy(); r=l.copy(); l[l==a]=j; r[r==b]=j; tags[name]=np.vstack((f[~hit],l,r))
-        after=elementQuality(p,e); hist.append(dict(iteration=it+1,targeted=int(len(bad)),smoothed=int(smooth),splitEdges=len(splits),elements=len(e),minimumQuality=float(after['quality'].min()),qualityP01=float(np.quantile(after['quality'],.01))))
+        if len(e)!=parentCount+len(remove) or len(e)>2*parentCount: raise RuntimeError('One-bisection-per-parent invariant failed')
+        after=elementQuality(p,e); hist.append(dict(iteration=it+1,targeted=int(len(bad)),smoothed=int(smooth),splitEdges=len(splits),parentsBefore=parentCount,bisectedParents=len(remove),maxChildrenPerParent=2 if remove else 1,elements=len(e),growthFactor=len(e)/parentCount,minimumQuality=float(after['quality'].min()),qualityP01=float(np.quantile(after['quality'],.01))))
         if not smooth and not splits: break
     d=elementQuality(p,e); bd,_,_,nc=_topology(e,len(p)); allf=np.concatenate(list(tags.values())) if tags else bd
     if d['measure'].min()<=0 or not np.isclose(d['measure'].sum(),original,rtol=1e-9,atol=1e-18) or not np.array_equal(np.unique(np.sort(allf,axis=1),axis=0),bd) or d['quality'].min()<minQuality: raise RuntimeError('Refined mesh failed quality or conformity check')

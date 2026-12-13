@@ -27,6 +27,12 @@ class InflationZone:
     def __post_init__(self):
         if not self.surface or not isinstance(self.layers,int) or self.layers<1 or not np.all(np.isfinite([self.firstHeight,self.growth,self.tangentialSpacing])) or min(self.firstHeight,self.growth,self.tangentialSpacing)<=0: raise ValueError('Invalid inflation zone')
 
+    @classmethod
+    def fromThickness(cls,surface,totalThickness,layers,growth=1.2,tangentialSpacing=.0002):
+        """Specify total wall-normal thickness instead of first height."""
+        if not isinstance(layers,int) or layers<1 or not np.isfinite(totalThickness) or totalThickness<=0 or not np.isfinite(growth) or growth<=0: raise ValueError("Invalid layer thickness controls")
+        return cls(surface,totalThickness/np.sum(growth**np.arange(layers,dtype=float)),layers,growth,tangentialSpacing)
+
     @property
     def distances(self): return np.r_[0.,np.cumsum(self.firstHeight*self.growth**np.arange(self.layers))]
 
@@ -76,7 +82,7 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
         outer=_offset(wall,zone.distances[-1]) if zone else wall.copy()
         if zone or seeds:
             target=zone.tangentialSpacing if zone else spacing
-            target=seeds.segmentSpacing(pin,wall,coordinate,target) if seeds else target
+            target=seeds.segmentSpacing(pin,wall,coordinate,target,limit=zone.tangentialSpacing if zone else None) if seeds else target
             n=np.maximum(1,np.ceil(np.maximum(np.linalg.norm(np.roll(wall,-1,axis=0)-wall,axis=1),np.linalg.norm(np.roll(outer,-1,axis=0)-outer,axis=1))/target).astype(int))
             def densify(a): return np.vstack([x+(y-x)*np.arange(k)[:,None]/k for x,y,k in zip(a,np.roll(a,-1,axis=0),n)])
             wall,outer=densify(wall),densify(outer)
@@ -110,13 +116,13 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     if seeds:
         from dataclasses import asdict
         from .seeds import resolvedGapCounts
-        metrics.update(seeds=asdict(seeds),gapSeeds=resolvedGapCounts(points,e,gaps),physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},acceptedGapSeeds=m.metrics.get('acceptedExtraSeeds',0),coreRefinementHistory=m.metrics.get('refinementHistory',[]),surfaceSeedCounts={name:len(wall) for name,pin,zone,wall,outer,line in data})
+        metrics.update(seeds=asdict(seeds),transverseSpacing=float(spacing),gapSeeds=resolvedGapCounts(points,e,gaps),physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},acceptedGapSeeds=m.metrics.get('acceptedExtraSeeds',0),coreRefinementHistory=m.metrics.get('refinementHistory',[]),surfaceSeedCounts={name:len(wall) for name,pin,zone,wall,outer,line in data})
     result=SectionMesh(coordinate,points,e,bd,metrics); result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components}); result.geometryFingerprint=geometryFingerprint(geometry); return result
 
 
-def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3):
+def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
     """Sweep fitted wall strips and harmonic-deformed core through an axial span.
-    Every triangular prism is split conformingly into three tetrahedra. Preserves
+    Choose linear prisms or conforming tetrahedral subdivision. Preserves
     layers and component tags. Large helical rotations may invert core elements;
     reject rather than silently repairing. No full-turn guarantee.
     """
@@ -124,7 +130,8 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     z0,z1=zRange
     if not 0<=z0<z1<=geometry.length or axialSpacing<=0 or not 0<=minQuality<=1: raise ValueError('Invalid sweep controls')
     s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
-    if len(s.triangles)*nz*3>maxElements: raise MemoryError('Inflated sweep element budget exceeded')
+    if elementType not in ("prism","tetrahedron"): raise ValueError("Invalid sweep element type")
+    if len(s.triangles)*nz*(1 if elementType=="prism" else 3)>maxElements: raise MemoryError('Inflated sweep element budget exceeded')
     # Dirichlet harmonic extension of all moving contour and layer nodes.
     edges=np.unique(np.sort(np.vstack([s.triangles[:,[0,1]],s.triangles[:,[1,2]],s.triangles[:,[2,0]]]),axis=1),axis=0); a,b=edges.T; weight=1/np.linalg.norm(p[a]-p[b],axis=1); A=coo_matrix((np.r_[weight,weight],(np.r_[a,b],np.r_[b,a])),shape=(n,n)).tocsr(); from scipy.sparse import diags
     L=diags(np.asarray(A.sum(axis=1)).ravel())-A; fixed=np.unique(np.concatenate([np.asarray(v,int) for v in s.metrics['contourNodes'].values()])); free=np.setdiff1d(np.arange(n),fixed); from scipy.sparse.linalg import factorized
@@ -137,29 +144,35 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         if len(free): q[free]=p[free]+np.column_stack([solve(-link@(q[fixed]-p[fixed])[:,i]) for i in range(2)])
         if np.any(elementQuality(q,s.triangles)['measure']<=0): raise RuntimeError('Helical sweep inverted a section; shorten axial span or use cut mesh')
         sections.append(np.column_stack((q,np.full(n,zz))))
-    points=np.vstack(sections); tri=np.sort(s.triangles,axis=1); a,b,c=tri.T; A,B,C=a+n,b+n,c+n
-    pattern=np.stack((np.column_stack((a,b,c,C)),np.column_stack((a,b,B,C)),np.column_stack((a,A,B,C))),axis=1)
-    t=(pattern[:,None,:,:]+np.arange(nz)[None,:,None,None]*n).reshape(-1,4)
-    straight=np.vstack((np.column_stack((p,np.zeros(n))),np.column_stack((p,np.ones(n)))))
-    sign=np.sign(elementQuality(straight,pattern.reshape(-1,4))['measure']).reshape(-1,3); flip=np.broadcast_to(sign[:,None,:]<0,(len(tri),nz,3)).ravel(); t[flip]=t[flip][:,[1,0,2,3]]
-    d=elementQuality(points,t); bd,_,_,nc=_topology(t,len(points))
-    if np.any(d['measure']<=0) or nc!=1 or d['quality'].min()<minQuality: raise RuntimeError('Inflated volume failed orientation/connectivity/quality gate')
-    tags={c.name:[] for c in geometry.components}; tags.update(inlet=[],outlet=[],crop=[]); edgeTags={tuple(sorted(edge)):name for name in s.surfaceNames for edge in s.surface(name).facets}
-    for f in bd:
-        k=f//n; i=np.unique(f%n)
-        if np.all(k==0): name='inlet' if z0==0 else 'crop'
-        elif np.all(k==nz): name='outlet' if z1==geometry.length else 'crop'
-        elif len(i)==2: name=edgeTags[tuple(i)]
-        else: raise RuntimeError('Unexpected interior boundary in sweep')
-        tags[name].append(f)
-    ranges=[]
-    for zone in s.metrics['inflationZones']:
-        ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
-    from .cutVolume import clearance
-    wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=clearance(geometry,points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
+    points=np.vstack(sections)
+    if elementType=="prism":
+        from .prisms import buildPrismMesh
+        m=buildPrismMesh(geometry,s,points,z,minQuality); metrics=m.metrics
+    else:
+        tri=np.sort(s.triangles,axis=1); a,b,c=tri.T; A,B,C=a+n,b+n,c+n
+        pattern=np.stack((np.column_stack((a,b,c,C)),np.column_stack((a,b,B,C)),np.column_stack((a,A,B,C))),axis=1)
+        t=(pattern[:,None,:,:]+np.arange(nz)[None,:,None,None]*n).reshape(-1,4)
+        straight=np.vstack((np.column_stack((p,np.zeros(n))),np.column_stack((p,np.ones(n)))))
+        sign=np.sign(elementQuality(straight,pattern.reshape(-1,4))['measure']).reshape(-1,3); flip=np.broadcast_to(sign[:,None,:]<0,(len(tri),nz,3)).ravel(); t[flip]=t[flip][:,[1,0,2,3]]
+        d=elementQuality(points,t); bd,_,_,nc=_topology(t,len(points))
+        if np.any(d['measure']<=0) or nc!=1 or d['quality'].min()<minQuality: raise RuntimeError('Inflated volume failed orientation/connectivity/quality gate')
+        tags={c.name:[] for c in geometry.components}; tags.update(inlet=[],outlet=[],crop=[]); edgeTags={tuple(sorted(edge)):name for name in s.surfaceNames for edge in s.surface(name).facets}
+        for f in bd:
+            k=f//n; i=np.unique(f%n)
+            if np.all(k==0): name='inlet' if z0==0 else 'crop'
+            elif np.all(k==nz): name='outlet' if z1==geometry.length else 'crop'
+            elif len(i)==2: name=edgeTags[tuple(i)]
+            else: raise RuntimeError('Unexpected interior boundary in sweep')
+            tags[name].append(f)
+        ranges=[]
+        for zone in s.metrics['inflationZones']:
+            ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
+        from .cutVolume import clearance
+        wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=clearance(geometry,points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
+        m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True)
     if seeds:
         from .seeds import resolvedGapCounts
-        metrics.update(seeds=s.metrics['seeds'],gapSeeds=s.metrics['gapSeeds'],acceptedGapSeeds=s.metrics['acceptedGapSeeds'],coreRefinementHistory=s.metrics['coreRefinementHistory'],surfaceSeedCounts=s.metrics['surfaceSeedCounts'],physicalSurfaceNodeCounts=s.metrics['physicalSurfaceNodeCounts'],axialPlaneCoordinates=z.tolist())
+        metrics.update(seeds=s.metrics['seeds'],transverseSpacing=float(transverseSpacing),gapSeeds=s.metrics['gapSeeds'],acceptedGapSeeds=s.metrics['acceptedGapSeeds'],coreRefinementHistory=s.metrics['coreRefinementHistory'],surfaceSeedCounts=s.metrics['surfaceSeedCounts'],physicalSurfaceNodeCounts=s.metrics['physicalSurfaceNodeCounts'],axialPlaneCoordinates=z.tolist())
         checks=[]
         for i in np.unique(np.rint(np.linspace(0,nz,min(gapCheckStations,len(z)))).astype(int)):
             zz=float(z[i]); _,gaps=seeds.gapSites(geometry,zz,geometry.section(zz,chordTolerance),chordTolerance)
@@ -167,4 +180,4 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
             for gap in gaps: gap.pop('eligibleCoreSites',None)
             checks.append(dict(station=int(i),z=zz,probeCount=len(gaps),targetsMet=sum(d['resolvedIntervals']>=d['targetCells'] for d in gaps),minimumResolvedIntervals=min((d['resolvedIntervals'] for d in gaps),default=None),maximumResolvedIntervals=max((d['resolvedIntervals'] for d in gaps),default=None),gaps=gaps))
         metrics['gapStationChecks']=checks
-    m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True); m.geometryFingerprint=geometryFingerprint(geometry); return m
+    m.geometryFingerprint=geometryFingerprint(geometry); return m

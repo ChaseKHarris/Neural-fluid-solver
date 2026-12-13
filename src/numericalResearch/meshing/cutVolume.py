@@ -55,7 +55,7 @@ def clearance(geometry,xyz):
     return val,tags
 
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
@@ -84,7 +84,7 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     backgroundHistory=[]
     if geometryRefinementIterations:
         from .backgroundRefinement import refineBackground
-        p,t,f,backgroundHistory=refineBackground(p,t,lambda points:clearance(geometry,points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra)
+        p,t,f,backgroundHistory=refineBackground(p,t,lambda points:clearance(geometry,points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra,backgroundSplitFraction)
     else: f,_=clearance(geometry,p)
     f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
     from .interfaceQuality import snapInterface

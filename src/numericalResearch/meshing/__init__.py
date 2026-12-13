@@ -14,3 +14,6 @@ from .inflation import InflationZone, meshInflatedSection, meshInflatedVolume
 
 from .seeds import BundleSeeds
 from .qualityHotspots import hotspotData, plotQualityHotspots
+
+from .seededMesh import meshSeededSection, meshSeededVolume
+from .prisms import PrismMesh, prismQuality

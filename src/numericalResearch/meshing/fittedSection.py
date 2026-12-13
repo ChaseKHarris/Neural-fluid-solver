@@ -26,7 +26,7 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     for ring in rings:
         start=len(points)
         for a,b in zip(ring,np.roll(ring,-1,axis=0)):
-            n=max(1,int(np.ceil(np.linalg.norm(b-a)/spacing)))
+            n=1 if preserveBoundarySeeds else max(1,int(np.ceil(np.linalg.norm(b-a)/spacing)))
             points.extend(a+(b-a)*t/n for t in range(n))
         stop=len(points); edges.extend(zip(range(start,stop),np.roll(np.arange(start,stop),-1)))
     p=np.asarray(points); boundary=np.asarray(edges,dtype=int)
