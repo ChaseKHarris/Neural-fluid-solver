@@ -1,0 +1,19 @@
+import numpy as np
+import pytest
+from numericalResearch.geometry.steppedAnnulus import StepGeometry
+from numericalResearch.meshing.steppedMesh import GradedStepMesher
+from numericalResearch.solvers.periodicPrismFlow import PeriodicPrismFlow
+from numericalResearch.solvers.compactPeriodicPrismFlow import CompactPeriodicPrismFlow
+
+@pytest.mark.parametrize('mode',['laminar','sst'])
+def test_compact_matches_original(mode):
+    g=StepGeometry();m=GradedStepMesher(.002,1,.00035,1.25,16,True)
+    a=PeriodicPrismFlow(g,m,mode,dt=.02)
+    b=CompactPeriodicPrismFlow(g,m,mode,dt=.02)
+    assert b.fullCount==len(a.fullCells) and b.fullNodeCount==len(a.fullPoints)
+    assert np.isclose(b.quality['minQ'],a.quality['minQ'],rtol=1e-10)
+    for _ in range(5):a.step();b.step()
+    for x,y in zip(a.fullFields(),b.fullFields()):
+        assert np.allclose(x,y,rtol=2e-6,atol=1e-8)
+    assert b.linearResidual<=1e-9
+    assert abs(b.energyError)<1e-8
