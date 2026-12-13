@@ -13,7 +13,8 @@ from scipy.sparse import coo_matrix
 from .fittedSection import meshFittedSection
 from .sectionMesh import SectionMesh
 from .cutVolume import TetMesh
-from .refinement import elementQuality, _topology
+from .refinement import elementQuality
+from .topology import simplexTopology
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 @dataclass(frozen=True)
@@ -110,7 +111,7 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
             if np.any(measure[:n]*measure[n:]<=0): raise RuntimeError('Inflation strip folded; reduce thickness or refine contour')
             neg=measure<0; tri[neg]=tri[neg][:,[0,2,1]]; elements.append(tri); starts.append(dict(layer=k+1,start=offset,stop=offset+len(tri),height=float(zone.distances[k+1]-zone.distances[k]))); offset+=len(tri); previous=new
         wallEdges.append(previous[local]); motion[name]+=allNew; ranges.append(dict(requestedSurface=zone.surface,contour=name,firstHeight=zone.firstHeight,layers=zone.layers,growth=zone.growth,totalThickness=float(zone.distances[-1]),ranges=starts))
-    e=np.vstack(elements); bd,_,_,nc=_topology(e,len(points)); allWalls=np.sort(np.vstack(wallEdges),axis=1); quality=elementQuality(points,e); area=quality['measure'].sum()
+    e=np.vstack(elements); bd,_,_,nc=simplexTopology(e,len(points)); allWalls=np.sort(np.vstack(wallEdges),axis=1); quality=elementQuality(points,e); area=quality['measure'].sum()
     if nc!=1 or np.any(quality['measure']<=0) or not np.array_equal(np.unique(allWalls,axis=0),bd) or abs(area/section.area-1)>1e-8 or quality['quality'].min()<minQuality: raise RuntimeError('Inflated section failed topology/area/quality validation')
     tags=geometry.boundaryOwners(points[bd].mean(axis=1),coordinate,chordTolerance); metrics=dict(nodes=len(points),triangles=len(e),boundaryEdges=len(bd),meshArea=float(area),relativeAreaError=float(abs(area/section.area-1)),connectedComponents=int(nc),minimumTriangleQuality=float(quality['quality'].min()),qualityP01=float(np.quantile(quality['quality'],.01)),minimumTriangleArea=float(quality['measure'].min()),inflationZones=ranges,coreElements=len(m.triangles),coreNodes=m.nodeCount,contourNodes=motion)
     if seeds:
@@ -154,7 +155,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         t=(pattern[:,None,:,:]+np.arange(nz)[None,:,None,None]*n).reshape(-1,4)
         straight=np.vstack((np.column_stack((p,np.zeros(n))),np.column_stack((p,np.ones(n)))))
         sign=np.sign(elementQuality(straight,pattern.reshape(-1,4))['measure']).reshape(-1,3); flip=np.broadcast_to(sign[:,None,:]<0,(len(tri),nz,3)).ravel(); t[flip]=t[flip][:,[1,0,2,3]]
-        d=elementQuality(points,t); bd,_,_,nc=_topology(t,len(points))
+        d=elementQuality(points,t); bd,_,_,nc=simplexTopology(t,len(points))
         if np.any(d['measure']<=0) or nc!=1 or d['quality'].min()<minQuality: raise RuntimeError('Inflated volume failed orientation/connectivity/quality gate')
         tags={c.name:[] for c in geometry.components}; tags.update(inlet=[],outlet=[],crop=[]); edgeTags={tuple(sorted(edge)):name for name in s.surfaceNames for edge in s.surface(name).facets}
         for f in bd:
@@ -167,7 +168,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         ranges=[]
         for zone in s.metrics['inflationZones']:
             ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
-        from .cutVolume import clearance
+        from numericalResearch.geometry.fields import clearance
         wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=clearance(geometry,points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
         m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True)
     if seeds:

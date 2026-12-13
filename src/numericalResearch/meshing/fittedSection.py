@@ -62,8 +62,8 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     areas=np.abs(cross)/2; q=4*np.sqrt(3)*areas/np.sum((a-b)**2+(b-c)**2+(c-a)**2,axis=1)
     e,count=np.unique(np.sort(np.vstack((tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]])),axis=1),axis=0,return_counts=True); bd=e[count==1]
     area=areas.sum(); perimeter=np.linalg.norm(p[bd[:,1]]-p[bd[:,0]],axis=1).sum(); ae=abs(area/section.area-1); pe=abs(perimeter/section.length-1)
-    from .refinement import _topology
-    _,_,_,nc=_topology(tri,len(p))
+    from .topology import simplexTopology
+    _,_,_,nc=simplexTopology(tri,len(p))
     if np.any(count>2) or np.any(areas<=0) or ae>1e-8 or pe>1e-8 or (not refinementIterations and q.min()<minQuality): raise RuntimeError(f'Section topology/quality gate failed {ae=} {pe=} {q.min()=} {areas.min()=} {count.max()=}')
     metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step,acceptedExtraSeeds=acceptedCount)
     mesh=SectionMesh(coordinate,p,tri,bd,metrics,axis); mesh.geometryFingerprint=geometryFingerprint(geometry)

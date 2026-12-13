@@ -5,7 +5,8 @@ from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.geometry.geometryIO import exportGeometry,importGeometry,geometryFingerprint
 from numericalResearch.meshing.sectionMesh import meshSection,meshVolume
 from numericalResearch.meshing.fittedSection import meshFittedSection
-from numericalResearch.meshing.cutVolume import meshCutVolume,clearance
+from numericalResearch.meshing.cutVolume import meshCutVolume
+from numericalResearch.geometry.fields import clearance
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
 
 G=HelicalBundle(.0508,.0518,1,2.,.0782,wireDiameter=.001,wireOverlap=.0001,wrapPitch=.2,junctionFill=.5)

@@ -17,3 +17,7 @@ from .qualityHotspots import hotspotData, plotQualityHotspots
 
 from .seededMesh import meshSeededSection, meshSeededVolume
 from .prisms import PrismMesh, prismQuality
+
+from .topology import CellTopology
+from .identity import MeshField, meshFingerprint
+from .periodic import PeriodicPair

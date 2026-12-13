@@ -4,9 +4,14 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from .surfaces import SurfaceMesh
+from .topology import CellTopology, canonicalFaces
 
 @dataclass
 class PrismMesh(SurfaceMesh):
+    cellType = "prism"
+    @property
+    def cells(self): return self.prisms
+
     points: np.ndarray
     prisms: np.ndarray  # CCW lower triangle then corresponding upper triangle
     boundaryFaces: np.ndarray  # quads; triangular end faces repeat last node
@@ -42,27 +47,12 @@ def prismQuality(points,prisms):
     return dict(measure=volume,minimumDeterminant=minimum,quality=q,scaledJacobian=sj,aspect=lengths.max(axis=1)/np.maximum(lengths.min(axis=1),1e-300),size=lengths.max(axis=1))
 
 
-def canonicalFaces(faces):
-    """Canonical quad keys; triangle padding uses highest node repeated."""
-    a=np.sort(faces,axis=1); tri=(a[:,0]==a[:,1])|(a[:,1]==a[:,2])|(a[:,2]==a[:,3]); rows=a[tri]
-    if len(rows):
-        distinct=np.ones_like(rows,bool); distinct[:,1:]=rows[:,1:]!=rows[:,:-1]
-        if np.any(distinct.sum(axis=1)!=3): raise ValueError('Degenerate face')
-        a[tri,:3]=rows[distinct].reshape(-1,3); a[tri,3]=a[tri,2]
-    return a
-
-
 def prismTopology(cells):
-    f=np.vstack([cells[:,i] for i in ((0,1,2,2),(3,4,5,5),(0,1,4,3),(1,2,5,4),(2,0,3,5))]); keys=canonicalFaces(f)
-    u,inv,count=np.unique(keys,axis=0,return_inverse=True,return_counts=True)
-    if np.any(count>2): raise RuntimeError('Nonmanifold wedge mesh')
-    ids=np.tile(np.arange(len(cells)),5); order=np.argsort(inv); start=np.r_[0,np.cumsum(count)[:-1]][count==2]; a=ids[order[start]]; b=ids[order[start+1]]
-    graph=coo_matrix((np.ones(len(a)),(a,b)),shape=(len(cells),len(cells))).tocsr()
-    return u[count==1],a,b,connected_components(graph,directed=False,return_labels=False)
+    return CellTopology.fromCells(cells,'prism').summary()
 
 
 def buildPrismMesh(geometry,section,points,z,minQuality):
-    from .cutVolume import clearance
+    from numericalResearch.geometry.fields import clearance
     n=section.nodeCount; nz=len(z)-1; tri=section.triangles
     cells=(np.concatenate((tri,tri+n),axis=1)[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,6)
     d=prismQuality(points,cells)

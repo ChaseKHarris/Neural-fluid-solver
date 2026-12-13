@@ -3,7 +3,8 @@ import numpy as np
 import pytest
 from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.geometry.secondary import secondaryBridges
-from numericalResearch.meshing.cutVolume import clearance,meshCutVolume
+from numericalResearch.geometry.fields import clearance
+from numericalResearch.meshing.cutVolume import meshCutVolume
 from numericalResearch.meshing.fittedSection import meshFittedSection
 from numericalResearch.meshing.planes import couplePlanes
 from numericalResearch.meshing.meshIO import exportMesh,importMesh

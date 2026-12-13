@@ -12,10 +12,14 @@ from scipy.sparse.csgraph import connected_components
 from .sectionMesh import _edges
 from .surfaces import SurfaceMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
-from numericalResearch.geometry.secondary import secondaryFields
+from numericalResearch.geometry.fields import clearance
 
 @dataclass
 class TetMesh(SurfaceMesh):
+    cellType = "tetrahedron"
+    @property
+    def cells(self): return self.tetrahedra
+
     points: np.ndarray  # xyz, metres
     tetrahedra: np.ndarray  # positively oriented node indices
     boundaryFaces: np.ndarray
@@ -23,36 +27,6 @@ class TetMesh(SurfaceMesh):
     @property
     def nodeCount(self): return len(self.points)
     def nodeCoordinates(self,ids): return self.points[ids]
-
-
-def clearance(geometry,xyz):
-    """Positive inside fluid, negative in solid; nearest constraint ID.
-    Convex bridge uses normalized half-planes, not Euclidean corner distance.
-    """
-    xyz=np.asarray(xyz,float); xy=xyz[:,:2]; z=xyz[:,2]; duct=geometry.duct
-    val=duct.size-(np.linalg.norm(xy,axis=1) if duct.normals is None else np.max(xy@duct.normals.T,axis=1))
-    tags=np.full(len(xy),duct.name,dtype=f'U{max(len(c.name) for c in geometry.components)}')
-    def update(v,name):
-        take=v<val; val[take]=v[take]; tags[take]=name
-    for pin in geometry.pins:
-        local=xy-pin.center; update(np.linalg.norm(local,axis=1)-pin.radius,pin.name)
-        w=pin.wire
-        if w:
-            a=w.handedness*2*np.pi*z/w.pitchLength
-            c,s=np.cos(a),np.sin(a)
-            # Rotate into the wire's z=0 section.
-            u=np.column_stack((local[:,0]*c+local[:,1]*s,-local[:,0]*s+local[:,1]*c))+pin.center
-            v=np.linalg.norm(u-w.center(pin,0),axis=1)-w.diameter/2
-            b=w.bridge(pin,0)
-            if b is not None:
-                e=np.roll(b,-1,axis=0)-b; norm=np.linalg.norm(e,axis=1)
-                direction=np.sign(np.sum(b[:,0]*np.roll(b[:,1],-1)-b[:,1]*np.roll(b[:,0],-1)))
-                q=u[:,None,:]-b
-                v=np.minimum(v,np.max(-direction*(e[:,0]*q[:,:,1]-e[:,1]*q[:,:,0])/norm,axis=1))
-            update(v,w.name)
-    for ids,v,name in secondaryFields(geometry,xyz):
-        take=v<val[ids]; val[ids[take]]=v[take]; tags[ids[take]]=name
-    return val,tags
 
 
 def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.):
@@ -130,10 +104,8 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     a,b,c,d=pp[tet].transpose(1,0,2); det=np.einsum('ij,ij->i',b-a,np.cross(c-a,d-a)); neg=det<0; tet[neg]=tet[neg][:,[1,0,2,3]]; vol=np.abs(det)/6
     edges2=sum(np.sum((pp[tet[:,i]]-pp[tet[:,j]])**2,axis=1) for i in range(4) for j in range(i)); quality=12*(3*vol)**(2/3)/edges2
     if np.any(vol<=0) or not np.isfinite(quality).all() or (not refinementIterations and quality.min()<minQuality): raise RuntimeError('Invalid tetrahedron or quality gate failed')
-    raw=np.vstack([tet[:,face] for face in faces]); sortedFaces=np.sort(raw,axis=1); unique,first,fi,counts=np.unique(sortedFaces,axis=0,return_index=True,return_inverse=True,return_counts=True)
-    if np.any(counts>2): raise RuntimeError('Nonmanifold tetrahedral mesh')
-    boundary=unique[counts==1]; incident=np.tile(np.arange(len(tet)),4); order=np.argsort(fi); start=np.r_[0,np.cumsum(counts)[:-1]][counts==2]; l=incident[order[start]]; r=incident[order[start+1]]
-    graph=coo_matrix((np.ones(len(l)),(l,r)),shape=(len(tet),len(tet))).tocsr(); components=connected_components(graph,directed=False,return_labels=False)
+    from .topology import simplexTopology
+    boundary,_,_,components=simplexTopology(tet,len(pp))
     tags=np.full(len(boundary),'',dtype=f'U{max(6,max(len(c.name) for c in geometry.components))}'); bv=pp[boundary]; tol=1e-13
     for ax,lo,hi in ((0,x0,x1),(1,y0,y1),(2,z0,z1)):
         for side,value in enumerate((lo,hi)):

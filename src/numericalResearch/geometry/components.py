@@ -247,6 +247,11 @@ class BundleGeometry:
         if result.is_empty or not result.is_valid: raise RuntimeError('Invalid fluid section')
         return result
 
+    def clearance(self,xyz):
+        """Signed implicit fluid field and controlling component, independent of mesh."""
+        from .fields import clearance
+        return clearance(self,xyz)
+
     def contains(self,xy,z): return self.solidOwners(xy,z)==''
 
     def solidOwners(self,xy,z):

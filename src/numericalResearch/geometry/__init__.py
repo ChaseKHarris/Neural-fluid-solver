@@ -5,3 +5,5 @@ from .helicalBundle import HelicalBundle
 from .geometryIO import exportGeometry, importGeometry, geometryFingerprint
 
 from .secondary import secondaryBridges
+
+from .fields import clearance

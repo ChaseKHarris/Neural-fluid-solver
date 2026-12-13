@@ -65,6 +65,7 @@ class HelicalBundle:
         self.assembly._checkZ(z); return np.array([p.wire.center(p,z) for p in self.pins if p.wire])
     def outerPolygon(self,chordTolerance=1e-5): return self.duct.section(chordTolerance)
     def section(self,z,chordTolerance=1e-5): return self.assembly.section(z,chordTolerance)
+    def clearance(self,xyz): return self.assembly.clearance(xyz)
     def contains(self,xy,z): return self.assembly.contains(xy,z)
     def solidOwners(self,xy,z): return self.assembly.solidOwners(xy,z)
     def boundaryOwners(self,xy,z,chordTolerance): return self.assembly.boundaryOwners(xy,z,chordTolerance)

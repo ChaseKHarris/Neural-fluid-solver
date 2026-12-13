@@ -4,7 +4,7 @@ import shapely as sh
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from contourpy import contour_generator
-from .cutVolume import clearance
+from numericalResearch.geometry.fields import clearance
 
 
 def planeAxes(axis):

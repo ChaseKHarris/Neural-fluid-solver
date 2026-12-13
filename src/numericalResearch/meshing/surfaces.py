@@ -19,6 +19,36 @@ class SurfaceSelection:
         return np.take(a,self.nodeIds,axis=nodeAxis)
 
 class SurfaceMesh:
+    """Common mesh query interface; no generator or solver state.
+
+    Geometry and mesh provenance are separate. Topology is calculated on demand
+    because numerical arrays remain publicly editable.
+    """
+    geometryFingerprint = None
+
+    @property
+    def cellCount(self): return len(self.cells)
+
+    def faceTopology(self):
+        from .topology import CellTopology
+        return CellTopology.fromCells(self.cells,self.cellType,self.nodeCount)
+
+    def surfaceFaceIds(self,*components):
+        return self.faceTopology().faceIds(self.surface(*components).facets,boundaryOnly=True)
+
+    def cellCenters(self):
+        cells=self.cells
+        return self.nodeCoordinates(cells.ravel()).reshape(*cells.shape,3).mean(axis=1)
+
+    def assertGeometry(self,geometry):
+        from numericalResearch.geometry.geometryIO import geometryFingerprint
+        if self.geometryFingerprint!=geometryFingerprint(geometry): raise ValueError('Mesh geometry mismatch or missing provenance')
+
+    def fingerprint(self):
+        """Identity of ordered coordinates, cells, geometry and named patches."""
+        from .identity import meshFingerprint
+        return meshFingerprint(self)
+
     def bindSurfaces(self, components, facets, approximate=False):
         """Called once by mesher. Register stable IDs and read-only connectivity."""
         if hasattr(self,'_surfaceFacets'): raise RuntimeError('Mesh surfaces already bound')

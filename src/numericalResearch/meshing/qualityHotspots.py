@@ -2,7 +2,7 @@
 import numpy as np
 from .refinement import elementQuality
 from .sectionMesh import SectionMesh
-from .cutVolume import clearance
+from numericalResearch.geometry.fields import clearance
 from .prisms import prismQuality
 
 

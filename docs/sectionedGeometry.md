@@ -291,3 +291,30 @@ mx = meshSeededSection(g,.004,seeds,axis='x',sampleSpacing=.0005)
 ```
 
 The default swept cell type is a six-node linear prism; `elementType="tetrahedron"` is available as a comparison. `PrismMesh.prisms` is lower CCW triangle followed by corresponding upper triangle. The prism determinant is a quadratic in the axial natural coordinate, independent of transverse natural coordinates; minimum determinant including the interior extremum is checked, and volume is integrated analytically. Shape quality and scaled Jacobian are sampled at three transverse corner locations on three axial stations; they are not continuous global minima. Named wall quadrilaterals and triangle end faces (repeat final node in CSV) survive restart. No automatic mixed wedge/tetrahedral conversion or high-order geometry mapping. All linear wedge nodes are on prescribed planes. Topology correspondence is required; independently triangulated planes with different topology need transition elements. Core refinements use a disjoint edge-star schedule: each original element is bisected at most once in a pass, with maxSplitFraction optionally limiting the fraction of parents split. The cut mesher has backgroundSplitFraction for pre-cut bisections. Failed quality, inversion or geometry checks reject a mesh rather than silently increasing refinement. Benchmark 011 contains the controlled parameter graphs. Full-turn sweep still fails inversion; short-span prism meshes are not CFD references.
+
+
+## Architecture review: mesh objects and solver-independent connectivity
+
+Geometry owns the solid components and implicit fluid field (`geometry.fields`, `BundleGeometry.clearance`). The field gives signed lateral clearance and a controlling constraint ID, not an exact distance, a signed distance to axial end caps, or the deterministic solid ownership rule used in overlap regions. Mesh generation uses this shared field, including longitudinal plane contours, cut cells and wall diagnostics. Independent section meshes remain geometry-derived.
+
+All SectionMesh, PrismMesh, TetMesh and VoxelMesh instances expose `cellType`, `cells`, `cellCount`, `nodeCount`, `nodeCoordinates(ids)`, `cellCenters()`, `faceTopology()`, `surface(...)`, `surfaceFaceIds(...)`, `assertGeometry(geometry)` and `fingerprint()`. Geometry components and surface patches are separate: one geometry can have multiple meshes. Face IDs are deterministic from sorted keys; owner-oriented face order assumes correctly oriented cells, and 2D edge order is in local plane coordinates. Boundary neighbor=-1. The topology object is an on-demand snapshot; rebuild it after changing mesh arrays. Cell centers are vertex averages, not exact integrated centroids. Voxel topology materializes the active hexes, so use structured operations for very large preview grids.
+
+```python
+from numericalResearch.meshing import CellTopology, MeshField, PeriodicPair
+
+topology = mesh.faceTopology()
+interior = topology.internalIds
+owner = topology.owner[interior]
+neighbor = topology.neighbor[interior]
+pinFaces = topology.faceIds(mesh.surface(geometry.pinAt(1,1)).facets, boundaryOnly=True)
+
+# T_history is supplied by a future solver, with shape (time, node).
+temperature = MeshField.fromMesh(mesh, T_history)
+wallHistory = temperature.onSurface(mesh, geometry.pinAt(1,1))
+# For matching full-domain end faces only; no assumption about flow periodicity:
+pair = PeriodicPair.fromMesh(mesh, 'inlet', 'outlet', (0.,0.,geometry.length))
+```
+
+Topology/adjacency routines are reused by prism/tetrahedral meshing, refinement, import validation and periodic stitching. The geometry fingerprint checks physical geometry identity; a separate mesh fingerprint checks ordered nodes, cells and surface facets, and detects reordered or changed meshes even when sizes agree. MeshField copies the values and records node/cell association and entity axis. Cell-centered wall reconstruction belongs to the future solver; no interpolation of cell values onto a wall is implied. Fingerprints are recomputed on demand; no stale cache is retained. PeriodicPair only matches translated nodes and faces one-to-one; it neither imposes a boundary condition nor makes the solution periodic.
+
+This refactor does not implement finite-volume face quadrature, conservative transfer, multigrid coarsening, subchannel networks, turbulence, heat transport, or time integration. Geometry and connectivity interfaces are the inputs to those future modules. Axially perturbed geometries require a future component profile abstraction and validated interpolation rather than silently assuming rigid circular pins. Full-turn wedge inversion and high-order geometry remain open. See architecture review in `docs/meshArchitecture.md`.

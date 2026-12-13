@@ -21,6 +21,10 @@ class SectionedGeometry(Protocol):
 
 @dataclass
 class SectionMesh(SurfaceMesh):
+    cellType = "triangle"
+    @property
+    def cells(self): return self.triangles
+
     coordinate: float  # location along axis [m]
     points: np.ndarray  # xy nodes [m]
     triangles: np.ndarray  # counterclockwise node indices
@@ -37,6 +41,15 @@ class SectionMesh(SurfaceMesh):
 
 @dataclass
 class VoxelMesh(SurfaceMesh):
+    cellType = "hexahedron"
+    @property
+    def cells(self):
+        """Materialize active hexes in layer order (can be expensive)."""
+        return np.vstack([self.layerHexes(k) for k in range(len(self.z)-1)])
+
+    @property
+    def cellCount(self): return int(np.count_nonzero(self.occupied))
+
     x: np.ndarray  # grid face coordinates [m]
     y: np.ndarray
     z: np.ndarray

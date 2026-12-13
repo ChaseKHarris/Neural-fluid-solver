@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 from .sectionMesh import SectionMesh, VoxelMesh
 from .cutVolume import TetMesh
-from .prisms import PrismMesh, prismQuality, prismTopology, canonicalFaces
+from .prisms import PrismMesh, prismQuality
+from .topology import CellTopology, canonicalFaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
@@ -20,7 +21,7 @@ def _digest(path):
 def exportMesh(mesh,geometry,directory):
     """Write CSV node/element/surface data plus JSON manifest; no remeshing required."""
     fingerprint=geometryFingerprint(geometry)
-    if getattr(mesh,'geometryFingerprint',None)!=fingerprint: raise ValueError('Mesh geometry mismatch or missing provenance')
+    mesh.assertGeometry(geometry)
     directory=Path(directory); directory.mkdir(parents=True,exist_ok=False)
     if isinstance(mesh,SectionMesh):
         kind='triangle'; points=mesh.nodeCoordinates(np.arange(mesh.nodeCount)); elements=mesh.triangles; width=2; extra={'coordinate':float(mesh.coordinate),'axis':mesh.axis}
@@ -70,7 +71,7 @@ def importMesh(directory,geometry):
         if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=6 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid wedge data')
         q=prismQuality(points,elements)
         if np.any(q['minimumDeterminant']<=0): raise ValueError('Invalid prism Jacobian')
-        boundary,_,_,_=prismTopology(elements); mesh=PrismMesh(points,elements,boundary,d['metrics'])
+        boundary=CellTopology.fromCells(elements,kind,len(points)).summary()[0]; mesh=PrismMesh(points,elements,boundary,d['metrics'])
     elif kind in ('triangle','tetrahedron'):
         points=load('nodes.csv'); elements=load('elements.csv',int); width=2 if kind=='triangle' else 3
         if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=width+1 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid node/element data')
@@ -83,9 +84,7 @@ def importMesh(directory,geometry):
         else:
             a,b,c,e=points[elements].transpose(1,0,2); measure=np.einsum('ij,ij->i',b-a,np.cross(c-a,e-a)); faces=((0,1,2),(0,1,3),(0,2,3),(1,2,3))
         if np.any(measure<=0): raise ValueError('Invalid element orientation/measure')
-        facets,count=np.unique(np.sort(np.vstack([elements[:,f] for f in faces]),axis=1),axis=0,return_counts=True)
-        if np.any(count>2): raise ValueError('Nonmanifold mesh')
-        boundary=facets[count==1]
+        boundary=CellTopology.fromCells(elements,kind,len(points)).summary()[0]
         mesh=SectionMesh(d['coordinate'],local,elements,boundary,d['metrics'],d['axis']) if kind=='triangle' else TetMesh(points,elements,boundary,d['metrics'])
     else: raise ValueError('Unsupported mesh kind')
     if mesh.nodeCount!=d['nodeCount']: raise ValueError('Node count mismatch')

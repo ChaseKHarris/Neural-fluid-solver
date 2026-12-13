@@ -4,6 +4,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from .sectionMesh import SectionMesh
 from .cutVolume import TetMesh
+from .topology import simplexTopology, adjacentMeasureRatio
 
 
 def elementQuality(points,elements):
@@ -19,24 +20,15 @@ def elementQuality(points,elements):
     return dict(measure=measure,quality=q,aspect=lengths.max(axis=1)/np.maximum(lengths.min(axis=1),1e-300),size=lengths.max(axis=1))
 
 
-def _topology(e,n):
-    dim=e.shape[1]-1; f=np.vstack([np.delete(e,j,axis=1) for j in range(dim+1)]); f=np.sort(f,axis=1)
-    u,inv,count=np.unique(f,axis=0,return_inverse=True,return_counts=True)
-    if np.any(count>2): raise RuntimeError('Nonmanifold mesh')
-    ids=np.tile(np.arange(len(e)),dim+1); order=np.argsort(inv); start=np.r_[0,np.cumsum(count)[:-1]][count==2]; a=ids[order[start]]; b=ids[order[start+1]]
-    graph=coo_matrix((np.ones(len(a)),(a,b)),shape=(len(e),len(e))).tocsr()
-    return u[count==1],a,b,connected_components(graph,directed=False,return_labels=False)
-
-
 def qualityDiagnostics(mesh):
     from .prisms import PrismMesh, prismQuality, prismTopology
     if isinstance(mesh,PrismMesh):
         d=prismQuality(mesh.points,mesh.prisms); _,a,b,_=prismTopology(mesh.prisms)
-        ratio=np.ones(len(mesh.prisms)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r); d['sizeRatio']=ratio
+        d['sizeRatio']=adjacentMeasureRatio(d['measure'],a,b)
         return d
     if not isinstance(mesh,(SectionMesh,TetMesh)): raise TypeError("Quality diagnostics require a simplex mesh")
-    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; d=elementQuality(mesh.points,e); _,a,b,_=_topology(e,len(mesh.points))
-    ratio=np.ones(len(e)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r); d['sizeRatio']=ratio
+    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; d=elementQuality(mesh.points,e); _,a,b,_=simplexTopology(e,len(mesh.points))
+    d['sizeRatio']=adjacentMeasureRatio(d['measure'],a,b)
     return d
 
 
@@ -56,7 +48,7 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
     original=elementQuality(p,e)['measure'].sum()
     for it in range(iterations):
         parentCount=len(e); splitBudget=int(np.floor(maxSplitFraction*parentCount))
-        d=elementQuality(p,e); bd,a,b,nc=_topology(e,len(p)); ratio=np.ones(len(e)); r=np.maximum(d['measure'][a]/d['measure'][b],d['measure'][b]/d['measure'][a]); np.maximum.at(ratio,a,r); np.maximum.at(ratio,b,r)
+        d=elementQuality(p,e); bd,a,b,nc=simplexTopology(e,len(p)); ratio=adjacentMeasureRatio(d['measure'],a,b)
         bad=np.flatnonzero((d['quality']<targetQuality)|(d['aspect']>maxAspectRatio)|(ratio>maxSizeRatio)|(d['size']>maxElementSize)); bad=bad[np.argsort(d['quality'][bad])]
         incidence=coo_matrix((np.ones(e.size),(e.ravel(),np.repeat(np.arange(len(e)),dim+1))),shape=(len(p),len(e))).tocsr(); boundary=set(bd.ravel()); smooth=0
         for v in np.unique(e[bad])[:maxSmooth]:
@@ -83,7 +75,7 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
         if len(e)!=parentCount+len(remove) or len(e)>2*parentCount: raise RuntimeError('One-bisection-per-parent invariant failed')
         after=elementQuality(p,e); hist.append(dict(iteration=it+1,targeted=int(len(bad)),smoothed=int(smooth),splitEdges=len(splits),parentsBefore=parentCount,bisectedParents=len(remove),maxChildrenPerParent=2 if remove else 1,elements=len(e),growthFactor=len(e)/parentCount,minimumQuality=float(after['quality'].min()),qualityP01=float(np.quantile(after['quality'],.01))))
         if not smooth and not splits: break
-    d=elementQuality(p,e); bd,_,_,nc=_topology(e,len(p)); allf=np.concatenate(list(tags.values())) if tags else bd
+    d=elementQuality(p,e); bd,_,_,nc=simplexTopology(e,len(p)); allf=np.concatenate(list(tags.values())) if tags else bd
     if d['measure'].min()<=0 or not np.isclose(d['measure'].sum(),original,rtol=1e-9,atol=1e-18) or not np.array_equal(np.unique(np.sort(allf,axis=1),axis=0),bd) or d['quality'].min()<minQuality: raise RuntimeError('Refined mesh failed quality or conformity check')
     metrics=dict(mesh.metrics,refinementHistory=hist,nodes=len(p),qualityP01=float(np.quantile(d['quality'],.01)),maximumEdgeAspect=float(d['aspect'].max()))
     if dim==2:
