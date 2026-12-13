@@ -56,6 +56,23 @@ The thin runner uses [geometry](../../src/numericalResearch/geometry/helicalBund
 
 Three targeted tests passed locally, including all three enclosure shapes. The runner generates actual mesh and selected-plane plots. Full package suite was not run.
 
+
+## Component and junction verification
+
+The source now constructs seven independently identifiable Pin objects, each with an optional Wire, and one Duct. The mesh retains exposed fluid-facing boundary entities by component ID. The six targeted section/volume and component tests passed locally, including independent mesh associations, combined selection, extraction of synthetic nodal histories, and exhaustive voxel boundary-face assignment on a short crop. Voxel surface assignment is approximate.
+
+The original benchmark definition is unchanged (`junctionFill=0`). At z = 0, a 0.1 µm chord tolerance gives the following geometry-only sensitivity for the seven-pin bundle:
+
+| junctionFill | Fluid area (mm²) | Reduction vs original (%) |
+|---:|---:|---:|
+| 0 | 5018.612 | 0 |
+| 0.25 | 5016.304 | 0.0460 |
+| 0.50 | 5009.103 | 0.1895 |
+| 0.75 | 4999.857 | 0.3737 |
+| 1.00 | 4995.036 | 0.4698 |
+
+The full fill is a common-tangent bridge, not a fillet radius. It removes the reentrant junction but does not prove mesh quality or flow equivalence. With 0.8 mm background spacing at z=50 mm, minimum triangle quality remains about 3.93e-4 for all tested fills: the grid-clipping slivers remain unresolved. See [component and result-query examples](../../docs/sectionedGeometry.md).
+
 ## Reference solution
 
 Pending quality-controlled 2D/3D meshing, boundary-patch assignment, transient incompressible and turbulent thermal-flow solver, and numerical convergence. No fluid solution is claimed.

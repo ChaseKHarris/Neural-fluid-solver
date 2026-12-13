@@ -5,6 +5,7 @@ A transverse section is polygon-conforming. Voxel volumes are NOT body-fitted.
 """
 from dataclasses import dataclass
 from typing import Protocol
+from .surfaces import SurfaceMesh, bindSectionSurfaces, bindVoxelSurfaces
 import numpy as np
 import shapely as sh
 from scipy import ndimage
@@ -18,20 +19,33 @@ class SectionedGeometry(Protocol):
     def contains(self,xy,z): ...
 
 @dataclass
-class SectionMesh:
+class SectionMesh(SurfaceMesh):
     z: float
     points: np.ndarray  # xy nodes [m]
     triangles: np.ndarray  # counterclockwise node indices
     boundaryEdges: np.ndarray
     metrics: dict
 
+    @property
+    def nodeCount(self): return len(self.points)
+
+    def nodeCoordinates(self,ids):
+        return np.column_stack((self.points[ids],np.full(len(ids),self.z)))
+
 @dataclass
-class VoxelMesh:
+class VoxelMesh(SurfaceMesh):
     x: np.ndarray  # grid face coordinates [m]
     y: np.ndarray
     z: np.ndarray
     occupied: np.ndarray  # shape (nz,ny,nx), active cell mask
     metrics: dict
+
+    @property
+    def nodeCount(self): return len(self.x)*len(self.y)*len(self.z)
+
+    def nodeCoordinates(self,ids):
+        k,rem=np.divmod(ids,len(self.x)*len(self.y)); j,i=np.divmod(rem,len(self.x))
+        return np.column_stack((self.x[i],self.y[j],self.z[k]))
 
     def layerHexes(self,k):
         """Active hexahedra in one layer, global structured-grid node IDs, lower face first."""
@@ -81,10 +95,10 @@ def meshSection(geometry:SectionedGeometry,z,spacing,chordTolerance=1e-5,maxGrid
     a,b,c=p[t].transpose(1,0,2); sumEdges=np.sum((a-b)**2+(b-c)**2+(c-a)**2,axis=1)
     quality=2*np.sqrt(3)*np.abs(cross)/sumEdges
     metrics=dict(nodes=len(p),triangles=len(t),boundaryEdges=len(boundary),meshArea=area,polygonArea=section.area,relativeAreaError=ae,relativePerimeterError=pe,minimumTriangleArea=float(np.abs(cross).min()/2),minimumTriangleQuality=float(quality.min()),connectedComponents=int(components),boundaryConforming=True)
-    return SectionMesh(z,p,t,boundary,metrics)
+    mesh=SectionMesh(z,p,t,boundary,metrics); bindSectionSurfaces(mesh,geometry,chordTolerance); return mesh
 
 
-def meshVolume(geometry:SectionedGeometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=10_000_000):
+def meshVolume(geometry:SectionedGeometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=10_000_000,tagSurfaces=True):
     """Center-classified structured hex mesh; optionally crop to an xy box and axial interval.
     Stair-step approximation: can miss narrow features or create false closures. Intended
     for geometry/mesh prototyping, not as a body-fitted CFD reference mesh.
@@ -106,4 +120,6 @@ def meshVolume(geometry:SectionedGeometry,transverseSpacing,axialSpacing,zRange=
     if not n: raise RuntimeError('No active cells')
     _,components=ndimage.label(mask); dv=(x[1]-x[0])*(y[1]-y[0])*(z[1]-z[0])
     metrics=dict(activeHexes=n,backgroundCells=int(mask.size),activeVolume=float(n*dv),faceConnectedComponents=int(components),bodyFitted=False,transverseSpacing=float(x[1]-x[0]),ySpacing=float(y[1]-y[0]),axialSpacing=float(z[1]-z[0]))
-    return VoxelMesh(x,y,z,mask,metrics)
+    mesh=VoxelMesh(x,y,z,mask,metrics)
+    if tagSurfaces: bindVoxelSurfaces(mesh,geometry)
+    return mesh

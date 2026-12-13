@@ -53,3 +53,27 @@ def plotGeometry(geometry,stations=8,selectedZ=None,chordTolerance=1e-5):
             for ring in (poly.exterior,*poly.interiors):
                 xy=np.asarray(ring.coords)*1000; ax.plot(xy[:,0],xy[:,1],np.full(len(xy),selectedZ*1000),color='#c45329',lw=1.4)
     ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Sectioned geometry preview (orange: selected plane)'); ax.set_box_aspect([x1-x0,y1-y0,z1-z0]); return fig
+
+
+def plotSurface(mesh,components,nodalValues=None):
+    """Plot selected exposed mesh nodes, optionally colored by one scalar nodal field."""
+    s=mesh.surface(*components); p=s.coordinates*1000
+    if not len(p): raise ValueError('Selection contains no resolved nodes')
+    v=None if nodalValues is None else s.values(nodalValues)
+    if v is not None and v.ndim!=1: raise ValueError('Supply one scalar nodal field')
+    fig=plt.figure(figsize=(7,5)); is3d=np.ptp(p[:,2])>0
+    if is3d:
+        ax=fig.add_subplot(111,projection='3d'); artist=ax.scatter(*p.T,c=v,s=4); ax.set_zlabel('z (mm)'); ax.set_box_aspect(np.maximum(np.ptp(p,axis=0),1e-9))
+    else:
+        ax=fig.add_subplot(111); artist=ax.scatter(p[:,0],p[:,1],c=v,s=8); ax.set_aspect('equal')
+    ax.set(xlabel='x (mm)',ylabel='y (mm)',title=', '.join(s.names)+(' (voxel approximation)' if s.approximate else ''))
+    if v is not None: fig.colorbar(artist,ax=ax,label='Nodal value')
+    return fig
+
+
+def plotSurfaceHistory(mesh,components,time,nodalValues,fluctuation=False):
+    """Plot unweighted nodal mean and min/max envelope of a (time,node) field."""
+    s=mesh.surface(*components); a=s.values(nodalValues); time=np.asarray(time)
+    if a.ndim!=2 or a.shape[0]!=len(time) or not a.shape[1]: raise ValueError('Expected nonempty (time,node) field')
+    if fluctuation: a=a-a.mean(axis=0)
+    fig,ax=plt.subplots(); ax.plot(time,a.mean(axis=1),label='Nodal mean'); ax.fill_between(time,a.min(axis=1),a.max(axis=1),alpha=.25,label='Nodal min/max'); ax.set(xlabel='Time (s)',ylabel='Fluctuation' if fluctuation else 'Nodal value',title=', '.join(s.names)); ax.legend(); return fig
