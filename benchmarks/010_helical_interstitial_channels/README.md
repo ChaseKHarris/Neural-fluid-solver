@@ -33,6 +33,8 @@ Two transverse planes were previewed and meshed using polygon-clipped constraine
 | 50 | 0.8 | 19,506 | 1 | 3.93e-4 |
 | 50 | 0.4 | 69,106 | 1 | 4.01e-14 |
 
+![Actual narrow-gap triangle mesh from the 0.4 mm section](meshDetail.svg)
+
 Area/perimeter error relative to the polygon is below 2e-15. Severe sliver cells require improvement before numerical use. *Quality 1 = equilateral, 0 = degenerate. This is not convergence to an exact curved geometry or flow solution.
 
 | Volume prototype | Transverse / axial target spacing (mm) | Active hexahedra | Face-connected components |
