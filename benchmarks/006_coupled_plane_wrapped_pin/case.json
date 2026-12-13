@@ -19,7 +19,7 @@
       0.0005,
       0.00025
     ],
-    "reference": "frozen 004 fields and wall statistics",
+    "reference": "frozen 005 fields and wall statistics",
     "conservativeExchangeRequired": true
   }
 }

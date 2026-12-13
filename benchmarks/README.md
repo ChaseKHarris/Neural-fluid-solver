@@ -6,10 +6,11 @@ All cases use single-phase, constant-property incompressible liquid. No external
 |---|---|---|---|
 | [000](000_single_cylindrical_channel/README.md) | Heated cylindrical pipe | Steady laminar, fully developed | Existing radial solution vs exact |
 | [001](001_heated_lid_cavity/README.md) | Heated lid-driven cavity | Transient laminar and SST URANS, 2D | Executed 13 runs; defined late-transient convergence screen passed |
-| [002](002_heated_annulus/README.md) | Heated pin in circular duct | Steady laminar, fully developed | Analytical targets defined; numerical pending |
-| [003](003_heated_wrapped_pin/README.md) | Heated wrapped pin | Steady laminar equations, 3D | Planned mesh-converged baseline and approximate bare-annulus comparison |
-| [004](004_transient_turbulent_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, 3D | Planned reference for 005 |
-| [005](005_coupled_plane_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, coupled 2D–3C planes | Planned comparison with frozen 004 |
+| [002](002_heated_annulus/README.md) | Heated pin in circular duct | Transient laminar and SST URANS | Seven preliminary runs; mesh/time convergence and thermal boundedness pending |
+| [003](003_stepped_annulus/README.md) | Local pin diameter increase and recovery | Transient laminar and SST URANS | Planned; not solved |
+| [004](003_heated_wrapped_pin/README.md) | Heated wrapped pin | Steady laminar equations, 3D | Planned mesh-converged baseline and approximate bare-annulus comparison |
+| [005](004_transient_turbulent_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, 3D | Planned reference for 006 |
+| [006](005_coupled_plane_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, coupled 2D–3C planes | Planned comparison with frozen 005 |
 
 [Mesh-only research and previous benchmark evidence](../research/README.md) is intentionally not numbered in this physical sequence.
 

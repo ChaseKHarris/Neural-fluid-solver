@@ -7,7 +7,7 @@ Reusable geometry, meshing and numerical operators for incompressible liquid flo
 | [Geometry](src/numericalResearch/geometry/README.md) | Pins, ducts, wires, lattice, junctions, physical sections and JSON |
 | [Meshing](src/numericalResearch/meshing/README.md) | Independent plane meshes, periodic prisms, refinement, quality, restart and surface queries |
 | [Solvers](src/numericalResearch/solvers/README.md) | Initial mesh-based laminar, SST RANS and URANS solver API and verification |
-| [Flow benchmarks](benchmarks/README.md) | Six staged fluid/thermal verification cases |
+| [Flow benchmarks](benchmarks/README.md) | Seven staged fluid/thermal verification cases |
 | [Research findings](research/README.md) | Earlier numerical methods, experiments and mesh-quality studies |
 | [Historical archive](archive/README.md) | Superseded cases, documentation and retained source/results |
 

@@ -1,0 +1,44 @@
+{
+  "status": "planned",
+  "geometry": {
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
+    "rings": 0,
+    "length": 0.1016,
+    "outerSize": 0.008,
+    "outerShape": "circle",
+    "wireDiameter": 0,
+    "wireOverlap": 0,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "physics": {
+    "incompressible": true,
+    "turbulence": false,
+    "transient": false,
+    "fullyDeveloped": true
+  },
+  "boundaryConditions": {
+    "meanVelocity": 0.05,
+    "inletBulkTemperature": 293.15,
+    "pinHeatFluxIntoFluid": 500,
+    "ductHeatFlux": 0,
+    "noSlip": true,
+    "outletGaugePressure": 0
+  },
+  "study": {
+    "radialCells": [
+      16,
+      32,
+      64,
+      128
+    ],
+    "analyticalComparison": true
+  }
+}

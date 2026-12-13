@@ -1,0 +1,23 @@
+{
+  "status": "planned_not_solved",
+  "baseline": "../002_heated_annulus/case.json",
+  "geometry": {
+    "type": "steppedConcentricAnnulus",
+    "pinDiameter": 0.00762,
+    "ductInsideDiameter": 0.016,
+    "stepDiameter": null,
+    "stepLength": null,
+    "stepStart": null,
+    "shoulders": "abrupt"
+  },
+  "physics": {
+    "incompressible": true,
+    "transient": true,
+    "models": [
+      "laminar",
+      "SST URANS"
+    ]
+  },
+  "boundaryConditions": "match accepted baseline; explicitly assign shoulder heating",
+  "acceptance": "mesh and time convergence, conservation, temperature boundedness, approximate contraction/expansion checks"
+}

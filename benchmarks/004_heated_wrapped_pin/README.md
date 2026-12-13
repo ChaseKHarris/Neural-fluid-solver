@@ -1,4 +1,4 @@
-# 003 — Steady heated wrapped pin
+# 004 — Steady heated wrapped pin
 
 **Status:** planned 3D steady laminar-equation benchmark; no CFD result.
 
