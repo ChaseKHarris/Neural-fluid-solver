@@ -35,7 +35,8 @@ def pipeRadialSolve(n, diameter, length, meanVelocity, density, viscosity, condu
     R, dr, r, a = grid.radius, grid.spacing, grid.centers, grid.weights
     g = grid.faces[1:-1]/dr
     K = diags([-g, np.r_[0,g]+np.r_[g,0], -g], [-1,0,1], format='csr')
-    wall = np.zeros(n); wall[-1] = 2*R/dr
+    wall = np.zeros(n)
+    wall[-1] = 2*R/dr
     M = K + diags(wall)
     def solve(A,b):
         pre = None if method == 'lu' else jacobiPreconditioner(A)
@@ -67,7 +68,8 @@ def pipeRadialSolve(n, diameter, length, meanVelocity, density, viscosity, condu
 
 def reconstructPipeFields(solution, inputs, z):
     """Reconstruct pressure and temperature along any axial stations (no axial discretization)."""
-    z = np.atleast_1d(np.asarray(z,dtype=float)); L = inputs['length']
+    z = np.atleast_1d(np.asarray(z,dtype=float))
+    L = inputs['length']
     if not np.isfinite(z).all() or np.any(z<0) or np.any(z>L):
         raise ValueError('Axial coordinates must lie within pipe')
     bulk = inputs['inletBulkTemperature'] + solution['bulkTemperatureRise']*z/L
@@ -75,20 +77,3 @@ def reconstructPipeFields(solution, inputs, z):
                 wallTemperature=bulk+solution['wallToBulkTemperature'],
                 temperature=bulk[:,None]+np.asarray(solution['temperatureRelativeBulk'])[None,:])
 
-
-def runCase(config):
-    """Compatibility entry point for existing callers."""
-    from numericalResearch.benchmarks.pipeStudy import generateReference
-    return generateReference(config)
-
-
-if __name__ == '__main__':
-    import argparse, json
-    from pathlib import Path
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('config',type=Path); parser.add_argument('output',type=Path)
-    args = parser.parse_args()
-    result = runCase(json.loads(args.config.read_text()))
-    args.output.write_text(json.dumps(result,indent=2)+'\n')
-    if result['status'] != 'verified_radial_against_exact':
-        raise SystemExit(1)
