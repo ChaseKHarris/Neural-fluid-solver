@@ -1,0 +1,7 @@
+# V0.61 — Cylindrical multigrid
+
+Independent manufactured scalar Poisson equation, radius 1, length 20, identical fine-grid equations to V0.60. This is not a CFD, turbulence, or thermal transport solver. The original script is included as v060_reference.py. No commercial solver comparison.
+
+Run `python benchmark.py` (NumPy and SciPy required). Three mesh sizes, two right-hand sides (smooth manufactured and random discrete exact solution), two solvers. Galerkin geometric multigrid uses tensor-product linear transfers, P transpose restriction, equal pre/post damped Jacobi sweeps, and a sparse direct coarse solve. It uses uniform factor-two coarsening, assembled matrices and transfers. CG solves the full fine equations with relative tolerance 1e-10. Timings are median of three runs after one warmup, single-threaded; setup separate. The matrix setup timing includes manufactured data and coefficient generation; stored hierarchy bytes include sparse arrays, smoother diagonals, and bottom LU arrays, not full process memory. Matrix-free MG, anisotropic variants and AMG are not tested. Only one random vector per grid and one manufactured solution. No speedup over Jacobi CG was observed.
+
+All 12 comparisons satisfy assertions on full residual (<1.2e-10) and relative solution discrepancy (<1e-7). The manufactured errors are unchanged from V0.60. See results.csv and setup.csv for measured results.
