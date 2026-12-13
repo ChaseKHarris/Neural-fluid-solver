@@ -1,0 +1,54 @@
+{
+  "status": "research_comparison",
+  "geometry": {
+    "a": 0.00762,
+    "b": 0.0127,
+    "c": 0.01016,
+    "length": 0.0254,
+    "z0": 0.01016,
+    "z1": 0.01524
+  },
+  "heat": 20000,
+  "speed": 0.05,
+  "endTime": 1,
+  "growth": 1.25,
+  "levels": [
+    [
+      0.002,
+      1,
+      0.00035,
+      12
+    ],
+    [
+      0.0013,
+      2,
+      0.00035,
+      16
+    ],
+    [
+      0.0008,
+      3,
+      0.00035,
+      24
+    ],
+    [
+      0.0004,
+      4,
+      0.00035,
+      32
+    ],
+    [
+      0.0002,
+      5,
+      0.00035,
+      48
+    ],
+    [
+      0.0001,
+      6,
+      0.00035,
+      64
+    ]
+  ],
+  "note": "Level rows: core spacing, inflation layer count, total inflation thickness, circumferential divisions. Mirror grading at all radial and axial partition ends. No fixed-topology helical sweep through the step."
+}
