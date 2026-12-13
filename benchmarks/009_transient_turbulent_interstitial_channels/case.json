@@ -1,0 +1,44 @@
+{
+  "status": "geometry_verified_flow_pending",
+  "geometry": {
+    "diameter": 0.0508,
+    "pitch": 0.0518,
+    "outerRadius": 0.0782,
+    "length": 2
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "boundaryConditions": {
+    "inletBulkVelocity": 1,
+    "inletTemperature": 293.15,
+    "inletAxialVelocityExpression": "U_z = 1 m/s * (1 + 0.15*x/R + 0.10*sin(2*pi*t/1 s))",
+    "inletTransverseVelocity": 0,
+    "outletGaugePressure": 0,
+    "innerWallHeatFluxIntoFluid": 500,
+    "outerWallHeatFluxIntoFluid": 0,
+    "noSlip": true
+  },
+  "proposedTurbulence": {
+    "model": "unsteady RANS k-omega SST (not implemented)",
+    "inletIntensity": 0.05,
+    "inletLengthScaleFractionHydraulicDiameter": 0.07
+  },
+  "meshLevels": [
+    {
+      "spacing": 0.0003333333333333333,
+      "axialCells": 100
+    },
+    {
+      "spacing": 0.00025,
+      "axialCells": 150
+    },
+    {
+      "spacing": 0.00016666666666666666,
+      "axialCells": 200
+    }
+  ]
+}
