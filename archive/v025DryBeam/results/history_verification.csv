@@ -1,0 +1,20 @@
+metric,value,limit,passed
+exact_linear finest modal displacement error,1.8505553113604315e-06,0.003,True
+exact_linear finest modal velocity error,1.8505248128028976e-06,0.003,True
+exact_linear displacement order deviation,1.0469203013840911e-05,0.15,True
+newmark_average_acceleration finest modal displacement error,0.00039951471989600724,0.003,True
+newmark_average_acceleration finest modal velocity error,0.0010808550748295331,0.003,True
+newmark_average_acceleration displacement order deviation,0.0002274336609626726,0.15,True
+continuum reference displacement convergence,2.49787947019816e-07,1e-05,True
+continuum reference velocity convergence,1.884154880350571e-07,0.0001,True
+continuum displacement error,0.000669914373930955,0.002,True
+continuum velocity error,0.0006163533225073411,0.005,True
+zero initial displacement,0.0,1e-14,True
+zero initial velocity,0.0,1e-14,True
+pinned displacement,0.0,1e-14,True
+nonuniform step displacement vs V0.23,2.0414651345157133e-15,1e-09,True
+nonuniform step velocity vs V0.23,5.2908059905982195e-14,1e-09,True
+ramp and hold modal displacement,3.727758780037891e-16,1e-09,True
+ramp and hold modal velocity,5.519822286484152e-15,1e-09,True
+damped energy balance normalized,0.00012132457939607949,0.002,True
+nonnegative dissipated energy increments,0.0,1e-14,True

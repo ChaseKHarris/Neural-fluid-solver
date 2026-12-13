@@ -1,0 +1,9 @@
+# V0.58 — Independent 3D pressure multigrid verification
+
+Retains the V0.57 manufactured steady Stokes problem in a unit cube (impermeable free-slip boundaries) and adds a geometric Galerkin multigrid V-cycle as a CG preconditioner. Compares unpreconditioned CG, Jacobi CG, multigrid CG and a direct discrete cosine transform on identical discrete pressure equations. An independent seeded random discrete pressure vector supplies a second algebraic RHS on each mesh; it is not a turbulent fluid realization.
+
+Meshes: 16^3, 32^3, 64^3. Relative CG residual tolerance 1e-10, zero-mean pressure gauge. All 24 mesh/case/method combinations pass independently recomputed residual <2e-10 and pressure agreement <1e-7 relative to DCT. Manufactured Stokes cases also pass RMS discrete divergence <1e-7. Timings are medians of three warmed-up single-thread repetitions; exclude assembly and hierarchy setup, which are separately reported. No speedup relative to Fluent is established. MG uses cell-centered trilinear interpolation, Galerkin coarse matrices, two weighted Jacobi sweeps before and after coarse correction, and a coarse pseudoinverse. This is geometric MG, not Fluent's AMG implementation. Velocity recovery uses the same transform diffusion inverse for every pressure method.
+
+Run: `python benchmark.py` with numpy, scipy, threadpoolctl installed. Outputs results.csv and setup.csv. `stokes_reference.py` contains the previous independent manufactured case.
+
+Limitations: simple cube, constant coefficients, only two RHS per mesh, no unsteady flow, no nonlinear advection, turbulence, thermal transport, training or commercial CFD execution. No geometry-specific model or generalization claim. Direct transforms exploit the special separable cube and are not generally available for arbitrary meshes. No equivalent-accuracy Fluent comparison is available. The hierarchy uses explicit sparse matrices, not matrix-free operations. Timing is hardware dependent.

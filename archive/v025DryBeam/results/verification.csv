@@ -1,0 +1,16 @@
+metric,value,limit,passed
+cantilever static displacement,8.748735069730174e-11,1e-07,True
+cantilever first three frequencies,2.511845471619978e-06,5e-05,True
+cantilever net transverse equilibrium,3.561524408723926e-11,1e-07,True
+pinned-pinned static displacement,3.324895914147419e-12,1e-07,True
+pinned-pinned first three frequencies,5.212527605769068e-06,5e-05,True
+pinned-pinned net transverse equilibrium,7.752021247142693e-13,1e-07,True
+clamped-clamped static displacement,1.5650813978140832e-12,1e-07,True
+clamped-clamped first three frequencies,9.654259282232402e-06,5e-05,True
+clamped-clamped net transverse equilibrium,1.0139444839296629e-12,1e-07,True
+continuum reference displacement convergence,2.151656906514108e-09,1e-06,True
+continuum reference velocity convergence,0.0,1e-06,True
+step displacement continuum error,6.822074872247784e-07,0.001,True
+step velocity continuum error,0.00016486524691014417,0.02,True
+zero initial displacement,0.0,1e-15,True
+zero initial velocity,0.0,1e-15,True

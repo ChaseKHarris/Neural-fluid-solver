@@ -1,0 +1,9 @@
+# V0.59 — Matrix-free stencil pressure multigrid
+
+Independent manufactured incompressible steady Stokes flow in a unit cube and a random discrete pressure RHS. This verifies numerical linear algebra, not turbulent CFD, heat transfer, or Fluent performance.
+
+Run `python benchmark.py` after installing `numpy scipy numba threadpoolctl`. The default uses 16, 32, 64 cells per dimension, two RHS cases per size, one warmup plus three timed runs on one BLAS thread. Compilation is excluded from timing. `--sizes` and `--reps` control the experiment. Results and setup CSVs are written next to the script.
+
+Both multigrid variants use the same rediscretized cell-centered Neumann Laplacian at every level, two weighted Jacobi pre/post smoothing sweeps (weight 0.7), identical sparse trilinear prolongation and scaled transpose restriction, and a DCT bottom solve. The pressure operator is either assembled CSR or evaluated by a Numba stencil. Grid transfer and diagonal arrays remain stored; this is a partially matrix-free hierarchy, not a completely matrix-free solver. This differs from V0.58's Galerkin coarsening, so compare paired timings within V0.59. CG and DCT are independent comparators. The random RHS is not a turbulent pressure history. No learning is used.
+
+Verification: operator action agreement < 1e-14 relative on each level, V-cycle agreement < 1e-12 relative, full assembled residual < 2e-10, solution agreement with DCT < 1e-7, manufactured velocity divergence RMS < 1e-7. CG requested relative tolerance 1e-10. Pressure has zero mean. Timings include pressure solve only, not momentum recovery, assembly, validation or training. Hierarchy storage counts numerical arrays for sparse transfers, diagonal, and assembled operators, not temporary arrays, object overhead, or peak RSS. Reference assembled matrix is retained for verification even for matrix-free runs. No actual commercial solver, AMG, turbulence, or thermal validation.
