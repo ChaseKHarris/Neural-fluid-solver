@@ -1,6 +1,6 @@
 # 004 — Transient turbulent heated wrapped pin
 
-**Status:** planned full 3D numerical reference; turbulence and transient solver pending.
+**Status:** planned full 3D numerical reference; initial SST RANS/URANS solver implemented and smoke-tested; physical validation and this benchmark pending.
 
 ![Same wrapped-pin geometry](../shared/wrappedPin.svg)
 
@@ -10,7 +10,7 @@
 | Physical wall IDs | Add turbulence wall treatment and initialization |
 | Mesh convergence principles | Add timestep and statistical convergence |
 
-Candidate closure: URANS k–ω SST with inlet intensity 5% and length scale 0.07 hydraulic diameter; not implemented or validated. The forcing is unchanged from 003; no imposed oscillatory inlet is added. Initialize from 003 if a steady solution exists. A transient calculation under steady forcing may settle; URANS does not resolve all turbulent fluctuations. Model/resolve thermal fluctuation quantities explicitly before claiming physical fluctuation predictions.
+Candidate closure: URANS k–ω SST with inlet intensity 5% and length scale 0.07 hydraulic diameter; implemented in the initial solver as SST-2003m; not yet validated against canonical turbulence reference data. The forcing is unchanged from 003; no imposed oscillatory inlet is added. Initialize from 003 if a steady solution exists. A transient calculation under steady forcing may settle; URANS does not resolve all turbulent fluctuations. Model/resolve thermal fluctuation quantities explicitly before claiming physical fluctuation predictions.
 
 ## Reference acceptance
 

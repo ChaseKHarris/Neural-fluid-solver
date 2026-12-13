@@ -1,6 +1,6 @@
 # 001 — Transient heated lid-driven cavity
 
-**Status:** specified; incompressible transient 2D flow and energy solver pending.
+**Status:** specified; initial incompressible transient 2D flow and energy solver implemented and tested on canonical small cases; this benchmark has not yet run.
 
 ![Cavity boundary conditions](case.svg)
 

@@ -93,7 +93,7 @@ The example is an interface illustration, not an executed wrapped-pin case. Do n
 python -m pytest -q tests/testIncompressible.py
 ~~~
 
-Eight tests passed on the isolated local source workspace (2.13 s). These are implementation checks, not a validated SST channel-flow reference.
+Ten tests passed on the isolated local source workspace (2.99 s). These are implementation checks, not a validated SST channel-flow reference.
 
 | Test | Result / check |
 |---|---|
@@ -105,5 +105,7 @@ Eight tests passed on the isolated local source workspace (2.13 s). These are im
 | Heated SST channel (72 triangles) | RANS converged in 34 iterations; URANS step in 27; outward net flux -2.82e-7 / -2.51e-12 m²/s; no clipping; wall extraction works |
 | Prescribed heat flux | Exact linear conduction within 1e-8 K |
 | Boundary validation | Incomplete assignment and incompatible closed velocity flux rejected |
+| Manufactured parabolic flow | Max nodal velocity error: 0.039786, 0.010292, 0.002678 m/s on 4², 8², 16² subdivisions (two triangles each); pressure error decreases 0.27116 → 0.14019 → 0.07112 Pa |
+| Nonzero 3D prism shear | 36 prisms, 48 nodes; velocity error 2.39e-8 m/s, temperature error 2.27e-13 K, RMS divergence 2.76e-8 s^-1 |
 
-The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow; RMS divergence in that steady test was 0.05865 s^-1. No nontrivial 3D flow validation, no full repository regression, no periodic flow constraints, no energy-balance certification, no grid or time convergence of the new CFD implementation. Sparse direct solution and quadrature storage are not suited to the million-prism meshes without further work. Next steps: analytical laminar spatial/time convergence, heated cavity, wall-resolved SST comparison against canonical data, scalable linear solvers, then the wrapped-pin study. LES is not implemented.
+The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow; RMS divergence in that steady test was 0.05865 s^-1. The manufactured parabolic-flow test confirms a decreasing discretization error, not general grid convergence. No full repository regression, no periodic flow constraints, no energy-balance certification, no time-convergence study or validation on a complex 3D geometry. Sparse direct solution and quadrature storage are not suited to the million-prism meshes without further work. Next steps: analytical laminar spatial/time convergence, heated cavity, wall-resolved SST comparison against canonical data, scalable linear solvers, then the wrapped-pin study. LES is not implemented.

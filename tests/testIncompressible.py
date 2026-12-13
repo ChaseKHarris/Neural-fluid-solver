@@ -78,3 +78,29 @@ def testBoundaryValidation():
     bc={name:Boundary.noSlip(2,temperature=300.) for name in m.surfaceNames}; bc['top']=Boundary.inlet((0,1),temperature=300.)
     s=IncompressibleSolver(m,bc)
     with pytest.raises(ValueError,match='nonzero net flux'): s.steady()
+
+
+
+def testParabolicFlowRefinement():
+    errors=[]; pressureErrors=[]
+    exact=lambda x,t:np.column_stack((4*x[:,1]*(1-x[:,1]),0*x[:,1]))
+    for n in (4,8,16):
+        m=square(n); bc={name:Boundary(velocity=exact,temperature=300.) for name in m.surfaceNames}
+        r=IncompressibleSolver(m,bc,Liquid(1,.1,.1,1),bodyForce=(.8,0.)).steady()
+        errors.append(np.max(abs(r.state.velocity-exact(m.points,0))))
+        pressureErrors.append(np.max(abs(r.state.pressure)))
+    assert errors[-1]<.003 and all(a/b>3 for a,b in zip(errors,errors[1:]))
+    assert pressureErrors[-1]<.08 and all(a>b for a,b in zip(pressureErrors,pressureErrors[1:]))
+
+
+def testThreeDimensionalPrismShear():
+    sec=square(3); p=sec.points; n=len(p); z=[0.,.5,1.]
+    points=np.vstack([np.column_stack((p,np.full(n,t))) for t in z]); t=sec.cells
+    cells=np.vstack([np.column_stack((t+i*n,t+(i+1)*n)) for i in range(2)])
+    m=PrismMesh.fromArrays(points,cells); m.bindSurfaces((),{'boundary':m.boundaryFaces})
+    exact=lambda x,t:np.column_stack((x[:,2],0*x[:,2],0*x[:,2]))
+    bc={'boundary':Boundary(velocity=exact,temperature=lambda x,t:300+2*x[:,2])}
+    r=IncompressibleSolver(m,bc,Liquid(1,.1,.1,1)).steady()
+    assert np.max(abs(r.state.velocity-exact(points,0)))<1e-6
+    assert np.max(abs(r.state.temperature-300-2*points[:,2]))<1e-8
+    assert r.divergenceRMS<1e-6

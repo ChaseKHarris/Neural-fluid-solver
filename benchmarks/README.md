@@ -1,6 +1,6 @@
 # Fluid and thermal verification benchmarks
 
-All cases use single-phase, constant-property incompressible liquid. No external CFD dependency is required by the intended implementation. Existing numerical operators and mesh objects are reusable; physics solvers must be verified separately.
+All cases use single-phase, constant-property incompressible liquid. No external CFD dependency is required by the intended implementation. Existing numerical operators and mesh objects are reusable; the [initial laminar/RANS/URANS solver](../src/numericalResearch/solvers/README.md) has passed small implementation tests but must be verified separately for these benchmarks.
 
 | ID | Problem | Physics / approach | Reference status |
 |---|---|---|---|
