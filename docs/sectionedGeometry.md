@@ -102,9 +102,25 @@ Geometry has no mutable 'current mesh' pointer. Each mesh owns a read-only map o
 
 Each Wire has an independent dimensionless `junctionFill`:
 - 0: original circle union, with the original junction.
-- 0 < fill < 1: line bridges between pin and wire arc points; the endpoints advance from the circle intersection toward external common tangency.
+- 0 < fill < 1: each bridge is tangent to the wire at a swept angular location and terminates at the first intersection of that tangent ray with the pin. Only at full fill is the bridge tangent to both circles.
 - 1: full external common-tangent bridge on each side of the wire, eliminating the reentrant pin/wire cusp in the transverse geometry.
 
-The bridge rotates with the wire and extends continuously along the pin. Exact bridge endpoints are inserted into polygon arc discretization to avoid tiny geometric fragments at their junctions. The added material is assigned to the wire. It is not a physical fillet radius, does not change nominal wire diameter or helix pitch, and changes the hydraulic geometry. Compare area, wetted perimeter, pressure loss and temperatures to the unsimplified case before selecting it as a modeling approximation. Fill does not by itself eliminate grid clipping slivers or certify a 3D mesh. A zero-overlap wire may be used only with positive fill and positive conservative clearance.
+The fill factor interpolates the wire contact angle between the original circle intersection and the limiting external common tangent, not added area. The bridge rotates with the wire and extends continuously along the pin. Exact bridge endpoints are inserted into polygon arc discretization to avoid tiny geometric fragments at their junctions. The added material is assigned to the wire. It is not a physical fillet radius, does not change nominal wire diameter or helix pitch, and changes the hydraulic geometry. Compare area, wetted perimeter, pressure loss and temperatures to the unsimplified case before selecting it as a modeling approximation. Fill does not by itself eliminate grid clipping slivers or certify a 3D mesh. A zero-overlap wire may be used only with positive fill and positive conservative clearance.
 
-See the [Benchmark 010 report](../benchmarks/010_helical_interstitial_channels/README.md) for a quantitative area study. Six isolated targeted tests (existing geometry/mesh tests and new component/surface tests) passed. Full repository regression suite not run.
+See the [Benchmark 010 report](../benchmarks/010_helical_interstitial_channels/README.md) for a quantitative area study. Nine targeted tests passed in an isolated local checkout of the geometry and meshing modules, including analytical wire tangency, first pin intersection, monotonic area reduction, ring addressing, pitch preservation and surface tagging. Full repository regression suite not run.
+
+
+## Hexagonal lattice addresses
+
+Every pin constructed by the triangular-pitch factory carries immutable integer axial coordinates `latticeIndex=(q,r)`. Derived properties `pin.ring` and `pin.position` are one-based. Ring 1 is the center, position 1. Ring 2 position 1 is at +60° (upper right in the XY view with +y up), and the other positions follow counterclockwise. Outer rings follow the same convention, starting at the upper-right corner; ring k has 6(k-1) pins for k > 1. The entire numbering rotates with `latticeClockingDeg`.
+
+```python
+pin = g.pinAt(2, 1)
+print(pin.ring, pin.position, pin.center, pin.latticeIndex)
+for pin in g.pinsInRing(2):  # CCW order
+    print(pin.position, pin.name, pin.center)
+# Surface extraction still works on the selected pin:
+patch = g.pinAt(2, 1).surface(m, includeWire=True)
+```
+
+`pinPitch` controls nearest-neighbor center spacing; changing pitch or rotating the lattice does not change integer addresses. Existing component names and legacy tuple/index ordering are preserved; use `pinAt` or `pinsInRing` instead of relying on tuple indices for spatial ordering. The factory's `rings` input still means the number of surrounding rings, so `rings=1` produces ring addresses 1 and 2 (seven pins). Explicitly placed off-lattice pins may have no lattice address (`ring` and `position` are None); manually addressed pins use their supplied axial coordinates. Duplicate addresses are rejected within an assembly.

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
+from .lattice import ringPosition
 
 
 def circle(center, radius, tol, extra=None):
@@ -30,7 +31,7 @@ class Wire(SurfaceComponent):
     clockingDeg: float = 0.  # starting phase relative to +x
     overlap: float = 0.  # radial penetration into pin
     handedness: int = 1  # +1 or -1 rotation with z
-    junctionFill: float = 0.  # 0 original circles; 1 full external common-tangent bridge
+    junctionFill: float = 0.  # 0 original circles; 1 limiting wire tangent that hits pin
 
     def __post_init__(self):
         if not self.name or not np.all(np.isfinite([self.diameter,self.pitchLength,self.clockingDeg,self.overlap,self.junctionFill])) or not (self.diameter>0 and self.pitchLength>0 and 0<=self.overlap<self.diameter/2 and 0<=self.junctionFill<=1 and self.handedness in (-1,1)):
@@ -46,15 +47,27 @@ class Wire(SurfaceComponent):
         a=self.angle(z); return np.asarray(pin.center)+(pin.radius+self.diameter/2-self.overlap)*np.array([np.cos(a),np.sin(a)])
 
     def bridge(self,pin,z):
-        """Four points on the circles, advancing from intersection to common tangency.
-        The union fills only the junction; full fill has two straight external tangents.
+        """Wire-tangent bridge: sweep the wire contact angle, intersect the pin.
+
+        In a local frame the pin is centered at zero and the wire at (d,0).
+        For fill > 0 both straight sides are exactly tangent to the wire.
+        The pin endpoint is the first hit along the tangent ray. Only at full
+        fill is the ray also tangent to the pin. Fill interpolates wire angle,
+        not area. All four endpoints rotate with the wire.
         """
-        if self.junctionFill==0: return None
+        f=self.junctionFill
+        if f==0: return None
         R=pin.radius; r=self.diameter/2; d=R+r-self.overlap
         xi=(d*d+R*R-r*r)/(2*d); yi=np.sqrt(max(0.,R*R-xi*xi))
-        ap=np.arctan2(yi,xi); aw=np.arctan2(yi,xi-d); at=np.arccos((R-r)/d)
-        f=self.junctionFill; ap=(1-f)*ap+f*at; aw=(1-f)*aw+f*at
-        P=np.array([R*np.cos(ap),R*np.sin(ap)]); W=np.array([d+r*np.cos(aw),r*np.sin(aw)])
+        start=np.arctan2(yi,xi-d)
+        limit=np.arccos(np.clip((R-r)/d,-1.,1.))
+        beta=(1-f)*start+f*limit
+        n=np.array([np.cos(beta),np.sin(beta)])
+        t=np.array([-n[1],n[0]])  # tangent ray directed toward pin
+        W=np.array([d,0.])+r*n
+        h=d*n[0]+r  # signed distance of tangent line from pin center
+        # W has tangent coordinate -d*sin(beta); choose the first intersection.
+        P=R*n if f==1 else h*n-np.sqrt(max(0.,(R-h)*(R+h)))*t
         v=np.array([P,W,W*[1,-1],P*[1,-1]]); a=self.angle(z)
         return v@np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])+pin.center
 
@@ -77,10 +90,24 @@ class Pin(SurfaceComponent):
     center: tuple[float,float]  # xy center
     diameter: float
     wire: Wire | None = None
+    latticeIndex: tuple[int,int] | None = None  # optional immutable axial (q,r) address
 
     def __post_init__(self):
         object.__setattr__(self,'center',tuple(self.center))
+        if self.latticeIndex is not None:
+            index=tuple(self.latticeIndex); ringPosition(index)
+            object.__setattr__(self,'latticeIndex',index)
         if not self.name or len(self.center)!=2 or not np.all(np.isfinite([*self.center,self.diameter])) or self.diameter<=0 or (self.wire is not None and self.wire.diameter>self.diameter): raise ValueError('Invalid pin')
+
+    @property
+    def ring(self):
+        """One-based lattice ring, or None for an explicitly unaddressed pin."""
+        return None if self.latticeIndex is None else ringPosition(self.latticeIndex)[0]
+
+    @property
+    def position(self):
+        """One-based CCW position within ring; first is the upper-right corner."""
+        return None if self.latticeIndex is None else ringPosition(self.latticeIndex)[1]
 
     @property
     def radius(self): return self.diameter/2
@@ -129,7 +156,27 @@ class BundleGeometry:
         object.__setattr__(self,'pins',tuple(self.pins))
         names=[c.name for c in self.components]
         if not self.pins or not np.isfinite(self.length) or self.length<=0 or len(set(names))!=len(names) or set(names)&{'inlet','outlet','crop'}: raise ValueError('Invalid geometry or duplicate/reserved surface IDs')
+        addresses=[p.latticeIndex for p in self.pins if p.latticeIndex is not None]
+        if len(addresses)!=len(set(addresses)): raise ValueError('Duplicate lattice address')
         if self.minimumGap<=0: raise ValueError('Conservative clearance bound is nonpositive')
+
+    def pinAt(self,ring,position):
+        """Get a pin by one-based ring/position. Raises KeyError if absent."""
+        from .lattice import ringCoordinates
+        addresses=ringCoordinates(ring)
+        from numbers import Integral
+        if not isinstance(position,Integral) or isinstance(position,bool) or not 1<=position<=len(addresses):
+            raise KeyError((ring,position))
+        target=addresses[position-1]
+        for pin in self.pins:
+            if pin.latticeIndex==target: return pin
+        raise KeyError((ring,position))
+
+    def pinsInRing(self,ring):
+        """Existing pins of the requested ring, ordered counterclockwise."""
+        from .lattice import ringCoordinates
+        ringCoordinates(ring)  # validate ring number
+        return tuple(sorted((p for p in self.pins if p.ring==ring),key=lambda p:p.position))
 
     @property
     def components(self): return (self.duct,)+tuple(c for p in self.pins for c in ((p,p.wire) if p.wire else (p,)))

@@ -8,12 +8,12 @@ from .components import BundleGeometry,Duct,Pin,Wire
 class HelicalBundle:
     pinDiameter: float  # pin diameter [m]
     pinPitch: float  # triangular lattice center spacing [m]
-    rings: int  # complete hexagonal rings: 0=1 pin, 1=7, 2=19
+    rings: int  # surrounding rings: 0=1 pin, 1=7, 2=19
     length: float  # axial extent [m]
     outerSize: float  # circle radius or regular polygon apothem [m]
     outerShape: str = 'circle'  # circle, triangle, hexagon
     outerClockingDeg: float = 0.  # first polygon side normal [deg]
-    latticeClockingDeg: float = 0.  # rotation of lattice [deg]
+    latticeClockingDeg: float = 0.  # rotation of lattice and ring addresses [deg]
     wireDiameter: float = 0.  # transverse wire diameter [m]; zero disables
     wireOverlap: float = 0.  # radial penetration [m]
     wrapPitch: float = 1.  # axial length per complete wire revolution [m]
@@ -32,8 +32,11 @@ class HelicalBundle:
         pins=[]
         for i,c in enumerate(centers):
             name=f'pin-{i:03d}'; w=Wire(name+'/wire',self.wireDiameter,self.wrapPitch,self.wireClockingDeg,self.wireOverlap,self.handedness,self.junctionFill) if self.wireDiameter else None
-            pins.append(Pin(name,tuple(c),self.pinDiameter,w))
+            pins.append(Pin(name,tuple(c),self.pinDiameter,w,latticeIndex=qr[i]))
         return BundleGeometry(tuple(pins),Duct(self.outerSize,self.outerShape,self.outerClockingDeg),self.length)
+
+    def pinAt(self,ring,position): return self.assembly.pinAt(ring,position)
+    def pinsInRing(self,ring): return self.assembly.pinsInRing(ring)
 
     @property
     def pins(self): return self.assembly.pins

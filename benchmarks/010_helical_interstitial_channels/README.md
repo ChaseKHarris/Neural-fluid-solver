@@ -63,17 +63,24 @@ The source now constructs seven independently identifiable Pin objects, each wit
 
 ![Original, partial and full wire-to-pin junction fill](junctionFill.svg)
 
-The original benchmark definition is unchanged (`junctionFill=0`). At z = 0, a 0.1 µm chord tolerance gives the following geometry-only sensitivity for the seven-pin bundle:
+The original benchmark definition is unchanged (`junctionFill=0`). The revised fill is constructed from tangents to the wire that terminate at their first intersection with the pin. At full fill, the limiting tangent is common to both circles. At z = 0, a 0.1 µm chord tolerance gives the following geometry-only sensitivity for the seven-pin bundle:
 
 | junctionFill | Fluid area (mm²) | Reduction vs original (%) |
 |---:|---:|---:|
 | 0 | 5018.612 | 0 |
-| 0.25 | 5016.304 | 0.0460 |
-| 0.50 | 5009.103 | 0.1895 |
-| 0.75 | 4999.857 | 0.3737 |
+| 0.25 | 5018.536 | 0.00152 |
+| 0.40 | 5018.306 | 0.00609 |
+| 0.50 | 5017.994 | 0.01232 |
+| 0.75 | 5015.806 | 0.05592 |
 | 1.00 | 4995.036 | 0.4698 |
 
-The full fill is a common-tangent bridge, not a fillet radius. It removes the reentrant junction but does not prove mesh quality or flow equivalence. With 0.8 mm background spacing at z=50 mm, minimum triangle quality remains about 3.93e-4 for all tested fills: the grid-clipping slivers remain unresolved. See [component and result-query examples](../../docs/sectionedGeometry.md).
+The full fill is a common-tangent bridge, not a fillet radius. It removes the reentrant junction but does not prove mesh quality or flow equivalence. The revised intermediate fills have not undergone a mesh-quality convergence study; grid-clipping slivers remain an open issue. Nine targeted regression tests passed, including analytical tangency at eight nonzero fill factors, first-hit pin intersection, monotonic geometry area, and surface tagging at fill 0.4. See [component and result-query examples](../../docs/sectionedGeometry.md).
+
+## Pin addresses
+
+![One-based ring and position addressing](pinAddresses.svg)
+
+Center: (1,1). Ring 2 position 1 is at +60°; positions increase counterclockwise. `pinAt(ring, position)` retrieves a pin; `pinsInRing(ring)` returns the ordered ring. Existing names and legacy tuple order are preserved. Pitch and lattice rotation remain configurable.
 
 ## Reference solution
 
