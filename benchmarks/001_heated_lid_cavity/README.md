@@ -18,13 +18,13 @@
 
 A moving heated cavity has no general closed-form coupled velocity/temperature transient. First verify the zero-lid pure conduction limit on the identical geometry and thermal BCs. For y measured upward from the heated bottom,
 
-\[
+$
 \alpha=k/(\rho c_p),\quad
 \lambda_n=(n+\tfrac12)\pi/L,\quad
 T(y,t)-T_0=\frac{q''(L-y)}{k}
 -\frac{2q''}{kL}\sum_{n=0}^{\infty}
 \frac{\cos(\lambda_n y)}{\lambda_n^2}e^{-\alpha\lambda_n^2t}.
-\]
+$
 
 | Quantity | Analytical target |
 |---|---:|

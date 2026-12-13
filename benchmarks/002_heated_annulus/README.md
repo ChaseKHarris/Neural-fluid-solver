@@ -20,15 +20,15 @@ Constant water properties as case 000; no wire. This verifies the concentric ful
 
 For pressure-gradient magnitude G, radius r, and radii a,b:
 
-\[
+$
 u(r)=\frac{G}{4\mu}\left[b^2-r^2-
 \frac{b^2-a^2}{\ln(b/a)}\ln(b/r)\right],
-\]
-\[
+$
+$
 Q=\frac{\pi G}{8\mu}
 \left[b^4-a^4-\frac{(b^2-a^2)^2}{\ln(b/a)}\right],
 \quad \Delta T_b=\frac{2\pi a Lq''}{\rho c_p Q}.
-\]
+$
 
 | Quantity | Analytical target |
 |---|---:|
@@ -41,11 +41,11 @@ Q=\frac{\pi G}{8\mu}
 | Bulk temperature rise | 0.037429 K |
 
 For the thermally developed radial profile θ=T−Tb, solve by one-dimensional quadrature:
-\[
+$
 (r\theta')' = r(\rho c_p/k)u\,dT_b/dz,\quad
 \theta'(a)=-q''/k,\quad \theta'(b)=0,\quad
 \int_a^b ru\theta\,dr=0.
-\]
+$
 This defines an independent analytical profile and inner-wall temperature target; report them when evaluated.
 
 ## Planned numerical evidence

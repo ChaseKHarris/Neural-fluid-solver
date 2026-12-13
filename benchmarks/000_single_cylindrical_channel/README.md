@@ -23,7 +23,7 @@ Steady laminar water flow, D = 1 mm, L = 200 mm, mean velocity = 0.10 m/s, bulk 
 | Nusselt number | 4.364411 | 4.363636 |
 | Outlet wall temperature (K) | 294.297876 | 294.297910 |
 
-For fully developed flow, \(u(r)=2\bar U(1-r^2/R^2)\), \(\Delta p=32\mu\bar U L/D^2\), \(\Delta T_b=4q''L/(\rho c_p\bar U D)\), and \(Nu=48/11\) for uniform wall flux. Thus \(T_w-T_b=q''D/(kNu)\).
+For fully developed flow, $u(r)=2\bar U(1-r^2/R^2)$, $\Delta p=32\mu\bar U L/D^2$, $\Delta T_b=4q''L/(\rho c_p\bar U D)$, and $Nu=48/11$ for uniform wall flux. Thus $T_w-T_b=q''D/(kNu)$.
 
 Mass flow and bulk temperature rise are constrained by the formulation; they are consistency checks, not independent predictions.
 
