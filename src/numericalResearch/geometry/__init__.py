@@ -9,3 +9,5 @@ from .secondary import secondaryBridges
 from .fields import clearance
 
 from .planes import AxisPlane, planePolygon
+
+from .annularDomain import AnnularDomain, annularDomain

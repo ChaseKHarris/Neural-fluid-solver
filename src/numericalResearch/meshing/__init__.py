@@ -28,3 +28,7 @@ from .settings import SeededMesher, RefinementSettings
 
 from .radialPrisms import RadialPrismMesher
 from .layerQuality import prismLayerQuality, plotPrismLayer, plotTriangleQuality
+
+from .structuredTriangles import rectangleTriangles
+from .annularPrisms import annularPrisms
+from .steppedMesh import GradedAnnulusMesher

@@ -2,8 +2,8 @@
 import json,time
 from pathlib import Path
 import numpy as np
-from numericalResearch.geometry.steppedAnnulus import StepGeometry
-from numericalResearch.meshing.steppedMesh import GradedStepMesher
+from numericalResearch.geometry.annularDomain import annularDomain
+from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher
 from numericalResearch.solvers.projectedFlow import ProjectedFlow
 
 import argparse
@@ -24,14 +24,21 @@ CASE = {
 def runGradedStep(cfg: dict, d: int, level: int, mode: str, dt: float, out: Path, symmetric: bool = False) -> dict:
     """Create mesh, integrate the selected model and save its fields."""
     # Geometry and discretization.
-    g=StepGeometry(**cfg['geometry'])
+    geometry = cfg['geometry']
+    g = annularDomain(
+        innerRadius=geometry['a'],
+        outerRadius=geometry['b'],
+        length=geometry['length'],
+        radiusChanges=((geometry['z0'], geometry['c']), (geometry['z1'], geometry['a'])),
+    )
     h,l,H,nt=cfg['levels'][level]
-    m=GradedStepMesher(h,l,H,cfg['growth'],nt,symmetric)
+    m = GradedAnnulusMesher(coreSpacing=h, layers=l, totalThickness=H,
+                           growth=cfg['growth'], angularPoints=nt, symmetricDiagonals=symmetric)
     mesh=m.mesh(g,d)
     _,_,_,r,z=m.arrays(g,d)
     # Solver and physical conditions.
     begin=time.time()
-    s=ProjectedFlow(g,mesh,mode,cfg['speed'],cfg['heat'],dt)
+    s = ProjectedFlow(g, mesh, mode=mode, speed=cfg['speed'], heat=cfg['heat'], dt=dt)
     hist=[]
     uu=[]
     TT=[]
