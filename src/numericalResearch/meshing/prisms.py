@@ -10,16 +10,23 @@ def prismTopology(cells):
     return CellTopology.fromCells(cells,'prism').summary()
 
 
-def buildPrismMesh(geometry,section,points,z,minQuality):
+def buildPrismMesh(geometry,section,points,z,minQuality,dynamicWallTags=False):
     n=section.nodeCount; nz=len(z)-1; tri=section.triangles
     cells=(np.concatenate((tri,tri+n),axis=1)[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,6)
     d=prismQuality(points,cells)
     if np.any(d['minimumDeterminant']<=0) or d['quality'].min()<minQuality: raise RuntimeError('Prism Jacobian/quality gate failed')
-    bd,_,_,nc=prismTopology(cells)
+    # A validated triangle complex times an axial interval is conforming by
+    # construction. Its boundary is exactly the swept boundary edges and ends.
+    topo=section.faceTopology(); nc=topo.componentCount
     if nc!=1: raise RuntimeError('Prism mesh disconnected')
+    a,b=topo.keys[topo.boundaryIds].T
+    quad=np.column_stack((a,b,b+n,a+n)); sides=(quad[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,4)
+    ends=np.column_stack((tri,tri[:,2])); bd=np.unique(canonicalFaces(np.vstack((sides,ends,ends+nz*n))),axis=0)
     tags={name:np.empty((0,4),int) for name in section.surfaceNames}; tags.update(inlet=np.empty((0,4),int),outlet=np.empty((0,4),int),crop=np.empty((0,4),int))
     for name in section.surfaceNames:
         a,b=section.surface(name).facets.T; quad=np.column_stack((a,b,b+n,a+n)); tags[name]=(quad[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,4)
+    if dynamicWallTags:
+        wall=np.vstack([tags[name] for name in section.surfaceNames]); _,owners=geometry.clearance(points[wall].mean(axis=1)); tags.update({name:wall[owners==name] for name in section.surfaceNames})
     for k,name in ((0,'inlet' if z[0]==0 else 'crop'),(nz,'outlet' if z[-1]==geometry.length else 'crop')):
         end=tri+k*n; tags[name]=np.vstack((tags[name],np.column_stack((end,end[:,2]))))
     assigned=np.vstack(list(tags.values())); keys=canonicalFaces(assigned)

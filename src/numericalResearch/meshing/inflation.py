@@ -10,7 +10,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import Polygon, LineString
 from scipy.sparse import coo_matrix
-from .fittedSection import meshFittedSection
+from .fittedSection import meshFittedSection, PolygonCoreDomain
 from .mesh import SectionMesh
 from .mesh import TetMesh
 from .quality import elementQuality
@@ -36,11 +36,6 @@ class InflationZone:
 
     @property
     def distances(self): return np.r_[0.,np.cumsum(self.firstHeight*self.growth**np.arange(self.layers))]
-
-class _Core:
-    def __init__(self,g,p): self.pins=g.pins; self.duct=g.duct; self.length=g.length; self.poly=p; self.bounds=g.bounds
-    def section(self,z,chordTolerance): return self.poly
-
 
 def _offset(p,thickness):
     """Mitered vertex offsets to left of oriented ring (fluid side)."""
@@ -93,7 +88,7 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     core=Polygon(data[0][4],[d[4] for d in data[1:]])
     if not core.is_valid or core.is_empty or core.difference(section).area>1e-12*section.area: raise ValueError('Inflation strips collide or leave physical fluid domain')
     extra,gaps=seeds.gapSites(geometry,coordinate,core,chordTolerance) if seeds else (None,[])
-    m=meshFittedSection(_Core(geometry,core),coordinate,spacing,chordTolerance,maxGridCells=maxGridCells,extraPoints=extra,preserveBoundarySeeds=seeds is not None,refinementIterations=coreRefinementIterations,refinementOptions=coreRefinementOptions)
+    m=meshFittedSection(PolygonCoreDomain(geometry,core),coordinate,spacing,chordTolerance,maxGridCells=maxGridCells,extraPoints=extra,preserveBoundarySeeds=seeds is not None,refinementIterations=coreRefinementIterations,refinementOptions=coreRefinementOptions)
     points=m.points.copy(); elements=[m.triangles]; edgeIds=m.boundaryEdges; centers=points[edgeIds].mean(axis=1); distances=np.stack([sh.distance(sh.points(centers),d[5]) for d in data]); owners=distances.argmin(axis=0)
     if distances.min(axis=0).max()>1e-9: raise RuntimeError('Core interface cannot be matched to contour')
     wallEdges=[]; ranges=[]; motion={}; offset=len(m.triangles)

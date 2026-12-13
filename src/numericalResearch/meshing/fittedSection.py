@@ -10,14 +10,14 @@ from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
-def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False):
+def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False,interiorPattern="cartesian"):
     """Recover every polygon boundary segment, with optional minimum triangle quality gate.
     spacing targets interior points and maximum boundary segment length, not a guaranteed
     maximum edge length. A failed recovery raises rather than returning an invalid mesh.
     Numerical snapping and tiny near-collinear triangle removal use SI tolerances
     chosen for the current millimetre-to-metre bundle geometries.
     """
-    if not 0<=minQuality<=1 or maxRecovery<0: raise ValueError('Invalid mesh controls')
+    if not 0<=minQuality<=1 or maxRecovery<0 or interiorPattern not in ("cartesian","triangular"): raise ValueError('Invalid mesh controls')
     from numericalResearch.geometry.planes import planePolygon
     from .planes import planeBoundaryOwners
     section=sh.set_precision(planePolygon(geometry,axis,coordinate,chordTolerance,spacing/2 if sampleSpacing is None else sampleSpacing,maxGridCells),1e-12)
@@ -35,6 +35,8 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     x,y=_edges(lo,hi,spacing),_edges(bot,top,spacing)
     if len(x)*len(y)>maxGridCells: raise MemoryError('2D grid budget exceeded')
     X,Y=np.meshgrid((x[:-1]+x[1:])/2,(y[:-1]+y[1:])/2); pts=np.column_stack((X.ravel(),Y.ravel()))
+    if interiorPattern=="triangular":
+        yy=np.arange(bot+spacing*np.sqrt(3)/4,top,spacing*np.sqrt(3)/2); xx=np.arange(lo+spacing/2,hi,spacing); X,Y=np.meshgrid(xx,yy); X[1::2]+=spacing/2; pts=np.column_stack((X.ravel(),Y.ravel()))
     mask=sh.contains_xy(section,pts[:,0],pts[:,1]); pts=pts[mask]
     pts=pts[sh.distance(sh.points(pts),section.boundary)>.25*spacing]
     if extraPoints is not None:
@@ -76,3 +78,11 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
         from .refinement import refineMesh
         mesh=refineMesh(mesh,geometry,iterations=refinementIterations,minQuality=minQuality,**(refinementOptions or {}))
     return mesh
+
+
+class PolygonCoreDomain:
+    """Internal polygonal core domain for boundary-conforming section meshing."""
+    def __init__(self,geometry,polygon):
+        self.pins=geometry.pins; self.duct=geometry.duct; self.length=geometry.length; self.poly=polygon; self.bounds=geometry.bounds
+
+    def section(self,z,chordTolerance): return self.poly

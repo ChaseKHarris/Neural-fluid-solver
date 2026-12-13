@@ -30,6 +30,9 @@ def prismQuality(points,prisms):
     transverse coordinates. Mean ratio is sampled at six corners and three
     mid-height corners, not a rigorous bound over the entire element.
     """
+    if len(prisms)>100_000:
+        blocks=[prismQuality(points,prisms[i:i+100_000]) for i in range(0,len(prisms),100_000)]
+        return {key:np.concatenate([b[key] for b in blocks]) for key in blocks[0]}
     p=points[prisms]; lo,hi=p[:,:3],p[:,3:]; dz=hi[:,0,2]-lo[:,0,2]
     if not (np.all(lo[:,:,2]==lo[:,0,None,2]) and np.all(hi[:,:,2]==hi[:,0,None,2])): raise ValueError('Wedge end faces must be on common z planes')
     a=lo[:,1]-lo[:,0]; b=lo[:,2]-lo[:,0]; da=hi[:,1]-hi[:,0]-a; db=hi[:,2]-hi[:,0]-b

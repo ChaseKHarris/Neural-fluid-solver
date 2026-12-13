@@ -14,13 +14,14 @@ class RefinementSettings:
     maxSplitFraction: float = .15
     maxSplits: int = 300
     maxSmooth: int = 1000
+    maxFlips: int = 0
     maxAspectRatio: float = 8.
     maxSizeRatio: float = 12.
     maxElementSize: float = np.inf
     minEdge: float = 1e-7
 
     def __post_init__(self):
-        counts=(self.iterations,self.maxSplits,self.maxSmooth)
+        counts=(self.iterations,self.maxSplits,self.maxSmooth,self.maxFlips)
         if any(not isinstance(x,Integral) or isinstance(x,bool) or x<0 for x in counts) or not 0<=self.targetQuality<=1 or not 0<=self.maxSplitFraction<=1 or not np.isfinite([self.maxAspectRatio,self.maxSizeRatio,self.minEdge]).all() or min(self.maxAspectRatio,self.maxSizeRatio)<1 or self.minEdge<=0 or not self.maxElementSize>0: raise ValueError('Invalid refinement settings')
 
     def options(self):
