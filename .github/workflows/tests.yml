@@ -12,4 +12,4 @@ jobs:
       - run: python -m pytest -q
       - name: Execute numerical operators notebook
         run: |
-          python -c "import nbformat; from nbclient import NotebookClient; p='benchmarks/05NumericalOperators.ipynb'; n=nbformat.read(p,as_version=4); NotebookClient(n,timeout=180,kernel_name='python3').execute()"
+          python -c "import nbformat; from nbclient import NotebookClient; p='research/notebooks/05NumericalOperators.ipynb'; n=nbformat.read(p,as_version=4); NotebookClient(n,timeout=180,kernel_name='python3').execute()"

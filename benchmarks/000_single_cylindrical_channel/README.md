@@ -1,6 +1,6 @@
 # 000 — Single cylindrical channel
 
-**Status: reference accepted (fully developed, axisymmetric).**
+**Status: existing reference accepted for the fully developed axisymmetric formulation; not a general 3D CFD validation.**
 
 ## Problem
 
@@ -10,7 +10,7 @@ Steady laminar water flow, D = 1 mm, L = 200 mm, mean velocity = 0.10 m/s, bulk 
 
 **Physics:** pressure loss, radial velocity and temperature, wall temperature, heat transfer.
 
-## Reference solution
+## Reference solution and hand calculation
 
 **Method:** Conservative axisymmetric radial finite volumes, sparse direct LU, flow-rate constraint to predict the pressure gradient, and fully developed axial reconstruction. This is the reduced steady governing problem, not an entrance-region 3D simulation.
 
@@ -23,11 +23,13 @@ Steady laminar water flow, D = 1 mm, L = 200 mm, mean velocity = 0.10 m/s, bulk 
 | Nusselt number | 4.364411 | 4.363636 |
 | Outlet wall temperature (K) | 294.297876 | 294.297910 |
 
+For fully developed flow, \(u(r)=2\bar U(1-r^2/R^2)\), \(\Delta p=32\mu\bar U L/D^2\), \(\Delta T_b=4q''L/(\rho c_p\bar U D)\), and \(Nu=48/11\) for uniform wall flux. Thus \(T_w-T_b=q''D/(kNu)\).
+
 Mass flow and bulk temperature rise are constrained by the formulation; they are consistency checks, not independent predictions.
 
 ![Numerical reference solution profiles](profiles.svg)
 
-## Reference convergence
+## Mesh quality and convergence
 
 | Radial cells | Pressure drop (Pa) | Velocity L2 error (%) | Temperature L2 error (%) | Wall-to-bulk error (%) |
 |---:|---:|---:|---:|---:|
@@ -38,7 +40,7 @@ Mass flow and bulk temperature rise are constrained by the formulation; they are
 
 ![Mesh convergence](convergence.svg)
 
-Observed velocity/temperature orders: 1.999 / 1.999. Fine-grid GCI: pressure drop 0.0306%, wall-to-bulk temperature 0.0224%. Momentum/thermal residuals on finest mesh < 1e-12. All defined acceptance checks passed. No temporal convergence is needed for this steady formulation.
+Radial cells are uniform, with positive annular measures and exact outer radius. This is a 1D radial discretization, so triangle/prism shape metrics are not applicable. Observed velocity/temperature orders: 1.999 / 1.999. Fine-grid GCI: pressure drop 0.0306%, wall-to-bulk temperature 0.0224%. Momentum/thermal residuals on finest mesh < 1e-12. All defined acceptance checks passed. No temporal convergence is needed for this steady formulation.
 
 ## Reproduce
 

@@ -1,0 +1,61 @@
+{
+  "status": "proposed_common_inputs",
+  "geometry": {
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
+    "rings": 0,
+    "length": 0.1016,
+    "outerSize": 0.008,
+    "outerShape": "circle",
+    "wireDiameter": 0.0015,
+    "wireOverlap": 0.00015,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0.5
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "boundaryConditions": {
+    "inletMeanAxialVelocity": 0.6,
+    "inletProfile": "uniform axial interior, zero transverse; wall no-slip at intersections",
+    "inletTemperature": 293.15,
+    "outletGaugePressure": 0,
+    "pinHeatFluxIntoFluid": 500,
+    "wireHeatFlux": 0,
+    "ductHeatFlux": 0,
+    "noSlip": true
+  },
+  "meshPlan": {
+    "strategy": "RadialPrismMesher",
+    "wireBias": 1,
+    "radialCells": 2,
+    "period": 0.1016,
+    "levels": [
+      {
+        "pinCircumferentialPoints": 96,
+        "wireCircumferentialPoints": 12,
+        "fluidGapDivisor": 6,
+        "axialPlanes": 65,
+        "chordTolerance": 0.000005
+      },
+      {
+        "pinCircumferentialPoints": 144,
+        "wireCircumferentialPoints": 18,
+        "fluidGapDivisor": 9,
+        "axialPlanes": 97,
+        "chordTolerance": 0.000003
+      },
+      {
+        "pinCircumferentialPoints": 216,
+        "wireCircumferentialPoints": 27,
+        "fluidGapDivisor": 13.5,
+        "axialPlanes": 145,
+        "chordTolerance": 0.000002
+      }
+    ],
+    "inflation": "select by wall treatment and convergence; same frozen geometry, common base mesh targets; no mesh yet accepted"
+  }
+}

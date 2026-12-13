@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "baseCase": "../shared/wrappedPin.json",
+  "referenceCase": "../004_transient_turbulent_wrapped_pin/case.json",
+  "physics": {
+    "incompressible": true,
+    "turbulence": true,
+    "transient": true,
+    "dimension": "coupled 2D-3C sections"
+  },
+  "study": {
+    "axialPlaneCandidates": [
+      33,
+      65,
+      129
+    ],
+    "timeStepCandidates": [
+      0.001,
+      0.0005,
+      0.00025
+    ],
+    "reference": "frozen 004 fields and wall statistics",
+    "conservativeExchangeRequired": true
+  }
+}

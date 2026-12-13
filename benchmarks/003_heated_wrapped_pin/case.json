@@ -1,0 +1,11 @@
+{
+  "status": "planned",
+  "baseCase": "../shared/wrappedPin.json",
+  "physics": {
+    "incompressible": true,
+    "turbulence": false,
+    "transient": false,
+    "dimension": 3
+  },
+  "reference": "mesh-converged steady numerical solution if steady convergence exists"
+}

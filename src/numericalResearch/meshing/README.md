@@ -1,0 +1,138 @@
+# Meshing
+
+**Purpose:** reusable mesh strategies and mesh data independent of governing equations.
+
+![Mesh workflow](figures/strategies.svg)
+
+## Choose a strategy
+
+| API | Use | Restrictions |
+|---|---|---|
+| RadialPrismMesher | Preferred periodic, isolated helical pin contours | Star-shaped solids, disjoint circular supports, uniform angular rays |
+| SeededMesher / meshSeededVolume | Fitted planar sweep, optional contour inflation | Long harmonic rotation may invert sections |
+| meshSeededSection / meshFittedSection | Direct X/Y/Z physical plane meshing | X/Y contour accuracy depends on sampling; transverse inflation only |
+| meshCutVolume / meshPeriodicVolume | General implicit tetrahedra and matching periodic units | Slivers and wall error require independent checks |
+| meshSection / meshVolume | Grid-clipped sections / voxel previews | Voxel staircase is not body-fitted |
+
+Independent 2D solver planes are remeshed from geometry. Diagnostic prism-layer views show existing triangles; they are not new PDE meshes.
+
+## Periodic prism construction
+
+![Fixed angular rays](figures/fixedRay.svg)
+
+| Step | Operation |
+|---|---|
+| 1 | Determine stationary support radii and exterior core spacing |
+| 2 | Mesh exterior core with triangular sites; improve triangles |
+| 3 | Intersect fixed rays with the rotating pin/wire contour; build radial transition and optional inflation rings |
+| 4 | Select shared strip diagonals using quality across sampled planes |
+| 5 | Join matching triangles as six-node linear prisms; verify positive Jacobians and connected topology |
+| 6 | Match end nodes and faces; repeat a common period with shared seam nodes if requested |
+
+![Triangle optimization](figures/refinement.svg)
+
+Refinement accepts quality-directed smoothing, 2-to-2 edge flips and conforming bisection (at most once per parent per pass). Shared topology is required; no independent layer refinement that changes correspondence.
+
+## Parameters
+
+| Object / input | Meaning |
+|---|---|
+| BundleSeeds.pinCircumferentialPoints | Nominal pin angular density |
+| wireCircumferentialPoints | Wire density target; radial strategy uses uniform-ray floor |
+| wireBias | Density toward wire for harmonic strategy; must be 1 for fixed rays |
+| fluidGapDivisor | Nominal exterior core size = g.minimumGap / divisor |
+| minimumGapCells, maximumGapCells | Sampled gap targets; fixed-ray strategy audits, not enforced counts |
+| axialPlanes | Uniform node planes including both endpoints; per unit when repeating |
+| RadialPrismMesher.angularPoints, radialCells | Angular minimum and radial transition subdivisions |
+| supportFraction | Fraction between solid reach and maximum disjoint support radius |
+| chordTolerance, interiorPattern | Wall polygon tolerance and triangular/Cartesian sites |
+| optimizeDiagonals | Compare annular strip diagonals across sampled planes |
+| period, gapCheckStations, maxElements, minQuality | Repeat length, audit count, allocation cap, shape rejection |
+| InflationZone.surface | Component name; pin/wire contour treated as one group |
+| firstHeight, layers, growth, tangentialSpacing | Layer heights, count, progression and contour resolution |
+| InflationZone.fromThickness | Set total H rather than first height |
+| RefinementSettings.iterations, targetQuality | Pass budget and improvement target |
+| maxFlips, maxSmooth, maxSplits, maxSplitFraction | Per-pass topology, smoothing and subdivision limits |
+| maxAspectRatio, maxSizeRatio, maxElementSize, minEdge | Shape/size targeting and minimum edge guard |
+
+![Inflation and core seed](figures/inflation.svg)
+
+Fixed-ray inflation is radial, not exact wall-normal; secondary bridges and duct inflation are not supported by that strategy. The harmonic fitted approach supports isolated pin/wire contours and duct inflation. Higher-order curved geometry and mixed cell transitions are not implemented.
+
+## Data and diagnostics
+
+| API | Purpose |
+|---|---|
+| Mesh / SectionMesh / PrismMesh / TetMesh / VoxelMesh | Nodes, cells, surface tags; synthetic fromArrays for simplex/wedge tests |
+| mesh.faceTopology() | Owner, neighbor, oriented faces, cell-face incidence |
+| mesh.surface(...) / surfaceFaceIds(...) | Named physical patch entities |
+| MeshField.fromMesh(...).onSurface(...) | Mesh-identity-checked nodal values; cell-to-wall reconstruction belongs to solver |
+| PeriodicPair.fromMesh(...) | Match translated boundary nodes/faces; not a flow BC |
+| couplePlanes(...) | Intersection interpolation for perpendicular sections; not conservative flow exchange |
+| exportMesh / importMesh | CSV mesh, JSON metadata, geometry identity and tagged patches |
+| qualityDiagnostics / plotTriangleQuality / plotPrismLayer | Shape, neighbor ratios, actual worst triangle / adjacent prism |
+| plotting.plotSectionMesh / plotInflationLayers / plotMeshArchive | Mesh, layer and restart visualization |
+
+![Actual worst triangle neighborhoods](../../../research/mesh_quality/plots/layerHotspots.svg)
+
+Quality q=1 is ideal; q01 is the first percentile. Linear planar prism Jacobian positivity is checked analytically; shape mean ratio is sampled. Wall residual is an implicit-field residual, not exact Hausdorff distance. Record both geometry and shape fidelity. Thin inflation cells may be intentionally anisotropic.
+
+## Source map
+
+| File | Responsibility |
+|---|---|
+| __init__.py | Public meshing API |
+| mesh.py | Mesh data and construction |
+| topology.py | Common cell/face incidence |
+| surfaces.py | Surface selection and tags |
+| identity.py | Mesh identity, bound arrays |
+| meshIO.py | CSV/JSON restart |
+| settings.py | Reusable strategy/refinement configuration |
+| seeds.py | Geometry-derived seed controls and gap probes |
+| seededMesh.py | Seeded strategy entry functions |
+| radialPrisms.py | Fixed-ray full-period prism generator |
+| prisms.py | Connect matching planes into wedges |
+| inflation.py | Fitted graded wall strips and harmonic sweep |
+| fittedSection.py | Boundary-conforming 2D triangulation |
+| sectionMesh.py | Grid-clipped sections and voxel previews |
+| cutVolume.py | Implicit cut tetrahedra |
+| interfaceQuality.py | Cut-node snapping |
+| backgroundRefinement.py | Geometry-aware pre-cut bisection |
+| refinement.py | Quality-directed smoothing and capped subdivision |
+| triangleOptimization.py | Edge flips and shared strip diagonals |
+| quality.py | Triangle/tet/wedge quality measures |
+| periodic.py | Periodic patch correspondence |
+| periodicVolume.py | Periodic tetrahedral stitching |
+| planes.py | Perpendicular section interpolation |
+| plotting.py | Geometry and mesh plotting |
+| qualityHotspots.py | General element hotspots |
+| layerQuality.py | 2D triangle and adjacent-prism quality maps |
+
+## Example
+
+~~~python
+from numericalResearch.geometry import HelicalBundle, AxisPlane, exportGeometry
+from numericalResearch.meshing import (
+    BundleSeeds, RefinementSettings, RadialPrismMesher, SeededMesher,
+    PeriodicPair, plotPrismLayer, exportMesh, importMesh
+)
+
+g = HelicalBundle(.00762, .010944, 0, .1016, .008,
+                  wireDiameter=.0015, wireOverlap=.00015,
+                  wrapPitch=.1016, junctionFill=.5)
+seeds = BundleSeeds(pinCircumferentialPoints=96, wireCircumferentialPoints=8,
+                    wireBias=1, fluidGapDivisor=6, axialPlanes=65)
+strategy = RadialPrismMesher(seeds=seeds, radialCells=2,
+    refinement=RefinementSettings(iterations=2, maxFlips=300))
+mesh = strategy.volume(g, period=.1016)
+pair = PeriodicPair.fromMesh(mesh, "inlet", "outlet", (0,0,g.length))
+plotPrismLayer(mesh, metric="prism")
+exportGeometry(g, "geometry.json")
+saved = exportMesh(mesh, g, "mesh")
+restored = importMesh(saved, g)
+# Independent geometry-derived longitudinal plane
+mx = SeededMesher(seeds=seeds).section(g, AxisPlane("x", .004),
+                                      sampleSpacing=.00025)
+~~~
+
+The example is a workflow, not a qualified mesh recommendation. The [mesh research study](../../../research/mesh_quality/README.md) records full-turn verification and wall-geometry limitations. New flow cases require their own mesh/time convergence.

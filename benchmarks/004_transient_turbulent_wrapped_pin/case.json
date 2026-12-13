@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "baseCase": "../shared/wrappedPin.json",
+  "physics": {
+    "incompressible": true,
+    "turbulence": true,
+    "transient": true,
+    "dimension": 3
+  },
+  "turbulence": {
+    "candidate": "URANS k-omega SST (not implemented)",
+    "inletIntensity": 0.05,
+    "inletLengthScaleFractionHydraulicDiameter": 0.07
+  },
+  "initialization": "converged 003 state if available; consistent turbulence field",
+  "study": {
+    "timeStepCandidates": [
+      0.001,
+      0.0005,
+      0.00025
+    ],
+    "averaging": "after statistical stationarity; check sampling uncertainty",
+    "reference": "frozen high-resolution 3D numerical time histories and statistics"
+  }
+}

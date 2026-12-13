@@ -1,10 +1,12 @@
 # Numerical research toolkit: verification, model reduction and computational performance
 
+> Historical findings through the original V0.61 / operator-consolidation phase. This report records earlier research, not the present physical solver API. See the [research index](README.md) for later work and the [active project documentation](../README.md) for current capabilities.
+
 **Research progress report | 13 December 2026 | Development through V0.61**
 
 **Status:** Internal research synthesis published as repository documentation; not a peer-reviewed paper, a validated CFD product, or a qualification report. This report describes independent numerical and structural benchmarks and earlier exploratory scientific-computing results. Its conclusions concern the tested problems only.
 
-[Repository overview](../README.md) · [Architecture](architecture.md) · [Provenance](provenance.md) · [Historical plotting notebook](../benchmarks/04HistoricalVerification.ipynb)
+[Repository overview](../README.md) · [Architecture](../archive/documentation/architecture.md) · [Provenance](../archive/documentation/provenance.md) · [Historical plotting notebook](notebooks/04HistoricalVerification.ipynb)
 
 ## Abstract
 
@@ -294,7 +296,7 @@ All 15 archived static/modal/step measures and 19 archived force-history measure
 
 **Conclusions:** classical linear beam mechanics is well verified within these idealized cases. Exact integration of the interpolated load is not exact integration of an unknown physical load; sampling, modal truncation and structural assumptions remain separate error sources. The Newmark method introduces time-discretization error even when stable. Energy diagnostics include quadrature effects. These results provide no evidence for coupled or nonlinear structural response.
 
-**Sources:** [archive](../archive/v025DryBeam/README.md), [verification data](../archive/v025DryBeam/results/verification.csv), [history verification data](../archive/v025DryBeam/results/history_verification.csv), [maintained beam notebook](../benchmarks/02DryBeam.ipynb).
+**Sources:** [archive](../archive/v025DryBeam/README.md), [verification data](../archive/v025DryBeam/results/verification.csv), [history verification data](../archive/v025DryBeam/results/history_verification.csv), [maintained beam notebook](notebooks/02DryBeam.ipynb).
 
 ## 9. Consolidated findings and engineering interpretation
 
@@ -339,7 +341,7 @@ The following limitations are material:
 - No verified full nonlinear transient fluid/thermal solver, validated turbulence model, or validated local fluctuation predictor is contained in the repository.
 - Conventional spatial averaging does not directly resolve pointwise turbulent structures; no equivalence to resolved turbulence has been established.
 
-## 11. Current implementation and reproducibility
+## 11. Implementation and reproducibility at the original report date
 
 | Component | Current maturity |
 |---|---|
@@ -360,9 +362,9 @@ python -m pytest -q
 jupyter lab
 ```
 
-The initial starter package passed 22 local regression tests and executed its first three notebooks. The repository's latest previously verified GitHub Actions test run succeeded. The archived scripts were not rerun for this report. Notebook outputs are not embedded in the repository; run the notebooks to generate figures. [Notebook 04](../benchmarks/04HistoricalVerification.ipynb) plots historical runtime tables without claiming a new simulation.
+The initial starter package passed 22 local regression tests and executed its first three notebooks. The repository's latest previously verified GitHub Actions test run succeeded. The archived scripts were not rerun for this report. Notebook outputs are not embedded in the repository; run the notebooks to generate figures. [Notebook 04](notebooks/04HistoricalVerification.ipynb) plots historical runtime tables without claiming a new simulation.
 
-Historical code keeps its original naming conventions; maintained physical APIs use documented SI units, camelCase functions and PascalCase classes. See [architecture](architecture.md) and [provenance](provenance.md) for details. Reconstructed legacy helper code, omitted raw cases, and omitted earlier versions are identified there.
+Historical code keeps its original naming conventions; maintained physical APIs use documented SI units, camelCase functions and PascalCase classes. See [architecture](../archive/documentation/architecture.md) and [provenance](../archive/documentation/provenance.md) for details. Reconstructed legacy helper code, omitted raw cases, and omitted earlier versions are identified there.
 
 ## 12. Research priorities and acceptance gates
 

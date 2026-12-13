@@ -1,24 +1,28 @@
-# Physical reference benchmarks
+# Fluid and thermal verification benchmarks
 
-Use reusable geometry, equation assembly, linear solvers, and diagnostics from `src/numericalResearch/`. Case folders contain only problem definitions, diagrams, inputs and accepted reference evidence when available. Existing notebooks are retained. No external CFD software or case-local solver implementations.
+All cases use single-phase, constant-property incompressible liquid. No external CFD dependency is required by the intended implementation. Existing numerical operators and mesh objects are reusable; physics solvers must be verified separately.
 
-| Case | Physics | Status |
-|---|---|---|
-| [000 — Single cylindrical channel](000_single_cylindrical_channel/README.md) | Fully developed laminar flow and heat transfer | Reference accepted (fully developed radial) |
-| [001 — Heated coupled channels](001_heated_coupled_channels/README.md) | Laminar crossflow and thermal transport | Specified / blocked |
-| [002 — Multiple coupled channels](002_multiple_coupled_channels/README.md) | Multichannel redistribution | Proposed |
-| [003 — Nonuniform wall heating](003_nonuniform_wall_heating/README.md) | Local temperature prediction | Proposed |
-| [004 — Varying channel geometry](004_varying_channel_geometry/README.md) | Geometric sensitivity | Proposed |
-| [005 — Turbulent cylindrical flow](005_turbulent_cylindrical_flow/README.md) | Turbulence and heat transfer | Proposed |
-| [006 — Turbulent coupled channels](006_turbulent_coupled_channels/README.md) | Turbulent crossflow and mixing | Proposed |
-| [007 — Transient inlet conditions](007_transient_inlet_conditions/README.md) | Temporal response | Proposed |
-| [008 — Conjugate heat transfer](008_conjugate_heat_transfer/README.md) | Solid-fluid thermal coupling | Proposed |
-| [009 — Transient turbulent interstitial channels](009_transient_turbulent_interstitial_channels/README.md) | Complex meshing, transient turbulent crossflow and heat transfer | Geometry verified; CFD pending |
+| ID | Problem | Physics / approach | Reference status |
+|---|---|---|---|
+| [000](000_single_cylindrical_channel/README.md) | Heated cylindrical pipe | Steady laminar, fully developed | Existing radial solution vs exact |
+| [001](001_heated_lid_cavity/README.md) | Heated lid-driven cavity | Transient laminar, 2D | Planned; analytical conduction limit and conservation |
+| [002](002_heated_annulus/README.md) | Heated pin in circular duct | Steady laminar, fully developed | Analytical targets defined; numerical pending |
+| [003](003_heated_wrapped_pin/README.md) | Heated wrapped pin | Steady laminar equations, 3D | Planned mesh-converged baseline and approximate bare-annulus comparison |
+| [004](004_transient_turbulent_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, 3D | Planned reference for 005 |
+| [005](005_coupled_plane_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, coupled 2D–3C planes | Planned comparison with frozen 004 |
 
-| [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Revised common 011 geometry; short prism sweep tested; full mesh pending |
+[Mesh-only research and previous benchmark evidence](../research/README.md) is intentionally not numbered in this physical sequence.
 
-| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Periodic prism full-turn mesh, transverse quality and parameter sensitivities | Full-turn shape screened; wall fidelity and CFD convergence pending |
+## Reference acceptance
 
-## Reference policy
+| Check | Required evidence |
+|---|---|
+| Physical inputs | Case JSON, units, wall IDs, BCs, initial conditions, solver options and code revision |
+| Mesh quality | Valid cell orientation/Jacobians, connected fluid domain, wall/gap fidelity, quality minimum and q01, poor-cell maps |
+| Spatial convergence | At least three systematically related meshes; pressure, velocity, temperature, wall quantities and conservation; GCI when applicable |
+| Temporal convergence | At least three timesteps for transient cases; compare at common times |
+| Turbulent statistics | Closure/wall treatment, resolution, averaging window, sampling uncertainty; no claim of DNS from URANS |
+| Reference comparison | Exact solutions where available; approximate hand checks explicitly labeled; freeze accepted numerical reference before alternative solvers |
+| Computational cost | Wall time, memory, degrees of freedom, tolerances; distinguish physical error from linear residual |
 
-Freeze physical inputs, discretization, code commit and solver settings. Use at least three systematic mesh levels and quantify discretization uncertainty; evaluate conservation, field and scalar convergence. For transient cases also refine timestep independently; for turbulent cases quantify sampling error and closure limitations. Do not treat linear residual as physical convergence. Compare experimental solver variants with immutable accepted references, reporting error, wall time and memory. A same-code high-resolution solution provides numerical comparison, not independent physical validation. No pending case is labeled a converged reference.
+A case README includes problem diagram, parameters, analytical checks, mesh and convergence evidence, actual results and reproduction instructions as they become available. Pending cases must not contain fabricated plots or results. All reusable geometry, solver and postprocessing code belongs in `src`; use thin case runners.

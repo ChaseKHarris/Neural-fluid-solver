@@ -1,10 +1,10 @@
-# 011 — Periodic helical prism mesh quality
+# Periodic helical prism mesh quality — research study
 
-**Current status:** complete one-wire-pitch, six-node prism meshes generated with exact periodic seams and positive Jacobians. Mesh quality and geometry fidelity screened separately; no CFD convergence or reference solution claimed. This replaces the prior cut-cell and short harmonic-sweep benchmark. Earlier evidence is in git history, not mixed into these results.
+**Current status:** complete one-wire-pitch, six-node prism meshes generated with exact periodic seams and positive Jacobians. Mesh quality and geometry fidelity screened separately; no CFD convergence or reference solution claimed. This preserves the completed former Benchmark 011 mesh-only study, separate from the six active flow benchmarks. Earlier evidence is in git history, not mixed into these results.
 
 ## Geometry and objective
 
-Same physical geometry as Benchmark 010: seven pins of diameter 7.62 mm on 10.944 mm triangular pitch, 1.5 mm wires, 0.15 mm overlap, 50% tangent junction fill, 37 mm circular duct, 101.6 mm axial length and wire pitch. Conservative minimum clearance 1.974 mm. Secondary bridges disabled. Study is mesh-only.
+Seven-pin research geometry (formerly Benchmarks 010/011): seven pins of diameter 7.62 mm on 10.944 mm triangular pitch, 1.5 mm wires, 0.15 mm overlap, 50% tangent junction fill, 37 mm circular duct, 101.6 mm axial length and wire pitch. Conservative minimum clearance 1.974 mm. Secondary bridges disabled. Study is mesh-only.
 
 The previous rotating-boundary harmonic deformation can invert sections before a complete helical turn. The current **RadialPrismMesher** uses disjoint stationary support neighborhoods, fixed angular rays, and radial wall displacement. A single triangular topology is reused at all Z planes. The wire moves through the angular mesh rather than dragging all nodes around the pin; the first and last XY coordinate arrays match exactly over one pitch. The exterior core is stationary. This requires a strictly star-shaped pin/wire polygon about each pin center and non-overlapping circular supports; rejects unsuitable geometries. Wire and pin patches are classified per swept wall face, approximately. Inflation is radial, not exact surface-normal. No automatic mixed elements or curved geometry.
 
@@ -146,12 +146,12 @@ plotPrismLayer(m,metric='triangle',station=30)
 ```
 
 ```bash
-python benchmarks/011_helical_mesh_quality/run.py --output periodic-results --dimension 2
-python benchmarks/011_helical_mesh_quality/run.py --output periodic-results --dimension 3 --factor axialPlanes
-python benchmarks/011_helical_mesh_quality/run.py --output periodic-results --dimension 3 --save-mesh
+python research/mesh_quality/run.py --output periodic-results --dimension 2
+python research/mesh_quality/run.py --output periodic-results --dimension 3 --factor axialPlanes
+python research/mesh_quality/run.py --output periodic-results --dimension 3 --save-mesh
 python -m pytest -q tests/testRadialPrisms.py tests/testPrisms.py tests/testMeshArchitecture.py
 ```
 
-Results are written incrementally; use a new output directory to change inputs. The complete parameter matrix, combined case, plots, and selected restart were executed in local groups. Eight final focused tests passed, including edge flip, repeat-period topology, prism validity, restart and mesh architecture; larger combined test invocation timed out. No full-repository CI run. Earlier Benchmark 010 short harmonic-prism data is not replaced by these new verification data. No flow or thermal solution computed.
+Results are written incrementally; use a new output directory to change inputs. The complete parameter matrix, combined case, plots, and selected restart were executed in local groups. Eight final focused tests passed, including edge flip, repeat-period topology, prism validity, restart and mesh architecture; larger combined test invocation timed out. No full-repository CI run. Earlier archived 010 short harmonic-prism evidence is not replaced by these verification data. No flow or thermal solution computed.
 
-[API reference](../../docs/sectionedGeometry.md) · [Compact numerical results](resultsSummary.json) · [Inputs](case.json)
+[API reference](../../src/numericalResearch/meshing/README.md) · [Compact numerical results](resultsSummary.json) · [Inputs](case.json)

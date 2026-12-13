@@ -1,0 +1,49 @@
+{
+  "status": "planned",
+  "geometry": {
+    "width": 0.01,
+    "height": 0.01,
+    "depthConvention": "unit depth"
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "physics": {
+    "incompressible": true,
+    "turbulence": false,
+    "transient": true,
+    "buoyancy": false
+  },
+  "boundaryConditions": {
+    "lidVelocity": 0.01,
+    "lidProfile": "U0*sin(pi*x/L)^2*(1-exp(-t/rampTime))",
+    "rampTime": 0.1,
+    "initialTemperature": 293.15,
+    "topTemperature": 293.15,
+    "bottomHeatFluxIntoFluid": 500,
+    "sideHeatFlux": 0,
+    "otherWallsNoSlip": true,
+    "initialVelocity": [
+      0,
+      0
+    ],
+    "pressureGauge": "one pressure datum"
+  },
+  "study": {
+    "cellsPerSide": [
+      32,
+      64,
+      128
+    ],
+    "timeSteps": [
+      0.01,
+      0.005,
+      0.0025
+    ],
+    "endTime": 10,
+    "conductionCheckLidVelocity": 0
+  }
+}
