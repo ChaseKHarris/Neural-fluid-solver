@@ -1,0 +1,1 @@
+"""Independent numerical research toolkit."""
