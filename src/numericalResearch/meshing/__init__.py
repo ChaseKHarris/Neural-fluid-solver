@@ -5,3 +5,7 @@ from .surfaces import SurfaceSelection
 from .fittedSection import meshFittedSection
 from .cutVolume import TetMesh, meshCutVolume
 from .meshIO import exportMesh, importMesh
+
+from .planes import planePolygon, couplePlanes
+from .refinement import refineMesh, qualityDiagnostics
+from .periodicVolume import meshPeriodicVolume

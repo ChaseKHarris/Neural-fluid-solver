@@ -47,7 +47,7 @@ class SurfaceMesh:
 
 def bindSectionSurfaces(mesh,geometry,chordTolerance):
     if not hasattr(geometry,'boundaryOwners'): return
-    tags=geometry.boundaryOwners(mesh.points[mesh.boundaryEdges].mean(axis=1),mesh.z,chordTolerance)
+    tags=geometry.boundaryOwners(mesh.points[mesh.boundaryEdges].mean(axis=1),mesh.coordinate,chordTolerance)
     mesh.bindSurfaces(geometry.components,{c.name:mesh.boundaryEdges[tags==c.name] for c in geometry.components})
 
 

@@ -11,6 +11,7 @@ from scipy.sparse.csgraph import connected_components
 from .sectionMesh import _edges
 from .surfaces import SurfaceMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
+from numericalResearch.geometry.secondary import secondaryFields
 
 @dataclass
 class TetMesh(SurfaceMesh):
@@ -48,10 +49,12 @@ def clearance(geometry,xyz):
                 q=u[:,None,:]-b
                 v=np.minimum(v,np.max(-direction*(e[:,0]*q[:,:,1]-e[:,1]*q[:,:,0])/norm,axis=1))
             update(v,w.name)
+    for ids,v,name in secondaryFields(geometry,xyz):
+        take=v<val[ids]; val[ids[take]]=v[take]; tags[ids[take]]=name
     return val,tags
 
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
@@ -70,10 +73,15 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     nx,ny,nz=len(x),len(y),len(z); nc=(nx-1)*(ny-1)*(nz-1)
     if nc>maxGridCells: raise MemoryError('3D background cell budget exceeded')
     Z,Y,X=np.meshgrid(z,y,x,indexing='ij'); p=np.column_stack((X.ravel(),Y.ravel(),Z.ravel()))
-    f,_=clearance(geometry,p); eps=min(np.diff(x).min(),np.diff(y).min(),np.diff(z).min())*1e-8
-    f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
+    eps=min(np.diff(x).min(),np.diff(y).min(),np.diff(z).min())*1e-8
     k,j,i=np.meshgrid(np.arange(nz-1),np.arange(ny-1),np.arange(nx-1),indexing='ij'); base=(k*nx*ny+j*nx+i).ravel()
     offsets=(1,nx,nx*ny); patterns=np.array([[0,offsets[a],offsets[a]+offsets[b],sum(offsets)] for a,b,c in permutations(range(3))]); t=(base[:,None,None]+patterns).reshape(-1,4)
+    backgroundHistory=[]
+    if geometryRefinementIterations:
+        from .backgroundRefinement import refineBackground
+        p,t,f,backgroundHistory=refineBackground(p,t,lambda points:clearance(geometry,points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra)
+    else: f,_=clearance(geometry,p)
+    f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
     count=(f[t]>0).sum(axis=1); inside=t[count==4]; mixed=t[(count>0)&(count<4)]
     new=[]; cache={}; cutNodes=set(); out=[]; n0=len(p)
     def point(i): return p[i] if i<n0 else new[i-n0]
@@ -84,7 +92,7 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
             a,b=key; cache[key]=add(p[a]+f[a]/(f[a]-f[b])*(p[b]-p[a])); cutNodes.add(cache[key])
         return cache[key]
     def triangulate(poly):
-        j=poly.index(min(poly)); poly=poly[j:]+poly[:j]
+        j=min(range(len(poly)),key=lambda i:tuple(np.round(point(poly[i]),12))); poly=poly[j:]+poly[:j]
         return [[poly[0],poly[i],poly[i+1]] for i in range(1,len(poly)-1)]
     faces=((0,1,2),(0,1,3),(0,2,3),(1,2,3))
     for tet in mixed:
@@ -106,12 +114,12 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     pp=np.vstack((p,np.asarray(new).reshape(-1,3))); used,inv=np.unique(tet,return_inverse=True); pp=pp[used]; tet=inv.reshape(-1,4)
     a,b,c,d=pp[tet].transpose(1,0,2); det=np.einsum('ij,ij->i',b-a,np.cross(c-a,d-a)); neg=det<0; tet[neg]=tet[neg][:,[1,0,2,3]]; vol=np.abs(det)/6
     edges2=sum(np.sum((pp[tet[:,i]]-pp[tet[:,j]])**2,axis=1) for i in range(4) for j in range(i)); quality=12*(3*vol)**(2/3)/edges2
-    if np.any(vol<=0) or not np.isfinite(quality).all() or quality.min()<minQuality: raise RuntimeError('Invalid tetrahedron or quality gate failed')
+    if np.any(vol<=0) or not np.isfinite(quality).all() or (not refinementIterations and quality.min()<minQuality): raise RuntimeError('Invalid tetrahedron or quality gate failed')
     raw=np.vstack([tet[:,face] for face in faces]); sortedFaces=np.sort(raw,axis=1); unique,first,fi,counts=np.unique(sortedFaces,axis=0,return_index=True,return_inverse=True,return_counts=True)
     if np.any(counts>2): raise RuntimeError('Nonmanifold tetrahedral mesh')
     boundary=unique[counts==1]; incident=np.tile(np.arange(len(tet)),4); order=np.argsort(fi); start=np.r_[0,np.cumsum(counts)[:-1]][counts==2]; l=incident[order[start]]; r=incident[order[start+1]]
     graph=coo_matrix((np.ones(len(l)),(l,r)),shape=(len(tet),len(tet))).tocsr(); components=connected_components(graph,directed=False,return_labels=False)
-    tags=np.full(len(boundary),'',dtype=f'U{max(6,max(len(c.name) for c in geometry.components))}'); bv=pp[boundary]; tol=eps*2
+    tags=np.full(len(boundary),'',dtype=f'U{max(6,max(len(c.name) for c in geometry.components))}'); bv=pp[boundary]; tol=1e-13
     for ax,lo,hi in ((0,x0,x1),(1,y0,y1),(2,z0,z1)):
         for side,value in enumerate((lo,hi)):
             mask=np.all(np.abs(bv[:,:,ax]-value)<tol,axis=1)
@@ -121,6 +129,11 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     wall=tags==''; cutmask=np.isin(used,list(cutNodes))
     if not np.all(cutmask[boundary[wall]]): raise RuntimeError('Unexpected interior boundary; nonconforming cut')
     _,tags[wall]=clearance(geometry,bv[wall].mean(axis=1))
-    metrics=dict(nodes=len(pp),tetrahedra=len(tet),backgroundCells=nc,cutBackgroundTetrahedra=len(mixed),volume=float(vol.sum()),minimumVolume=float(vol.min()),minimumTetQuality=float(quality.min()),qualityP01=float(np.quantile(quality,.01)),faceConnectedComponents=int(components),boundaryFaces=len(boundary),bodyFittedToLinearInterface=True,exactCurvedBoundary=False)
+    metrics=dict(nodes=len(pp),tetrahedra=len(tet),backgroundCells=nc,backgroundTetrahedra=len(t),backgroundRefinementHistory=backgroundHistory,cutBackgroundTetrahedra=len(mixed),volume=float(vol.sum()),minimumVolume=float(vol.min()),minimumTetQuality=float(quality.min()),qualityP01=float(np.quantile(quality,.01)),faceConnectedComponents=int(components),boundaryFaces=len(boundary),bodyFittedToLinearInterface=True,exactCurvedBoundary=False)
     m=TetMesh(pp,tet,boundary,metrics); m.geometryFingerprint=geometryFingerprint(geometry)
-    names=[c.name for c in geometry.components]+['inlet','outlet','crop']; m.bindSurfaces(geometry.components,{n:boundary[tags==n] for n in names},approximate=True); return m
+    names=[c.name for c in geometry.components]+['inlet','outlet','crop']; m.bindSurfaces(geometry.components,{n:boundary[tags==n] for n in names},approximate=True)
+    if refinementIterations:
+        from .refinement import refineMesh
+        m=refineMesh(m,geometry,iterations=refinementIterations,minQuality=minQuality,**(refinementOptions or {}))
+    if requireConnected and m.metrics["faceConnectedComponents"]!=1: raise RuntimeError("Fluid mesh is not face-connected")
+    return m

@@ -23,7 +23,7 @@ def plotSectionMesh(mesh,ax=None,limits=None):
     else: fig=ax.figure
     t=mesh.triangles; e=np.unique(np.sort(np.vstack((t[:,[0,1]],t[:,[1,2]],t[:,[2,0]])),axis=1),axis=0)
     p=mesh.points*1000; ax.add_collection(LineCollection(p[e],linewidths=.35,colors='#25658a')); ax.add_collection(LineCollection(p[mesh.boundaryEdges],linewidths=.9,colors='#172b3c'))
-    ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title=f'Triangular mesh at z = {mesh.z*1000:g} mm')
+    ax.autoscale(); ax.set_aspect('equal'); labels=[a+' (mm)' for a in 'xyz' if a!=mesh.axis]; ax.set(xlabel=labels[0],ylabel=labels[1],title=f'Triangular mesh at {mesh.axis} = {mesh.coordinate*1000:g} mm')
     if limits: ax.set(xlim=limits[:2],ylim=limits[2:])
     return fig
 
@@ -88,3 +88,40 @@ def plotTetMesh(mesh,components=None):
     p=mesh.points*1000; fig=plt.figure(figsize=(8,6)); ax=fig.add_subplot(111,projection='3d')
     ax.add_collection3d(Poly3DCollection(p[facets],facecolors='#86b9cf',edgecolors='#34546b',linewidths=.15,alpha=.8))
     bounds=p[np.unique(facets)]; ax.auto_scale_xyz(*bounds.T); ax.set_box_aspect(np.maximum(np.ptp(bounds,axis=0),1e-8)); ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Interface-cut tetrahedral boundary mesh'); return fig
+
+
+def plotPlane(geometry,axis,coordinate,chordTolerance=1e-5,sampleSpacing=.0005):
+    """Preview an X-, Y- or Z-normal plane, before meshing."""
+    from .planes import planePolygon
+    fig,ax=plt.subplots(figsize=(8,5))
+    for poly in sh.get_parts(planePolygon(geometry,axis,coordinate,chordTolerance,sampleSpacing)):
+        poly=sh.orient_polygons(poly); rings=[poly.exterior,*poly.interiors]
+        vertices=np.vstack([np.asarray(r.coords) for r in rings]); codes=np.concatenate([np.r_[Path.MOVETO,np.full(len(r.coords)-2,Path.LINETO),Path.CLOSEPOLY] for r in rings])
+        ax.add_patch(PathPatch(Path(vertices*1000,codes),facecolor='#93cfe4',edgecolor='#334155',lw=.7))
+    labels=[a+' (mm)' for a in 'xyz' if a!=axis]; ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel=labels[0],ylabel=labels[1],title=f'Fluid plane {axis} = {coordinate*1000:g} mm'); return fig
+
+
+def plotMeshQuality(mesh,threshold=.1):
+    """Mean-ratio histogram and positions of cells below a specified quality."""
+    from .refinement import qualityDiagnostics
+    from .sectionMesh import SectionMesh
+    q=qualityDiagnostics(mesh); e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; centers=mesh.points[e].mean(axis=1)*1000; bad=q['quality']<threshold
+    fig=plt.figure(figsize=(10,4)); ax=fig.add_subplot(121); ax.hist(q['quality'],bins=np.linspace(0,1,41)); ax.axvline(threshold,ls='--'); ax.set(xlabel='Mean-ratio quality',ylabel='Elements',title=f'{bad.sum()} below threshold')
+    ax=fig.add_subplot(122,projection='3d' if centers.shape[1]==3 else None); ax.scatter(*centers[bad].T,c=q['quality'][bad],s=5); ax.set_title('Targeted low-quality cells'); ax.set_xlabel('Local coordinate 1 (mm)'); ax.set_ylabel('Local coordinate 2 (mm)')
+    if centers.shape[1]==2: ax.set_aspect('equal')
+    else: ax.set_zlabel('z (mm)')
+    fig.tight_layout(); return fig
+
+
+def plotMeshArchive(directory,geometry,quality=False,**options):
+    """Read an exported mesh and plot it without generating a new mesh."""
+    from .meshIO import importMesh
+    from .sectionMesh import SectionMesh,VoxelMesh
+    from numericalResearch.geometry.geometryIO import importGeometry
+    import os
+    if isinstance(geometry,(str,os.PathLike)): geometry=importGeometry(geometry)
+    mesh=importMesh(directory,geometry)
+    if quality: return plotMeshQuality(mesh,**options)
+    if isinstance(mesh,SectionMesh): return plotSectionMesh(mesh,**options)
+    if isinstance(mesh,VoxelMesh): return plotVolumeMesh(mesh,**options)
+    return plotTetMesh(mesh,**options)

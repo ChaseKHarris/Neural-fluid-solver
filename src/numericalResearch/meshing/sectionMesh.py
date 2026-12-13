@@ -21,17 +21,19 @@ class SectionedGeometry(Protocol):
 
 @dataclass
 class SectionMesh(SurfaceMesh):
-    z: float
+    coordinate: float  # location along axis [m]
     points: np.ndarray  # xy nodes [m]
     triangles: np.ndarray  # counterclockwise node indices
     boundaryEdges: np.ndarray
     metrics: dict
+    axis: str = "z"
 
     @property
     def nodeCount(self): return len(self.points)
 
     def nodeCoordinates(self,ids):
-        return np.column_stack((self.points[ids],np.full(len(ids),self.z)))
+        from .planes import liftPlane
+        return liftPlane(self.points[ids],self.axis,self.coordinate)
 
 @dataclass
 class VoxelMesh(SurfaceMesh):

@@ -3,3 +3,5 @@ from .components import Pin, Wire, Duct, BundleGeometry
 from .helicalBundle import HelicalBundle
 
 from .geometryIO import exportGeometry, importGeometry, geometryFingerprint
+
+from .secondary import secondaryBridges

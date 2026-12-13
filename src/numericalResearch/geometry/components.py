@@ -4,6 +4,7 @@ import numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 from .lattice import ringPosition
+from .secondary import secondaryBridges, bridgeField
 
 
 def circle(center, radius, tol, extra=None):
@@ -12,7 +13,7 @@ def circle(center, radius, tol, extra=None):
     n=max(8,int(np.ceil(np.pi/(4*a))))
     if extra is None: return Point(center).buffer(radius,quad_segs=n)
     # Insert exact bridge endpoints into arc discretization, avoiding artificial tiny tangent slivers.
-    center=np.asarray(center); extra=np.asarray(extra)
+    center=np.asarray(center); extra=np.unique(np.asarray(extra),axis=0)
     theta=np.arange(4*n)*2*np.pi/(4*n); t=np.mod(np.arctan2((extra-center)[:,1],(extra-center)[:,0]),2*np.pi)
     keep=np.all(np.abs(np.angle(np.exp(1j*(theta[:,None]-t))))>1e-10,axis=1)
     angles=np.r_[theta[keep],t]; vertices=np.vstack((center+radius*np.column_stack((np.cos(theta[keep]),np.sin(theta[keep]))),extra))
@@ -33,7 +34,11 @@ class Wire(SurfaceComponent):
     handedness: int = 1  # +1 or -1 rotation with z
     junctionFill: float = 0.  # 0 original circles; 1 limiting wire tangent that hits pin
 
+    secondaryGapTolerance: float = 0.  # maximum transverse wire-to-other-pin gap [m]
+    secondaryJunctionFill: float = 0.  # 0 disables; 1 limiting wire tangent
+
     def __post_init__(self):
+        if not np.all(np.isfinite([self.secondaryGapTolerance,self.secondaryJunctionFill])) or self.secondaryGapTolerance<0 or not 0<=self.secondaryJunctionFill<=1: raise ValueError("Invalid secondary junction controls")
         if not self.name or not np.all(np.isfinite([self.diameter,self.pitchLength,self.clockingDeg,self.overlap,self.junctionFill])) or not (self.diameter>0 and self.pitchLength>0 and 0<=self.overlap<self.diameter/2 and 0<=self.junctionFill<=1 and self.handedness in (-1,1)):
             raise ValueError('Invalid wire parameters')
         if self.overlap==0 and self.junctionFill==0: raise ValueError('Point contact needs positive overlap or junction fill')
@@ -158,7 +163,20 @@ class BundleGeometry:
         if not self.pins or not np.isfinite(self.length) or self.length<=0 or len(set(names))!=len(names) or set(names)&{'inlet','outlet','crop'}: raise ValueError('Invalid geometry or duplicate/reserved surface IDs')
         addresses=[p.latticeIndex for p in self.pins if p.latticeIndex is not None]
         if len(addresses)!=len(set(addresses)): raise ValueError('Duplicate lattice address')
-        if self.minimumGap<=0: raise ValueError('Conservative clearance bound is nonpositive')
+        self.validateClearance()
+
+    def validateClearance(self):
+        if self.minimumOuterGap<=0: raise ValueError('Wire/pin could intersect duct')
+        for i,p in enumerate(self.pins):
+            for q in self.pins[i+1:]:
+                gap=np.linalg.norm(np.asarray(p.center)-q.center)-p.radius-q.radius
+                if gap<=0: raise ValueError('Pin-to-pin intersection')
+                a,b=p.wire,q.wire
+                sync=a and b and p.diameter==q.diameter and (a.diameter,a.overlap,a.pitchLength,a.clockingDeg%360,a.handedness,a.junctionFill)==(b.diameter,b.overlap,b.pitchLength,b.clockingDeg%360,b.handedness,b.junctionFill)
+                if a and b and not sync and gap<=a.protrusion+b.protrusion: raise ValueError('Independent wire envelopes may intersect')
+                for w in (a,b):
+                    if w and gap<=w.protrusion and not (w.secondaryJunctionFill>0 and w.protrusion-gap<=w.secondaryGapTolerance+1e-12):
+                        raise ValueError('Potential secondary wire-to-pin contact; enable bounded secondary fill')
 
     def pinAt(self,ring,position):
         """Get a pin by one-based ring/position. Raises KeyError if absent."""
@@ -205,8 +223,27 @@ class BundleGeometry:
         if self.duct.shape=='circle': R=self.duct.size; return (-R,-R,0.,R,R,self.length)
         a,b,c,d=self.duct.section().bounds; return (a,b,0.,c,d,self.length)
 
+    def componentSections(self,z,chordTolerance=1e-5):
+        """Named solid polygons; bridges belong to the originating wire."""
+        self._checkZ(z); extra={c.name:[] for c in self.components}; bridges={c.name:[] for c in self.components}
+        def add(p,q,b):
+            extra[q.name].extend(b[[0,3]]); extra[p.wire.name].extend(b[[1,2]])
+            bridges[p.wire.name].append(Polygon(b))
+        for p in self.pins:
+            if p.wire:
+                b=p.wire.bridge(p,z)
+                if b is not None: add(p,p,b)
+        for p,q,b in secondaryBridges(self,z): add(p,q,b)
+        solids={}
+        for p in self.pins:
+            solids[p.name]=circle(p.center,p.radius,chordTolerance,extra[p.name] or None)
+            if p.wire:
+                w=p.wire; shape=circle(w.center(p,z),w.diameter/2,chordTolerance,extra[w.name] or None)
+                solids[w.name]=unary_union([shape,*bridges[w.name]])
+        return solids
+
     def section(self,z,chordTolerance=1e-5):
-        self._checkZ(z); result=self.duct.section(chordTolerance).difference(unary_union([p.solidSection(z,chordTolerance) for p in self.pins]))
+        result=self.duct.section(chordTolerance).difference(unary_union(list(self.componentSections(z,chordTolerance).values())))
         if result.is_empty or not result.is_valid: raise RuntimeError('Invalid fluid section')
         return result
 
@@ -216,6 +253,7 @@ class BundleGeometry:
         """Classify points by solid exclusion ID; empty string denotes fluid."""
         self._checkZ(z); xy=np.asarray(xy,float); out=np.full(xy.shape[:-1],'',dtype=f'U{max(len(c.name) for c in self.components)}')
         out[~self.duct.contains(xy)]=self.duct.name
+        for p,q,b in secondaryBridges(self,z): out[bridgeField(xy,b)<=0]=p.wire.name
         for p in self.pins:
             if p.wire: out[p.wire.contains(p,xy,z)]=p.wire.name
             out[np.sum((xy-p.center)**2,axis=-1)<=p.radius**2]=p.name
@@ -225,9 +263,7 @@ class BundleGeometry:
         """Nearest original polygon boundary for exposed fluid-edge midpoints. Bridge belongs to wire."""
         import shapely as sh
         self._checkZ(z); points=sh.points(xy); candidates=[(self.duct.name,self.duct.section(chordTolerance).boundary)]
-        for p in self.pins:
-            candidates.append((p.name,p.section(z,chordTolerance).boundary))
-            if p.wire: candidates.append((p.wire.name,p.wire.section(p,z,chordTolerance).boundary))
+        candidates.extend((name,shape.boundary) for name,shape in self.componentSections(z,chordTolerance).items())
         dist=np.stack([sh.distance(points,b) for _,b in candidates]); ix=np.argmin(dist,axis=0)
         if np.any(np.min(dist,axis=0)>max(1e-10,chordTolerance*1e-4)): raise RuntimeError('Unclassified section boundary')
         return np.array([n for n,_ in candidates])[ix]

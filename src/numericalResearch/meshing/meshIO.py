@@ -22,7 +22,7 @@ def exportMesh(mesh,geometry,directory):
     if getattr(mesh,'geometryFingerprint',None)!=fingerprint: raise ValueError('Mesh geometry mismatch or missing provenance')
     directory=Path(directory); directory.mkdir(parents=True,exist_ok=False)
     if isinstance(mesh,SectionMesh):
-        kind='triangle'; points=mesh.nodeCoordinates(np.arange(mesh.nodeCount)); elements=mesh.triangles; width=2; extra={'z':float(mesh.z)}
+        kind='triangle'; points=mesh.nodeCoordinates(np.arange(mesh.nodeCount)); elements=mesh.triangles; width=2; extra={'coordinate':float(mesh.coordinate),'axis':mesh.axis}
     elif isinstance(mesh,TetMesh):
         kind='tetrahedron'; points=mesh.points; elements=mesh.tetrahedra; width=3; extra={}
     elif isinstance(mesh,VoxelMesh):
@@ -42,14 +42,14 @@ def exportMesh(mesh,geometry,directory):
         for name in mesh.surfaceNames:
             writer.writerows((name,*row) for row in mesh.surface(name).facets)
     paths.append(p)
-    manifest=dict(schema='bundle-mesh-v1',units='m',indexBase=0,kind=kind,geometryFingerprint=fingerprint,nodeCount=mesh.nodeCount,metrics=mesh.metrics,surfaceNames=list(mesh.surfaceNames),approximate=bool(getattr(mesh,'_approximateSurfaces',False)),files={p.name:_digest(p) for p in paths},**extra)
+    manifest=dict(schema='bundle-mesh-v2',units='m',indexBase=0,kind=kind,geometryFingerprint=fingerprint,nodeCount=mesh.nodeCount,metrics=mesh.metrics,surfaceNames=list(mesh.surfaceNames),approximate=bool(getattr(mesh,'_approximateSurfaces',False)),files={p.name:_digest(p) for p in paths},**extra)
     (directory/'mesh.json').write_text(json.dumps(manifest,indent=2,allow_nan=False)+'\n'); return directory
 
 
 def importMesh(directory,geometry):
     """Verify geometry, file digests, index ranges and unstructured boundary partition."""
     directory=Path(directory); d=json.loads((directory/'mesh.json').read_text())
-    if d['schema']!='bundle-mesh-v1' or d['units']!='m' or d['indexBase']!=0: raise ValueError('Unsupported mesh schema')
+    if d['schema']!='bundle-mesh-v2' or d['units']!='m' or d['indexBase']!=0: raise ValueError('Unsupported mesh schema')
     if d['geometryFingerprint']!=geometryFingerprint(geometry): raise ValueError('Mesh geometry fingerprint mismatch')
     kind=d['kind']; expected={'surfaces.csv',*({'x.csv','y.csv','z.csv','activeCells.csv'} if kind=='voxel' else {'nodes.csv','elements.csv'})}
     if set(d['files'])!=expected: raise ValueError('Unexpected mesh files')
@@ -66,8 +66,10 @@ def importMesh(directory,geometry):
         points=load('nodes.csv'); elements=load('elements.csv',int); width=2 if kind=='triangle' else 3
         if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=width+1 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid node/element data')
         if kind=='triangle':
-            if not np.all(points[:,2]==d['z']): raise ValueError('Invalid transverse coordinates')
-            a,b,c=points[elements,:2].transpose(1,0,2); measure=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0])
+            from .planes import planeAxes
+            k,uv=planeAxes(d['axis'])
+            if not np.all(points[:,k]==d['coordinate']): raise ValueError('Invalid plane coordinates')
+            local=points[:,list(uv)]; a,b,c=local[elements].transpose(1,0,2); measure=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0])
             faces=((0,1),(1,2),(2,0))
         else:
             a,b,c,e=points[elements].transpose(1,0,2); measure=np.einsum('ij,ij->i',b-a,np.cross(c-a,e-a)); faces=((0,1,2),(0,1,3),(0,2,3),(1,2,3))
@@ -75,7 +77,7 @@ def importMesh(directory,geometry):
         facets,count=np.unique(np.sort(np.vstack([elements[:,f] for f in faces]),axis=1),axis=0,return_counts=True)
         if np.any(count>2): raise ValueError('Nonmanifold mesh')
         boundary=facets[count==1]
-        mesh=SectionMesh(d['z'],points[:,:2],elements,boundary,d['metrics']) if kind=='triangle' else TetMesh(points,elements,boundary,d['metrics'])
+        mesh=SectionMesh(d['coordinate'],local,elements,boundary,d['metrics'],d['axis']) if kind=='triangle' else TetMesh(points,elements,boundary,d['metrics'])
     else: raise ValueError('Unsupported mesh kind')
     if mesh.nodeCount!=d['nodeCount']: raise ValueError('Node count mismatch')
     names=d['surfaceNames']; allowed={c.name for c in geometry.components}|{'inlet','outlet','crop'}

@@ -9,7 +9,7 @@ from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
-def meshFittedSection(geometry,z,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.):
+def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None):
     """Recover every polygon boundary segment, with optional minimum triangle quality gate.
     spacing targets interior points and maximum boundary segment length, not a guaranteed
     maximum edge length. A failed recovery raises rather than returning an invalid mesh.
@@ -17,7 +17,8 @@ def meshFittedSection(geometry,z,spacing,chordTolerance=1e-5,maxGridCells=2_000_
     chosen for the current millimetre-to-metre bundle geometries.
     """
     if not 0<=minQuality<=1 or maxRecovery<0: raise ValueError('Invalid mesh controls')
-    section=sh.set_precision(geometry.section(z,chordTolerance),1e-12).simplify(1e-9,preserve_topology=True); lo,bot,hi,top=section.bounds
+    from .planes import planePolygon, planeBoundaryOwners
+    section=sh.set_precision(planePolygon(geometry,axis,coordinate,chordTolerance,spacing/2 if sampleSpacing is None else sampleSpacing,maxGridCells),1e-12).simplify(1e-9,preserve_topology=True); lo,bot,hi,top=section.bounds
     rings=[np.asarray(r.coords)[:-1] for p in sh.get_parts(section) for r in (p.exterior,*p.interiors)]
     points=[]; edges=[]
     for ring in rings:
@@ -47,7 +48,15 @@ def meshFittedSection(geometry,z,spacing,chordTolerance=1e-5,maxGridCells=2_000_
     areas=np.abs(cross)/2; q=4*np.sqrt(3)*areas/np.sum((a-b)**2+(b-c)**2+(c-a)**2,axis=1)
     e,count=np.unique(np.sort(np.vstack((tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]])),axis=1),axis=0,return_counts=True); bd=e[count==1]
     area=areas.sum(); perimeter=np.linalg.norm(p[bd[:,1]]-p[bd[:,0]],axis=1).sum(); ae=abs(area/section.area-1); pe=abs(perimeter/section.length-1)
-    graph=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(p),len(p))).tocsr(); nc=connected_components(graph,directed=False,return_labels=False)
-    if np.any(count>2) or np.any(areas<=0) or ae>1e-8 or pe>1e-8 or q.min()<minQuality: raise RuntimeError(f'Section topology/quality gate failed {ae=} {pe=} {q.min()=} {areas.min()=} {count.max()=}')
-    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),boundaryConforming=True,recoveryIterations=step)
-    mesh=SectionMesh(z,p,tri,bd,metrics); mesh.geometryFingerprint=geometryFingerprint(geometry); bindSectionSurfaces(mesh,geometry,chordTolerance); return mesh
+    from .refinement import _topology
+    _,_,_,nc=_topology(tri,len(p))
+    if np.any(count>2) or np.any(areas<=0) or ae>1e-8 or pe>1e-8 or (not refinementIterations and q.min()<minQuality): raise RuntimeError(f'Section topology/quality gate failed {ae=} {pe=} {q.min()=} {areas.min()=} {count.max()=}')
+    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step)
+    mesh=SectionMesh(coordinate,p,tri,bd,metrics,axis); mesh.geometryFingerprint=geometryFingerprint(geometry)
+    if axis=='z': bindSectionSurfaces(mesh,geometry,chordTolerance)
+    else:
+        tags=planeBoundaryOwners(geometry,mesh); names=[c.name for c in geometry.components]+['inlet','outlet']; mesh.bindSurfaces(geometry.components,{n:bd[tags==n] for n in names},approximate=True)
+    if refinementIterations:
+        from .refinement import refineMesh
+        mesh=refineMesh(mesh,geometry,iterations=refinementIterations,minQuality=minQuality,**(refinementOptions or {}))
+    return mesh

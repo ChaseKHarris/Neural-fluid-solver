@@ -21,6 +21,9 @@ class HelicalBundle:
     handedness: int = 1  # +1 or -1 rotation with z
     junctionFill: float = 0.  # 0 original circular junction; 1 full tangent bridge
 
+    secondaryGapTolerance: float = 0.  # wire-to-other-pin activation gap [m]
+    secondaryJunctionFill: float = 0.  # optional neighboring pin bridge
+
     def __post_init__(self):
         if not np.all(np.isfinite([self.pinDiameter,self.pinPitch,self.length,self.outerSize,self.outerClockingDeg,self.latticeClockingDeg,self.wireDiameter,self.wireOverlap,self.wrapPitch,self.wireClockingDeg,self.junctionFill])) or min(self.pinDiameter,self.pinPitch,self.length,self.outerSize,self.wrapPitch)<=0 or not isinstance(self.rings,int) or self.rings<0 or self.wireDiameter<0 or not 0<=self.junctionFill<=1 or self.handedness not in (-1,1) or (self.wireDiameter==0 and (self.wireOverlap!=0 or self.junctionFill!=0)): raise ValueError('Invalid bundle parameters')
         self.assembly  # validate actual components and clearance
@@ -31,7 +34,7 @@ class HelicalBundle:
         p=self.pinPitch*np.array([(q+r/2,np.sqrt(3)*r/2) for q,r in qr]); a=np.deg2rad(self.latticeClockingDeg); centers=p@np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
         pins=[]
         for i,c in enumerate(centers):
-            name=f'pin-{i:03d}'; w=Wire(name+'/wire',self.wireDiameter,self.wrapPitch,self.wireClockingDeg,self.wireOverlap,self.handedness,self.junctionFill) if self.wireDiameter else None
+            name=f'pin-{i:03d}'; w=Wire(name+'/wire',self.wireDiameter,self.wrapPitch,self.wireClockingDeg,self.wireOverlap,self.handedness,self.junctionFill,self.secondaryGapTolerance,self.secondaryJunctionFill) if self.wireDiameter else None
             pins.append(Pin(name,tuple(c),self.pinDiameter,w,latticeIndex=qr[i]))
         return BundleGeometry(tuple(pins),Duct(self.outerSize,self.outerShape,self.outerClockingDeg),self.length)
 
