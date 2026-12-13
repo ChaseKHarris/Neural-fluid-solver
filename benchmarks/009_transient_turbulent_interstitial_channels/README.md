@@ -40,3 +40,12 @@ First prism and last wall-face layers were generated and checked. Full extrusion
 Pending 3D incompressible momentum/pressure, energy, turbulence and transient solver implementations. No CFD solution has been run or accepted. Require independent mesh and timestep convergence, appropriate wall resolution and turbulence treatment, periodic/statistical convergence, conservation and convergence of pressure loss, crossflow, velocity and temperatures. No experimental results yet.
 
 Inputs: [case.json](case.json).
+
+## Reproduce geometry verification
+
+```bash
+python -m pip install -e .
+python benchmarks/009_transient_turbulent_interstitial_channels/run.py --output bundle-mesh-results
+```
+
+[Reusable geometry and mesher](../../src/numericalResearch/geometry/circularBundle.py) · [Mesh verification workflow](../../src/numericalResearch/benchmarks/bundleMeshStudy.py) · [Executed mesh results](meshVerification.json). Mesher executed in isolation; full package integration and CFD solver are not yet verified.
