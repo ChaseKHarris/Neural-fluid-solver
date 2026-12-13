@@ -1,7 +1,7 @@
 {
   "status": "planned",
   "baseCase": "../shared/wrappedPin.json",
-  "referenceCase": "../004_transient_turbulent_wrapped_pin/case.json",
+  "referenceCase": "../005_transient_turbulent_wrapped_pin/case.json",
   "physics": {
     "incompressible": true,
     "turbulence": true,
