@@ -16,7 +16,7 @@ class GradedStepMesher:
     totalThickness: float=.0004
     growth: float=1.25
     angularPoints: int=16
-    symmetricDiagonals: bool=False
+    symmetricDiagonals: bool=True
     def _partition(self,ends,axis):
         # Graded layer coordinates from the common InflationZone API; mirrored at
         # pin, duct, and step planes (extra refinement outside the shoulders).

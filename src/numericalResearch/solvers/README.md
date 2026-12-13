@@ -113,3 +113,7 @@ The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow
 ## Axisymmetric finite-volume backend
 
 `axisymmetric.py` provides `SteppedAnnulus` and `AxisymmetricSolver` for sharp concentric annular steps with exact ring volumes and no swirl. The solver reuses SST coefficients and uses conservative face-flux pressure projection with implicit first-order upwind transport. See [Benchmark 003](../../../benchmarks/003_stepped_annulus/README.md) for executed results and limitations; it is not a general 3D or validated turbulence solver. Three focused tests passed locally.
+
+## Experimental 2D/3D projection backend
+
+`projectedFlow.py`: `ProjectedFlow` on graded meridional triangles (cylindrical weights) or full 3D Cartesian prisms. Shared SST coefficients and shape rules, lumped stabilized pressure projection and graph transport. Componentwise effective-viscosity diffusion is preliminary; local conservation and nonlinear residual qualification remain open. See [graded stepped benchmark](../../../benchmarks/003_stepped_annulus/graded/README.md).

@@ -1,5 +1,11 @@
 # 003 — Stepped heated annulus
 
+## Higher-flux graded 2D and 3D extension
+
+**Latest study:** [triangular and full-circumference prism comparison](graded/README.md). Heat flux increased to 20,000 W/m²; 26 completed runs. See the linked report for inflation, spatial and temporal sensitivity, matched dimensional differences, and numerical limitations. Thermal reference convergence remains open.
+
+## Original orthogonal-grid study
+
 **Status: 14 executed runs / 1,700 timesteps; preliminary.** Pressure and velocity show a refinement trend, but thermal spatial convergence has not passed. No experimental validation or accepted reference claimed.
 
 ![Geometry](case.svg)

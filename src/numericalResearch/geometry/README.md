@@ -92,3 +92,5 @@ restored = importGeometry(path)
 ~~~
 
 For independently configured components, instantiate Pin, Wire, Duct and BundleGeometry directly. See [meshing](../meshing/README.md) for physical surface selection and mesh restart.
+
+`steppedAnnulus.py`: `StepGeometry` defines concentric radii, exact axial shoulders, area, heated area and wall-distance query for the stepped benchmark; separate from constant-axial-profile bundle geometry.

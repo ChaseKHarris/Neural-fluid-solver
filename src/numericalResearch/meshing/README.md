@@ -136,3 +136,7 @@ mx = SeededMesher(seeds=seeds).section(g, AxisPlane("x", .004),
 ~~~
 
 The example is a workflow, not a qualified mesh recommendation. The [mesh research study](../../../research/mesh_quality/README.md) records full-turn verification and wall-geometry limitations. New flow cases require their own mesh/time convergence.
+
+## Sharp stepped annulus strategy
+
+`GradedStepMesher` in `steppedMesh.py` uses the common `InflationZone` height convention, `SectionMesh` (physical local r,z axes in y=0), `PrismMesh`, `CellTopology`, named patches and quality metrics. It explicitly handles changing active rings at exact shoulder planes, unlike fixed-topology helical sweeps. Angular resolution and reflection-symmetric diagonals are critical. See [the executed comparison](../../../benchmarks/003_stepped_annulus/graded/README.md).
