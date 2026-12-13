@@ -71,8 +71,8 @@ Sampled global flux error ≤0.247% of prescribed flow; finest final RMS diverge
 ## Reproduce
 
 ```bash
-python benchmarks/003_stepped_annulus/graded/refined/run.py --level 3 --angular 96 --mode laminar --dt .02
-python benchmarks/003_stepped_annulus/graded/refined/run.py --level 3 --angular 96 --mode sst --dt .02
+python benchmarks/003_stepped_annulus/run.py --backend periodic --level 3 --angular 96 --mode laminar --dt .02
+python benchmarks/003_stepped_annulus/run.py --backend periodic --level 3 --angular 96 --mode sst --dt .02
 python -m pytest -q tests/testPeriodicPrismFlow.py
 ```
 

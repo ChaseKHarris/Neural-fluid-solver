@@ -17,6 +17,8 @@ from numericalResearch.geometry import annularDomain
 from numericalResearch.meshing import GradedAnnulusMesher
 from numericalResearch.solvers import Liquid
 from numericalResearch.solvers.compactPeriodicPrismFlow import CompactPeriodicPrismFlow
+from numericalResearch.solvers.periodicPrismFlow import PeriodicPrismFlow
+from numericalResearch.solvers.projectedFlow import ProjectedFlow
 
 
 def run(
@@ -26,8 +28,20 @@ def run(
     dt: float,
     endTime: float,
     output: Path,
+    *,
+    backend: str = "compact",
+    dimension: int = 3,
+    symmetricDiagonals: bool = True,
 ) -> dict:
-    """Construct, discretize, solve and postprocess one explicit benchmark case."""
+    """Run the chosen 2D, unrestricted 3D or rotationally periodic discretization."""
+    if backend not in ("graded", "periodic", "compact"):
+        raise ValueError("Unknown backend")
+    if dimension not in (2, 3) or (backend != "graded" and dimension != 3):
+        raise ValueError("Periodic backends require dimension 3")
+    if backend != "graded" and not symmetricDiagonals:
+        raise ValueError("Periodic backends require symmetric diagonals")
+    if dt <= 0 or endTime <= 0 or abs(round(endTime / dt) * dt - endTime) > 1e-10:
+        raise ValueError("Positive timestep must divide the duration")
 
     # 1. Geometry (metres). Define the solid radius at each axial interval.
     geometry = annularDomain(
@@ -42,6 +56,8 @@ def run(
 
     # 2. Mesh: core spacing, number of inflation layers, and angular divisions.
     meshLevels = {
+        0: (0.0020, 1),
+        1: (0.0013, 2),
         2: (0.0008, 3),
         3: (0.0004, 4),
         4: (0.0002, 5),
@@ -54,7 +70,7 @@ def run(
         totalThickness=0.00035,
         growth=1.25,
         angularPoints=angular,
-        symmetricDiagonals=True,
+        symmetricDiagonals=symmetricDiagonals,
     )
 
     # 3. Physical inputs. Fixed inlet developed profile, zero outlet modified
@@ -70,12 +86,8 @@ def run(
     heatFlux = 20000.0
     inletMeanVelocity = 0.05
 
-    # 4. Solver controls. The compact backend constructs the repeating mesh
-    # stencil from mesher and geometry; it does not allocate the full volume.
-    start = perf_counter()
-    solver = CompactPeriodicPrismFlow(
-        geometry,
-        mesher,
+    # 4. Choose a solver using explicit physical and algebraic controls.
+    flowControls = dict(
         mode=mode,
         dt=dt,
         heat=heatFlux,
@@ -85,17 +97,44 @@ def run(
         turbulenceLengthScaleFraction=0.07,
         turbulentPrandtl=0.9,
         pressureStabilization=0.02,
+    )
+    compactLinearControls = dict(
         linearTolerance=1e-10,
         residualTolerance=1e-9,
         iluDropTolerance=1e-3,
         iluFillFactor=8,
         maxLinearIterations=150,
     )
+    start = perf_counter()
+    if backend == "graded":
+        # Generate the actual unrestricted triangle or prism mesh.
+        mesh = mesher.mesh(geometry, dimension)
+        _, _, _, r, z = mesher.arrays(geometry, dimension)
+        solver = ProjectedFlow(geometry, mesh, **flowControls)
+        nodes = solver.e.n
+        cells = len(solver.e.c)
+        independentNodes = nodes
+        quality = mesh.metrics
+    elif backend == "periodic":
+        solver = PeriodicPrismFlow(geometry, mesher, **flowControls)
+        r, z = solver.r, solver.z
+        nodes = len(solver.fullPoints)
+        cells = len(solver.fullCells)
+        independentNodes = solver.n
+        quality = solver.quality
+    else:
+        # Assemble the repeated stencil without allocating the full circumference.
+        solver = CompactPeriodicPrismFlow(
+            geometry, mesher, **flowControls, **compactLinearControls
+        )
+        r, z = solver.r, solver.z
+        nodes = solver.fullNodeCount
+        cells = solver.fullCount
+        independentNodes = solver.n
+        quality = solver.quality
 
     # 5. Time integration and postprocessing choices.
     sampleInterval = 0.1
-    if dt <= 0 or endTime <= 0 or abs(round(endTime / dt) * dt - endTime) > 1e-10:
-        raise ValueError("Positive timestep must divide the duration")
     steps = round(endTime / dt)
     sampleEvery = max(1, round(sampleInterval / dt))
     history = []
@@ -109,38 +148,58 @@ def run(
         if (step + 1) % sampleEvery == 0 or step + 1 == steps:
             metrics = solver.metrics()
             history.append(metrics)
-            velocity.append(solver.u.copy())
-            temperatureRise.append(solver.T.copy())
-            pressure.append(solver.p.copy())
-            turbulentK.append(solver.k.copy())
-            turbulentOmega.append(solver.omega.copy())
+            if backend == "periodic":
+                u, t, p = solver.fullFields()
+            else:
+                u, t, p = solver.u, solver.T, solver.p
+            velocity.append(u.copy())
+            temperatureRise.append(t.copy())
+            pressure.append(p.copy())
+            if backend == "compact":
+                turbulentK.append(solver.k.copy())
+                turbulentOmega.append(solver.omega.copy())
             print(metrics, flush=True)
 
-    # 6. Save compact nodal fields, topology, mesh quality and metadata.
+    # 6. Save fields in the native mesh representation for this backend.
+    output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    name = f"L{level}_A{angular}_{mode}_{dt:g}"
+    if backend == "graded":
+        suffix = "_symmetric" if symmetricDiagonals else ""
+        name = f"{dimension}d_{level}_{mode}_{dt:g}{suffix}"
+        meshArrays = dict(points=solver.e.p, cells=solver.e.c)
+    elif backend == "periodic":
+        name = f"L{level}_A{angular}_{mode}_{dt:g}"
+        meshArrays = dict(points=solver.fullPoints, cells=solver.fullCells)
+    else:
+        name = f"L{level}_A{angular}_{mode}_{dt:g}"
+        meshArrays = dict(
+            points=solver.repPoints,
+            k=turbulentK,
+            omega=turbulentOmega,
+            mass=solver.mass,
+            angular=angular,
+            stencilPoints=solver.e.p,
+            stencilCells=solver.e.c,
+            periodicMap=solver.map,
+            representativeIds=solver.mid,
+        )
     np.savez_compressed(
         output / f"{name}.npz",
-        points=solver.repPoints,
-        r=solver.r,
-        z=solver.z,
+        r=r,
+        z=z,
         times=[record["t"] for record in history],
         velocity=velocity,
         T=temperatureRise,
         p=pressure,
-        k=turbulentK,
-        omega=turbulentOmega,
-        mass=solver.mass,
-        angular=angular,
-        stencilPoints=solver.e.p,
-        stencilCells=solver.e.c,
-        periodicMap=solver.map,
-        representativeIds=solver.mid,
         initialTemperature=initialTemperature,
+        **meshArrays,
     )
     summary = {
+        "backend": backend,
+        "dim": dimension,
         "level": level,
-        "angular": angular,
+        "angular": angular if dimension == 3 else 0,
+        "symmetric": symmetricDiagonals,
         "mode": mode,
         "dt": dt,
         "endTime": endTime,
@@ -153,16 +212,40 @@ def run(
             "axialStations": geometry.axialStations,
             "innerRadii": geometry.innerRadii,
         },
-        "fullNodes": solver.fullNodeCount,
-        "cells": solver.fullCount,
-        "independentNodes": solver.n,
-        "quality": solver.quality,
+        "fullNodes": nodes,
+        "cells": cells,
+        "independentNodes": independentNodes,
+        "quality": quality,
+        "meshSettings": {
+            "coreSpacing": coreSpacing,
+            "inflationLayers": inflationLayers,
+            "totalThickness": mesher.totalThickness,
+            "growth": mesher.growth,
+        },
+        "fluid": {
+            "density": liquid.density,
+            "viscosity": liquid.viscosity,
+            "conductivity": liquid.conductivity,
+            "specificHeat": liquid.specificHeat,
+        },
+        "flowSettings": {key: value for key, value in flowControls.items() if key != "liquid"},
         "history": history,
         "seconds": perf_counter() - start,
-        "maxRelativeLinearResidual": solver.linearResidual,
-        "luFallbacks": solver.fallbacks,
-        "solveCalls": solver.solveCalls,
     }
+    if backend == "compact":
+        summary.update(
+            maxRelativeLinearResidual=solver.linearResidual,
+            luFallbacks=solver.fallbacks,
+            solveCalls=solver.solveCalls,
+            linearSettings=compactLinearControls,
+        )
+    elif backend == "graded":
+        summary.update(
+            points=nodes, radial=len(r)-1, axial=len(z)-1,
+            firstHeight=mesher.totalThickness/np.sum(mesher.growth**np.arange(inflationLayers)),
+            layers=inflationLayers, volume=solver.e.mass.sum(),
+            heatedArea=solver.weights["heated"].sum(), heat=heatFlux,
+        )
     (output / f"{name}.json").write_text(json.dumps(summary, indent=2) + "\n")
 
     # 7. Plot selected figures of merit directly from the computed history.
@@ -188,14 +271,21 @@ def run(
 def main() -> None:
     """Select one study level and closure from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--level", type=int, choices=[2, 3, 4, 5], default=4)
-    parser.add_argument("--angular", type=int, default=192)
+    parser.add_argument("--backend", choices=["compact", "periodic", "graded"], default="compact")
+    parser.add_argument("--dimension", type=int, choices=[2, 3], default=3)
+    parser.add_argument("--level", type=int, choices=range(6), default=4)
+    parser.add_argument("--angular", type=int)
+    parser.add_argument("--symmetric", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--mode", choices=["laminar", "sst"], default="laminar")
     parser.add_argument("--dt", type=float, default=0.02)
     parser.add_argument("--end", type=float, default=1.0)
     parser.add_argument("--output", type=Path, default=Path("step-results"))
     args = parser.parse_args()
-    run(args.level, args.angular, args.mode, args.dt, args.end, args.output)
+    # The original graded study used these per-level angular counts.
+    defaultAngular = [12, 16, 24, 32, 48, 64][args.level] if args.backend == "graded" else 192
+    angular = args.angular if args.angular is not None else defaultAngular
+    run(args.level, angular, args.mode, args.dt, args.end, args.output,
+        backend=args.backend, dimension=args.dimension, symmetricDiagonals=args.symmetric)
 
 
 if __name__ == "__main__":

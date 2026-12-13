@@ -2,7 +2,7 @@
 
 ## Implementation example
 
-`run.py` is the current explicit compact 3D prism benchmark. Geometry, mesh, material, closure, boundary convention, solver tolerances, timestep, output sampling and plots are defined in the file itself. Run `python benchmarks/003_stepped_annulus/run.py --level 4 --angular 192 --mode sst --dt .02`. The prior orthogonal finite-volume runner is `orthogonal/run.py`; earlier graded and noncompact periodic studies remain in their evidence folders. Case JSON files are historical evidence, not an input dependency for the current runner.
+`run.py` is the current explicit compact 3D prism benchmark. Geometry, mesh, material, closure, boundary convention, solver tolerances, timestep, output sampling and plots are defined in the file itself. Run `python benchmarks/003_stepped_annulus/run.py --level 4 --angular 192 --mode sst --dt .02`. Select `--backend graded --dimension 2` for meridional triangles, `--backend graded --dimension 3` for unrestricted prisms, or `--backend periodic` for the original rotational restriction. The default is compact periodic. All use the same direct source APIs in this run file. The historical 5,000 W/m² orthogonal finite-volume runner remains independently available in `orthogonal/run.py`; all historical evidence is retained. Case JSON files are historical evidence, not an input dependency for the current runner.
 
 **Latest:** [2,027,520-prism-equivalent 3D study](graded/refined/next/README.md). Both closures completed; thermal spatial convergence remains open.
 

@@ -32,3 +32,17 @@ def test_primary_step_runner(mode: str, tmp_path: Path) -> None:
     assert len(list(tmp_path.glob("*.npz"))) == 1
     assert len(list(tmp_path.glob("*.json"))) == 1
     assert len(list(tmp_path.glob("*.svg"))) == 5
+
+
+@pytest.mark.parametrize("backend, dimension", [("graded", 2), ("graded", 3), ("periodic", 3)])
+def test_additional_step_backends(backend: str, dimension: int, tmp_path: Path) -> None:
+    """Use the same primary run file for all supported projected discretizations."""
+    namespace = runpy.run_path(str(BENCHMARKS / "003_stepped_annulus" / "run.py"))
+    result = namespace["run"](
+        0, 12, "laminar", .02, .02, tmp_path,
+        backend=backend, dimension=dimension,
+    )
+    assert result["cells"] > 0
+    assert result["history"][-1]["t"] == pytest.approx(.02)
+    assert np.isfinite(result["history"][-1]["wallMean"])
+    assert len(list(tmp_path.glob("*.npz"))) == 1

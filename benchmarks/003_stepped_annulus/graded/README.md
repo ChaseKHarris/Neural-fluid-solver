@@ -147,9 +147,9 @@ ProjectedFlow shares the SST coefficient implementation and element quadrature, 
 ## Reproduction and evidence
 
 ```bash
-python benchmarks/003_stepped_annulus/graded/run.py --dimension 2 --level 5 --mode laminar --dt .01
-python benchmarks/003_stepped_annulus/graded/run.py --dimension 3 --level 2 --mode sst --dt .02
-python benchmarks/003_stepped_annulus/graded/run.py --dimension 3 --level 1 --mode laminar --dt .02 --symmetric
+python benchmarks/003_stepped_annulus/run.py --backend graded --dimension 2 --level 5 --mode laminar --dt .01 --no-symmetric
+python benchmarks/003_stepped_annulus/run.py --backend graded --dimension 3 --level 2 --mode sst --dt .02 --no-symmetric
+python benchmarks/003_stepped_annulus/run.py --backend graded --dimension 3 --level 1 --mode laminar --dt .02 --symmetric
 python -m pytest -q tests/testGradedStep.py
 ```
 
