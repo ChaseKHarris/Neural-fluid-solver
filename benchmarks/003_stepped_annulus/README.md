@@ -1,5 +1,7 @@
 # 003 — Stepped heated annulus
 
+**Latest extension:** [refined periodic 3D solution](graded/refined/README.md), 12 runs, 366,912 full-circle-equivalent prisms; thermal reference not yet accepted.
+
 ## Higher-flux graded 2D and 3D extension
 
 **Latest study:** [triangular and full-circumference prism comparison](graded/README.md). Heat flux increased to 20,000 W/m²; 26 completed runs. See the linked report for inflation, spatial and temporal sensitivity, matched dimensional differences, and numerical limitations. Thermal reference convergence remains open.

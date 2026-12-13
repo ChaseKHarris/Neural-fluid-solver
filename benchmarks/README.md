@@ -7,7 +7,7 @@ All cases use single-phase, constant-property incompressible liquid. No external
 | [000](000_single_cylindrical_channel/README.md) | Heated cylindrical pipe | Steady laminar, fully developed | Existing radial solution vs exact |
 | [001](001_heated_lid_cavity/README.md) | Heated lid-driven cavity | Transient laminar and SST URANS, 2D | Executed 13 runs; defined late-transient convergence screen passed |
 | [002](002_heated_annulus/README.md) | Heated pin in circular duct | Transient laminar and SST URANS | Seven preliminary runs; mesh/time convergence and thermal boundedness pending |
-| [003](003_stepped_annulus/README.md) | Stepped heated annulus | Orthogonal FV plus graded 2D triangle / full 3D prism laminar and SST comparisons | Higher-flux 26-run extension; thermal convergence pending |
+| [003](003_stepped_annulus/README.md) | Stepped heated annulus | Orthogonal FV, graded 2D and 3D, rotationally periodic refinement | 366,912-prism equivalent; radial/axial convergence pending |
 | [004](004_heated_wrapped_pin/README.md) | Heated wrapped pin | Steady laminar equations, 3D | Planned mesh-converged baseline and approximate bare-annulus comparison |
 | [005](005_transient_turbulent_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, 3D | Planned reference for 006 |
 | [006](006_coupled_plane_wrapped_pin/README.md) | Same wrapped pin | Transient turbulent, coupled 2D–3C planes | Planned comparison with frozen 005 |

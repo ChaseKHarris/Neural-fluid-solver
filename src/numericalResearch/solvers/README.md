@@ -117,3 +117,5 @@ The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow
 ## Experimental 2D/3D projection backend
 
 `projectedFlow.py`: `ProjectedFlow` on graded meridional triangles (cylindrical weights) or full 3D Cartesian prisms. Shared SST coefficients and shape rules, lumped stabilized pressure projection and graph transport. Componentwise effective-viscosity diffusion is preliminary; local conservation and nonlinear residual qualification remain open. See [graded stepped benchmark](../../../benchmarks/003_stepped_annulus/graded/README.md).
+
+`periodicPrismFlow.py`: `PeriodicPrismFlow` restricts the 3D projected solver to a two-angular-cell rotationally periodic subspace for symmetric concentric geometries. It retains 3D FE operators and rotated vector components; not a general periodic or unrestricted full-circle solver. See [refined Benchmark 003](../../../benchmarks/003_stepped_annulus/graded/refined/README.md).
