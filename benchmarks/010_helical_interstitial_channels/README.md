@@ -1,87 +1,79 @@
 # 010 — Helical interstitial channels
 
-**Status: parametric geometry and prototype meshes exercised; CFD reference pending.**
+**Status: geometry, section meshes, cut-volume prototypes and restart files verified; CFD reference pending.**
 
 ## Problem
 
-![Cross-section and helical attachment definition](case.svg)
+![Cross-section and helical wire definition](case.svg)
 
-Benchmark 009 with one 1 mm transverse circular attachment per pin; all attachments share the same clocking angle at each axial station. Fluid is the enclosure minus the union of pins and attachments.
+Benchmark 009 with a distinct 1 mm transverse circular wire attached to each of the seven pins, all sharing one helical phase. The fluid domain excludes the union of pins and wires. The wire/pin junction uses a 50% wire-tangent fill.
 
 | Parameter | Value |
 |---|---:|
 | Pin diameter / triangular pitch | 50.8 / 51.8 mm |
-| Number of pins | 7 |
-| Outer inside diameter / axial length | 156.4 / 2000 mm |
-| Attachment diameter | 1 mm |
-| Attachment overlap into parent | 0.1 mm |
-| Minimum conservative fluid clearance | 0.1 mm |
-| Axial wrap pitch / starting clocking | 200 mm / 0° |
+| Pins | 7 |
+| Duct ID / length | 156.4 / 2000 mm |
+| Wire diameter / overlap | 1 / 0.1 mm |
+| Conservative minimum gap | 0.1 mm |
+| Wire pitch / starting clocking | 200 mm / 0° |
+| Junction fill | 0.5 |
 
-The overlap is deliberately introduced to avoid point tangency and closure of the original 1 mm gap; the lead was selected for this benchmark, not specified by the user. The attachment is defined by circular XY sections, not the normal-plane diameter of a true swept wire.
+![Junction fill geometry](junctionFill.svg)
 
-**BCs:** Same water properties, time-varying inlet and pressure outlet as [009](../009_transient_turbulent_interstitial_channels/README.md). No slip; 500 W/m² inward heat flux on exposed pin and attachment surfaces, adiabatic enclosure. Proposed unsteady RANS k–ω SST. Evaluate geometry fidelity and mesh quality, transient crossflow, turbulence, thermal transport and pressure drop. CFD source not yet implemented.
+![Pin ring addresses](pinAddresses.svg)
+
+**BCs:** Same constant-property water, oscillatory inlet and pressure outlet as [009](../009_transient_turbulent_interstitial_channels/README.md). No slip, 500 W/m² inward heat flux on exposed pins and wires, adiabatic duct. Proposed unsteady RANS k–ω SST; CFD source not yet implemented. Evaluate mesh quality, transient crossflow, turbulence, heat transfer and pressure loss. The wire is defined by circular transverse sections, not normal-plane circular sweep.
 
 ## Mesh verification
 
-Two transverse planes were previewed and meshed using polygon-clipped constrained Delaunay triangles (10 µm chord tolerance).
+**2D method:** global Delaunay triangulation with recovered polygon boundary segments, snapped coordinates, and numerical near-collinear triangle removal. Chord tolerance 10 µm. All four sections are connected; relative area disagreement with the polygon is less than 8e-12. The new meshes are for fill 0.5, not the previously archived fill-0 geometry.
 
-| z (mm) | Target spacing (mm) | Triangles | Connected components | Minimum triangle quality* |
+| z (mm) | Target spacing (mm) | Nodes | Triangles | Minimum quality* |
 |---:|---:|---:|---:|---:|
-| 0 | 0.8 | 19,490 | 1 | 3.93e-4 |
-| 0 | 0.4 | 69,090 | 1 | 4.01e-14 |
-| 50 | 0.8 | 19,506 | 1 | 3.93e-4 |
-| 50 | 0.4 | 69,106 | 1 | 4.01e-14 |
+| 0 | 0.8 | 9858 | 17234 | 0.00826 |
+| 0 | 0.4 | 35066 | 65482 | 0.01944 |
+| 50 | 0.8 | 9856 | 17230 | 0.01104 |
+| 50 | 0.4 | 35065 | 65480 | 0.01921 |
 
-![Actual narrow-gap triangle mesh from the 0.4 mm section](meshDetail.svg)
+*Mean-ratio quality: 1 ideal, 0 degenerate. Improvement over the old grid-clipping prototype is not a mesh convergence or qualification result; low-quality triangles remain.*
 
-Area/perimeter error relative to the polygon is below 2e-15. Severe sliver cells require improvement before numerical use. *Quality 1 = equilateral, 0 = degenerate. This is not convergence to an exact curved geometry or flow solution.
+**3D method:** split structured background cells into tetrahedra, clip by the piecewise-linear implicit fluid field, share edge-intersection nodes, triangulate clipped faces consistently, and check face connectivity, positive volume and manifold topology. The resulting boundary is fitted to the interpolated field, not the exact curved geometry. Surface names include the duct, individual pins and wires, inlet/outlet and crop faces.
 
-| Volume prototype | Transverse / axial target spacing (mm) | Active hexahedra | Face-connected components |
-|---|---:|---:|---:|
-| Full 2 m length | 1 / 20 | 503,500 | 10 |
-| First 200 mm turn | 0.5 / 5 | 804,944 | 1 |
+| Region | Target spacing transverse / axial (mm) | Tetrahedra | Face-connected regions | Min quality |
+|---|---:|---:|---:|---:|
+| Full cross-section, z = 0–10 mm | 1 / 5 | 189884 | 10 | 1.75e-4 |
+| Full cross-section, z = 0–1 mm | 0.5 / 1 | 250111 | 1 | 6.56e-6 |
+| Local 4 × 4 mm junction crop, z = 0–1 mm | 0.15 / 0.25 | 13777 | 1 | 7.32e-4 |
 
-Voxel classification is a stair-step geometry approximation. Coarse full-length mesh has false disconnections and fails topology acceptance; the shorter fine mesh is connected but does not establish narrow-gap fidelity. Neither is a body-fitted reference mesh.
+The coarse full-section volume fails connectivity; the finer short volume and local crop are connected but do not establish accuracy at the 0.1 mm gap. All are prototypes. The 2 m body-fitted/cut-volume mesh has not been generated; adaptive local refinement, wall resolution, and sliver improvement remain prerequisites. No mesh or CFD convergence is claimed.
 
-## Reproduce
+## Restart and verification
+
+The geometry is exported as expanded component JSON, and each mesh as CSV node/element/surface data with a JSON manifest, geometry fingerprint and payload checksums. The four section and three short/cropped volume archives were generated and reloaded locally. Twelve targeted regression tests passed, including exact round-trip arrays for all supported types and rejection of mismatched geometry or modified payloads. Full repository tests not run.
 
 ```bash
 python -m pip install -e ".[dev]"
 python benchmarks/010_helical_interstitial_channels/run.py --output helical-mesh-results
-python -m pytest -q tests/testSectionedMesh.py
+python -m pytest -q tests/testMeshPersistence.py tests/testWireTangencyAndLattice.py tests/testComponentSurfaces.py tests/testSectionedMesh.py
 ```
 
-The thin runner uses [geometry](../../src/numericalResearch/geometry/helicalBundle.py), [meshing](../../src/numericalResearch/meshing/sectionMesh.py), [plotting](../../src/numericalResearch/meshing/plotting.py) and [study workflow](../../src/numericalResearch/benchmarks/helicalMeshStudy.py). See the [API guide](../../docs/sectionedGeometry.md) for all parameter definitions and examples. [Input](case.json) · [Executed mesh evidence](meshVerification.json).
+The runner writes geometry previews, actual mesh plots, geometry.json, per-mesh CSV archives, and meshVerification.json to a new directory. The executed large-volume archives were completed in a separate invocation after the combined run exceeded the session limit. Restart without remeshing:
 
-Three targeted tests passed locally, including all three enclosure shapes. The runner generates actual mesh and selected-plane plots. Full package suite was not run.
+```python
+from numericalResearch.geometry import importGeometry
+from numericalResearch.meshing import importMesh
+from numericalResearch.meshing.plotting import plotSectionMesh, plotTetMesh
 
+g = importGeometry("helical-mesh-results/geometry.json")
+m = importMesh("helical-mesh-results/section-0-0.0004", g)
+plotSectionMesh(m)
+v = importMesh("helical-mesh-results/volume-2", g)
+plotTetMesh(v)
+print(g.pinAt(1,1).wire.surface(m).nodeIds)
+```
 
-## Component and junction verification
-
-The source now constructs seven independently identifiable Pin objects, each with an optional Wire, and one Duct. The mesh retains exposed fluid-facing boundary entities by component ID. The six targeted section/volume and component tests passed locally, including independent mesh associations, combined selection, extraction of synthetic nodal histories, and exhaustive voxel boundary-face assignment on a short crop. Voxel surface assignment is approximate. The original four section mesh counts were reproduced exactly after the refactor; every exposed section edge was assigned to a component. The 804,944-cell first-turn voxel mesh also reproduced its previous active-cell and connectivity counts; all seven wires had 590–624 associated nodes, and the mesh retained 206,392 total boundary faces.
-
-![Original, partial and full wire-to-pin junction fill](junctionFill.svg)
-
-The original benchmark definition is unchanged (`junctionFill=0`). The revised fill is constructed from tangents to the wire that terminate at their first intersection with the pin. At full fill, the limiting tangent is common to both circles. At z = 0, a 0.1 µm chord tolerance gives the following geometry-only sensitivity for the seven-pin bundle:
-
-| junctionFill | Fluid area (mm²) | Reduction vs original (%) |
-|---:|---:|---:|
-| 0 | 5018.612 | 0 |
-| 0.25 | 5018.536 | 0.00152 |
-| 0.40 | 5018.306 | 0.00609 |
-| 0.50 | 5017.994 | 0.01232 |
-| 0.75 | 5015.806 | 0.05592 |
-| 1.00 | 4995.036 | 0.4698 |
-
-The full fill is a common-tangent bridge, not a fillet radius. It removes the reentrant junction but does not prove mesh quality or flow equivalence. The revised intermediate fills have not undergone a mesh-quality convergence study; grid-clipping slivers remain an open issue. Nine targeted regression tests passed, including analytical tangency at eight nonzero fill factors, first-hit pin intersection, monotonic geometry area, and surface tagging at fill 0.4. See [component and result-query examples](../../docs/sectionedGeometry.md).
-
-## Pin addresses
-
-![One-based ring and position addressing](pinAddresses.svg)
-
-Center: (1,1). Ring 2 position 1 is at +60°; positions increase counterclockwise. `pinAt(ring, position)` retrieves a pin; `pinsInRing(ring)` returns the ordered ring. Existing names and legacy tuple order are preserved. Pitch and lattice rotation remain configurable.
+[Inputs](case.json) · [Executed verification](meshVerification.json) · [Source API guide](../../docs/sectionedGeometry.md)
 
 ## Reference solution
 
-Pending quality-controlled 2D/3D meshing, boundary-patch assignment, transient incompressible and turbulent thermal-flow solver, and numerical convergence. No fluid solution is claimed.
+Pending qualified three-dimensional mesh, incompressible momentum/pressure, energy and turbulence implementations and temporal/spatial convergence. No fluid solution has been computed.

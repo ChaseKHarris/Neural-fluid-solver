@@ -124,3 +124,60 @@ patch = g.pinAt(2, 1).surface(m, includeWire=True)
 ```
 
 `pinPitch` controls nearest-neighbor center spacing; changing pitch or rotating the lattice does not change integer addresses. Existing component names and legacy tuple/index ordering are preserved; use `pinAt` or `pinsInRing` instead of relying on tuple indices for spatial ordering. The factory's `rings` input still means the number of surrounding rings, so `rings=1` produces ring addresses 1 and 2 (seven pins). Explicitly placed off-lattice pins may have no lattice address (`ring` and `position` are None); manually addressed pins use their supplied axial coordinates. Duplicate addresses are rejected within an assembly.
+
+
+## Fitted section and cut-volume methods
+
+Benchmark 010 now uses `junctionFill=.5`. For the current pin/wire/duct geometry, use the global fitted triangular method or the interface-cut tetrahedral method in addition to the existing grid-clipping and voxel methods.
+
+```python
+from numericalResearch.geometry import HelicalBundle
+from numericalResearch.meshing import meshFittedSection, meshCutVolume
+from numericalResearch.meshing.plotting import plotSection, plotSectionMesh, plotTetMesh
+
+g = HelicalBundle(.0508,.0518,1,2.,.0782,
+                  wireDiameter=.001, wireOverlap=.0001, wrapPitch=.2,
+                  junctionFill=.5)
+plotSection(g,.05)
+m = meshFittedSection(g,z=.05,spacing=.0004,chordTolerance=1e-5)
+plotSectionMesh(m)
+v = meshCutVolume(g,transverseSpacing=.00015,axialSpacing=.00025,
+                  zRange=(0,.001),xyBounds=(.024,-.002,.028,.002))
+plotTetMesh(v)
+print(m.metrics,v.metrics)
+```
+
+All dimensions are metres. `meshFittedSection` uses polygon segment recovery, global Delaunay and boundary/area checks; its fixed numerical snapping and near-collinear filtering tolerances are calibrated to the present geometry scale. The 3D method approximates the implicit fluid boundary by linear interpolation on background tetrahedra; it is not a CAD-exact body-fitted method. Use `minQuality` to reject meshes below a specified mean-ratio metric (0 disables); check connected component counts and actual geometry fidelity independently. `maxGridCells` limits allocation before meshing. The 3D default budget is 200,000 background cells; larger requests require explicit changes and adequate memory. The full-length, narrow-gap mesh is not yet qualified. Transverse XY sections remain the supported 2D plane type.
+
+## Geometry and mesh persistence
+
+```python
+from numericalResearch.geometry import exportGeometry, importGeometry
+from numericalResearch.meshing import exportMesh, importMesh
+
+exportGeometry(g, "geometry.json")
+exportMesh(m, g, "mesh2D")
+exportMesh(v, g, "mesh3D")
+
+# Restart in another Python session; no mesher invoked.
+g = importGeometry("geometry.json")
+m = importMesh("mesh2D", g)
+v = importMesh("mesh3D", g)
+
+pin = g.pinAt(2,1)
+print(pin.surface(m).nodeIds)
+```
+
+Geometry JSON is an expanded `BundleGeometry`: length, duct, individual pin names/centers/diameters/lattice addresses, and optional per-pin wire properties. Import reconstructs the independent objects, not merely the original lattice constructor parameters. Use a new output directory for each export to avoid accidental overwrite of a frozen mesh. For each mesh archive:
+
+| File | Contents |
+|---|---|
+| mesh.json | schema, SI units, geometry SHA-256, node count, mesh type, surface names, metrics, CSV SHA-256 |
+| nodes.csv | x,y,z; zero-based row order is the global node ID |
+| elements.csv | triangle or tetrahedron connectivity; zero-based node IDs |
+| surfaces.csv | named boundary edges (2D) or faces (3D) and connectivity |
+| x.csv, y.csv, z.csv, activeCells.csv | structured grid axes and k,j,i active cells instead of nodes/elements for voxel meshes |
+
+Coordinates are written with 17 significant digits; node/element ordering and surface ownership survive round-trip. Import verifies payload checksums, geometry fingerprint, connectivity ranges, orientation and unstructured boundary partition; it does not re-run geometry generation or mesh algorithms. Geometry fingerprint is strict: export the actual geometry used and re-import it alongside the mesh. A mesh with no surface tags can be saved but cannot support component result queries. Voxel and cut-volume wall associations remain approximate. Checksums detect accidental changes; not an authenticated or adversarial-input file format.
+
+The benchmark verification is recorded in [Benchmark 010](../benchmarks/010_helical_interstitial_channels/README.md). Twelve targeted tests passed in isolated local source modules, including exact triangle, tetrahedron and voxel round trips, mismatched geometry rejection, and CSV modification detection.
