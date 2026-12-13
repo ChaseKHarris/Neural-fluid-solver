@@ -11,3 +11,6 @@ from .refinement import refineMesh, qualityDiagnostics
 from .periodicVolume import meshPeriodicVolume
 
 from .inflation import InflationZone, meshInflatedSection, meshInflatedVolume
+
+from .seeds import BundleSeeds
+from .qualityHotspots import hotspotData, plotQualityHotspots

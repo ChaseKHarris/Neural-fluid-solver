@@ -9,7 +9,7 @@ from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
-def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None):
+def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False):
     """Recover every polygon boundary segment, with optional minimum triangle quality gate.
     spacing targets interior points and maximum boundary segment length, not a guaranteed
     maximum edge length. A failed recovery raises rather than returning an invalid mesh.
@@ -18,7 +18,9 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     """
     if not 0<=minQuality<=1 or maxRecovery<0: raise ValueError('Invalid mesh controls')
     from .planes import planePolygon, planeBoundaryOwners
-    section=sh.set_precision(planePolygon(geometry,axis,coordinate,chordTolerance,spacing/2 if sampleSpacing is None else sampleSpacing,maxGridCells),1e-12).simplify(1e-9,preserve_topology=True); lo,bot,hi,top=section.bounds
+    section=sh.set_precision(planePolygon(geometry,axis,coordinate,chordTolerance,spacing/2 if sampleSpacing is None else sampleSpacing,maxGridCells),1e-12)
+    if not preserveBoundarySeeds: section=section.simplify(1e-9,preserve_topology=True)
+    lo,bot,hi,top=section.bounds
     rings=[np.asarray(r.coords)[:-1] for p in sh.get_parts(section) for r in (p.exterior,*p.interiors)]
     points=[]; edges=[]
     for ring in rings:
@@ -33,6 +35,18 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     X,Y=np.meshgrid((x[:-1]+x[1:])/2,(y[:-1]+y[1:])/2); pts=np.column_stack((X.ravel(),Y.ravel()))
     mask=sh.contains_xy(section,pts[:,0],pts[:,1]); pts=pts[mask]
     pts=pts[sh.distance(sh.points(pts),section.boundary)>.25*spacing]
+    if extraPoints is not None:
+        from scipy.spatial import cKDTree
+        candidates=np.asarray(extraPoints,float).reshape(-1,2)
+        accepted=[]; tree=cKDTree(p)
+        for point in candidates:
+            if not sh.contains_xy(section,*point) or tree.query(point)[0]<.08*spacing: continue
+            if accepted and np.min(np.linalg.norm(np.asarray(accepted)-point,axis=1))<.18*spacing: continue
+            accepted.append(point)
+        if accepted:
+            extra=np.asarray(accepted); pts=pts[cKDTree(extra).query(pts)[0]>.35*spacing]; pts=np.vstack((pts,extra))
+        acceptedCount=len(accepted)
+    else: acceptedCount=0
     p=np.vstack((p,pts)); p=np.round(p,12)
     for step in range(maxRecovery+1):
         tri=Delaunay(p).simplices
@@ -51,7 +65,7 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     from .refinement import _topology
     _,_,_,nc=_topology(tri,len(p))
     if np.any(count>2) or np.any(areas<=0) or ae>1e-8 or pe>1e-8 or (not refinementIterations and q.min()<minQuality): raise RuntimeError(f'Section topology/quality gate failed {ae=} {pe=} {q.min()=} {areas.min()=} {count.max()=}')
-    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step)
+    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step,acceptedExtraSeeds=acceptedCount)
     mesh=SectionMesh(coordinate,p,tri,bd,metrics,axis); mesh.geometryFingerprint=geometryFingerprint(geometry)
     if axis=='z': bindSectionSurfaces(mesh,geometry,chordTolerance)
     else:

@@ -35,7 +35,57 @@
       "maximumWallResidual": 0.000375,
       "rmsWallResidual": 0.000075
     },
-    "fullSpacing": 0.001
+    "fullSpacing": 0.001,
+    "parameterTrials": [
+      {
+        "name": "snap-010",
+        "overrides": {
+          "snapFraction": 0.1
+        }
+      },
+      {
+        "name": "snap-030",
+        "overrides": {
+          "snapFraction": 0.3
+        }
+      },
+      {
+        "name": "band-035",
+        "overrides": {
+          "wallBand": 0.35
+        }
+      },
+      {
+        "name": "band-100",
+        "overrides": {
+          "wallBand": 1
+        }
+      },
+      {
+        "name": "wall-1000",
+        "overrides": {
+          "wallSpacing": 0.001
+        }
+      },
+      {
+        "name": "wall-1200",
+        "overrides": {
+          "wallSpacing": 0.0012
+        }
+      },
+      {
+        "name": "wall-1600",
+        "overrides": {
+          "wallSpacing": 0.0016
+        }
+      },
+      {
+        "name": "wall-2000",
+        "overrides": {
+          "wallSpacing": 0.002
+        }
+      }
+    ]
   },
   "inflation": {
     "ring": 1,
@@ -53,5 +103,54 @@
     "transverseSpacing": 0.00065,
     "axialSpacing": 0.00025,
     "chordTolerance": 0.000005
+  },
+  "seeding": {
+    "nominal": {
+      "pinCircumferentialPoints": 96,
+      "wireCircumferentialPoints": 48,
+      "wireBias": 2,
+      "minimumGapCells": 6,
+      "maximumGapCells": 10,
+      "axialPlanes": 17
+    },
+    "sectionTrials": [
+      {
+        "name": "coarse",
+        "overrides": {
+          "pinCircumferentialPoints": 48,
+          "wireCircumferentialPoints": 24,
+          "wireBias": 1,
+          "minimumGapCells": 4,
+          "maximumGapCells": 6
+        },
+        "coreRefinementIterations": 0
+      },
+      {
+        "name": "nominal",
+        "overrides": {},
+        "coreRefinementIterations": 0
+      },
+      {
+        "name": "nominal-refined",
+        "overrides": {},
+        "coreRefinementIterations": 2
+      },
+      {
+        "name": "dense",
+        "overrides": {
+          "pinCircumferentialPoints": 144,
+          "wireCircumferentialPoints": 72,
+          "wireBias": 3,
+          "minimumGapCells": 10,
+          "maximumGapCells": 16
+        },
+        "coreRefinementIterations": 2
+      }
+    ],
+    "axialPlaneTrials": [
+      5,
+      9,
+      17
+    ]
   }
 }
