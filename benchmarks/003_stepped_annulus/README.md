@@ -1,5 +1,9 @@
 # 003 — Stepped heated annulus
 
+## Implementation example
+
+`run.py` is the current explicit compact 3D prism benchmark. Geometry, mesh, material, closure, boundary convention, solver tolerances, timestep, output sampling and plots are defined in the file itself. Run `python benchmarks/003_stepped_annulus/run.py --level 4 --angular 192 --mode sst --dt .02`. The prior orthogonal finite-volume runner is `orthogonal/run.py`; earlier graded and noncompact periodic studies remain in their evidence folders. Case JSON files are historical evidence, not an input dependency for the current runner.
+
 **Latest:** [2,027,520-prism-equivalent 3D study](graded/refined/next/README.md). Both closures completed; thermal spatial convergence remains open.
 
 **Latest extension:** [refined periodic 3D solution](graded/refined/README.md), 12 runs, 366,912 full-circle-equivalent prisms; thermal reference not yet accepted.
@@ -119,7 +123,7 @@ Maximum sampled normalized cell face-flux imbalance 1.05e−16 of inlet volume f
 ## Reproduce
 
 ```bash
-python benchmarks/003_stepped_annulus/run.py --output stepped-results
+python benchmarks/003_stepped_annulus/orthogonal/run.py --output stepped-results
 python -m pytest -q tests/testAxisymmetric.py
 ```
 

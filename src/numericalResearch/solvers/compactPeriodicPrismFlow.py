@@ -8,6 +8,9 @@ from dataclasses import replace
 import numpy as np
 from scipy.sparse.linalg import spilu, bicgstab, LinearOperator, splu
 from .periodicPrismFlow import PeriodicPrismFlow
+from .incompressible import Liquid
+from numericalResearch.geometry.annularDomain import AnnularDomain
+from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher
 from numericalResearch.meshing.quality import prismQuality
 
 class _StencilMesher:
@@ -16,7 +19,8 @@ class _StencilMesher:
         self.angularPoints=mesher.angularPoints
         self.symmetricDiagonals=mesher.symmetricDiagonals
     def arrays(self,g,dimension):
-        if dimension!=3: raise ValueError('Prism stencil requires dimension 3')
+        if dimension!=3:
+            raise ValueError('Prism stencil requires dimension 3')
         p,c,kind,r,z=replace(self.base,angularPoints=8).arrays(g,dimension)
         k=np.rint(np.mod(np.arctan2(p[:,1],p[:,0]),2*np.pi)*8/(2*np.pi)).astype(int)%8
         rho=np.linalg.norm(p[:,:2],axis=1)
@@ -26,10 +30,35 @@ class _StencilMesher:
 
 class CompactPeriodicPrismFlow(PeriodicPrismFlow):
     """Equivalent two-angular-cell restriction, without allocating full mesh."""
-    def __init__(self,g,mesher,mode,dt=.02,heat=20000.,speed=.05):
+    def __init__(self, g: AnnularDomain, mesher: GradedAnnulusMesher,
+                 mode: str, dt: float = .02, heat: float = 20000., speed: float = .05,
+                 *, liquid: Liquid = Liquid(), turbulenceIntensity: float = .05,
+                 turbulenceLengthScaleFraction: float = .07,
+                 turbulentPrandtl: float = .9, pressureStabilization: float = .02,
+                 linearTolerance: float = 1e-10, residualTolerance: float = 1e-9,
+                 iluDropTolerance: float = 1e-3, iluFillFactor: float = 8,
+                 maxLinearIterations: int = 150) -> None:
+        """Build a compact stencil and configure checked iterative linear solves."""
+        if not 0 < linearTolerance <= residualTolerance < 1:
+            raise ValueError('Invalid linear tolerances')
+        if iluDropTolerance <= 0 or iluFillFactor < 1 or maxLinearIterations < 1:
+            raise ValueError('Invalid iterative solver controls')
+        self.linearTolerance = linearTolerance
+        self.residualTolerance = residualTolerance
+        self.iluDropTolerance = iluDropTolerance
+        self.iluFillFactor = iluFillFactor
+        self.maxLinearIterations = maxLinearIterations
         self.mesher=mesher
-        super().__init__(g,_StencilMesher(mesher),mode,dt,heat,speed)
-        p=self.e.p;c=self.e.c
+        super().__init__(
+            g, _StencilMesher(mesher), mode, dt, heat, speed,
+            liquid=liquid,
+            turbulenceIntensity=turbulenceIntensity,
+            turbulenceLengthScaleFraction=turbulenceLengthScaleFraction,
+            turbulentPrandtl=turbulentPrandtl,
+            pressureStabilization=pressureStabilization,
+        )
+        p=self.e.p
+        c=self.e.c
         k=np.rint(np.mod(np.arctan2(p[:,1],p[:,0]),2*np.pi)*self.nt/(2*np.pi)).astype(int)%self.nt
         rep=c[np.all((k[c]>=2)&(k[c]<=4),axis=1)]
         q=prismQuality(p,rep)
@@ -49,23 +78,34 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         key=self.solveCalls%(4 if self.mode=='sst' else 2)
         self.solveCalls+=1
         if key not in self._pre:
-            try: self._pre[key]=spilu(mat,drop_tol=1e-3,fill_factor=8)
-            except RuntimeError: self._pre[key]=None
-        pre=self._pre[key];norm=np.linalg.norm(rhs)
-        if norm==0: v=np.zeros_like(rhs);info=0
-        elif pre is None: v=np.zeros_like(rhs);info=1
-        else: v,info=bicgstab(mat,rhs,M=LinearOperator(mat.shape,matvec=pre.solve),rtol=1e-10,atol=0.,maxiter=150)
+            try:
+                self._pre[key]=spilu(mat,drop_tol=self.iluDropTolerance,fill_factor=self.iluFillFactor)
+            except RuntimeError:
+                self._pre[key]=None
+        pre=self._pre[key]
+        norm=np.linalg.norm(rhs)
+        if norm==0:
+            v=np.zeros_like(rhs)
+            info=0
+        elif pre is None:
+            v=np.zeros_like(rhs)
+            info=1
+        else:
+            v,info=bicgstab(mat,rhs,M=LinearOperator(mat.shape,matvec=pre.solve),rtol=self.linearTolerance,atol=0.,maxiter=self.maxLinearIterations)
         err=np.linalg.norm(mat@v-rhs)/max(norm,1e-300)
-        if info!=0 or not np.isfinite(err) or err>1e-9:
-            v=splu(mat).solve(rhs);self.fallbacks+=1
+        if info!=0 or not np.isfinite(err) or err>self.residualTolerance:
+            v=splu(mat).solve(rhs)
+            self.fallbacks+=1
             err=np.linalg.norm(mat@v-rhs)/max(norm,1e-300)
-        if not np.isfinite(err) or err>1e-9: raise RuntimeError('Sparse linear residual exceeds tolerance')
+        if not np.isfinite(err) or err>self.residualTolerance:
+            raise RuntimeError('Sparse linear residual exceeds tolerance')
         self.linearResidual=max(self.linearResidual,err)
         x[free]=v
         return x
-    def fullMesh(self):
+    def fullMesh(self) -> tuple[np.ndarray, np.ndarray]:
+        """Build the full Cartesian mesh only when requested."""
         return self.mesher.arrays(self.g,3)[:2]
-    def fullFields(self):
+    def fullFields(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Return Cartesian full-circle fields in common mesh point order."""
         p,_=self.fullMesh()
         def keys(x):
@@ -76,9 +116,14 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
             ri=np.searchsorted(self.r,r-1e-12)
             zi=np.searchsorted(self.z,x[:,2]-1e-12)
             return (zi*len(self.r)+ri)*2+k%2,angle
-        ref,_=keys(self.repPoints);ids,theta=keys(p)
-        table=np.full(int(ref.max())+1,-1,int);table[ref]=np.arange(self.n)
+        ref,_=keys(self.repPoints)
+        ids,theta=keys(p)
+        table=np.full(int(ref.max())+1,-1,int)
+        table[ref]=np.arange(self.n)
         ix=table[ids]
-        if np.any(ix<0):raise RuntimeError('Unmatched periodic node')
-        u=self.u[ix];c=np.cos(theta);s=np.sin(theta)
+        if np.any(ix<0):
+            raise RuntimeError('Unmatched periodic node')
+        u=self.u[ix]
+        c=np.cos(theta)
+        s=np.sin(theta)
         return np.column_stack((c*u[:,0]-s*u[:,1],s*u[:,0]+c*u[:,1],u[:,2])),self.T[ix],self.p[ix]

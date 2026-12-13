@@ -140,3 +140,11 @@ The example is a workflow, not a qualified mesh recommendation. The [mesh resear
 ## Sharp stepped annulus strategy
 
 `GradedStepMesher` in `steppedMesh.py` uses the common `InflationZone` height convention, `SectionMesh` (physical local r,z axes in y=0), `PrismMesh`, `CellTopology`, named patches and quality metrics. It explicitly handles changing active rings at exact shoulder planes, unlike fixed-topology helical sweeps. Angular resolution and reflection-symmetric diagonals are critical. See [the executed comparison](../../../benchmarks/003_stepped_annulus/graded/README.md).
+
+| Reusable structured builder | Purpose |
+|---|---|
+| `structuredTriangles.py` | `rectangleTriangles(width, height, cellsX, cellsY)` with named edges |
+| `annularPrisms.py` | `annularPrisms(innerRadius, outerRadius, length, radialCells, angularCells, axialCells)` with section and stations |
+| `steppedMesh.py` | `GradedAnnulusMesher` meshes arbitrary piecewise-constant annular radius profiles, with grading and symmetric diagonal controls |
+
+See [Benchmark 003 run.py](../../../benchmarks/003_stepped_annulus/run.py) for an explicit implementation example.

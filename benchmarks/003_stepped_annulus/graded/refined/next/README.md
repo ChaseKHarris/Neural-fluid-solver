@@ -101,8 +101,8 @@ Maximum sampled global volume-flux error in six new runs 0.220%; fine final RMS 
 ## Reproduce
 
 ```bash
-python benchmarks/003_stepped_annulus/graded/refined/next/run.py --level 4 --angular 192 --mode laminar --dt .02
-python benchmarks/003_stepped_annulus/graded/refined/next/run.py --level 4 --angular 192 --mode sst --dt .02
+python benchmarks/003_stepped_annulus/run.py --level 4 --angular 192 --mode laminar --dt .02
+python benchmarks/003_stepped_annulus/run.py --level 4 --angular 192 --mode sst --dt .02
 # repeat L3 A192 .02 and L3 A96 .01 for both modes
 python -m pytest -q tests/testCompactPeriodicPrismFlow.py
 ```

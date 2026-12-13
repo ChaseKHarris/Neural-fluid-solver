@@ -1,84 +1,202 @@
-"""Execute and archive the axisymmetric stepped-annulus benchmark."""
-import json,time
-from pathlib import Path
-import numpy as np
-from numericalResearch.solvers.axisymmetric import SteppedAnnulus,AxisymmetricSolver
+"""Benchmark 003: heated annulus with axial radius changes.
 
+The run file owns the physical inputs, mesh controls, flow controls, time
+integration, diagnostics and output. No benchmark-specific code lives in src.
+Defaults reproduce the latest periodic 3D benchmark, not an unrestricted
+full-circle solve. The numerical model has not passed spatial convergence.
+"""
 import argparse
+import json
+from pathlib import Path
+from time import perf_counter
 
-# Inputs: SI geometry, mesh resolution, material, solver and sampling.
-CASE = {
-    "status": "executed_preliminary_thermal_convergence_pending",
-    "geometry": {"a": 0.00762, "b": 0.0127, "step": 0.01016, "length": 0.0254, "z0": 0.01016, "z1": 0.01524},
-    "liquid": {"speed": 0.05, "heat": 5000, "rho": 1000, "mu": 0.001, "conductivity": 0.6, "cp": 4180, "T0": 293.15},
-    "models": ["laminar", "sst"],
-    "initial": "rest, uniform temperature; SST initialized from 5% inlet intensity and 0.07Dh length scale",
-    "boundaryConditions": "Developed annulus profile normalized to exact Q, p* = 0 at outlet, no slip, inner wall and both shoulders heated, adiabatic duct",
-    "study": {"endTime": 1, "spatialRadialCells": [8, 16, 32, 64], "axialCellsPerRadialCell": 5, "spatialTimeStep": 0.01, "timeRadialCells": 16, "timeSteps": [0.02, 0.01, 0.005], "additionalTimeRadialCells": 32, "additionalTimeStep": 0.005},
-}
+import numpy as np
+import matplotlib.pyplot as plt
 
-
-def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path) -> dict:
-    """Execute the historical orthogonal finite-volume case."""
-    out=Path(out)
-    out.mkdir(parents=True,exist_ok=True)
-    end=cfg['study']['endTime']
-    # Geometry and discretization.
-    m=SteppedAnnulus(**cfg['geometry'],nr=n,nz=cfg['study']['axialCellsPerRadialCell']*n)
-    # Solver and physical conditions.
-    s=AxisymmetricSolver(m,mode,**cfg['liquid'])
-    hist=[]
-    snap=[]
-    begin=time.time()
-    if abs(round(end/dt)*dt-end)>1e-10 or dt<=0:
-        raise ValueError('Time step must divide duration')
-    # Integrate the model or solve each refinement level.
-    for j in range(round(end/dt)):
-        s.step(dt)
-        if not np.isfinite(s.u).all() or np.max(abs(s.u))>10:
-            raise RuntimeError('Unstable')
-        if abs(s.t*4-round(s.t*4))<1e-8 or j==round(end/dt)-1:
-            hist.append(s.metrics())
-            snap.append((s.u.copy(),s.T.copy(),s.p.copy(),s.k.copy(),s.w.copy(),s.nut.copy()))
-    name=f'{mode}_{n}_{dt:g}'
-    data=dict(mode=mode,nr=n,nz=m.nz,dt=dt,cells=m.n,history=hist,seconds=time.time()-begin,heatedArea=m.A[m.hot].sum(),inletFlow=s.Q)
-    # Postprocess and persist numerical evidence.
-    (out/(name+'.json')).write_text(json.dumps(data,indent=2))
-    np.savez_compressed(out/(name+'.npz'),r=m.r,z=m.z,mask=m.mask,rf=m.rf,zf=m.zf,V=m.V,times=[h['t'] for h in hist],u=[x[0] for x in snap],T=[x[1] for x in snap],p=[x[2] for x in snap],k=[x[3] for x in snap],omega=[x[4] for x in snap],nut=[x[5] for x in snap])
-    return data
-
-def plotSteppedDifferences(out: Path, n: int = 64, dt: float = .01) -> None:
-    """All computed cell values, common signed scale across four times."""
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import TwoSlopeNorm
-    out=Path(out)
-    with np.load(out/f'laminar_{n}_{dt:g}.npz') as a,np.load(out/f'sst_{n}_{dt:g}.npz') as b:
-        for key in ('rf','zf','mask','times'):
-            if not np.array_equal(a[key],b[key]):
-                raise ValueError('Incompatible meshes or times')
-        for key,v,unit in [('velocity',(b['u']-a['u'])[:,:,0]*1000,'Axial velocity difference (mm/s)'),('temperature',b['T']-a['T'],'Temperature difference (K)')]:
-            lim=max(float(np.abs(v).max()),1e-15)
-            for i,t in enumerate(a['times']):
-                field=np.full(a['mask'].shape,np.nan)
-                field[a['mask']]=v[i]
-                fig,ax=plt.subplots(figsize=(8,3.4))
-                im=ax.pcolormesh(a['zf']*1000,a['rf']*1000,field,cmap='RdBu_r',norm=TwoSlopeNorm(0,-lim,lim),shading='flat')
-                ax.set(xlabel='Axial z (mm)',ylabel='Radius r (mm)',title=f'SST minus laminar, t={t:.2f} s')
-                ax.set_aspect('equal')
-                fig.colorbar(im,ax=ax,label=unit)
-                fig.tight_layout()
-                fig.savefig(out/f'{key}-difference-{i}.png',dpi=150)
-                plt.close(fig)
+from numericalResearch.geometry import annularDomain
+from numericalResearch.meshing import GradedAnnulusMesher
+from numericalResearch.solvers import Liquid
+from numericalResearch.solvers.compactPeriodicPrismFlow import CompactPeriodicPrismFlow
 
 
-if __name__ == '__main__':
+def run(
+    level: int,
+    angular: int,
+    mode: str,
+    dt: float,
+    endTime: float,
+    output: Path,
+) -> dict:
+    """Construct, discretize, solve and postprocess one explicit benchmark case."""
+
+    # 1. Geometry (metres). Define the solid radius at each axial interval.
+    geometry = annularDomain(
+        innerRadius=0.00762,
+        outerRadius=0.01270,
+        length=0.02540,
+        radiusChanges=(
+            (0.01016, 0.01016),
+            (0.01524, 0.00762),
+        ),
+    )
+
+    # 2. Mesh: core spacing, number of inflation layers, and angular divisions.
+    meshLevels = {
+        2: (0.0008, 3),
+        3: (0.0004, 4),
+        4: (0.0002, 5),
+        5: (0.0001, 6),
+    }
+    coreSpacing, inflationLayers = meshLevels[level]
+    mesher = GradedAnnulusMesher(
+        coreSpacing=coreSpacing,
+        layers=inflationLayers,
+        totalThickness=0.00035,
+        growth=1.25,
+        angularPoints=angular,
+        symmetricDiagonals=True,
+    )
+
+    # 3. Physical inputs. Fixed inlet developed profile, zero outlet modified
+    # pressure, no-slip walls, uniform heat flux on the inner wall/shoulders,
+    # adiabatic duct, initially stationary interior and uniform temperature.
+    liquid = Liquid(
+        density=1000.0,
+        viscosity=0.001,
+        conductivity=0.6,
+        specificHeat=4180.0,
+    )
+    initialTemperature = 293.15
+    heatFlux = 20000.0
+    inletMeanVelocity = 0.05
+
+    # 4. Solver controls. The compact backend constructs the repeating mesh
+    # stencil from mesher and geometry; it does not allocate the full volume.
+    start = perf_counter()
+    solver = CompactPeriodicPrismFlow(
+        geometry,
+        mesher,
+        mode=mode,
+        dt=dt,
+        heat=heatFlux,
+        speed=inletMeanVelocity,
+        liquid=liquid,
+        turbulenceIntensity=0.05,
+        turbulenceLengthScaleFraction=0.07,
+        turbulentPrandtl=0.9,
+        pressureStabilization=0.02,
+        linearTolerance=1e-10,
+        residualTolerance=1e-9,
+        iluDropTolerance=1e-3,
+        iluFillFactor=8,
+        maxLinearIterations=150,
+    )
+
+    # 5. Time integration and postprocessing choices.
+    sampleInterval = 0.1
+    if dt <= 0 or endTime <= 0 or abs(round(endTime / dt) * dt - endTime) > 1e-10:
+        raise ValueError("Positive timestep must divide the duration")
+    steps = round(endTime / dt)
+    sampleEvery = max(1, round(sampleInterval / dt))
+    history = []
+    velocity = []
+    temperatureRise = []
+    pressure = []
+    turbulentK = []
+    turbulentOmega = []
+    for step in range(steps):
+        solver.step()
+        if (step + 1) % sampleEvery == 0 or step + 1 == steps:
+            metrics = solver.metrics()
+            history.append(metrics)
+            velocity.append(solver.u.copy())
+            temperatureRise.append(solver.T.copy())
+            pressure.append(solver.p.copy())
+            turbulentK.append(solver.k.copy())
+            turbulentOmega.append(solver.omega.copy())
+            print(metrics, flush=True)
+
+    # 6. Save compact nodal fields, topology, mesh quality and metadata.
+    output.mkdir(parents=True, exist_ok=True)
+    name = f"L{level}_A{angular}_{mode}_{dt:g}"
+    np.savez_compressed(
+        output / f"{name}.npz",
+        points=solver.repPoints,
+        r=solver.r,
+        z=solver.z,
+        times=[record["t"] for record in history],
+        velocity=velocity,
+        T=temperatureRise,
+        p=pressure,
+        k=turbulentK,
+        omega=turbulentOmega,
+        mass=solver.mass,
+        angular=angular,
+        stencilPoints=solver.e.p,
+        stencilCells=solver.e.c,
+        periodicMap=solver.map,
+        representativeIds=solver.mid,
+        initialTemperature=initialTemperature,
+    )
+    summary = {
+        "level": level,
+        "angular": angular,
+        "mode": mode,
+        "dt": dt,
+        "endTime": endTime,
+        "sampleInterval": sampleInterval,
+        "initialTemperature": initialTemperature,
+        "heatFlux": heatFlux,
+        "inletMeanVelocity": inletMeanVelocity,
+        "geometry": {
+            "outerRadius": geometry.outerRadius,
+            "axialStations": geometry.axialStations,
+            "innerRadii": geometry.innerRadii,
+        },
+        "fullNodes": solver.fullNodeCount,
+        "cells": solver.fullCount,
+        "independentNodes": solver.n,
+        "quality": solver.quality,
+        "history": history,
+        "seconds": perf_counter() - start,
+        "maxRelativeLinearResidual": solver.linearResidual,
+        "luFallbacks": solver.fallbacks,
+        "solveCalls": solver.solveCalls,
+    }
+    (output / f"{name}.json").write_text(json.dumps(summary, indent=2) + "\n")
+
+    # 7. Plot selected figures of merit directly from the computed history.
+    times = [record["t"] for record in history]
+    plots = {
+        "dp": "Pressure drop (Pa)",
+        "bulkRise": "Outlet bulk temperature rise (K)",
+        "wallMean": "Mean heated-wall temperature rise (K)",
+        "wallMax": "Peak heated-wall temperature rise (K)",
+        "massError": "Relative global volume flux error",
+    }
+    for field, label in plots.items():
+        fig, ax = plt.subplots(figsize=(7, 4))
+        ax.plot(times, [record[field] for record in history], marker="o")
+        ax.set(xlabel="Time (s)", ylabel=label, title=name)
+        ax.grid(alpha=0.3)
+        fig.tight_layout()
+        fig.savefig(output / f"{name}-{field}.svg")
+        plt.close(fig)
+    return summary
+
+
+def main() -> None:
+    """Select one study level and closure from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('stepped-results'))
-    parser.add_argument('--case', action='append')
+    parser.add_argument("--level", type=int, choices=[2, 3, 4, 5], default=4)
+    parser.add_argument("--angular", type=int, default=192)
+    parser.add_argument("--mode", choices=["laminar", "sst"], default="laminar")
+    parser.add_argument("--dt", type=float, default=0.02)
+    parser.add_argument("--end", type=float, default=1.0)
+    parser.add_argument("--output", type=Path, default=Path("step-results"))
     args = parser.parse_args()
-    for mode in CASE['models']:
-        for n, dt in [(8, .01), (16, .01), (32, .01), (64, .01), (16, .02), (16, .005), (32, .005)]:
-            if args.case is None or f'{mode}_{n}_{dt:g}' in args.case:
-                print(runSteppedCase(CASE, mode, n, dt, args.output)['history'][-1], flush=True)
-    if all((args.output / f'{m}_64_0.01.npz').exists() for m in ('laminar', 'sst')):
-        plotSteppedDifferences(args.output)
+    run(args.level, args.angular, args.mode, args.dt, args.end, args.output)
+
+
+if __name__ == "__main__":
+    main()

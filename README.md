@@ -19,4 +19,4 @@ python -m pytest -q
 python benchmarks/000_single_cylindrical_channel/run.py --output pipe-reference-new
 ```
 
-Physical inputs use SI units; angles are degrees where named. Reusable implementations belong under `src/numericalResearch/`; benchmark folders contain case definitions, thin runners, reports and evidence. Use repository history for prior documentation snapshots.
+Physical inputs use SI units; angles are degrees where named. Reusable implementations belong under `src/numericalResearch/`; benchmark folders contain readable implementation scripts, explicit inputs, reports and evidence. Run files call geometry, meshing and solver APIs directly; they own case setup, execution, sampling and postprocessing. Case JSON is retained as evidence. Use repository history for prior documentation snapshots.

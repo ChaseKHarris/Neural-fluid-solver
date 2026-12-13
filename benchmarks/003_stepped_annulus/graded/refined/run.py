@@ -16,14 +16,23 @@ def run(level: int, nt: int, mode: str, dt: float, end: float, out: Path) -> dic
         outerRadius=0.01270,
         length=0.02540,
         radiusChanges=((0.01016, 0.01016), (0.01524, 0.00762)),
-    );m=GradedAnnulusMesher(
+    )
+    # Configure the graded prism mesh.
+    m = GradedAnnulusMesher(
         coreSpacing=h,
         layers=l,
         totalThickness=.00035,
         growth=1.25,
         angularPoints=nt,
         symmetricDiagonals=True,
-    );start=time.time();s=PeriodicPrismFlow(g, m, mode=mode, dt=dt, heat=20000.0, speed=0.05);hist=[];U=[];T=[];P=[]
+    )
+    # Configure the historical full-stencil periodic solver.
+    start = time.time()
+    s = PeriodicPrismFlow(g, m, mode=mode, dt=dt, heat=20000.0, speed=0.05)
+    hist = []
+    U = []
+    T = []
+    P = []
     if dt<=0 or abs(round(end/dt)*dt-end)>1e-10:
         raise ValueError('Timestep must divide end')
     # Time integration and snapshot sampling.
