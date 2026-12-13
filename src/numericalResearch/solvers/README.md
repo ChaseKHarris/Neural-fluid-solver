@@ -109,3 +109,7 @@ Ten tests passed on the isolated local source workspace (2.99 s). These are impl
 | Nonzero 3D prism shear | 36 prisms, 48 nodes; velocity error 2.39e-8 m/s, temperature error 2.27e-13 K, RMS divergence 2.76e-8 s^-1 |
 
 The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow; RMS divergence in that steady test was 0.05865 s^-1. The manufactured parabolic-flow test confirms a decreasing discretization error, not general grid convergence. No full repository regression, no periodic flow constraints, no energy-balance certification, no time-convergence study or validation on a complex 3D geometry. Sparse direct solution and quadrature storage are not suited to the million-prism meshes without further work. Next steps: analytical laminar spatial/time convergence, heated cavity, wall-resolved SST comparison against canonical data, scalable linear solvers, then the wrapped-pin study. LES is not implemented.
+
+## Axisymmetric finite-volume backend
+
+`axisymmetric.py` provides `SteppedAnnulus` and `AxisymmetricSolver` for sharp concentric annular steps with exact ring volumes and no swirl. The solver reuses SST coefficients and uses conservative face-flux pressure projection with implicit first-order upwind transport. See [Benchmark 003](../../../benchmarks/003_stepped_annulus/README.md) for executed results and limitations; it is not a general 3D or validated turbulence solver. Three focused tests passed locally.

@@ -1,23 +1,45 @@
 {
-  "status": "planned_not_solved",
-  "baseline": "../002_heated_annulus/case.json",
+  "status": "executed_preliminary_thermal_convergence_pending",
   "geometry": {
-    "type": "steppedConcentricAnnulus",
-    "pinDiameter": 0.00762,
-    "ductInsideDiameter": 0.016,
-    "stepDiameter": null,
-    "stepLength": null,
-    "stepStart": null,
-    "shoulders": "abrupt"
+    "a": 0.00762,
+    "b": 0.0127,
+    "step": 0.01016,
+    "length": 0.0254,
+    "z0": 0.01016,
+    "z1": 0.01524
   },
-  "physics": {
-    "incompressible": true,
-    "transient": true,
-    "models": [
-      "laminar",
-      "SST URANS"
-    ]
+  "liquid": {
+    "speed": 0.05,
+    "heat": 5000,
+    "rho": 1000,
+    "mu": 0.001,
+    "conductivity": 0.6,
+    "cp": 4180,
+    "T0": 293.15
   },
-  "boundaryConditions": "match accepted baseline; explicitly assign shoulder heating",
-  "acceptance": "mesh and time convergence, conservation, temperature boundedness, approximate contraction/expansion checks"
+  "models": [
+    "laminar",
+    "sst"
+  ],
+  "initial": "rest, uniform temperature; SST initialized from 5% inlet intensity and 0.07Dh length scale",
+  "boundaryConditions": "Developed annulus profile normalized to exact Q, p* = 0 at outlet, no slip, inner wall and both shoulders heated, adiabatic duct",
+  "study": {
+    "endTime": 1,
+    "spatialRadialCells": [
+      8,
+      16,
+      32,
+      64
+    ],
+    "axialCellsPerRadialCell": 5,
+    "spatialTimeStep": 0.01,
+    "timeRadialCells": 16,
+    "timeSteps": [
+      0.02,
+      0.01,
+      0.005
+    ],
+    "additionalTimeRadialCells": 32,
+    "additionalTimeStep": 0.005
+  }
 }
