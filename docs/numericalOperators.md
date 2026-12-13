@@ -69,6 +69,19 @@ print(arrayStorageBytes(A), factor.storedBytes)
 
 For multiple independent jobs, put an importable worker function in a Python module and use mapIndependent inside a script's if __name__ == "__main__" guard. It uses a spawned process pool and limits supported native threadpools per job. Serialization and memory duplication can erase any speedup. Notebook-local worker functions and shared mutable factorization objects should not be passed to the process pool. This is not MPI or parallelism inside one sparse system.
 
+## Function profiling
+
+```python
+from numericalResearch.diagnostics import profileCall
+profile = profileCall(lambda: factor.solve(b))
+print(profile.statistics)
+print(profile.pythonPeakBytes)
+```
+
+This gives cumulative Python function costs and the peak memory tracked by Python's allocation tracer. It is intentionally separate from uninstrumented timing. Native library allocations and process RSS are not fully captured. Use the numerical array storage functions for explicit matrix and factor buffers. Run `python examples/independentCases.py` for a guarded serial/process-parallel comparison that includes worker startup and data serialization.
+
+The legacy rectangular Poisson convenience function now delegates to the shared linear solver, preserving its method names, input shapes and returned tuple. Its direct timing includes factorization; generic reused LU solve time excludes it.
+
 ## Readiness audit
 
 | Capability | Evidence / limitation |

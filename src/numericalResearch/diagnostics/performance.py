@@ -1,4 +1,8 @@
 """Timing, numerical array storage and independent batch execution."""
+import cProfile
+import io
+import pstats
+import tracemalloc
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from multiprocessing import get_context
@@ -63,3 +67,38 @@ def mapIndependent(function, items, *, workers=1, nativeThreads=1):
         return [_runTask(task) for task in tasks]
     with ProcessPoolExecutor(max_workers=workers,mp_context=get_context("spawn")) as pool:
         return list(pool.map(_runTask,tasks))
+
+@dataclass(frozen=True)
+class ProfileResult:
+    """Callable return value, instrumented wall time [s], traced peak [bytes],
+    and human-readable cumulative Python profiler statistics.
+    """
+    value: object
+    wallSeconds: float
+    pythonPeakBytes: int
+    statistics: str
+
+def profileCall(function, *, nativeThreads=1, topFunctions=20):
+    """Profile one zero-argument callable, including Python allocation tracing.
+    Wall time includes instrumentation overhead and must NOT be used as a
+    production timing. Peak traces only allocator activity visible to
+    tracemalloc, not total native/BLAS allocations or process RSS.
+    Requires exclusive use of tracemalloc in the current process.
+    """
+    if nativeThreads < 1 or topFunctions < 1:
+        raise ValueError("Invalid profile configuration")
+    if tracemalloc.is_tracing():
+        raise RuntimeError("Allocation tracing is already active")
+    profile = cProfile.Profile()
+    with threadpool_limits(limits=nativeThreads):
+        tracemalloc.start()
+        try:
+            start = perf_counter()
+            value = profile.runcall(function)
+            elapsed = perf_counter()-start
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+    stream = io.StringIO()
+    pstats.Stats(profile,stream=stream).sort_stats("cumulative").print_stats(topFunctions)
+    return ProfileResult(value, elapsed, int(peak), stream.getvalue())

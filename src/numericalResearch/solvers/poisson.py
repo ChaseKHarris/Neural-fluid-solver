@@ -1,8 +1,7 @@
 """Independent scalar elliptic verification, homogeneous Dirichlet boundary."""
 import numpy as np
 from scipy.sparse import diags, eye, kron
-from scipy.sparse.linalg import cg, spsolve
-from time import perf_counter
+from numericalResearch.solvers.linear import solveLinear, SparseFactorization
 
 
 def assembleOperator(grid):
@@ -15,16 +14,22 @@ def assembleOperator(grid):
 
 
 def solvePoisson(grid, source, method='cg', tolerance=1e-10):
-    """Solve -laplacian(u)=source; source [U/m²], solution [U], residual [1], runtime [s]. U is any consistent scalar unit. source shape (cellsY,cellsX)."""
+    """Solve -laplacian(u)=source; source [U/m²], solution [U], residual [1],
+    numerical solve time [s]. U is a consistent scalar unit.
+    Source shape (cellsY,cellsX). Time excludes assembly and residual check,
+    but includes LU factorization for method='direct'. Preserves legacy API.
+    """
     source=np.asarray(source,dtype=float)
     if source.shape != (grid.cellsY,grid.cellsX) or not np.isfinite(source).all():
         raise ValueError('Invalid source array')
-    a=assembleOperator(grid); b=source.ravel(); start=perf_counter()
+    a=assembleOperator(grid); b=source.ravel()
     if method=='cg':
-        u,info=cg(a,b,rtol=tolerance,atol=0)
-        if info: raise RuntimeError(f'CG failed: {info}')
-    elif method=='direct': u=spsolve(a,b)
-    else: raise ValueError('method must be cg or direct')
-    seconds=perf_counter()-start
-    residual=np.linalg.norm(a@u-b)/max(np.linalg.norm(b),np.finfo(float).tiny)
-    return u.reshape(source.shape), residual, seconds
+        result=solveLinear(a,b,rtol=tolerance)
+        seconds=result.solveSeconds
+    elif method=='direct':
+        factor=SparseFactorization(a)
+        result=factor.solve(b,rtol=tolerance)
+        seconds=factor.setupSeconds+result.solveSeconds
+    else:
+        raise ValueError('method must be cg or direct')
+    return result.solution.reshape(source.shape), result.relativeResidual, seconds

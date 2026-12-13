@@ -6,7 +6,7 @@ from numericalResearch.solvers.linear import solveLinear, SparseFactorization, j
 from numericalResearch.solvers.multigrid import AlgebraicMultigrid
 from numericalResearch.reduction.basis import fitBasis
 from numericalResearch.diagnostics.convergence import relativeError, observedOrder
-from numericalResearch.diagnostics.performance import arrayStorageBytes, timeCalls, mapIndependent
+from numericalResearch.diagnostics.performance import arrayStorageBytes, timeCalls, mapIndependent, profileCall
 
 def matrix():
     return diags([-np.ones(11), 3*np.ones(12), -np.ones(11)],[-1,0,1],format="csr")
@@ -76,3 +76,9 @@ def testDiagnostics():
     assert len(result.samplesSeconds)==2 and result.medianSeconds>=0
     assert mapIndependent(abs,[-1,-3],workers=1)==[1,3]
     assert mapIndependent(abs,[-1,-3],workers=2)==[1,3]
+
+def testProfile():
+    result=profileCall(lambda: sum(range(20)))
+    assert result.value==190
+    assert result.wallSeconds>=0 and result.pythonPeakBytes>=0
+    assert "function calls" in result.statistics
