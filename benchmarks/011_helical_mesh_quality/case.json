@@ -152,5 +152,88 @@
       9,
       17
     ]
+  },
+  "planarStudy": {
+    "qualityThreshold": 0.05,
+    "chordTolerance": 0.000005,
+    "zRange": [
+      0,
+      0.001
+    ],
+    "baseline": {
+      "pinCircumferentialPoints": 96,
+      "wireCircumferentialPoints": 48,
+      "wireBias": 2,
+      "minimumGapCells": 6,
+      "maximumGapCells": 10,
+      "axialPlanes": 5,
+      "fluidGapDivisor": 10,
+      "totalThickness": 0.0000364,
+      "layers": 3,
+      "growth": 1.2,
+      "tangentialSpacing": 0.00015,
+      "coreIterations": 2,
+      "maxSplitFraction": 0.15
+    },
+    "sweeps": {
+      "pinCircumferentialPoints": [
+        48,
+        96,
+        192
+      ],
+      "wireCircumferentialPoints": [
+        24,
+        48,
+        96
+      ],
+      "wireBias": [
+        1,
+        2,
+        4
+      ],
+      "fluidGapDivisor": [
+        6,
+        10,
+        15,
+        20
+      ],
+      "totalThickness": [
+        0.0000182,
+        0.0000364,
+        0.0000728,
+        0.0001456
+      ],
+      "layers": [
+        2,
+        3,
+        6,
+        9
+      ],
+      "coreIterations": [
+        0,
+        1,
+        2,
+        4,
+        6
+      ],
+      "minimumGapCells": [
+        4,
+        6,
+        10
+      ],
+      "growth": [
+        1,
+        1.2,
+        1.4
+      ]
+    },
+    "volumeGapDivisor": 6,
+    "volumeCoreIterations": 2,
+    "axialPlaneTrials": [
+      3,
+      5,
+      9
+    ],
+    "selectedAxialPlanes": 5
   }
 }

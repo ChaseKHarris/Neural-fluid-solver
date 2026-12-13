@@ -16,7 +16,80 @@
 
 This is a mesh-only benchmark. The transverse wire circle and primary tangent fill are as defined in the component geometry source. Duct size, penetration and one-turn length were chosen for the study. [Input parameters](case.json).
 
-## Cut-cell quality and adaptive refinement
+## Current primary study — gap-derived seeding and six-node prism sweep
+
+The 010 and 011 cases now use exactly the same geometry. The earlier tetrahedron studies below are retained as comparative diagnostics, not the preferred swept mesh. Independent X/Y/Z section meshes are generated from geometry, not extracted from volume cells. For the primary 3D discretization, `meshSeededVolume` connects corresponding transverse triangles into six-node prisms. Linear wedge geometry; no mixed-element fallback or higher-order curvature implemented.
+
+Core spacing is computed automatically as **minimum conservative fluid gap / fluidGapDivisor**. For this geometry it is 1.974 mm / N: N=6,10,15,20 gives 0.3290,0.1974,0.1316,0.0987 mm. Boundary circumference seeding is independent of the core spacing, subject to chord tolerance and inflation tangential limit. The normal API default is N=15; the section study baseline is N=10 and the 3D short-span sweep uses N=6 to limit cost. Baseline: 96 pin divisions, 48 wire divisions, wire bias 2, 6–10 gap subdivisions, 36.4 µm total inflation thickness, three layers, growth 1.2, central pin/wire contour, two core passes, maxSplitFraction 0.15. The following are controlled one-factor comparisons on the transverse section; the axial graph is a 1 mm 3D prism sweep. Mean-ratio shape quality for prisms uses a normalized Jacobian sampled at three transverse corners and three axial coordinates. It is not directly identical to triangle/tetrahedron quality. Exact determinant positivity throughout a planar linear wedge is also checked separately.
+
+### Pin circumferential divisions
+
+![Pin circumferential divisions: minimum quality, first percentile and percentage below threshold](qualityPlots/pinCircumferentialPoints.svg)
+
+### Wire circumferential divisions
+
+![Wire circumferential divisions: minimum quality, first percentile and percentage below threshold](qualityPlots/wireCircumferentialPoints.svg)
+
+### Wire density bias
+
+![Wire density bias: minimum quality, first percentile and percentage below threshold](qualityPlots/wireBias.svg)
+
+### Core size divisor N (minimum gap / N)
+
+![Core size divisor N (minimum gap / N): minimum quality, first percentile and percentage below threshold](qualityPlots/fluidGapDivisor.svg)
+
+### Total inflation thickness (µm)
+
+![Total inflation thickness (µm): minimum quality, first percentile and percentage below threshold](qualityPlots/totalThickness.svg)
+
+### Inflation layers
+
+![Inflation layers: minimum quality, first percentile and percentage below threshold](qualityPlots/layers.svg)
+
+### Core refinement passes
+
+![Core refinement passes: minimum quality, first percentile and percentage below threshold](qualityPlots/coreIterations.svg)
+
+### Minimum gap subdivisions
+
+![Minimum gap subdivisions: minimum quality, first percentile and percentage below threshold](qualityPlots/minimumGapCells.svg)
+
+### Inflation growth ratio
+
+![Inflation growth ratio: minimum quality, first percentile and percentage below threshold](qualityPlots/growth.svg)
+
+### Axial planes (1 mm span)
+
+![Axial planes (1 mm span): minimum quality, first percentile and percentage below threshold](qualityPlots/axialPlanes.svg)
+
+Thicknesses 72.8 and 145.6 µm were rejected because an inflation strip folded. The nine-layer trial at fixed 36.4 µm thickness has 3.75% of triangles below q=0.05, all in inflation rather than core. The nominal refinement target of 0.2 was already satisfied in the core; 0–6 loops produce the same worst quality and element counts. The global minimum is governed by the protected inflation strip. A separate active refinement test (N=6, targetQuality=.65) exercises actual subdivisions:
+
+| Pass | Parents before | Bisected parents | Elements after | Min core q | Core q01 |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 15356 | 75 | 15431 | 0.27324 | 0.43500 |
+| 2 | 15431 | 8 | 15439 | 0.27324 | 0.44199 |
+| 3 | 15439 | 2 | 15441 | 0.27892 | 0.45842 |
+| 4 | 15441 | 10 | 15451 | 0.27892 | 0.47092 |
+| 5 | 15451 | 2 | 15453 | 0.27892 | 0.47572 |
+| 6 | 15453 | 2 | 15455 | 0.29578 | 0.48229 |
+
+Each parent has at most two children in a refinement pass. Disjoint edge-star bisection preserves conformity; growth is checked explicitly and maxSplitFraction=0.15 limits the fraction of parents bisected. Initial meshing and conversion into the requested element type are not refinement passes.
+
+| Planes (1 mm) | Prisms | Minimum q | q01 | Below 0.05 (%) |
+|---:|---:|---:|---:|---:|
+| 3 | 33448 | 0.04321 | 0.07354 | 0.0239 |
+| 5 | 66896 | 0.10727 | 0.16548 | 0.0000 |
+| 9 | 133792 | 0.25508 | 0.25584 | 0.0000 |
+
+The nine-plane case has 82,872 nodes, one connected region, positive determinant everywhere, minimum sampled scaled Jacobian 0.1533, maximum wall centroid residual 4.94 µm. Sampled gap targets met at stations 0/4/8: 30/30, 30/30, 29/29. Full-turn trial (41 planes, N=6) rejected due to inverted transverse section; no CFD qualification. The mesh writer preserves six-node cells and named quadrilateral walls; triangle end-face rows repeat the last node in the four-column surface CSV.
+
+```bash
+python benchmarks/011_helical_mesh_quality/run.py --planar --output planar-results
+```
+
+[Compact numerical evidence](planarQualitySummary.json). Four focused tests passed locally (prism Jacobian, restart, geometry sizing and capped refinement). A complete local targeted rerun exceeded the execution limit. The old plots below relate to previous method comparisons. The runner produces new parameter graphs and actual highlighted hotspots; no fabricated quality value is assigned to rejected meshes.
+
+## Earlier cut-cell quality and adaptive refinement
 
 Short-span study: z=0–4 mm, initial transverse and axial spacing 1 mm. The baseline uses centroid cuts; pulling uses a common vertex ordering; snap uses pulling with snapFraction=0.2; padded adds 0.5 background spacing on each transverse side. Adapt-1 through adapt-3 add one to three pre-cut background refinement passes (wallSpacing=0.4 mm, wallBand=0.7); polished adds two quality-directed core-volume iterations. The later sensitivity cases change one parameter from adapt-2. Reference volume from 9 high-accuracy transverse polygon sections (10 nm chord tolerance): 2.97414351214e-6 m³. The full-turn volume reference is 7.55432452146e-5 m³.
 

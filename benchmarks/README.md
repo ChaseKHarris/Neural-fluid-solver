@@ -15,9 +15,9 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 | [008 — Conjugate heat transfer](008_conjugate_heat_transfer/README.md) | Solid-fluid thermal coupling | Proposed |
 | [009 — Transient turbulent interstitial channels](009_transient_turbulent_interstitial_channels/README.md) | Complex meshing, transient turbulent crossflow and heat transfer | Geometry verified; CFD pending |
 
-| [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Axis planes, local adaptation and full-length prototype tested; full mesh rejected |
+| [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Revised common 011 geometry; short prism sweep tested; full mesh pending |
 
-| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Cut-cell quality, wall inflation, physical seeds and planar sweep | Short-span screening and restart verified; full-turn CFD-quality mesh pending |
+| [011 — Helical mesh quality](011_helical_mesh_quality/README.md) | Cut-cell quality, wall inflation, physical seeds and planar sweep | Parameter graphs, capped refinement and six-node prism sweep verified; full-turn mesh pending |
 
 ## Reference policy
 

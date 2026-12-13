@@ -1,154 +1,53 @@
 {
-  "status": "mesh_prototypes_and_restart_verified_not_CFD",
-  "junctionFill": 0.5,
-  "minimumGap": 0.00010000000000000091,
+  "status": "revised_geometry_short_span_screening_not_CFD",
+  "geometry": {
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
+    "rings": 1,
+    "length": 0.1016,
+    "outerSize": 0.0185,
+    "outerShape": "circle",
+    "wireDiameter": 0.0015,
+    "wireOverlap": 0.00015,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0.5
+  },
+  "minimumGap": 0.001974,
+  "fluidGapDivisor": 6,
+  "transverseSpacing": 0.000329,
   "sections": [
     {
-      "z": 0,
-      "spacing": 0.0008,
-      "roundTrip": true,
-      "nodes": 9858,
-      "triangles": 17234,
-      "boundaryEdges": 2494,
-      "meshArea": 0.005022142489321483,
-      "polygonArea": 0.005022142489355589,
-      "relativeAreaError": 6.7912342416320826e-12,
-      "relativePerimeterError": 4.440892098500626e-16,
-      "minimumTriangleArea": 7.903246026336811e-10,
-      "minimumTriangleQuality": 0.008261132411631143,
-      "connectedComponents": 1,
-      "boundaryConforming": true,
-      "recoveryIterations": 0
+      "axis": "z",
+      "coordinate": 0,
+      "triangles": 16724,
+      "minimumTriangleQuality": 0.13754353339251063
     },
     {
-      "z": 0,
-      "spacing": 0.0004,
-      "roundTrip": true,
-      "nodes": 35066,
-      "triangles": 65482,
-      "boundaryEdges": 4662,
-      "meshArea": 0.005022142489331947,
-      "polygonArea": 0.005022142489355589,
-      "relativeAreaError": 4.707678691318051e-12,
-      "relativePerimeterError": 4.440892098500626e-16,
-      "minimumTriangleArea": 6.117858080314654e-10,
-      "minimumTriangleQuality": 0.019440322435836474,
-      "connectedComponents": 1,
-      "boundaryConforming": true,
-      "recoveryIterations": 0
+      "axis": "x",
+      "coordinate": 0.004,
+      "triangles": 41866,
+      "minimumTriangleQuality": 0.005832614749245333
     },
     {
-      "z": 0.05,
-      "spacing": 0.0008,
-      "roundTrip": true,
-      "nodes": 9856,
-      "triangles": 17230,
-      "boundaryEdges": 2494,
-      "meshArea": 0.005022142489319806,
-      "polygonArea": 0.005022142489355589,
-      "relativeAreaError": 7.125078305136867e-12,
-      "relativePerimeterError": 4.440892098500626e-16,
-      "minimumTriangleArea": 6.047805844372662e-10,
-      "minimumTriangleQuality": 0.011040184408813778,
-      "connectedComponents": 1,
-      "boundaryConforming": true,
-      "recoveryIterations": 0
-    },
-    {
-      "z": 0.05,
-      "spacing": 0.0004,
-      "roundTrip": true,
-      "nodes": 35065,
-      "triangles": 65480,
-      "boundaryEdges": 4662,
-      "meshArea": 0.005022142489332134,
-      "polygonArea": 0.005022142489355589,
-      "relativeAreaError": 4.670375197690646e-12,
-      "relativePerimeterError": 4.440892098500626e-16,
-      "minimumTriangleArea": 3.168400685001895e-10,
-      "minimumTriangleQuality": 0.019213916814251674,
-      "connectedComponents": 1,
-      "boundaryConforming": true,
-      "recoveryIterations": 0
+      "axis": "y",
+      "coordinate": 0.001,
+      "triangles": 29059,
+      "minimumTriangleQuality": 0.10731297968306341
     }
   ],
-  "volumes": [
-    {
-      "request": {
-        "transverseSpacing": 0.001,
-        "axialSpacing": 0.005,
-        "zRange": [
-          0,
-          0.01
-        ]
-      },
-      "roundTrip": true,
-      "nodes": 53646,
-      "tetrahedra": 189884,
-      "backgroundCells": 49298,
-      "cutBackgroundTetrahedra": 20971,
-      "volume": 0.00005001663743045528,
-      "minimumVolume": 4.883892535896466e-17,
-      "minimumTetQuality": 0.00017459859320684377,
-      "qualityP01": 0.001638221678712203,
-      "faceConnectedComponents": 10,
-      "boundaryFaces": 55170,
-      "bodyFittedToLinearInterface": true,
-      "exactCurvedBoundary": false
-    },
-    {
-      "request": {
-        "transverseSpacing": 0.0005,
-        "axialSpacing": 0.001,
-        "zRange": [
-          0,
-          0.001
-        ]
-      },
-      "roundTrip": true,
-      "nodes": 82190,
-      "tetrahedra": 250111,
-      "backgroundCells": 97969,
-      "cutBackgroundTetrahedra": 21059,
-      "volume": 0.000005017833006631264,
-      "minimumVolume": 7.380761811480665e-23,
-      "minimumTetQuality": 0.000006559071781547943,
-      "qualityP01": 0.01280631379309694,
-      "faceConnectedComponents": 1,
-      "boundaryFaces": 122274,
-      "bodyFittedToLinearInterface": true,
-      "exactCurvedBoundary": false
-    },
-    {
-      "request": {
-        "transverseSpacing": 0.00015,
-        "axialSpacing": 0.00025,
-        "zRange": [
-          0,
-          0.001
-        ],
-        "xyBounds": [
-          0.024,
-          -0.002,
-          0.028,
-          0.002
-        ]
-      },
-      "roundTrip": true,
-      "nodes": 3682,
-      "tetrahedra": 13777,
-      "backgroundCells": 2916,
-      "cutBackgroundTetrahedra": 1642,
-      "volume": 3.3608284616899077e-9,
-      "minimumVolume": 4.938905532316003e-20,
-      "minimumTetQuality": 0.0007322742356460088,
-      "qualityP01": 0.00877278915861349,
-      "faceConnectedComponents": 1,
-      "boundaryFaces": 3200,
-      "bodyFittedToLinearInterface": true,
-      "exactCurvedBoundary": false
-    }
-  ],
-  "provenance": "Geometry/meshing modules executed locally; 12 targeted tests passed. Section and crop persistence tests passed; larger short-volume archives imported in a separate invocation. Not a full repository test.",
-  "sourceCommit": "07c01bc46a5426db820fed20a105853f58765a8e"
+  "volume": {
+    "zRange": [
+      0,
+      0.001
+    ],
+    "axialPlanes": 9,
+    "nodes": 82872,
+    "prisms": 133792,
+    "minimumPrismQuality": 0.25508279666073286,
+    "faceConnectedComponents": 1,
+    "minimumJacobian": 5.120310148573266e-14,
+    "wallCentroidResidualMax": 0.000004935650191915247
+  },
+  "roundTrip": true,
+  "fullTurn": "pending: harmonic sweep fails inversion check"
 }

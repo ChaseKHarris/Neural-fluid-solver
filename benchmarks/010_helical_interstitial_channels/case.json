@@ -1,62 +1,50 @@
 {
   "geometry": {
-    "pinDiameter": 0.0508,
-    "pinPitch": 0.0518,
+    "pinDiameter": 0.00762,
+    "pinPitch": 0.010944,
     "rings": 1,
-    "length": 2,
+    "length": 0.1016,
+    "outerSize": 0.0185,
     "outerShape": "circle",
-    "outerSize": 0.0782,
-    "outerClockingDeg": 0,
-    "latticeClockingDeg": 0,
-    "wireDiameter": 0.001,
-    "wireOverlap": 0.0001,
-    "wrapPitch": 0.2,
-    "wireClockingDeg": 0,
-    "handedness": 1,
-    "junctionFill": 0.5,
-    "secondaryGapTolerance": 0,
-    "secondaryJunctionFill": 0
+    "wireDiameter": 0.0015,
+    "wireOverlap": 0.00015,
+    "wrapPitch": 0.1016,
+    "junctionFill": 0.5
   },
-  "meshVerification": {
-    "sections": [
+  "meshStudy": {
+    "seeds": {
+      "pinCircumferentialPoints": 96,
+      "wireCircumferentialPoints": 48,
+      "wireBias": 2,
+      "minimumGapCells": 6,
+      "maximumGapCells": 10,
+      "axialPlanes": 5,
+      "fluidGapDivisor": 10,
+      "totalThickness": 0.0000364,
+      "layers": 3,
+      "growth": 1.2,
+      "tangentialSpacing": 0.00015,
+      "coreIterations": 2,
+      "maxSplitFraction": 0.15
+    },
+    "shortRange": [
       0,
-      0.05
+      0.001
     ],
-    "sectionSpacings": [
-      0.0008,
-      0.0004
-    ],
-    "chordTolerance": 0.00001,
-    "volumes": [
+    "volumeGapDivisor": 6,
+    "axialPlanes": 9,
+    "chordTolerance": 0.000005,
+    "sectionCoordinate": 0,
+    "independentPlanes": [
       {
-        "transverseSpacing": 0.001,
-        "axialSpacing": 0.005,
-        "zRange": [
-          0,
-          0.01
-        ]
+        "axis": "x",
+        "coordinate": 0.004,
+        "sampleSpacing": 0.0005
       },
       {
-        "transverseSpacing": 0.0005,
-        "axialSpacing": 0.001,
-        "zRange": [
-          0,
-          0.001
-        ]
-      },
-      {
-        "transverseSpacing": 0.00015,
-        "axialSpacing": 0.00025,
-        "zRange": [
-          0,
-          0.001
-        ],
-        "xyBounds": [
-          0.024,
-          -0.002,
-          0.028,
-          0.002
-        ]
+        "axis": "y",
+        "coordinate": 0.001,
+        "sampleSpacing": 0.0005
       }
     ]
   },
@@ -80,65 +68,5 @@
     "model": "unsteady RANS k-omega SST (not implemented)",
     "inletIntensity": 0.05,
     "inletLengthScaleFractionHydraulicDiameter": 0.07
-  },
-  "adaptiveVerification": {
-    "secondary": {
-      "secondaryGapTolerance": 0.00015,
-      "secondaryJunctionFill": 0.5
-    },
-    "junctionStations": [
-      0,
-      0.001,
-      0.003,
-      0.01
-    ],
-    "planes": [
-      {
-        "axis": "x",
-        "coordinate": 0.026,
-        "spacing": 0.004,
-        "sampleSpacing": 0.001
-      },
-      {
-        "axis": "y",
-        "coordinate": 0.001,
-        "spacing": 0.004,
-        "sampleSpacing": 0.001
-      },
-      {
-        "axis": "z",
-        "coordinate": 0.01,
-        "spacing": 0.002,
-        "refinementIterations": 2
-      }
-    ],
-    "couplingSpacing": 0.0005,
-    "crop": {
-      "transverseSpacing": 0.00025,
-      "axialSpacing": 0.0005,
-      "zRange": [
-        0,
-        0.001
-      ],
-      "xyBounds": [
-        0.024,
-        -0.002,
-        0.028,
-        0.002
-      ],
-      "wallSpacing": 0.0001,
-      "wallBand": 0.8,
-      "refinementIterations": 2
-    },
-    "backgroundIterations": [
-      0,
-      2,
-      4
-    ],
-    "periodic": {
-      "period": 0.2,
-      "transverseSpacing": 0.004,
-      "axialSpacing": 0.02
-    }
   }
 }
