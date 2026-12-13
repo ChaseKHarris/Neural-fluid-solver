@@ -1,5 +1,5 @@
 {
-  "status": "planned",
+  "status": "executed_convergence_screening",
   "geometry": {
     "width": 0.01,
     "height": 0.01,
@@ -13,7 +13,10 @@
   },
   "physics": {
     "incompressible": true,
-    "turbulence": false,
+    "models": [
+      "laminar",
+      "SST-2003m URANS"
+    ],
     "transient": true,
     "buoyancy": false
   },
@@ -33,17 +36,92 @@
     "pressureGauge": "one pressure datum"
   },
   "study": {
-    "cellsPerSide": [
-      32,
-      64,
-      128
-    ],
-    "timeSteps": [
-      0.01,
-      0.005,
-      0.0025
-    ],
     "endTime": 10,
-    "conductionCheckLidVelocity": 0
+    "nonlinearTolerance": 0.000002,
+    "maxIterations": 150,
+    "relaxation": 1,
+    "initialTurbulenceIntensity": 0.05,
+    "initialTurbulenceLengthScaleFraction": 0.07,
+    "cases": [
+      [
+        "laminar",
+        12,
+        0.25
+      ],
+      [
+        "laminar",
+        24,
+        0.25
+      ],
+      [
+        "laminar",
+        48,
+        0.25
+      ],
+      [
+        "laminar",
+        24,
+        0.5
+      ],
+      [
+        "laminar",
+        24,
+        0.125
+      ],
+      [
+        "laminar",
+        48,
+        0.5
+      ],
+      [
+        "sst",
+        12,
+        0.25
+      ],
+      [
+        "sst",
+        24,
+        0.25
+      ],
+      [
+        "sst",
+        48,
+        0.25
+      ],
+      [
+        "sst",
+        24,
+        0.5
+      ],
+      [
+        "sst",
+        24,
+        0.125
+      ],
+      [
+        "sst",
+        48,
+        0.5
+      ],
+      [
+        "conduction",
+        48,
+        0.25
+      ]
+    ],
+    "fieldComparisonTimes": [
+      2.5,
+      5,
+      7.5,
+      10
+    ],
+    "screeningTolerancePercent": {
+      "fineSpatialField": 5,
+      "fineTemporalField": 2.5,
+      "finalScalar": 1,
+      "energyBalance": 1
+    },
+    "selectedMesh": 48,
+    "selectedTimeStep": 0.25
   }
 }
