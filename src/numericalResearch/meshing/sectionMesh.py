@@ -5,6 +5,7 @@ A transverse section is polygon-conforming. Voxel volumes are NOT body-fitted.
 """
 from dataclasses import dataclass
 from typing import Protocol
+from numericalResearch.geometry.geometryIO import geometryFingerprint
 from .surfaces import SurfaceMesh, bindSectionSurfaces, bindVoxelSurfaces
 import numpy as np
 import shapely as sh
@@ -95,7 +96,9 @@ def meshSection(geometry:SectionedGeometry,z,spacing,chordTolerance=1e-5,maxGrid
     a,b,c=p[t].transpose(1,0,2); sumEdges=np.sum((a-b)**2+(b-c)**2+(c-a)**2,axis=1)
     quality=2*np.sqrt(3)*np.abs(cross)/sumEdges
     metrics=dict(nodes=len(p),triangles=len(t),boundaryEdges=len(boundary),meshArea=area,polygonArea=section.area,relativeAreaError=ae,relativePerimeterError=pe,minimumTriangleArea=float(np.abs(cross).min()/2),minimumTriangleQuality=float(quality.min()),connectedComponents=int(components),boundaryConforming=True)
-    mesh=SectionMesh(z,p,t,boundary,metrics); bindSectionSurfaces(mesh,geometry,chordTolerance); return mesh
+    mesh=SectionMesh(z,p,t,boundary,metrics); bindSectionSurfaces(mesh,geometry,chordTolerance)
+    if hasattr(geometry,'pins'): mesh.geometryFingerprint=geometryFingerprint(geometry)
+    return mesh
 
 
 def meshVolume(geometry:SectionedGeometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=10_000_000,tagSurfaces=True):
@@ -122,4 +125,5 @@ def meshVolume(geometry:SectionedGeometry,transverseSpacing,axialSpacing,zRange=
     metrics=dict(activeHexes=n,backgroundCells=int(mask.size),activeVolume=float(n*dv),faceConnectedComponents=int(components),bodyFitted=False,transverseSpacing=float(x[1]-x[0]),ySpacing=float(y[1]-y[0]),axialSpacing=float(z[1]-z[0]))
     mesh=VoxelMesh(x,y,z,mask,metrics)
     if tagSurfaces: bindVoxelSurfaces(mesh,geometry)
+    if hasattr(geometry,'pins'): mesh.geometryFingerprint=geometryFingerprint(geometry)
     return mesh

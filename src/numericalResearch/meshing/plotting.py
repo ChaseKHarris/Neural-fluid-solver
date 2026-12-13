@@ -77,3 +77,14 @@ def plotSurfaceHistory(mesh,components,time,nodalValues,fluctuation=False):
     if a.ndim!=2 or a.shape[0]!=len(time) or not a.shape[1]: raise ValueError('Expected nonempty (time,node) field')
     if fluctuation: a=a-a.mean(axis=0)
     fig,ax=plt.subplots(); ax.plot(time,a.mean(axis=1),label='Nodal mean'); ax.fill_between(time,a.min(axis=1),a.max(axis=1),alpha=.25,label='Nodal min/max'); ax.set(xlabel='Time (s)',ylabel='Fluctuation' if fluctuation else 'Nodal value',title=', '.join(s.names)); ax.legend(); return fig
+
+
+def plotTetMesh(mesh,components=None):
+    """Plot actual boundary triangles, optionally restricted to named surfaces."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    facets=mesh.boundaryFaces if components is None else mesh.surface(*components).facets
+    if not len(facets): raise ValueError('No selected boundary faces')
+    if len(facets)>200_000: raise ValueError('Select surfaces or crop before plotting')
+    p=mesh.points*1000; fig=plt.figure(figsize=(8,6)); ax=fig.add_subplot(111,projection='3d')
+    ax.add_collection3d(Poly3DCollection(p[facets],facecolors='#86b9cf',edgecolors='#34546b',linewidths=.15,alpha=.8))
+    bounds=p[np.unique(facets)]; ax.auto_scale_xyz(*bounds.T); ax.set_box_aspect(np.maximum(np.ptp(bounds,axis=0),1e-8)); ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Interface-cut tetrahedral boundary mesh'); return fig

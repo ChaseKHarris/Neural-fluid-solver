@@ -12,7 +12,8 @@
     "wireOverlap": 0.0001,
     "wrapPitch": 0.2,
     "wireClockingDeg": 0,
-    "handedness": 1
+    "handedness": 1,
+    "junctionFill": 0.5
   },
   "meshVerification": {
     "sections": [
@@ -27,14 +28,32 @@
     "volumes": [
       {
         "transverseSpacing": 0.001,
-        "axialSpacing": 0.02
-      },
-      {
-        "transverseSpacing": 0.0005,
         "axialSpacing": 0.005,
         "zRange": [
           0,
-          0.2
+          0.01
+        ]
+      },
+      {
+        "transverseSpacing": 0.0005,
+        "axialSpacing": 0.001,
+        "zRange": [
+          0,
+          0.001
+        ]
+      },
+      {
+        "transverseSpacing": 0.00015,
+        "axialSpacing": 0.00025,
+        "zRange": [
+          0,
+          0.001
+        ],
+        "xyBounds": [
+          0.024,
+          -0.002,
+          0.028,
+          0.002
         ]
       }
     ]
