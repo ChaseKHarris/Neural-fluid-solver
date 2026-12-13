@@ -9,7 +9,8 @@ from numericalResearch.meshing.fittedSection import meshFittedSection
 from numericalResearch.meshing.planes import couplePlanes
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
 from numericalResearch.meshing.periodicVolume import meshPeriodicVolume
-from numericalResearch.meshing.refinement import refineMesh,qualityDiagnostics
+from numericalResearch.meshing.refinement import refineMesh
+from numericalResearch.meshing.quality import qualityDiagnostics
 from numericalResearch.meshing.plotting import plotMeshArchive
 
 G=HelicalBundle(.0508,.0518,1,.02,.0782,wireDiameter=.001,wireOverlap=.0001,wrapPitch=.2,junctionFill=.5)

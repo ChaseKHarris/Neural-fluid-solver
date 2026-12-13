@@ -3,10 +3,10 @@
 Geometry contract: bounds, section(z,chordTolerance), contains(xy,z).
 A transverse section is polygon-conforming. Voxel volumes are NOT body-fitted.
 """
-from dataclasses import dataclass
 from typing import Protocol
 from numericalResearch.geometry.geometryIO import geometryFingerprint
-from .surfaces import SurfaceMesh, bindSectionSurfaces, bindVoxelSurfaces
+from .surfaces import bindSectionSurfaces, bindVoxelSurfaces
+from .mesh import SectionMesh, VoxelMesh
 import numpy as np
 import shapely as sh
 from scipy import ndimage
@@ -18,61 +18,6 @@ class SectionedGeometry(Protocol):
     def bounds(self): ...
     def section(self,z,chordTolerance): ...
     def contains(self,xy,z): ...
-
-@dataclass
-class SectionMesh(SurfaceMesh):
-    cellType = "triangle"
-    @property
-    def cells(self): return self.triangles
-
-    coordinate: float  # location along axis [m]
-    points: np.ndarray  # xy nodes [m]
-    triangles: np.ndarray  # counterclockwise node indices
-    boundaryEdges: np.ndarray
-    metrics: dict
-    axis: str = "z"
-
-    @property
-    def nodeCount(self): return len(self.points)
-
-    def nodeCoordinates(self,ids):
-        from .planes import liftPlane
-        return liftPlane(self.points[ids],self.axis,self.coordinate)
-
-@dataclass
-class VoxelMesh(SurfaceMesh):
-    cellType = "hexahedron"
-    @property
-    def cells(self):
-        """Materialize active hexes in layer order (can be expensive)."""
-        return np.vstack([self.layerHexes(k) for k in range(len(self.z)-1)])
-
-    @property
-    def cellCount(self): return int(np.count_nonzero(self.occupied))
-
-    x: np.ndarray  # grid face coordinates [m]
-    y: np.ndarray
-    z: np.ndarray
-    occupied: np.ndarray  # shape (nz,ny,nx), active cell mask
-    metrics: dict
-
-    @property
-    def nodeCount(self): return len(self.x)*len(self.y)*len(self.z)
-
-    def nodeCoordinates(self,ids):
-        k,rem=np.divmod(ids,len(self.x)*len(self.y)); j,i=np.divmod(rem,len(self.x))
-        return np.column_stack((self.x[i],self.y[j],self.z[k]))
-
-    def layerHexes(self,k):
-        """Active hexahedra in one layer, global structured-grid node IDs, lower face first."""
-        if not 0<=k<len(self.z)-1: raise IndexError('Invalid layer')
-        j,i=np.nonzero(self.occupied[k]); nx=len(self.x); layer=nx*len(self.y)
-        a=k*layer+j*nx+i
-        return np.column_stack((a,a+1,a+nx+1,a+nx,a+layer,a+layer+1,a+layer+nx+1,a+layer+nx))
-
-    def layerPoints(self,k):
-        X,Y=np.meshgrid(self.x,self.y); return np.column_stack((X.ravel(),Y.ravel(),np.full(X.size,self.z[k])))
-
 
 def _edges(lo,hi,h):
     if not np.all(np.isfinite([lo,hi,h])) or hi<=lo or h<=0: raise ValueError('Invalid bounds or spacing')

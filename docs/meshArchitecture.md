@@ -29,4 +29,15 @@ Mesh arrays remain editable; rebuild topology snapshots and fields after modific
 
 ## Verification
 
-Local isolated source tests: eight focused architecture/prism/junction tests and thirteen section/surface/adaptive/persistence tests passed. This is not a complete repository regression. No benchmark numerical mesh was accepted or regenerated as a CFD reference by this refactor.
+After the first refactor, 29 isolated geometry/meshing tests passed in three groups. After moving data classes, quality functions and physical plane geometry to their own modules, 15 section/prism/persistence/adaptive/architecture tests passed; a further 12 architecture/inflation/seeds/interface-quality/control tests passed (architecture tests overlap). These were local module tests, not a complete repository regression. No benchmark numerical mesh was accepted or regenerated as a CFD reference by this refactor.
+
+
+## Final module separation and simple construction
+
+- `geometry/planes.py`: AxisPlane and geometry-derived polygon sections; independent of all mesh classes. Mesh algorithms consume `geometry.clearance`, not a concrete mesher's field function.
+- `meshing/mesh.py`: common Mesh query interface and concrete mesh data classes. No generator code. SectionMesh/TetMesh/PrismMesh.fromArrays provide minimal synthetic mesh construction with derived boundaries and validation.
+- `meshing/quality.py`: simplex and prism numerical shape/measure calculations independent of meshing or refinement strategy; common qualityDiagnostics reads the mesh topology.
+- `meshing/settings.py`: immutable SeededMesher and RefinementSettings configuration. Reuse settings across multiple geometries without retaining mesh state. Existing generation functions are still the algorithm implementation, not duplicated implementations in the class.
+- `BundleGeometry.withPin` / `withWire`: immutable component replacement and validation by stable component name, suitable for constant-axial geometry sensitivity cases. A later axial profile abstraction must define cross sections, clearance, gap bounds, and permitted sweep deformation consistently.
+
+The remaining architecture risks are explicit: low-level mesh arrays are mutable and should be treated as fixed once associated with a solution, physical geometry is currently limited to the existing circular-pin model, mesh adjacency snapshots may be memory-intensive for large volumes, and there is no solver-side face quadrature or conservative transfer. The refactor avoids a premature universal solver class and does not change the numerical benchmark inputs.

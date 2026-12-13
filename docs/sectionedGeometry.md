@@ -318,3 +318,25 @@ pair = PeriodicPair.fromMesh(mesh, 'inlet', 'outlet', (0.,0.,geometry.length))
 Topology/adjacency routines are reused by prism/tetrahedral meshing, refinement, import validation and periodic stitching. The geometry fingerprint checks physical geometry identity; a separate mesh fingerprint checks ordered nodes, cells and surface facets, and detects reordered or changed meshes even when sizes agree. MeshField copies the values and records node/cell association and entity axis. Cell-centered wall reconstruction belongs to the future solver; no interpolation of cell values onto a wall is implied. Fingerprints are recomputed on demand; no stale cache is retained. PeriodicPair only matches translated nodes and faces one-to-one; it neither imposes a boundary condition nor makes the solution periodic.
 
 This refactor does not implement finite-volume face quadrature, conservative transfer, multigrid coarsening, subchannel networks, turbulence, heat transport, or time integration. Geometry and connectivity interfaces are the inputs to those future modules. Axially perturbed geometries require a future component profile abstraction and validated interpolation rather than silently assuming rigid circular pins. Full-turn wedge inversion and high-order geometry remain open. See architecture review in `docs/meshArchitecture.md`.
+
+
+## Compact object-oriented construction
+
+The canonical data classes now live in `meshing.mesh`, quality calculations in `meshing.quality`, axis-normal physical geometry in `geometry.planes`, and mesh interpolation in `meshing.planes`. Generators consume these objects rather than owning their types. Meshers use the geometry object's `clearance(xyz)` method, so a future compatible geometry can implement its own field. Use public package imports instead of relying on incidental imports in implementation modules.
+
+```python
+from dataclasses import replace
+from numericalResearch.geometry import BundleGeometry, Pin, Duct, AxisPlane
+from numericalResearch.meshing import BundleSeeds, SeededMesher, RefinementSettings, SectionMesh
+
+g = BundleGeometry((Pin("pin",(0.,0.),.004),), Duct(.005), .01)
+settings = SeededMesher(BundleSeeds(fluidGapDivisor=6,axialPlanes=9),
+                        refinement=RefinementSettings(iterations=2))
+a = settings.section(g, AxisPlane("z",0.))
+g2 = g.withPin(replace(g.component("pin"),diameter=.0038))
+b = settings.section(g2)
+# Unit test without geometry or mesh generator:
+synthetic = SectionMesh.fromArrays([[0,0],[1,0],[0,1]],[[0,1,2]])
+```
+
+`withPin` and `withWire` create new validated assemblies; old meshes are not silently attached to modified geometry. `SeededMesher` is a reusable immutable settings object (not a geometry container or solver); `RefinementSettings` validates the controls and delegates to the existing algorithms. Use a strategy without transverse inflation for independent longitudinal cuts. Direct array constructors for sections, wedges and tetrahedra check coordinates, connectivity and positive cell measure/Jacobian, and derive boundary facets; they do not infer physical component IDs. The ordinary mesh constructors remain for efficient internal generator and archive reconstruction. No axial profile or full-turn deformation algorithm was added.

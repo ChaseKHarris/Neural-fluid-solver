@@ -1,7 +1,7 @@
 import numpy as np
 from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.meshing.cutVolume import meshCutVolume
-from numericalResearch.meshing.refinement import elementQuality
+from numericalResearch.meshing.quality import elementQuality
 from numericalResearch.meshing.interfaceQuality import snapInterface
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
 

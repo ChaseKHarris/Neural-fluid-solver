@@ -38,6 +38,9 @@ class HelicalBundle:
             pins.append(Pin(name,tuple(c),self.pinDiameter,w,latticeIndex=qr[i]))
         return BundleGeometry(tuple(pins),Duct(self.outerSize,self.outerShape,self.outerClockingDeg),self.length)
 
+    def component(self,name): return self.assembly.component(name)
+    def withPin(self,pin): return self.assembly.withPin(pin)
+    def withWire(self,pinName,wire): return self.assembly.withWire(pinName,wire)
     def pinAt(self,ring,position): return self.assembly.pinAt(ring,position)
     def pinsInRing(self,ring): return self.assembly.pinsInRing(ring)
 
@@ -71,4 +74,4 @@ class HelicalBundle:
     def boundaryOwners(self,xy,z,chordTolerance): return self.assembly.boundaryOwners(xy,z,chordTolerance)
     def withPinWire(self,index,wire):
         """Return explicit BundleGeometry with selected wire replaced or removed (None)."""
-        pins=list(self.pins); pins[index]=replace(pins[index],wire=wire); return BundleGeometry(tuple(pins),self.duct,self.length)
+        return self.assembly.withWire(self.pins[index].name,wire)

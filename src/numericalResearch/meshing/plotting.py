@@ -92,7 +92,7 @@ def plotTetMesh(mesh,components=None):
 
 def plotPlane(geometry,axis,coordinate,chordTolerance=1e-5,sampleSpacing=.0005):
     """Preview an X-, Y- or Z-normal plane, before meshing."""
-    from .planes import planePolygon
+    from numericalResearch.geometry.planes import planePolygon
     fig,ax=plt.subplots(figsize=(8,5))
     for poly in sh.get_parts(planePolygon(geometry,axis,coordinate,chordTolerance,sampleSpacing)):
         poly=sh.orient_polygons(poly); rings=[poly.exterior,*poly.interiors]
@@ -103,8 +103,8 @@ def plotPlane(geometry,axis,coordinate,chordTolerance=1e-5,sampleSpacing=.0005):
 
 def plotMeshQuality(mesh,threshold=.1):
     """Mean-ratio histogram and positions of cells below a specified quality."""
-    from .refinement import qualityDiagnostics
-    from .sectionMesh import SectionMesh
+    from .quality import qualityDiagnostics
+    from .mesh import SectionMesh
     q=qualityDiagnostics(mesh); e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.prisms if hasattr(mesh,"prisms") else mesh.tetrahedra; centers=mesh.points[e].mean(axis=1)*1000; bad=q['quality']<threshold
     fig=plt.figure(figsize=(10,4)); ax=fig.add_subplot(121); ax.hist(q['quality'],bins=np.linspace(0,1,41)); ax.axvline(threshold,ls='--'); ax.set(xlabel='Mean-ratio quality',ylabel='Elements',title=f'{bad.sum()} below threshold')
     ax=fig.add_subplot(122,projection='3d' if centers.shape[1]==3 else None); ax.scatter(*centers[bad].T,c=q['quality'][bad],s=5); ax.set_title('Targeted low-quality cells'); ax.set_xlabel('Local coordinate 1 (mm)'); ax.set_ylabel('Local coordinate 2 (mm)')
@@ -116,7 +116,7 @@ def plotMeshQuality(mesh,threshold=.1):
 def plotMeshArchive(directory,geometry,quality=False,**options):
     """Read an exported mesh and plot it without generating a new mesh."""
     from .meshIO import importMesh
-    from .sectionMesh import SectionMesh,VoxelMesh
+    from .mesh import SectionMesh,VoxelMesh
     from numericalResearch.geometry.geometryIO import importGeometry
     import os
     if isinstance(geometry,(str,os.PathLike)): geometry=importGeometry(geometry)
@@ -131,7 +131,7 @@ def plotMeshArchive(directory,geometry,quality=False,**options):
 def plotInflationLayers(mesh,station=0,limits=None):
     """Plot actual cells of a layered transverse mesh or a swept axial station."""
     from matplotlib.collections import PolyCollection
-    from .sectionMesh import SectionMesh
+    from .mesh import SectionMesh
     zones=mesh.metrics.get('inflationZones')
     if not zones: raise ValueError('Mesh contains no inflation zones')
     if isinstance(mesh,SectionMesh):

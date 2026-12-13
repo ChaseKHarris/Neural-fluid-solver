@@ -1,7 +1,8 @@
 """Full-length meshes by verified periodic seam stitching (synchronous helical geometry)."""
 import numpy as np
-from .cutVolume import meshCutVolume,TetMesh
-from .refinement import elementQuality
+from .cutVolume import meshCutVolume
+from .mesh import TetMesh
+from .quality import elementQuality
 from .topology import simplexTopology
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 

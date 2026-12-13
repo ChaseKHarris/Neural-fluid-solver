@@ -1,9 +1,8 @@
 """Spatial diagnostics for simplex element quality (not a mesh optimizer)."""
 import numpy as np
-from .refinement import elementQuality
-from .sectionMesh import SectionMesh
-from numericalResearch.geometry.fields import clearance
-from .prisms import prismQuality
+from .quality import elementQuality
+from .mesh import SectionMesh
+from .quality import prismQuality
 
 
 def hotspotData(mesh, geometry, threshold=.05, maxRegions=15):
@@ -13,10 +12,10 @@ def hotspotData(mesh, geometry, threshold=.05, maxRegions=15):
     p=mesh.points; q=(prismQuality(p,e) if hasattr(mesh,'prisms') else elementQuality(p,e))['quality']; centers=p[e].mean(axis=1)
     bad=np.flatnonzero(q<threshold); ids=bad if len(bad) else np.array([q.argmin()])
     if p.shape[1]==2:
-        from .planes import liftPlane
+        from numericalResearch.geometry.planes import liftPlane
         xyz=liftPlane(centers[ids],mesh.axis,mesh.coordinate)
     else: xyz=centers[ids]
-    _,tags=clearance(geometry,xyz); regions=[]
+    _,tags=geometry.clearance(xyz); regions=[]
     for name in np.unique(tags):
         here=ids[tags==name]; worst=here[np.argmin(q[here])]
         regions.append(dict(surface=str(name),count=int(len(here)) if len(bad) else 0,element=int(worst),quality=float(q[worst]),center=centers[worst].tolist()))

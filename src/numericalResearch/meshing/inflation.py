@@ -11,9 +11,9 @@ import shapely as sh
 from shapely.geometry import Polygon, LineString
 from scipy.sparse import coo_matrix
 from .fittedSection import meshFittedSection
-from .sectionMesh import SectionMesh
-from .cutVolume import TetMesh
-from .refinement import elementQuality
+from .mesh import SectionMesh
+from .mesh import TetMesh
+from .quality import elementQuality
 from .topology import simplexTopology
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
@@ -168,8 +168,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         ranges=[]
         for zone in s.metrics['inflationZones']:
             ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
-        from numericalResearch.geometry.fields import clearance
-        wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=clearance(geometry,points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
+        wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=geometry.clearance(points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
         m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True)
     if seeds:
         from .seeds import resolvedGapCounts

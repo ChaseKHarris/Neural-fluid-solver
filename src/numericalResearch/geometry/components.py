@@ -1,5 +1,5 @@
 """Immutable, independently identifiable geometry components (SI metres, degrees)."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
@@ -177,6 +177,24 @@ class BundleGeometry:
                 for w in (a,b):
                     if w and gap<=w.protrusion and not (w.secondaryJunctionFill>0 and w.protrusion-gap<=w.secondaryGapTolerance+1e-12):
                         raise ValueError('Potential secondary wire-to-pin contact; enable bounded secondary fill')
+
+    def component(self,name):
+        """Find a component by its stable name, independent of mesh resolution."""
+        for item in self.components:
+            if item.name==name: return item
+        raise KeyError(name)
+
+    def withPin(self,pin):
+        """Replace one named pin in a new validated assembly."""
+        if not isinstance(pin,Pin): raise TypeError('Expected Pin')
+        if not any(p.name==pin.name for p in self.pins): raise KeyError(pin.name)
+        return replace(self,pins=tuple(pin if p.name==pin.name else p for p in self.pins))
+
+    def withWire(self,pinName,wire):
+        """Replace or remove a wire without mutating the original geometry."""
+        pin=self.component(pinName)
+        if not isinstance(pin,Pin) or wire is not None and not isinstance(wire,Wire): raise TypeError('Expected pin name and Wire or None')
+        return self.withPin(replace(pin,wire=wire))
 
     def pinAt(self,ring,position):
         """Get a pin by one-based ring/position. Raises KeyError if absent."""

@@ -3,8 +3,8 @@ import pytest
 from numericalResearch.geometry.components import BundleGeometry, Pin, Duct, Wire
 from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.geometry.fields import clearance
-from numericalResearch.meshing.sectionMesh import SectionMesh
-from numericalResearch.meshing.prisms import PrismMesh
+from numericalResearch.meshing.mesh import SectionMesh
+from numericalResearch.meshing.mesh import PrismMesh
 from numericalResearch.meshing.topology import CellTopology
 from numericalResearch.meshing.identity import MeshField
 from numericalResearch.meshing.periodic import PeriodicPair
@@ -42,3 +42,20 @@ def testPeriodicWedgeFaces():
     pair=PeriodicPair.fromMesh(m,'inlet','outlet',(0,0,1)); assert np.array_equal(pair.targetNodes,[3,4,5]) and pair.maximumMismatch==0
     assert np.array_equal(pair.targetFaces,[0]); assert len(t.boundaryIds)==5
     with pytest.raises(ValueError): PeriodicPair.fromMesh(m,'inlet','outlet',(0,0,2))
+
+
+
+def testIndependentConstructionAndStrategy():
+    from dataclasses import replace
+    from numericalResearch.geometry.planes import AxisPlane
+    from numericalResearch.meshing.settings import SeededMesher,RefinementSettings
+    from numericalResearch.meshing.seeds import BundleSeeds
+    plane=AxisPlane('x',.25)
+    m=SectionMesh.fromArrays([[0,0],[1,0],[0,1]],[[0,1,2]],plane)
+    assert m.cellCount==1 and np.all(m.nodeCoordinates(np.arange(m.nodeCount))[:,0]==.25)
+    with pytest.raises(ValueError): SectionMesh.fromArrays([[0,0],[1,0],[0,1]],[[0,2,1]])
+    g=BundleGeometry((Pin('pin',(0.,0.),.004),),Duct(.005),.01)
+    modified=g.withPin(replace(g.component('pin'),diameter=.0038)); assert g.pins[0].diameter==.004 and modified.pins[0].diameter==.0038
+    strategy=SeededMesher(BundleSeeds(fluidGapDivisor=3,axialPlanes=3),refinement=RefinementSettings(iterations=0))
+    a=strategy.section(g); b=strategy.section(modified)
+    assert a.geometryFingerprint!=b.geometryFingerprint and a.cellCount>0 and b.cellCount>0

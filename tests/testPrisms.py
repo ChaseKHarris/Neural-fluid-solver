@@ -1,11 +1,12 @@
 import numpy as np
 from numericalResearch.geometry.helicalBundle import HelicalBundle
-from numericalResearch.meshing.prisms import prismQuality,PrismMesh
+from numericalResearch.meshing.quality import prismQuality
+from numericalResearch.meshing.mesh import PrismMesh
 from numericalResearch.meshing.seededMesh import meshSeededVolume
 from numericalResearch.meshing.seeds import BundleSeeds
 from numericalResearch.meshing.inflation import InflationZone
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
-from numericalResearch.meshing.refinement import qualityDiagnostics
+from numericalResearch.meshing.quality import qualityDiagnostics
 
 
 def testWedgeJacobian():

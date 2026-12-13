@@ -1,13 +1,16 @@
 """Reusable meshing interfaces for sectioned geometries."""
-from .sectionMesh import SectionedGeometry, SectionMesh, VoxelMesh, meshSection, meshVolume
+from .sectionMesh import SectionedGeometry, meshSection, meshVolume
+from .mesh import Mesh, SectionMesh, VoxelMesh, TetMesh, PrismMesh
 from .surfaces import SurfaceSelection
 
 from .fittedSection import meshFittedSection
-from .cutVolume import TetMesh, meshCutVolume
+from .cutVolume import meshCutVolume
 from .meshIO import exportMesh, importMesh
 
-from .planes import planePolygon, couplePlanes
-from .refinement import refineMesh, qualityDiagnostics
+from numericalResearch.geometry.planes import planePolygon
+from .planes import couplePlanes
+from .refinement import refineMesh
+from .quality import qualityDiagnostics, elementQuality, prismQuality
 from .periodicVolume import meshPeriodicVolume
 
 from .inflation import InflationZone, meshInflatedSection, meshInflatedVolume
@@ -16,8 +19,9 @@ from .seeds import BundleSeeds
 from .qualityHotspots import hotspotData, plotQualityHotspots
 
 from .seededMesh import meshSeededSection, meshSeededVolume
-from .prisms import PrismMesh, prismQuality
 
 from .topology import CellTopology
 from .identity import MeshField, meshFingerprint
 from .periodic import PeriodicPair
+
+from .settings import SeededMesher, RefinementSettings

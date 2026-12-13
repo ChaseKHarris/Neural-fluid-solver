@@ -6,7 +6,7 @@ from scipy.integrate import trapezoid
 from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.geometry.geometryIO import exportGeometry, importGeometry
 from numericalResearch.meshing.cutVolume import meshCutVolume
-from numericalResearch.meshing.refinement import qualityDiagnostics
+from numericalResearch.meshing.quality import qualityDiagnostics
 from numericalResearch.meshing.meshIO import exportMesh, importMesh
 
 

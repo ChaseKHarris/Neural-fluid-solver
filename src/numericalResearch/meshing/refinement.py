@@ -2,34 +2,9 @@
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from .sectionMesh import SectionMesh
-from .cutVolume import TetMesh
+from .mesh import SectionMesh,TetMesh
+from .quality import elementQuality
 from .topology import simplexTopology, adjacentMeasureRatio
-
-
-def elementQuality(points,elements):
-    """Signed measure, normalized mean ratio, edge aspect ratio and longest edge."""
-    p=points[elements]; dim=points.shape[1]
-    if dim==2:
-        a,b,c=p.transpose(1,0,2); v=b-a; w=c-a; measure=(v[:,0]*w[:,1]-v[:,1]*w[:,0])/2
-    else:
-        a,b,c,d=p.transpose(1,0,2); measure=np.einsum('ij,ij->i',b-a,np.cross(c-a,d-a))/6
-    lengths=np.stack([np.linalg.norm(p[:,i]-p[:,j],axis=1) for i in range(dim+1) for j in range(i)],axis=1)
-    ss=np.sum(lengths**2,axis=1); m=np.maximum(measure,0)
-    q=4*np.sqrt(3)*m/ss if dim==2 else 12*(3*m)**(2/3)/ss
-    return dict(measure=measure,quality=q,aspect=lengths.max(axis=1)/np.maximum(lengths.min(axis=1),1e-300),size=lengths.max(axis=1))
-
-
-def qualityDiagnostics(mesh):
-    from .prisms import PrismMesh, prismQuality, prismTopology
-    if isinstance(mesh,PrismMesh):
-        d=prismQuality(mesh.points,mesh.prisms); _,a,b,_=prismTopology(mesh.prisms)
-        d['sizeRatio']=adjacentMeasureRatio(d['measure'],a,b)
-        return d
-    if not isinstance(mesh,(SectionMesh,TetMesh)): raise TypeError("Quality diagnostics require a simplex mesh")
-    e=mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra; d=elementQuality(mesh.points,e); _,a,b,_=simplexTopology(e,len(mesh.points))
-    d['sizeRatio']=adjacentMeasureRatio(d['measure'],a,b)
-    return d
 
 
 def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,maxSizeRatio=12.,maxElementSize=np.inf,maxSplits=150,maxSmooth=1000,minEdge=1e-7,minQuality=0.,maxSplitFraction=1.):

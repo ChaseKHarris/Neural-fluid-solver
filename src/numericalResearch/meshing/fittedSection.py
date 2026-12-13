@@ -4,7 +4,8 @@ import shapely as sh
 from scipy.spatial import Delaunay
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-from .sectionMesh import SectionMesh, _edges
+from .mesh import SectionMesh
+from .sectionMesh import _edges
 from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
@@ -17,7 +18,8 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     chosen for the current millimetre-to-metre bundle geometries.
     """
     if not 0<=minQuality<=1 or maxRecovery<0: raise ValueError('Invalid mesh controls')
-    from .planes import planePolygon, planeBoundaryOwners
+    from numericalResearch.geometry.planes import planePolygon
+    from .planes import planeBoundaryOwners
     section=sh.set_precision(planePolygon(geometry,axis,coordinate,chordTolerance,spacing/2 if sampleSpacing is None else sampleSpacing,maxGridCells),1e-12)
     if not preserveBoundarySeeds: section=section.simplify(1e-9,preserve_topology=True)
     lo,bot,hi,top=section.bounds

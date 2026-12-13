@@ -3,7 +3,8 @@ import pytest
 from numericalResearch.geometry.helicalBundle import HelicalBundle
 from numericalResearch.meshing.inflation import InflationZone,meshInflatedSection,meshInflatedVolume
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
-from numericalResearch.meshing.refinement import elementQuality,refineMesh
+from numericalResearch.meshing.quality import elementQuality
+from numericalResearch.meshing.refinement import refineMesh
 G=HelicalBundle(.00762,.010944,1,.1016,.0185,wireDiameter=.0015,wireOverlap=.00015,wrapPitch=.1016,junctionFill=.5)
 Z=InflationZone(G.pinAt(1,1).wire.name,1e-5,3,1.2,.00015)
 

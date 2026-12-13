@@ -4,9 +4,10 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
-from .sectionMesh import SectionMesh, VoxelMesh
-from .cutVolume import TetMesh
-from .prisms import PrismMesh, prismQuality
+from .mesh import SectionMesh, VoxelMesh
+from .mesh import TetMesh
+from .mesh import PrismMesh
+from .quality import prismQuality
 from .topology import CellTopology, canonicalFaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
@@ -76,7 +77,7 @@ def importMesh(directory,geometry):
         points=load('nodes.csv'); elements=load('elements.csv',int); width=2 if kind=='triangle' else 3
         if points.shape[1]!=3 or not np.isfinite(points).all() or elements.shape[1]!=width+1 or np.any(elements<0) or np.any(elements>=len(points)): raise ValueError('Invalid node/element data')
         if kind=='triangle':
-            from .planes import planeAxes
+            from numericalResearch.geometry.planes import planeAxes
             k,uv=planeAxes(d['axis'])
             if not np.all(points[:,k]==d['coordinate']): raise ValueError('Invalid plane coordinates')
             local=points[:,list(uv)]; a,b,c=local[elements].transpose(1,0,2); measure=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0])

@@ -1,6 +1,5 @@
 """Mesh-owned surface associations; geometry stays immutable across refinement runs."""
 from dataclasses import dataclass
-from types import MappingProxyType
 import numpy as np
 
 @dataclass(frozen=True)
@@ -17,63 +16,6 @@ class SurfaceSelection:
         a=np.asarray(nodalValues)
         if a.ndim==0 or a.shape[nodeAxis]!=self.nodeCount: raise ValueError('Expected global nodal field from this mesh')
         return np.take(a,self.nodeIds,axis=nodeAxis)
-
-class SurfaceMesh:
-    """Common mesh query interface; no generator or solver state.
-
-    Geometry and mesh provenance are separate. Topology is calculated on demand
-    because numerical arrays remain publicly editable.
-    """
-    geometryFingerprint = None
-
-    @property
-    def cellCount(self): return len(self.cells)
-
-    def faceTopology(self):
-        from .topology import CellTopology
-        return CellTopology.fromCells(self.cells,self.cellType,self.nodeCount)
-
-    def surfaceFaceIds(self,*components):
-        return self.faceTopology().faceIds(self.surface(*components).facets,boundaryOnly=True)
-
-    def cellCenters(self):
-        cells=self.cells
-        return self.nodeCoordinates(cells.ravel()).reshape(*cells.shape,3).mean(axis=1)
-
-    def assertGeometry(self,geometry):
-        from numericalResearch.geometry.geometryIO import geometryFingerprint
-        if self.geometryFingerprint!=geometryFingerprint(geometry): raise ValueError('Mesh geometry mismatch or missing provenance')
-
-    def fingerprint(self):
-        """Identity of ordered coordinates, cells, geometry and named patches."""
-        from .identity import meshFingerprint
-        return meshFingerprint(self)
-
-    def bindSurfaces(self, components, facets, approximate=False):
-        """Called once by mesher. Register stable IDs and read-only connectivity."""
-        if hasattr(self,'_surfaceFacets'): raise RuntimeError('Mesh surfaces already bound')
-        self._surfaceComponents=MappingProxyType({c.name:c for c in components})
-        arrays={}
-        for name,f in facets.items():
-            a=np.asarray(f,dtype=np.int64).copy(); a.setflags(write=False); arrays[name]=a
-        self._surfaceFacets=MappingProxyType(arrays); self._approximateSurfaces=approximate
-
-    @property
-    def surfaceNames(self): return tuple(getattr(self,'_surfaceFacets',{}))
-
-    def surface(self,*components):
-        """Select one or multiple component objects/IDs. Shared nodes are deduplicated."""
-        names=[]
-        for c in components:
-            name=c if isinstance(c,str) else c.name
-            if name not in self.surfaceNames: raise KeyError(f'Unknown surface {name}')
-            if not isinstance(c,str) and self._surfaceComponents.get(name)!=c: raise ValueError('Component does not match mesh geometry')
-            if name not in names: names.append(name)
-        if not names: raise ValueError('Select at least one surface')
-        facets=np.concatenate([self._surfaceFacets[n] for n in names]); ids=np.unique(facets); xyz=self.nodeCoordinates(ids)
-        for a in (facets,ids,xyz): a.setflags(write=False)
-        return SurfaceSelection(tuple(names),facets,ids,xyz,self.nodeCount,self._approximateSurfaces)
-
 
 def bindSectionSurfaces(mesh,geometry,chordTolerance):
     if not hasattr(geometry,'boundaryOwners'): return

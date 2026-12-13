@@ -9,8 +9,8 @@ from numericalResearch.geometry.geometryIO import exportGeometry,importGeometry
 from numericalResearch.meshing.seeds import BundleSeeds
 from numericalResearch.meshing.inflation import InflationZone
 from numericalResearch.meshing.seededMesh import meshSeededSection,meshSeededVolume
-from numericalResearch.meshing.refinement import elementQuality
-from numericalResearch.meshing.prisms import prismQuality
+from numericalResearch.meshing.quality import elementQuality
+from numericalResearch.meshing.quality import prismQuality
 from numericalResearch.meshing.meshIO import exportMesh,importMesh
 
 

@@ -4,30 +4,13 @@ The conforming interface is the zero of a piecewise-linear implicit field, not
 an exact CAD surface. Optional background and post-cut local refinement,
 interface snapping and pulling triangulation; sliver elimination is not guaranteed.
 """
-from dataclasses import dataclass
 from itertools import permutations
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from .sectionMesh import _edges
-from .surfaces import SurfaceMesh
+from .mesh import TetMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
-from numericalResearch.geometry.fields import clearance
-
-@dataclass
-class TetMesh(SurfaceMesh):
-    cellType = "tetrahedron"
-    @property
-    def cells(self): return self.tetrahedra
-
-    points: np.ndarray  # xyz, metres
-    tetrahedra: np.ndarray  # positively oriented node indices
-    boundaryFaces: np.ndarray
-    metrics: dict
-    @property
-    def nodeCount(self): return len(self.points)
-    def nodeCoordinates(self,ids): return self.points[ids]
-
 
 def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
@@ -58,8 +41,8 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     backgroundHistory=[]
     if geometryRefinementIterations:
         from .backgroundRefinement import refineBackground
-        p,t,f,backgroundHistory=refineBackground(p,t,lambda points:clearance(geometry,points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra,backgroundSplitFraction)
-    else: f,_=clearance(geometry,p)
+        p,t,f,backgroundHistory=refineBackground(p,t,lambda points:geometry.clearance(points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra,backgroundSplitFraction)
+    else: f,_=geometry.clearance(p)
     f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
     from .interfaceQuality import snapInterface
     p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio)
@@ -115,7 +98,7 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
             tags[mask]=tag
     wall=tags==''; cutmask=np.isin(used,list(cutNodes))
     if not np.all(cutmask[boundary[wall]]): raise RuntimeError('Unexpected interior boundary; nonconforming cut')
-    wallResidual,tags[wall]=clearance(geometry,bv[wall].mean(axis=1))
+    wallResidual,tags[wall]=geometry.clearance(bv[wall].mean(axis=1))
     metricsWall=dict(wallCentroidResidualMax=float(np.max(np.abs(wallResidual))) if len(wallResidual) else 0.,wallCentroidResidualRMS=float(np.sqrt(np.mean(wallResidual**2))) if len(wallResidual) else 0.)
     metrics=dict(nodes=len(pp),tetrahedra=len(tet),backgroundCells=nc,backgroundTetrahedra=len(t),backgroundRefinementHistory=backgroundHistory,cutBackgroundTetrahedra=len(mixed),volume=float(vol.sum()),minimumVolume=float(vol.min()),minimumTetQuality=float(quality.min()),qualityP01=float(np.quantile(quality,.01)),faceConnectedComponents=int(components),boundaryFaces=len(boundary),bodyFittedToLinearInterface=True,exactCurvedBoundary=False)
     metrics.update(snapMetrics,**metricsWall,cutMethod=cutMethod,snapFraction=snapFraction,outerPadding=outerPadding)
