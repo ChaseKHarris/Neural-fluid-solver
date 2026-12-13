@@ -1,0 +1,106 @@
+{
+  "status": "geometry_and_prototype_mesh_verified_not_CFD",
+  "minimumGap": 0.00010000000000000091,
+  "sections": [
+    {
+      "z": 0,
+      "spacing": 0.0008,
+      "nodes": 11604,
+      "triangles": 19490,
+      "boundaryEdges": 3730,
+      "meshArea": 0.005022864274575311,
+      "polygonArea": 0.005022864274575317,
+      "relativeAreaError": 9.992007221626409e-16,
+      "relativePerimeterError": 6.661338147750939e-16,
+      "minimumTriangleArea": 5.148023090461075e-14,
+      "minimumTriangleQuality": 0.00039321106638120064,
+      "connectedComponents": 1,
+      "boundaryConforming": true
+    },
+    {
+      "z": 0,
+      "spacing": 0.0004,
+      "nodes": 37688,
+      "triangles": 69090,
+      "boundaryEdges": 6298,
+      "meshArea": 0.0050228642745753106,
+      "polygonArea": 0.005022864274575317,
+      "relativeAreaError": 1.2212453270876722e-15,
+      "relativePerimeterError": 4.440892098500626e-16,
+      "minimumTriangleArea": 1.3877787807814373e-21,
+      "minimumTriangleQuality": 4.006172263299116e-14,
+      "connectedComponents": 1,
+      "boundaryConforming": true
+    },
+    {
+      "z": 0.05,
+      "spacing": 0.0008,
+      "nodes": 11619,
+      "triangles": 19506,
+      "boundaryEdges": 3744,
+      "meshArea": 0.005022864274575311,
+      "polygonArea": 0.005022864274575315,
+      "relativeAreaError": 6.661338147750939e-16,
+      "relativePerimeterError": 6.661338147750939e-16,
+      "minimumTriangleArea": 5.148023090461075e-14,
+      "minimumTriangleQuality": 0.00039321106638120064,
+      "connectedComponents": 1,
+      "boundaryConforming": true
+    },
+    {
+      "z": 0.05,
+      "spacing": 0.0004,
+      "nodes": 37706,
+      "triangles": 69106,
+      "boundaryEdges": 6318,
+      "meshArea": 0.005022864274575311,
+      "polygonArea": 0.005022864274575315,
+      "relativeAreaError": 6.661338147750939e-16,
+      "relativePerimeterError": 6.661338147750939e-16,
+      "minimumTriangleArea": 1.3877787807814373e-21,
+      "minimumTriangleQuality": 4.006172263299116e-14,
+      "connectedComponents": 1,
+      "boundaryConforming": true
+    }
+  ],
+  "volumes": [
+    {
+      "request": {
+        "transverseSpacing": 0.001,
+        "axialSpacing": 0.02
+      },
+      "activeHexes": 503500,
+      "backgroundCells": 2464900,
+      "activeVolume": 0.009993178920037435,
+      "faceConnectedComponents": 10,
+      "bodyFitted": false,
+      "transverseSpacing": 0.0009961783439490501,
+      "ySpacing": 0.0009961783439490501,
+      "axialSpacing": 0.02
+    },
+    {
+      "request": {
+        "transverseSpacing": 0.0005,
+        "axialSpacing": 0.005,
+        "zRange": [
+          0,
+          0.2
+        ]
+      },
+      "activeHexes": 804944,
+      "backgroundCells": 3918760,
+      "activeVolume": 0.0010048945577805395,
+      "faceConnectedComponents": 1,
+      "bodyFitted": false,
+      "transverseSpacing": 0.0004996805111821129,
+      "ySpacing": 0.0004996805111821129,
+      "axialSpacing": 0.005
+    }
+  ],
+  "versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "shapely": "2.1.2"
+  },
+  "provenance": "Executed isolated source files and workflow locally, three targeted tests passed. Full repository suite not run."
+}

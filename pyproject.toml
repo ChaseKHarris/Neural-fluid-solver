@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 name = "numerical-research-toolkit"
 version = "0.2.0"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "scipy>=1.14", "matplotlib>=3.7", "threadpoolctl>=3.1"]
+dependencies = ["numpy>=1.24", "scipy>=1.14", "matplotlib>=3.7", "threadpoolctl>=3.1", "shapely>=2.1"]
 [project.optional-dependencies]
 dev = ["pytest", "jupyterlab", "nbclient", "nbformat", "ipykernel"]
 amg = ["pyamg>=5.2"]

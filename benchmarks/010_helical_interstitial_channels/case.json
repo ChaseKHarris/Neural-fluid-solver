@@ -1,0 +1,63 @@
+{
+  "geometry": {
+    "pinDiameter": 0.0508,
+    "pinPitch": 0.0518,
+    "rings": 1,
+    "length": 2,
+    "outerShape": "circle",
+    "outerSize": 0.0782,
+    "outerClockingDeg": 0,
+    "latticeClockingDeg": 0,
+    "wireDiameter": 0.001,
+    "wireOverlap": 0.0001,
+    "wrapPitch": 0.2,
+    "wireClockingDeg": 0,
+    "handedness": 1
+  },
+  "meshVerification": {
+    "sections": [
+      0,
+      0.05
+    ],
+    "sectionSpacings": [
+      0.0008,
+      0.0004
+    ],
+    "chordTolerance": 0.00001,
+    "volumes": [
+      {
+        "transverseSpacing": 0.001,
+        "axialSpacing": 0.02
+      },
+      {
+        "transverseSpacing": 0.0005,
+        "axialSpacing": 0.005,
+        "zRange": [
+          0,
+          0.2
+        ]
+      }
+    ]
+  },
+  "fluid": {
+    "density": 1000,
+    "viscosity": 0.001,
+    "conductivity": 0.6,
+    "specificHeat": 4180
+  },
+  "boundaryConditions": {
+    "inletAxialVelocityExpression": "U_z = 1 m/s * (1 + 0.15*x/R + 0.10*sin(2*pi*t/1 s))",
+    "inletTemperature": 293.15,
+    "inletTransverseVelocity": 0,
+    "outletGaugePressure": 0,
+    "innerWallHeatFluxIntoFluid": 500,
+    "outerWallHeatFluxIntoFluid": 0,
+    "noSlip": true,
+    "attachmentExposedSurfaceHeatFluxIntoFluid": 500
+  },
+  "proposedTurbulence": {
+    "model": "unsteady RANS k-omega SST (not implemented)",
+    "inletIntensity": 0.05,
+    "inletLengthScaleFractionHydraulicDiameter": 0.07
+  }
+}

@@ -15,6 +15,8 @@ Use reusable geometry, equation assembly, linear solvers, and diagnostics from `
 | [008 — Conjugate heat transfer](008_conjugate_heat_transfer/README.md) | Solid-fluid thermal coupling | Proposed |
 | [009 — Transient turbulent interstitial channels](009_transient_turbulent_interstitial_channels/README.md) | Complex meshing, transient turbulent crossflow and heat transfer | Geometry verified; CFD pending |
 
+| [010 — Helical interstitial channels](010_helical_interstitial_channels/README.md) | Section-varying geometry and meshing; transient turbulent thermal transport | Geometry and prototype meshes exercised; CFD pending |
+
 ## Reference policy
 
 Freeze physical inputs, discretization, code commit and solver settings. Use at least three systematic mesh levels and quantify discretization uncertainty; evaluate conservation, field and scalar convergence. For transient cases also refine timestep independently; for turbulent cases quantify sampling error and closure limitations. Do not treat linear residual as physical convergence. Compare experimental solver variants with immutable accepted references, reporting error, wall time and memory. A same-code high-resolution solution provides numerical comparison, not independent physical validation. No pending case is labeled a converged reference.

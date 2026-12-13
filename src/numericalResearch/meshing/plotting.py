@@ -1,0 +1,55 @@
+"""Optional diagnostic plots. Each function returns a Matplotlib figure."""
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.collections import LineCollection
+from matplotlib.patches import PathPatch
+from matplotlib.path import Path
+import shapely as sh
+
+
+def plotSection(geometry,z,chordTolerance=1e-5,ax=None):
+    """Preview physical transverse plane before meshing, including all holes."""
+    if ax is None: fig,ax=plt.subplots(figsize=(6,6))
+    else: fig=ax.figure
+    for poly in sh.get_parts(geometry.section(z,chordTolerance)):
+        poly=sh.orient_polygons(poly); rings=[poly.exterior,*poly.interiors]
+        vertices=np.vstack([np.asarray(r.coords) for r in rings]); codes=np.concatenate([np.r_[Path.MOVETO,np.full(len(r.coords)-2,Path.LINETO),Path.CLOSEPOLY] for r in rings])
+        ax.add_patch(PathPatch(Path(vertices*1000,codes),facecolor='#93cfe4',edgecolor='#334155',lw=.7))
+    ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title=f'Geometry at z = {z*1000:g} mm'); return fig
+
+
+def plotSectionMesh(mesh,ax=None,limits=None):
+    if ax is None: fig,ax=plt.subplots(figsize=(6,6))
+    else: fig=ax.figure
+    t=mesh.triangles; e=np.unique(np.sort(np.vstack((t[:,[0,1]],t[:,[1,2]],t[:,[2,0]])),axis=1),axis=0)
+    p=mesh.points*1000; ax.add_collection(LineCollection(p[e],linewidths=.35,colors='#25658a')); ax.add_collection(LineCollection(p[mesh.boundaryEdges],linewidths=.9,colors='#172b3c'))
+    ax.autoscale(); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title=f'Triangular mesh at z = {mesh.z*1000:g} mm')
+    if limits: ax.set(xlim=limits[:2],ylim=limits[2:])
+    return fig
+
+
+def plotVolumeMesh(mesh,layer=None):
+    """Plot actual active voxel cells in a selected axial layer; or 3D active-cell preview.
+    3D plotting is capped to avoid allocating huge face arrays; crop volume first.
+    """
+    if layer is not None:
+        if not 0<=layer<len(mesh.z)-1: raise IndexError('Invalid layer')
+        fig,ax=plt.subplots(figsize=(6,6)); ax.pcolormesh(mesh.x*1000,mesh.y*1000,np.ma.masked_where(~mesh.occupied[layer],mesh.occupied[layer]),edgecolors='#64748b',linewidth=.2,shading='flat',cmap='Blues'); ax.set_aspect('equal'); ax.set(xlabel='x (mm)',ylabel='y (mm)',title=f'Voxel mesh at z ≈ {(mesh.z[layer]+mesh.z[layer+1])*500:g} mm'); return fig
+    if mesh.occupied.size>500_000: raise ValueError('Crop mesh or plot one layer for large volume')
+    fig=plt.figure(figsize=(7,6)); ax=fig.add_subplot(111,projection='3d'); X,Y,Z=np.meshgrid(mesh.x*1000,mesh.y*1000,mesh.z*1000,indexing='ij'); ax.voxels(X,Y,Z,mesh.occupied.transpose(2,1,0),facecolors='#82b9d3',edgecolor='#36566b',linewidth=.15); ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Active hexahedra (stair-step preview)'); ax.set_box_aspect([np.ptp(mesh.x),np.ptp(mesh.y),np.ptp(mesh.z)]); return fig
+
+
+def plotGeometry(geometry,stations=8,selectedZ=None,chordTolerance=1e-5):
+    """3D section-outline preview and highlighted selected transverse plane."""
+    x0,y0,z0,x1,y1,z1=geometry.bounds
+    if stations<2: raise ValueError('Require at least two stations')
+    fig=plt.figure(figsize=(8,6)); ax=fig.add_subplot(111,projection='3d')
+    for z in np.linspace(z0,z1,stations):
+        for poly in sh.get_parts(geometry.section(float(z),chordTolerance)):
+            for ring in (poly.exterior,*poly.interiors):
+                xy=np.asarray(ring.coords)*1000; ax.plot(xy[:,0],xy[:,1],np.full(len(xy),z*1000),color='#44758c',lw=.55)
+    if selectedZ is not None:
+        for poly in sh.get_parts(geometry.section(selectedZ,chordTolerance)):
+            for ring in (poly.exterior,*poly.interiors):
+                xy=np.asarray(ring.coords)*1000; ax.plot(xy[:,0],xy[:,1],np.full(len(xy),selectedZ*1000),color='#c45329',lw=1.4)
+    ax.set(xlabel='x (mm)',ylabel='y (mm)',zlabel='z (mm)',title='Sectioned geometry preview (orange: selected plane)'); ax.set_box_aspect([x1-x0,y1-y0,z1-z0]); return fig
