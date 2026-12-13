@@ -6,10 +6,16 @@ Independent scalar numerical verification, algebraic model reduction, and dry li
 
 [Read the research findings and verification report](docs/researchReport.md) — research history, benchmark definitions, quantitative results, negative findings, limitations and references through V0.61.
 
+## Reusable numerical operators (v0.2.0)
+
+[Solver selection, examples and readiness audit](docs/numericalOperators.md) · [Numerical operators notebook](benchmarks/05NumericalOperators.ipynb)
+
+The maintained API now includes real sparse CG/GMRES, reusable LU, optional PyAMG, snapshot POD/SVD, timing, storage diagnostics and independent case parallelism. These accept numerical arrays/operators and do not provide a full physical flow solver.
+
 ## Getting started
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,amg]"
 python -m pytest -q
 jupyter lab
 ```
@@ -21,6 +27,7 @@ Open the notebooks under benchmarks/ and run all cells to generate the figures. 
 | src/numericalResearch/geometry/ | Mesh definitions |
 | src/numericalResearch/solvers/ | Scalar elliptic verification |
 | src/numericalResearch/reduction/ | Algebraic POD |
+| src/numericalResearch/diagnostics/ | Error, timing, storage and independent batches |
 | src/numericalResearch/structures/ | Static, modal and prescribed mechanical load histories |
 | benchmarks/ | Runnable Jupyter examples and historical figures |
 | tests/ | Regression tests |
@@ -33,6 +40,8 @@ Open the notebooks under benchmarks/ and run all cells to generate the figures. 
 - [02 Dry beam](benchmarks/02DryBeam.ipynb) — static, modal and transient mechanics.
 - [03 POD](benchmarks/03Pod.ipynb) — held-out reconstruction.
 - [04 Historical verification](benchmarks/04HistoricalVerification.ipynb) — measured runtime comparisons.
+
+- [05 Numerical operators](benchmarks/05NumericalOperators.ipynb) — selection, independent algebraic comparison, timing and POD/SVD.
 
 ## Historical archive
 

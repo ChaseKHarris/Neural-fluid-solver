@@ -3,11 +3,12 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 [project]
 name = "numerical-research-toolkit"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.24", "scipy>=1.12", "matplotlib>=3.7"]
+dependencies = ["numpy>=1.24", "scipy>=1.14", "matplotlib>=3.7", "threadpoolctl>=3.1"]
 [project.optional-dependencies]
 dev = ["pytest", "jupyterlab", "nbclient", "nbformat", "ipykernel"]
+amg = ["pyamg>=5.2"]
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.pytest.ini_options]
