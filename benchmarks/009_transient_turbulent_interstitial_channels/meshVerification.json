@@ -1,0 +1,57 @@
+{
+  "status": "geometry_verified_not_flow_converged",
+  "analyticArea": 0.005023783644208504,
+  "hydraulicDiameter": 0.012493124999999983,
+  "levels": [
+    {
+      "spacing": 0.0003333333333333333,
+      "axialCells": 100,
+      "sectionNodes": 47390,
+      "sectionTriangles": 89964,
+      "wallEdges": 4828,
+      "volumeNodes": 4786390,
+      "prisms": 8996400,
+      "sectionArea": 0.0050241324065140505,
+      "relativeAreaError": 0.00006942223834416339,
+      "volume": 0.010048264813028101,
+      "minimumTriangleArea": 3.051253590763075e-8,
+      "boundaryConforming": true,
+      "connected": true
+    },
+    {
+      "spacing": 0.00025,
+      "axialCells": 150,
+      "sectionNodes": 83263,
+      "sectionTriangles": 160099,
+      "wallEdges": 6439,
+      "volumeNodes": 12572713,
+      "prisms": 24014850,
+      "sectionArea": 0.005023979562977877,
+      "relativeAreaError": 0.00003899824977326993,
+      "volume": 0.010047959125955753,
+      "minimumTriangleArea": 1.7177381381859613e-8,
+      "boundaryConforming": true,
+      "connected": true
+    },
+    {
+      "spacing": 0.00016666666666666666,
+      "axialCells": 200,
+      "sectionNodes": 185221,
+      "sectionTriangles": 360799,
+      "wallEdges": 9655,
+      "volumeNodes": 37229421,
+      "prisms": 72159800,
+      "sectionArea": 0.005023870825578598,
+      "relativeAreaError": 0.00001735372704314564,
+      "volume": 0.010047741651157197,
+      "minimumTriangleArea": 7.627480134726075e-9,
+      "boundaryConforming": true,
+      "connected": true
+    }
+  ],
+  "versions": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "provenance": "Executed isolated circularBundle source module locally; first prism layer and final wall-face layer generated and checked. Total extruded counts are implicit, not fully materialized."
+}
