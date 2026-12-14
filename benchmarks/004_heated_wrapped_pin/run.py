@@ -52,10 +52,10 @@ def geometry():
     return duct-(pin+wire)
 
 
-def prepare():
+def prepare(meshSettings=MESH_SETTINGS,progress=None):
     g=geometry(); profile=bundleProfile(g)
-    model=Model(g,Water(),progress=SolverProgress(console=True,every=5))
-    mesh=model.generateMesh(MESH_SETTINGS)
+    model=Model(g,Water(),progress=progress if progress is not None else SolverProgress(console=True,every=5))
+    mesh=model.generateMesh(meshSettings)
     q=qualityDiagnostics(mesh)
     assert q["quality"].min()>.3 and q["minimumDeterminant"].min()>0
     assert np.isclose(mesh.points[:,2].max(),PITCH)
@@ -63,7 +63,7 @@ def prepare():
     info={k:mesh.metrics[k] for k in ("nodes","prisms","axialStations","minimumPrismQuality",
         "qualityP01","minimumJacobian","wallCentroidResidualMax","triangleMinimum",
         "selectedSize","selectedRadialOffset","selectedGapRatio","protectedOffsetSites",
-        "offsetDistanceMin","offsetDistanceMedian","offsetDistanceMax")}
+        "offsetDistanceMin","offsetDistanceMedian","offsetDistanceMax") if k in mesh.metrics}
     info["fingerprint"]=mesh.fingerprint()
     print("MESH_RESULT",json.dumps(info),flush=True)
     n=mesh.metrics["sectionNodeCount"]; slabs=mesh.metrics["axialStations"]-1

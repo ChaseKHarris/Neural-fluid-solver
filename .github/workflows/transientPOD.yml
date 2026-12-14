@@ -1,0 +1,31 @@
+name: refined transient SST POD comparison
+on:
+  push:
+    paths:
+      - 'benchmarks/007_pod_wrapped_pin/runTransient.py'
+      - 'src/numericalResearch/reduction/globalGalerkin.py'
+      - 'src/numericalResearch/meshing/refinedHelix.py'
+      - '.github/workflows/transientPOD.yml'
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - name: Run two transient SST models
+        run: python benchmarks/007_pod_wrapped_pin/runTransient.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: transient-sst-comparison
+          path: benchmarks/007_pod_wrapped_pin/transientResults/
