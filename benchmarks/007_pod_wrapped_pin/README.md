@@ -1,6 +1,6 @@
 # 007 — POD-Galerkin heated wrapped pin
 
-**Status: implemented; numerical study pending.**
+**Status: 21 numerically converged POD-Galerkin solves, including five passing all acceptance and accuracy gates.**
 
 ![Geometry and boundary conditions](../004_heated_wrapped_pin/figures/setup.svg)
 
@@ -13,6 +13,8 @@ The 15,104-prism mesh and its 65 axial stations are unchanged. No additional
 helical-coordinate reduction or flow symmetry assumption is applied.
 
 ## Concept
+
+![Offline and online POD workflow](figures/podWorkflow.svg)
 
 The existing three solutions supply transverse snapshots at all stations.
 For each variable, compute a section-area-weighted POD basis on free nodes.
@@ -50,3 +52,60 @@ as a finer but not thermally grid-converged reference. Basis training includes
 the same problem and closures, so this is a reproduction test, not unseen
 inlet generalization. Nonlinear convergence, conservation, and accuracy
 acceptance are distinct.
+
+## Measured rank study
+
+Uniform rank fractions reduce each active variable independently to the ceiling of the specified fraction of its empirical rank. Ranks after extracting conservation modes are 193 velocity, 158 pressure, 158 temperature, 58 k, and 64 omega. Add one conservation/enrichment mode per variable. All 65 axial stations are retained. Timings exclude training and setup and are observed on separate workflow runners. The full-order free unknown counts are 25,119 for coupled momentum/pressure, 10,176 temperature and 4,928 each for transported k and omega. Counts are sums across systems, not the dimension of a single matrix.
+
+![Measured errors and timings](figures/rankSweep.svg)
+
+| Closure | Rank retained | Momentum DOF | T DOF | Velocity error % | Temperature-rise error % | Pressure-drop error % | Peak-wall-rise error % | s | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| laminar | 50% | 11472 | 5120 | 0.242 | 4.922 | 0.009 | 1.954 | 74.08 | PASS |
+| laminar | 25% | 5865 | 2624 | 0.266 | 12.911 | 0.053 | 0.240 | 31.50 | Accuracy fail |
+| laminar | 12.5% | 3029 | 1344 | 0.336 | 16.562 | 0.017 | 5.002 | 32.79 | Physical/numerical fail |
+| laminar | 6.25% | 1611 | 704 | 0.527 | 11.661 | 0.003 | 0.509 | 19.43 | Physical/numerical fail |
+| laminar | 3.125% | 902 | 384 | 2.510 | 23.753 | 0.411 | 12.656 | 23.14 | Physical/numerical fail |
+| prescribed_sst | 50% | 11472 | 5120 | 0.253 | 4.915 | 0.013 | 1.129 | 75.29 | PASS |
+| prescribed_sst | 25% | 5865 | 2624 | 0.233 | 5.712 | 0.032 | 3.104 | 34.02 | Accuracy fail |
+| prescribed_sst | 12.5% | 3029 | 1344 | 0.216 | 3.704 | 0.024 | 0.720 | 23.31 | Physical/numerical fail |
+| prescribed_sst | 6.25% | 1611 | 704 | 0.553 | 6.719 | 0.168 | 7.306 | 19.83 | Physical/numerical fail |
+| prescribed_sst | 3.125% | 902 | 384 | 2.492 | 14.012 | 0.572 | 1.011 | 13.09 | Physical/numerical fail |
+| k_omega_sst | 50% | 11472 | 5120 | 0.062 | 2.318 | 0.004 | 1.560 | 179.99 | PASS |
+| k_omega_sst | 25% | 5865 | 2624 | 0.025 | 0.710 | 0.004 | 0.311 | 62.62 | PASS |
+| k_omega_sst | 12.5% | 3029 | 1344 | 0.178 | 11.211 | 0.040 | 1.984 | 46.42 | Physical/numerical fail |
+| k_omega_sst | 6.25% | 1611 | 704 | 0.457 | 10.163 | 0.031 | 3.744 | 57.45 | Physical/numerical fail |
+| k_omega_sst | 3.125% | 902 | 384 | 2.501 | 25.407 | 0.353 | 18.879 | 49.59 | Physical/numerical fail |
+
+Acceptance requires nonlinear convergence, no temperature below the inlet by more than 1e-6 K, global mass/energy balance and final projected residual below 1e-5. Accuracy then requires <=2% pressure drop error and <=5% velocity-field, bulk rise, peak-wall rise and temperature-rise-field errors relative to 004. Every uniform case converged numerically, but low-rank scalar undershoots (about 0.0001–0.011 K) and, for some SST cases, positivity corrections prevent acceptance. Do not treat every successful workflow job as an accepted model.
+
+## Mixed-rank follow-up
+
+Hold temperature rank at 50%, and transported turbulence at 25%, while reducing velocity and pressure to 6.25% or 12.5%. All six pass the physical/numerical gate; only prescribed SST at 12.5% passes the accuracy gate. Raising thermal rank removes the undershoot but does not consistently reduce field error, indicating sensitivity to the flow/thermal coupling rather than simple thermal truncation alone.
+
+| Closure | Momentum fraction | Velocity error % | Temperature rise error % | Peak wall rise error % | s | Accuracy |
+|---|---:|---:|---:|---:|---:|---|
+| laminar | 12.5% | 0.336 | 16.562 | 5.005 | 15.86 | Fail |
+| laminar | 6.25% | 0.527 | 11.675 | 0.497 | 20.30 | Fail |
+| prescribed_sst | 12.5% | 0.216 | 3.703 | 0.721 | 30.97 | PASS |
+| prescribed_sst | 6.25% | 0.553 | 6.732 | 7.373 | 30.61 | Fail |
+| k_omega_sst | 12.5% | 0.179 | 11.270 | 1.981 | 83.89 | Fail |
+| k_omega_sst | 6.25% | 0.457 | 10.184 | 3.733 | 56.84 | Fail |
+
+## Fastest passing configuration for each closure
+
+| Closure | Method | Pressure drop (Pa) | Peak pin (°C) | Bulk rise (K) | Solve s |
+|---|---|---:|---:|---:|---:|
+| laminar | 004 full order | 1375.62 | 26.425 | 0.322082 | 70.92 |
+| laminar | 007 POD (50% momentum, 50% thermal) | 1375.73 | 26.551 | 0.322083 | 74.08 |
+| laminar | 006 helical, 257 planes | 1328.83 | 23.985 | 0.324272 | 251.98 |
+| prescribed_sst | 004 full order | 1423.95 | 23.788 | 0.322078 | 50.25 |
+| prescribed_sst | 007 POD (12.5% momentum, 50% thermal) | 1423.60 | 23.815 | 0.322080 | 30.97 |
+| prescribed_sst | 006 helical, 257 planes | 1376.94 | 22.622 | 0.324269 | 193.24 |
+| k_omega_sst | 004 full order | 1377.20 | 26.603 | 0.322076 | 156.58 |
+| k_omega_sst | 007 POD (25% momentum, 25% thermal) | 1377.25 | 26.582 | 0.322076 | 62.62 |
+| k_omega_sst | 006 helical, 257 planes | 1329.12 | 23.975 | 0.324268 | 310.51 |
+
+The observed 004-to-POD solve-time ratios are laminar 0.96x, prescribed_sst 1.62x, k_omega_sst 2.50x. High-rank dense reduced blocks can cost more than the sparse full-order factorization; full nonlinear assembly and graph flux correction remain. The 257-plane result is a different axial discretization and is not a validated fine-grid truth for wall temperature. POD reproduces the 004 discretization, including its thermal errors. No claim of out-of-sample generalization, hyper-reduction or thermally converged CFD is made.
+
+[Machine-readable measured summary](resultsSummary.json). Individual fields, axial section plots and residual histories: [uniform rank workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49337895386) and [mixed rank workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49338656039). [Regression](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49337895366): 143 tests and 6 subtests passed.

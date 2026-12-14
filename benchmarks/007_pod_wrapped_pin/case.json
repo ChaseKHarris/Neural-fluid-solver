@@ -1,5 +1,5 @@
 {
-  "status": "projected_equation_verification_pending",
+  "status": "21_converged_5_accuracy_pass",
   "reference": "../004_heated_wrapped_pin/resultsSummary.json",
   "geometry": "identical full Cartesian 65-station mesh",
   "fractions": [
@@ -15,5 +15,6 @@
     "k_omega_sst"
   ],
   "basis": "uncentered section-mass weighted snapshots; homogeneous wall modes plus exact constant/conservation enrichment",
-  "online": "Galerkin projection of every primary assembled system; full order quadrature and auxiliary conservative flux correction"
+  "online": "Galerkin projection of every primary assembled system; full order quadrature and auxiliary conservative flux correction",
+  "results": "resultsSummary.json"
 }

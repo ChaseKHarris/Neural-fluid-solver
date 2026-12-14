@@ -1,0 +1,673 @@
+{
+  "status": "21 numerically converged modal solves; five meet both physical/numerical and 5% field accuracy gates; reference not grid-converged",
+  "source": "Rounded measured POD_RESULT records from workflow jobs",
+  "workflowRuns": [
+    49337895386,
+    49338656039
+  ],
+  "reference": "004",
+  "referenceIsGridConverged": false,
+  "uniform": [
+    {
+      "closure": "laminar",
+      "fraction": 0.5,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": true,
+      "errorsPercent": {
+        "velocityField": 0.24215466,
+        "temperatureRiseField": 4.922283,
+        "pressureDrop": 0.00850386,
+        "peakWallRise": 1.953781
+      },
+      "elapsedSeconds": 74.07654,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 97,
+        "pressure": 79,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 11472,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "laminar",
+      "fraction": 0.25,
+      "temperatureFraction": 0.25,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.26595771,
+        "temperatureRiseField": 12.911306,
+        "pressureDrop": 0.053165,
+        "peakWallRise": 0.240241
+      },
+      "elapsedSeconds": 31.49736,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 49,
+        "pressure": 40,
+        "temperature": 40
+      },
+      "freeUnknowns": {
+        "momentum": 5865,
+        "temperature": 2624
+      }
+    },
+    {
+      "closure": "laminar",
+      "fraction": 0.125,
+      "temperatureFraction": 0.125,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.33583274,
+        "temperatureRiseField": 16.562061,
+        "pressureDrop": 0.0170853,
+        "peakWallRise": 5.002249
+      },
+      "elapsedSeconds": 32.78977,
+      "minTemperatureK": 293.14989067,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 20
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 1344
+      }
+    },
+    {
+      "closure": "laminar",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.0625,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.52746989,
+        "temperatureRiseField": 11.661003,
+        "pressureDrop": 0.00251309,
+        "peakWallRise": 0.508605
+      },
+      "elapsedSeconds": 19.43297,
+      "minTemperatureK": 293.13910161,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 10
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 704
+      }
+    },
+    {
+      "closure": "laminar",
+      "fraction": 0.03125,
+      "temperatureFraction": 0.03125,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 2.51033106,
+        "temperatureRiseField": 23.753076,
+        "pressureDrop": 0.41088,
+        "peakWallRise": 12.65573
+      },
+      "elapsedSeconds": 23.1436,
+      "minTemperatureK": 293.14272486,
+      "retainedPOD": {
+        "velocity": 7,
+        "pressure": 5,
+        "temperature": 5
+      },
+      "freeUnknowns": {
+        "momentum": 902,
+        "temperature": 384
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.5,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": true,
+      "errorsPercent": {
+        "velocityField": 0.25279135,
+        "temperatureRiseField": 4.914614,
+        "pressureDrop": 0.0131053,
+        "peakWallRise": 1.129286
+      },
+      "elapsedSeconds": 75.29297,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 97,
+        "pressure": 79,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 11472,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.25,
+      "temperatureFraction": 0.25,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.23269786,
+        "temperatureRiseField": 5.711985,
+        "pressureDrop": 0.0319812,
+        "peakWallRise": 3.103856
+      },
+      "elapsedSeconds": 34.02017,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 49,
+        "pressure": 40,
+        "temperature": 40
+      },
+      "freeUnknowns": {
+        "momentum": 5865,
+        "temperature": 2624
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.125,
+      "temperatureFraction": 0.125,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.21615816,
+        "temperatureRiseField": 3.703697,
+        "pressureDrop": 0.0242189,
+        "peakWallRise": 0.719842
+      },
+      "elapsedSeconds": 23.31418,
+      "minTemperatureK": 293.14979689,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 20
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 1344
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.0625,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.55342934,
+        "temperatureRiseField": 6.719088,
+        "pressureDrop": 0.168418,
+        "peakWallRise": 7.305794
+      },
+      "elapsedSeconds": 19.83439,
+      "minTemperatureK": 293.13910659,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 10
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 704
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.03125,
+      "temperatureFraction": 0.03125,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 2.49194376,
+        "temperatureRiseField": 14.012181,
+        "pressureDrop": 0.5723696,
+        "peakWallRise": 1.010738
+      },
+      "elapsedSeconds": 13.08682,
+      "minTemperatureK": 293.14280272,
+      "retainedPOD": {
+        "velocity": 7,
+        "pressure": 5,
+        "temperature": 5
+      },
+      "freeUnknowns": {
+        "momentum": 902,
+        "temperature": 384
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.5,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": 0.5,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": true,
+      "errorsPercent": {
+        "velocityField": 0.06150004,
+        "temperatureRiseField": 2.317536,
+        "pressureDrop": 0.00407376,
+        "peakWallRise": 1.560181
+      },
+      "elapsedSeconds": 179.99012,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 97,
+        "pressure": 79,
+        "temperature": 79,
+        "k": 29,
+        "omega": 32
+      },
+      "freeUnknowns": {
+        "momentum": 11472,
+        "temperature": 5120,
+        "k": 1920,
+        "omega": 2112
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.25,
+      "temperatureFraction": 0.25,
+      "turbulenceFraction": 0.25,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": true,
+      "errorsPercent": {
+        "velocityField": 0.0250818,
+        "temperatureRiseField": 0.710338,
+        "pressureDrop": 0.0038177,
+        "peakWallRise": 0.310532
+      },
+      "elapsedSeconds": 62.61728,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 49,
+        "pressure": 40,
+        "temperature": 40,
+        "k": 15,
+        "omega": 16
+      },
+      "freeUnknowns": {
+        "momentum": 5865,
+        "temperature": 2624,
+        "k": 1024,
+        "omega": 1088
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.125,
+      "temperatureFraction": 0.125,
+      "turbulenceFraction": 0.125,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.17800156,
+        "temperatureRiseField": 11.211348,
+        "pressureDrop": 0.0400582,
+        "peakWallRise": 1.984419
+      },
+      "elapsedSeconds": 46.42089,
+      "minTemperatureK": 293.14984318,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 20,
+        "k": 8,
+        "omega": 8
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 1344,
+        "k": 576,
+        "omega": 576
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.0625,
+      "turbulenceFraction": 0.0625,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.45746942,
+        "temperatureRiseField": 10.163472,
+        "pressureDrop": 0.0313601,
+        "peakWallRise": 3.744242
+      },
+      "elapsedSeconds": 57.45396,
+      "minTemperatureK": 293.13905335,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 10,
+        "k": 4,
+        "omega": 4
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 704,
+        "k": 320,
+        "omega": 320
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.03125,
+      "temperatureFraction": 0.03125,
+      "turbulenceFraction": 0.03125,
+      "converged": true,
+      "accepted": false,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 2.50065041,
+        "temperatureRiseField": 25.407323,
+        "pressureDrop": 0.3533117,
+        "peakWallRise": 18.879051
+      },
+      "elapsedSeconds": 49.59391,
+      "minTemperatureK": 293.14277107,
+      "retainedPOD": {
+        "velocity": 7,
+        "pressure": 5,
+        "temperature": 5,
+        "k": 2,
+        "omega": 2
+      },
+      "freeUnknowns": {
+        "momentum": 902,
+        "temperature": 384,
+        "k": 192,
+        "omega": 192
+      }
+    }
+  ],
+  "mixed": [
+    {
+      "closure": "laminar",
+      "fraction": 0.125,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.3358327445,
+        "temperatureRiseField": 16.56179214,
+        "pressureDrop": null,
+        "peakWallRise": 5.0050171
+      },
+      "elapsedSeconds": 15.85741,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "laminar",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.52746989,
+        "temperatureRiseField": 11.67509685,
+        "pressureDrop": null,
+        "peakWallRise": 0.4968698
+      },
+      "elapsedSeconds": 20.30182,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.125,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": true,
+      "errorsPercent": {
+        "velocityField": 0.2161581581,
+        "temperatureRiseField": 3.703056,
+        "pressureDrop": 0.0242189,
+        "peakWallRise": 0.72087635
+      },
+      "elapsedSeconds": 30.96982,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": null,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.55342934,
+        "temperatureRiseField": 6.73219625,
+        "pressureDrop": null,
+        "peakWallRise": 7.37310274
+      },
+      "elapsedSeconds": 30.61133,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 79
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 5120
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.125,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": 0.25,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.1787534583,
+        "temperatureRiseField": 11.26983305,
+        "pressureDrop": 0.040281,
+        "peakWallRise": 1.98115388
+      },
+      "elapsedSeconds": 83.88854,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 25,
+        "pressure": 20,
+        "temperature": 79,
+        "k": 15,
+        "omega": 16
+      },
+      "freeUnknowns": {
+        "momentum": 3029,
+        "temperature": 5120,
+        "k": 1024,
+        "omega": 1088
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.0625,
+      "temperatureFraction": 0.5,
+      "turbulenceFraction": 0.25,
+      "converged": true,
+      "accepted": true,
+      "accuracyTargetMet": false,
+      "errorsPercent": {
+        "velocityField": 0.45746945,
+        "temperatureRiseField": 10.18449276,
+        "pressureDrop": 0.03109,
+        "peakWallRise": 3.73315808
+      },
+      "elapsedSeconds": 56.84118,
+      "minTemperatureK": 293.15,
+      "retainedPOD": {
+        "velocity": 13,
+        "pressure": 10,
+        "temperature": 79,
+        "k": 15,
+        "omega": 16
+      },
+      "freeUnknowns": {
+        "momentum": 1611,
+        "temperature": 5120,
+        "k": 1024,
+        "omega": 1088
+      }
+    }
+  ],
+  "selected": [
+    {
+      "closure": "laminar",
+      "fraction": 0.5,
+      "temperatureFraction": 0.5,
+      "pressureDropPa": 1375.732235,
+      "peakPinC": 26.550525,
+      "bulkRiseK": 0.322082847,
+      "elapsedSeconds": 74.076535,
+      "referenceSeconds": 70.923016,
+      "referencePressurePa": 1375.615255,
+      "referencePeakPinC": 26.424994,
+      "referenceBulkRiseK": 0.322082198,
+      "freeUnknowns": 16592,
+      "referenceUnknowns": 35295,
+      "helical257": {
+        "pressureDropPa": 1328.83,
+        "peakPinC": 23.98546,
+        "bulkRiseK": 0.324271598,
+        "elapsedSeconds": 251.9814
+      },
+      "speedup": 0.95742890781811
+    },
+    {
+      "closure": "prescribed_sst",
+      "fraction": 0.125,
+      "temperatureFraction": 0.5,
+      "pressureDropPa": 1423.60215,
+      "peakPinC": 23.81537,
+      "bulkRiseK": 0.322079714,
+      "elapsedSeconds": 30.969816,
+      "referenceSeconds": 50.245404,
+      "referencePressurePa": 1423.947015,
+      "referencePeakPinC": 23.788063,
+      "referenceBulkRiseK": 0.322078076,
+      "freeUnknowns": 8149,
+      "referenceUnknowns": 35295,
+      "helical257": {
+        "pressureDropPa": 1376.9398,
+        "peakPinC": 22.6219,
+        "bulkRiseK": 0.324269044,
+        "elapsedSeconds": 193.2385
+      },
+      "speedup": 1.6223991773150992
+    },
+    {
+      "closure": "k_omega_sst",
+      "fraction": 0.25,
+      "temperatureFraction": 0.25,
+      "pressureDropPa": 1377.249405,
+      "peakPinC": 26.582257,
+      "bulkRiseK": 0.322075801,
+      "elapsedSeconds": 62.617283,
+      "referenceSeconds": 156.580522,
+      "referencePressurePa": 1377.196827,
+      "referencePeakPinC": 26.60276,
+      "referenceBulkRiseK": 0.322076003,
+      "freeUnknowns": 10601,
+      "referenceUnknowns": 45151,
+      "helical257": {
+        "pressureDropPa": 1329.1195,
+        "peakPinC": 23.97534,
+        "bulkRiseK": 0.32426778,
+        "elapsedSeconds": 310.5075
+      },
+      "speedup": 2.50059591375116
+    }
+  ],
+  "fullFreeUnknowns": {
+    "momentum": 25119,
+    "temperature": 10176,
+    "k": 4928,
+    "omega": 4928
+  },
+  "regression": {
+    "workflowRun": 49337895366,
+    "passed": 143,
+    "subtestsPassed": 6
+  },
+  "limitations": [
+    "Same geometry and all three closure solutions used in training: reproduction test, not independent inlet validation.",
+    "Full-order nonlinear assembly and thermal graph flux correction remain; not hyper-reduced.",
+    "Measured runner times vary across jobs; speedups are indicative.",
+    "Lower-rank temperatures can undershoot inlet; numerical convergence alone is insufficient."
+  ]
+}
