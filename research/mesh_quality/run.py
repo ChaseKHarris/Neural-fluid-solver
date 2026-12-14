@@ -1,5 +1,5 @@
 """Research mesh-quality sweep using the public geometry and meshing APIs."""
-import argparse
+
 from pathlib import Path
 import json
 import csv
@@ -7,6 +7,14 @@ import numpy as np
 from scipy.integrate import trapezoid
 from numericalResearch.geometry import HelicalBundle, exportGeometry, importGeometry
 from numericalResearch.meshing import (RadialPrismMesher, BundleSeeds, RefinementSettings, InflationZone, PeriodicPair, elementQuality, prismQuality, plotPrismLayer, plotTriangleQuality, exportMesh, importMesh)
+
+
+# Edit these execution settings before running this file.
+OUTPUT = Path("periodic-prism-results")
+DIMENSION = "both"
+FACTORS = None  # None runs every factor group.
+SAVE_MESH = False
+
 
 
 # Geometry, meshing controls and sweep values are visible in this implementation.
@@ -203,10 +211,4 @@ def runPeriodicPrismStudy(cfg: dict, outputDirectory: Path, dimension: str = 'bo
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("periodic-prism-results"))
-    parser.add_argument("--dimension", choices=["2", "3", "both"], default="both")
-    parser.add_argument("--factor", action="append")
-    parser.add_argument("--save-mesh", action="store_true")
-    args = parser.parse_args()
-    runPeriodicPrismStudy(CASE, args.output, args.dimension, args.factor, args.save_mesh)
+    runPeriodicPrismStudy(CASE, OUTPUT, DIMENSION, FACTORS, SAVE_MESH)

@@ -46,7 +46,7 @@ Radial cells are uniform, with positive annular measures and exact outer radius.
 
 ```bash
 python -m pip install -e .
-python benchmarks/000_single_cylindrical_channel/run.py --output pipe-reference-new
+python benchmarks/000_single_cylindrical_channel/run.py
 ```
 
 The run file constructs a `Model` with a cylindrical `PipeDomain`, `RadialMesh`, material and physical boundary conditions, and invokes the [fully developed pipe solver](../../src/numericalResearch/solvers/fullyDevelopedPipe.py) on the [radial grid](../../src/numericalResearch/meshing/radialGrid.py). Frozen numerical evidence: [reference.json](reference.json). Reference v2 supersedes the earlier pressure-prescribed calculation. Use a new output folder when regenerating. The three targeted tests passed using local isolated source modules; a full repository checkout was unavailable.

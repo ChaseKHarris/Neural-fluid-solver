@@ -64,3 +64,18 @@ def test_cavity_and_annulus_smoke(tmp_path: Path) -> None:
     result = annulus["runAnnulusCase"](cfg, "laminar_coarse_0.25", tmp_path / "annulus", console=False)
     assert result["history"][-1]["time"] == pytest.approx(.25)
     assert len(list(tmp_path.rglob("*progress.csv"))) == 2
+
+
+@pytest.mark.parametrize("path", sorted(BENCHMARKS.rglob("run.py")) + sorted((ROOT / "research").rglob("run.py")))
+def test_direct_python_execution_configuration(path: Path) -> None:
+    """Execution settings belong in Python, not a command-line parser."""
+    tree = ast.parse(path.read_text())
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            assert all(alias.name != "argparse" for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            assert node.module != "argparse"
+        elif isinstance(node, ast.Attribute):
+            assert node.attr not in ("parse_args", "argv")
+    namespace = runpy.run_path(str(path))
+    assert isinstance(namespace["OUTPUT"], Path)

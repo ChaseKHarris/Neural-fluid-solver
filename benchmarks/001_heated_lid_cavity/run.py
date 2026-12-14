@@ -12,7 +12,15 @@ from numericalResearch.meshing.quality import elementQuality
 from numericalResearch.materials import Water
 from numericalResearch.solvers import FlowSettings, Boundary, Laminar, SST
 
-import argparse
+
+# Edit these execution settings before running this file.
+OUTPUT = Path("cavity-results")
+CASES = None  # None runs all configured cases; otherwise supply a list of names.
+SUMMARIZE_ONLY = False
+CONSOLE = True
+LIVE_PLOT = False
+
+
 
 # Inputs: SI geometry, mesh resolution, material, solver and sampling.
 CASE = {
@@ -233,15 +241,8 @@ def runCavityStudy(config: dict, output: Path, selection: list[str] | None = Non
     return summarizeCavityStudy(config,output)
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('cavity-results'))
-    parser.add_argument('--case', action='append')
-    parser.add_argument('--summarize', action='store_true')
-    parser.add_argument('--live', action='store_true')
-    parser.add_argument('--quiet', action='store_true')
-    args = parser.parse_args()
-    if args.summarize:
-        summarizeCavityStudy(CASE, args.output)
+if __name__ == "__main__":
+    if SUMMARIZE_ONLY:
+        summarizeCavityStudy(CASE, OUTPUT)
     else:
-        runCavityStudy(CASE, args.output, args.case, live=args.live, console=not args.quiet)
+        runCavityStudy(CASE, OUTPUT, CASES, live=LIVE_PLOT, console=CONSOLE)

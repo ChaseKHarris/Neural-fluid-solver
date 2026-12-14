@@ -8,7 +8,14 @@ from numericalResearch.meshing import Mesh2D
 from numericalResearch.solvers import Boundary, Laminar, SST
 from numericalResearch.diagnostics.progress import SolverProgress
 
-import argparse
+
+# Edit these execution settings before running this file.
+OUTPUT = Path("stepped-results")
+CASES = None  # None runs the full configured study.
+CONSOLE = True
+LIVE_PLOT = False
+
+
 
 # Inputs: SI geometry, mesh resolution, material, solver and sampling.
 CASE = {
@@ -91,16 +98,11 @@ def plotSteppedDifferences(out: Path, n: int = 64, dt: float = .01) -> None:
                 plt.close(fig)
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('stepped-results'))
-    parser.add_argument('--case', action='append')
-    parser.add_argument('--live', action='store_true')
-    parser.add_argument('--quiet', action='store_true')
-    args = parser.parse_args()
-    for mode in CASE['models']:
+if __name__ == "__main__":
+    for mode in CASE["models"]:
         for n, dt in [(8, .01), (16, .01), (32, .01), (64, .01), (16, .02), (16, .005), (32, .005)]:
-            if args.case is None or f'{mode}_{n}_{dt:g}' in args.case:
-                print(runSteppedCase(CASE, mode, n, dt, args.output, live=args.live, console=not args.quiet)['history'][-1], flush=True)
-    if all((args.output / f'{m}_64_0.01.npz').exists() for m in ('laminar', 'sst')):
-        plotSteppedDifferences(args.output)
+            if CASES is None or f"{mode}_{n}_{dt:g}" in CASES:
+                result = runSteppedCase(CASE, mode, n, dt, OUTPUT, live=LIVE_PLOT, console=CONSOLE)
+                print(result["history"][-1], flush=True)
+    if all((OUTPUT / f"{mode}_64_0.01.npz").exists() for mode in ("laminar", "sst")):
+        plotSteppedDifferences(OUTPUT)

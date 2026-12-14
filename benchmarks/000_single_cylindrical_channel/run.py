@@ -12,7 +12,13 @@ from numericalResearch.meshing.radialGrid import RadialGrid, RadialMesh
 from numericalResearch.solvers import Boundary
 from numericalResearch.diagnostics.progress import SolverProgress
 
-import argparse
+
+# Edit these execution settings before running this file.
+OUTPUT = Path("pipe-reference-new")
+CONSOLE = True
+LIVE_PLOT = False
+
+
 
 # Inputs: SI geometry, mesh resolution, material, solver and sampling.
 CASE = {
@@ -192,8 +198,6 @@ def runReference(config: dict, outputDirectory: Path, *, progress: SolverProgres
     return ref
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('pipe-reference-new'))
-    args = parser.parse_args()
-    print(runReference(CASE, args.output, progress=SolverProgress(console=not args.quiet, livePlot=args.live))['status'])
+if __name__ == "__main__":
+    progress = SolverProgress(console=CONSOLE, livePlot=LIVE_PLOT)
+    print(runReference(CASE, OUTPUT, progress=progress)["status"])

@@ -5,7 +5,7 @@ integration, diagnostics and output. No benchmark-specific code lives in src.
 Defaults reproduce the latest periodic 3D benchmark, not an unrestricted
 full-circle solve. The numerical model has not passed spatial convergence.
 """
-import argparse
+
 import json
 from pathlib import Path
 from time import perf_counter
@@ -21,6 +21,21 @@ from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D, Surfa
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.materials import Water
 from numericalResearch.solvers import Boundary, Laminar, SST
+
+
+# Edit these execution settings before running this file.
+BACKEND = "compact"
+DIMENSION = 3
+LEVEL = 4
+ANGULAR_POINTS = 192
+SYMMETRIC_DIAGONALS = True
+MODE = "laminar"
+TIME_STEP = 0.02
+END_TIME = 1.0
+OUTPUT = Path("step-results")
+CONSOLE = True
+LIVE_PLOT = False
+
 
 
 def run(
@@ -276,28 +291,10 @@ def run(
     return summary
 
 
-def main() -> None:
-    """Select one study level and closure from the command line."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=["compact", "periodic", "graded"], default="compact")
-    parser.add_argument("--dimension", type=int, choices=[2, 3], default=3)
-    parser.add_argument("--level", type=int, choices=range(6), default=4)
-    parser.add_argument("--angular", type=int)
-    parser.add_argument("--symmetric", action=argparse.BooleanOptionalAction, default=True)
-    parser.add_argument("--mode", choices=["laminar", "sst"], default="laminar")
-    parser.add_argument("--dt", type=float, default=0.02)
-    parser.add_argument("--end", type=float, default=1.0)
-    parser.add_argument("--output", type=Path, default=Path("step-results"))
-    parser.add_argument('--live', action='store_true')
-    parser.add_argument('--quiet', action='store_true')
-    args = parser.parse_args()
-    # The original graded study used these per-level angular counts.
-    defaultAngular = [12, 16, 24, 32, 48, 64][args.level] if args.backend == "graded" else 192
-    angular = args.angular if args.angular is not None else defaultAngular
-    run(args.level, angular, args.mode, args.dt, args.end, args.output,
-        backend=args.backend, dimension=args.dimension, symmetricDiagonals=args.symmetric,
-        live=args.live, console=not args.quiet)
-
-
 if __name__ == "__main__":
-    main()
+    run(
+        LEVEL, ANGULAR_POINTS, MODE, TIME_STEP, END_TIME, OUTPUT,
+        backend=BACKEND, dimension=DIMENSION,
+        symmetricDiagonals=SYMMETRIC_DIAGONALS,
+        live=LIVE_PLOT, console=CONSOLE,
+    )

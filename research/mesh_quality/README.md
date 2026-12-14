@@ -146,9 +146,8 @@ plotPrismLayer(m,metric='triangle',station=30)
 ```
 
 ```bash
-python research/mesh_quality/run.py --output periodic-results --dimension 2
-python research/mesh_quality/run.py --output periodic-results --dimension 3 --factor axialPlanes
-python research/mesh_quality/run.py --output periodic-results --dimension 3 --save-mesh
+python research/mesh_quality/run.py
+python research/mesh_quality/run.py
 python -m pytest -q tests/testRadialPrisms.py tests/testPrisms.py tests/testMeshArchitecture.py
 ```
 

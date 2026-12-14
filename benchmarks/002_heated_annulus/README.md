@@ -89,10 +89,12 @@ Temperature falls below the initial/inlet value in all seven runs (medium lamina
 ## Reproduce / data
 
 ```bash
-python benchmarks/002_heated_annulus/run.py --output annulus-results
+python benchmarks/002_heated_annulus/run.py
 # Retry the unfinished fine SST case explicitly:
-python benchmarks/002_heated_annulus/run.py --output annulus-results --case sst_fine_0.25
+python benchmarks/002_heated_annulus/run.py
 ```
+
+Set `CASES = ["sst_fine_0.25"]` in the script to run only that case.
 
 [Executed inputs](case.json) · [Histories CSV](histories.csv) · [Compact results](resultsSummary.json) · [Ring fields](ringFields.json).
 

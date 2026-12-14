@@ -14,7 +14,14 @@ from numericalResearch.meshing.quality import elementQuality, prismQuality
 from numericalResearch.materials import Water
 from numericalResearch.solvers import FlowSettings, Boundary, Laminar, SST
 
-import argparse
+
+# Edit these execution settings before running this file.
+OUTPUT = Path("annulus-results")
+CASES = None  # None runs all configured completed cases.
+CONSOLE = True
+LIVE_PLOT = False
+
+
 
 # Inputs: SI geometry, mesh resolution, material, solver and sampling.
 CASE = {
@@ -143,14 +150,9 @@ def plotAnnulusDifferences(out: Path, level: str = 'medium', dt: float = .25) ->
                 plt.close(fig)
 
 
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('annulus-results'))
-    parser.add_argument('--case', action='append')
-    parser.add_argument('--live', action='store_true')
-    parser.add_argument('--quiet', action='store_true')
-    args = parser.parse_args()
-    for name in args.case or CASE['completedCases']:
-        print(name, runAnnulusCase(CASE, name, args.output, live=args.live, console=not args.quiet)['final'], flush=True)
-    if all((args.output / f'{m}_medium_0.25.npz').exists() for m in ('laminar', 'sst')):
-        plotAnnulusDifferences(args.output)
+if __name__ == "__main__":
+    for name in CASE["completedCases"] if CASES is None else CASES:
+        result = runAnnulusCase(CASE, name, OUTPUT, live=LIVE_PLOT, console=CONSOLE)
+        print(name, result["final"], flush=True)
+    if all((OUTPUT / f"{mode}_medium_0.25.npz").exists() for mode in ("laminar", "sst")):
+        plotAnnulusDifferences(OUTPUT)
