@@ -248,7 +248,7 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     return s, sections, z
 
 
-def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
+def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8):
     """Generate matching axial layers and connect them into volume elements."""
     s, sections, z = meshInflatedLayers(
         geometry, transverseSpacing, axialSpacing, zRange, zones, chordTolerance,
