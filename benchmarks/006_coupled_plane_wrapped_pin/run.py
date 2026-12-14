@@ -22,7 +22,7 @@ HERE=Path(__file__).resolve().parent
 BASE=HERE.parent/"004_heated_wrapped_pin"
 OUTPUT=HERE/"results"
 CASES=("laminar","prescribed_sst","k_omega_sst")
-PLANES=(5,9,17,33,65)
+PLANES=(5,9,17,33,49,65,129)
 PITCH=.0508
 TARGETS=dict(pressureRelative=.02,outletVelocityRelative=.05,temperatureRiseRelative=.05,wallPeakRelative=.05)
 BASELINE=json.loads((BASE/"resultsSummary.json").read_text())
@@ -62,7 +62,13 @@ def run(case,planes,prepared=None,output=OUTPUT):
     progress=SolverProgress(console=True,every=5)
     model=Model(ref.geometry,Water(),progress=progress)
     t=perf_counter()
-    mesh=model.generateMesh(HelicalPlaneSettings(section,planes,PITCH))
+    # A 49-plane candidate retains fine 65-grid spacing near the inlet
+    # and the previously measured hot region (~38-41 mm). Other stations
+    # retain the coarser 33-plane spacing. This is a targeted benchmark,
+    # not a general-purpose a priori adaptation rule.
+    fractions=tuple(sorted(set(range(0,65,2))|set(range(1,16,2))|set(range(41,56,2)))) if planes==49 else ()
+    fractions=tuple(x/64 for x in fractions)
+    mesh=model.generateMesh(HelicalPlaneSettings(section,planes,PITCH,stationFractions=fractions))
     meshTime=perf_counter()-t
     closure={"laminar":Laminar,"prescribed_sst":PrescribedSST,"k_omega_sst":SST}[case]()
     model.setBoundaries(boundaries(mesh,velocity,kField,omega0,case))
@@ -78,10 +84,12 @@ def run(case,planes,prepared=None,output=OUTPUT):
         fine=FlowElements(ref.mesh)
         bc=FlowBoundaries(fine,boundaries(ref.mesh,velocity,kField,omega0,case))
         d,w=bc.wallDistances(model.material.nu)
-        indices=np.arange(0,65,64//(planes-1))
+        from scipy.interpolate import interp1d
         n=len(section.points)
-        solver.distance=d.reshape(65,n)[indices].ravel()
-        solver.wallOmega=w.reshape(65,n)[indices].ravel()
+        zref=ref.mesh.points.reshape(65,n,3)[:,0,2]
+        z=mesh.points.reshape(planes,n,3)[:,0,2]
+        solver.distance=interp1d(zref,d.reshape(65,n),axis=0)(z).ravel()
+        solver.wallOmega=interp1d(zref,w.reshape(65,n),axis=0)(z).ravel()
     assemblyTime=perf_counter()-t
     t=perf_counter()
     result=solver.steady(solver.initial(**initial),raiseOnFailure=False)
@@ -91,7 +99,8 @@ def run(case,planes,prepared=None,output=OUTPUT):
     mass=sectionMass(mesh,section,state.velocity,model.material.density)
     refmass=BASELINE["cases"][0]["massFlowKgS"]
     row.update(planes=planes,nodes=mesh.nodeCount,prisms=mesh.cellCount,transverseTriangles=len(section.cells),
-        transverseNodes=n,nominalUnknowns=mesh.nodeCount*(6 if case=="k_omega_sst" else 5),
+        transverseNodes=n,nominalUnknowns=mesh.nodeCount*(7 if case=="k_omega_sst" else 5),
+        axialStationsM=mesh.metrics['axialPlaneCoordinates'],axialDistribution='targeted' if planes==49 else 'uniform',
         mappedMinimumJacobian=solver.fe.minimumMappedDeterminant,visualChordalMinimumQuality=mesh.metrics["visualChordalQuality"],
         meshSeconds=meshTime,setupSeconds=assemblyTime,sectionMassKgS=mass.tolist(),
         maxSectionMassError=float(np.max(np.abs(mass-refmass))/refmass),
@@ -123,7 +132,7 @@ def compareFields(path,refPath):
     z=f["points"].reshape(a,n,3)[:,0,2];zr=r["points"].reshape(b,n,3)[:,0,2]
     p=f["referencePoints"];t=f["referenceCells"];x=p[t];u=x[:,1]-x[:,0];v=x[:,2]-x[:,0]
     area=.5*(u[:,0]*v[:,1]-u[:,1]*v[:,0]);mass=np.bincount(t.ravel(),weights=np.repeat(area/3,3),minlength=n)
-    wz=np.ones(b);wz[[0,-1]]=.5
+    dz=np.diff(zr);wz=.5*(np.r_[0.,dz]+np.r_[dz,0.])
     def norm(x,w):
         return float(np.sqrt(np.sum(w*x*x)))
     weights=wz[:,None]*mass[None,:]
@@ -147,15 +156,16 @@ def runStudy():
                 print("PLANE_FAILURE",case,n,str(exc),flush=True)
                 rows.append(dict(case=case,planes=n,accepted=False,failure=str(exc)))
     for case in CASES:
-        ref=next((r for r in rows if r["case"]==case and r["planes"]==65 and r.get("accepted")),None)
+        ref=next((r for r in reversed(rows) if r["case"]==case and r.get("accepted")),None)
         if not ref: continue
         for row in rows:
             if row["case"]!=case or not row.get("accepted"):continue
-            n=row["planes"];row["vsMapped65"]=compareFields(OUTPUT/case/f"planes{n}"/"fields.npz",OUTPUT/case/"planes65"/"fields.npz")
-            row["vsMapped65"].update(pressureRelative=abs(row["meanStaticPressureDropPa"]-ref["meanStaticPressureDropPa"])/abs(ref["meanStaticPressureDropPa"]),
+            n=row["planes"];row["referencePlanes"]=ref["planes"]
+            row["vsFinestMapped"]=compareFields(OUTPUT/case/f"planes{n}"/"fields.npz",OUTPUT/case/f"planes{ref['planes']}"/"fields.npz")
+            row["vsFinestMapped"].update(pressureRelative=abs(row["meanStaticPressureDropPa"]-ref["meanStaticPressureDropPa"])/abs(ref["meanStaticPressureDropPa"]),
                 temperatureRiseRelative=abs(row["bulkRiseK"]-ref["bulkRiseK"])/abs(ref["bulkRiseK"]),
                 wallPeakRelative=abs(row["maxPinTemperatureK"]-ref["maxPinTemperatureK"])/abs(ref["maxPinTemperatureK"]-293.15))
-            row["axialTargetMet"]=all(row["vsMapped65"][k]<=v for k,v in TARGETS.items())
+            row["axialTargetMet"]=bool(n!=ref["planes"] and all(row["vsFinestMapped"][k]<=v for k,v in TARGETS.items()))
     OUTPUT.mkdir(exist_ok=True);(OUTPUT/"comparison.json").write_text(json.dumps(rows,indent=2)+"\n")
     return rows
 

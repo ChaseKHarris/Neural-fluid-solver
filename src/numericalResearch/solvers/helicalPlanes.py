@@ -105,6 +105,7 @@ class HelicalPlaneSettings:
     planes: int
     pitch: float
     axialQuadrature: int=4
+    stationFractions: tuple=()
 
     def generate(self,geometry):
         from numericalResearch.geometry.domainProfiles import bundleProfile
@@ -117,7 +118,10 @@ class HelicalPlaneSettings:
         s=self.section;d=elementQuality(s.points,s.cells)
         m=SectionMesh(0.,s.points,s.cells,s.edges,dict(inflationZones=[],coreElements=len(s.cells),minimumTriangleQuality=float(d["quality"].min())))
         m.bindSurfaces(g.components,{name:s.edges[s.tags==name] for name in ("pin","wire","duct")},approximate=True)
-        z=np.linspace(0.,g.length,self.planes)
+        fractions=np.linspace(0.,1.,self.planes) if not self.stationFractions else np.asarray(self.stationFractions,float)
+        if len(fractions)!=self.planes or fractions[0]!=0 or fractions[-1]!=1 or np.any(np.diff(fractions)<=0):
+            raise ValueError('Axial station fractions must be strictly increasing, spanning [0,1]')
+        z=fractions*g.length
         xyz=np.vstack([np.column_stack((rotateXY(s.points,2*np.pi*zz/self.pitch),np.full(len(s.points),zz))) for zz in z])
         mesh=buildPrismMesh(g,m,xyz,z,0.)
         mesh.bindDomain(geometry)

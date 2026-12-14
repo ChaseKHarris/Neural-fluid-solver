@@ -39,7 +39,7 @@ polygonal approximation is still the measured 004 reference section.
 ![Common 3D reference mesh](../004_heated_wrapped_pin/figures/common3Dmesh.svg)
 
 Each candidate uses the same 236 triangles and 159 reference vertices.
-The axial basis is continuous piecewise linear, with 5, 9, 17, 33 or 65
+The axial basis is continuous piecewise linear, with 5, 9, 17, 33, 49, 65 or 129
 planes, not a collection of independent 2D solves. Pressure, momentum,
 temperature and turbulence transport are coupled over the entire pitch.
 Four Gauss points along each axial interval integrate the curved map.
@@ -48,7 +48,7 @@ only; mapped Jacobians are analytic and positive. Their chordal mean ratio
 is not a shape metric for the curved coordinate elements.
 
 The wall-distance field and omega wall values for both SST-based cases
-are sampled from the same fine 65-plane chordal discretization as 004.
+are sampled or axially interpolated from the same fine 65-plane chordal discretization as 004.
 This isolates the effect of the axial solution DOFs from changing the wall
 distance approximation. No wall-resolved turbulence validation is claimed.
 
@@ -58,7 +58,9 @@ distance approximation. No wall-resolved turbulence validation is claimed.
 | 9 | 1,888 | 1,431 | 7.22 |
 | 17 | 3,776 | 2,703 | 3.82 |
 | 33 | 7,552 | 5,247 | 1.97 |
+| 49 (targeted) | 11,328 | 7,791 | 1.33 |
 | 65 | 15,104 | 10,335 | 1.0 |
+| 129 | 30,208 | 20,511 | 0.50 |
 
 ## Comparison and acceptance
 
@@ -66,12 +68,12 @@ Run `python benchmarks/006_coupled_plane_wrapped_pin/run.py`. Each run saves
 the actual fields and section plots, numerical convergence, global and
 per-plane continuity, pressure drop, wall temperature, bulk temperature rise,
 wall time and peak process memory. Compare the candidate interpolated fields
-on the common reference-coordinate nodes with the 65-plane mapped solution,
+on the common reference-coordinate nodes with the finest mapped solution,
 and compare that solution with the existing Cartesian 004 results separately.
 
 The provisional axial-accuracy targets are 2% pressure drop, 5% outlet
 velocity weighted L2 error, 5% bulk-temperature rise and 5% peak pin
-temperature rise. A 65-plane reference is not automatically mesh-converged;
+temperature rise. A 129-plane reference is not automatically mesh-converged;
 a finer axial run is required if the last independent refinement has not
 stabilized. Transverse discretization is fixed for this stage. Local
 continuity and numerical diffusion are reported separately from nonlinear

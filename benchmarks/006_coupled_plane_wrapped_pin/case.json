@@ -19,18 +19,21 @@
       9,
       17,
       33,
-      65
+      49,
+      65,
+      129
     ],
     "transverseTriangles": 236,
     "transverseNodes": 159,
     "axialQuadrature": 4,
-    "reference": "65 mapped planes and existing 65-plane Cartesian chordal results",
+    "reference": "129 mapped planes and 65-plane Cartesian chordal results",
     "targets": {
       "pressureRelative": 0.02,
       "outletVelocityRelative": 0.05,
       "temperatureRiseRelative": 0.05,
       "wallPeakRelative": 0.05
     },
-    "POD": "separate snapshot compression diagnostic"
+    "POD": "separate snapshot compression diagnostic",
+    "targeted49": "33-plane grid plus 16 additional stations at original 65-grid odd indices 1..15 and 41..55"
   }
 }
