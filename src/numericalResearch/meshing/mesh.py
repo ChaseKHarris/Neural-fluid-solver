@@ -16,33 +16,43 @@ class Mesh:
     @property
     def cellCount(self): return len(self.cells)
 
-    def plot(self, *, maxFaces: int = 20000, layer: int | None = None):
-        """Plot 2D elements or actual exterior 3D facets (bounded display size)."""
-        from .plotting import plotSectionMesh, plotVolumeMesh
-        if self.cellType == "triangle":
-            return plotSectionMesh(self)
-        if self.cellType == "hexahedron":
-            return plotVolumeMesh(self, layer=layer)
-        if layer is not None:
-            from .layerQuality import plotPrismLayer
-            if self.cellType != "prism":
-                raise ValueError("Layer plots require an ordered prism sweep")
-            return plotPrismLayer(self, station=layer)
-        import matplotlib.pyplot as plt
-        from mpl_toolkits.mplot3d.art3d import Poly3DCollection
-        topology = self.faceTopology()
-        faces = topology.faces[topology.boundaryIds]
-        if len(faces) > maxFaces:
-            raise ValueError("Exterior facet plot exceeds budget; crop or select a layer")
-        points = self.nodeCoordinates(faces.ravel()).reshape(*faces.shape, 3) * 1000
-        fig = plt.figure(figsize=(8, 6))
-        ax = fig.add_subplot(111, projection="3d")
-        ax.add_collection3d(Poly3DCollection(points, facecolors="#a7c9d9", edgecolors="#31566d", linewidths=.25))
-        p = points.reshape(-1, 3)
-        ax.auto_scale_xyz(*p.T)
-        ax.set_box_aspect(np.maximum(np.ptp(p, axis=0), 1e-9))
-        ax.set(xlabel="x (mm)", ylabel="y (mm)", zlabel="z (mm)")
-        return fig
+    def plot(self, *, mode: str = "mesh", metric: str = "quality",
+             cmap: str = "RdYlGn", vmin: float | None = None,
+             vmax: float | None = None, colorbar: bool = True,
+             transparentAbove: float | None = None, alpha: float = 1.,
+             edges: bool = True, maxFaces: int = 20000,
+             layer: int | None = None):
+        """Visualize actual mesh elements or quality; return a Matplotlib figure.
+
+        Parameters
+        ----------
+        mode : {"mesh", "quality"}
+            Wireframe/exterior mesh or cell-wise scalar quality.
+        metric : str
+            Key from qualityDiagnostics, e.g. quality (mean ratio, 1 is best),
+            aspect, sizeRatio, measure, size, or prism scaledJacobian.
+        cmap, vmin, vmax : str, float, float
+            Matplotlib colormap and limits; None uses the plotted data extrema.
+        colorbar : bool
+            Show a scalar colorbar in quality mode.
+        transparentAbove : float or None
+            In 3D quality mode, cells at or above this value are completely
+            omitted, exposing poor interior cells. Use with higher-is-better
+            metrics. The color limits describe displayed cells unless explicit.
+        alpha : float
+            Opacity of displayed filled faces, between zero and one.
+        edges : bool
+            Draw cell outlines.
+        maxFaces : int
+            Hard rendering budget; use a layer or quality filter for large meshes.
+        layer : int or None
+            For a prism sweep, plot the specified axial node layer as actual
+            triangles (quality uses triangle metrics). For voxels, select a slab.
+        """
+        from .meshVisualization import plotMesh
+        return plotMesh(self, mode=mode, metric=metric, cmap=cmap, vmin=vmin,
+                        vmax=vmax, colorbar=colorbar, transparentAbove=transparentAbove,
+                        alpha=alpha, edges=edges, maxFaces=maxFaces, layer=layer)
 
     def faceTopology(self):
         from .topology import CellTopology

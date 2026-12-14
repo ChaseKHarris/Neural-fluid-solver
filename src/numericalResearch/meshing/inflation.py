@@ -118,8 +118,8 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     result=SectionMesh(coordinate,points,e,bd,metrics); result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components}); result.geometryFingerprint=geometryFingerprint(geometry); return result
 
 
-def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
-    """Sweep fitted wall strips and harmonic-deformed core through an axial span.
+def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
+    """Generate matching axial layers before connecting any volume elements.
     Choose linear prisms or conforming tetrahedral subdivision. Preserves
     layers and component tags. Large helical rotations may invert core elements;
     reject rather than silently repairing. No full-turn guarantee.
@@ -142,6 +142,16 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         if len(free): q[free]=p[free]+np.column_stack([solve(-link@(q[fixed]-p[fixed])[:,i]) for i in range(2)])
         if np.any(elementQuality(q,s.triangles)['measure']<=0): raise RuntimeError('Helical sweep inverted a section; shorten axial span or use cut mesh')
         sections.append(np.column_stack((q,np.full(n,zz))))
+    return s, sections, z
+
+
+def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
+    """Generate matching axial layers and connect them into volume elements."""
+    s, sections, z = meshInflatedLayers(
+        geometry, transverseSpacing, axialSpacing, zRange, zones, chordTolerance,
+        minQuality, maxElements, seeds, coreRefinementIterations,
+        coreRefinementOptions, gapCheckStations, elementType)
+    p=s.points; n=len(p); nz=len(z)-1; z0,z1=zRange
     points=np.vstack(sections)
     if elementType=="prism":
         from .prisms import buildPrismMesh
