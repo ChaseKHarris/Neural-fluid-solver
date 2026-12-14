@@ -9,6 +9,7 @@ from numericalResearch.geometry.planes import AxisPlane
 
 @dataclass(frozen=True)
 class RefinementSettings:
+    """Quality-driven bounded passes; maxSizeRatio is an adjacent area/volume ratio.\n\n    Triangles use edge-candidate scoring, coarse-side grading and backtracking\n    smoothing. maxFlips enables quality-improving interior diagonal changes.\n    Inflation strips are reserved separately; only the core is refined.\n    """
     iterations: int = 2
     targetQuality: float = .2
     maxSplitFraction: float = .15
