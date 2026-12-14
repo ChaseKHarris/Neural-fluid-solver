@@ -101,6 +101,7 @@ class ScrewCutMeshSettings:
     snapMinVolumeRatio: float = .3
     pairSeamSnaps: bool = True
     qualityRepairPasses: int = 0
+    wallRepairPasses: int = 0
     maxBackgroundTetrahedra: int = 2_000_000
     maxElements: int = 8_000_000
     minQuality: float = .3
@@ -137,6 +138,9 @@ class ScrewCutMeshSettings:
         if self.qualityRepairPasses:
             from .tetQualityRepair import optimizeTetQuality
             m=optimizeTetQuality(m,geometry,self.minQuality,self.qualityRepairPasses)
+        if self.wallRepairPasses and m.metrics['minimumTetQuality']<=self.minQuality:
+            from .tetQualityRepair import repairWallVertices
+            m=repairWallVertices(m,geometry,self.minQuality,self.wallRepairPasses)
         return m
 
     def assemble(self,geometry,sector):

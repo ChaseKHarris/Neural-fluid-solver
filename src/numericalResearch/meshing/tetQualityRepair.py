@@ -103,3 +103,97 @@ def optimizeTetQuality(mesh, geometry, target=.3, passes=8, maxMoves=500, maxSwa
     result.bindSurfaces(geometry.components,{name:mesh.surface(name).facets for name in mesh.surfaceNames},approximate=True)
     result.geometryFingerprint=mesh.geometryFingerprint
     return result
+
+
+def repairWallVertices(mesh,geometry,target=.3,passes=3):
+    """Local projected wall repair of an approximate cut mesh.
+
+    End-plane nodes and patch junctions are immutable. A move must improve
+    the worst incident tetrahedron, keep positive volumes, and not worsen
+    either the wall-node field residual or the maximum/RMS residual over
+    the affected exterior facets. This changes the approximate wall within
+    those tests; it is not a claim of exact CAD conformity.
+    """
+    p=mesh.points.copy(); t=mesh.cells; bd=mesh.boundaryFaces
+    from scipy.sparse import coo_matrix
+    star=coo_matrix((np.ones(t.size),(t.ravel(),np.repeat(np.arange(len(t)),4))),
+                    shape=(len(p),len(t))).tocsr()
+    boundaryStar=coo_matrix((np.ones(bd.size),(bd.ravel(),np.repeat(np.arange(len(bd)),3))),
+                    shape=(len(p),len(bd))).tocsr()
+    # A boundary vertex on multiple named patches is a geometric feature.
+    names=[set() for _ in p]
+    for name in mesh.surfaceNames:
+        for v in np.unique(mesh.surface(name).facets): names[v].add(name)
+    zlo,zhi=float(p[:,2].min()),float(p[:,2].max())
+    original=elementQuality(p,t)["measure"].sum()
+    history=[]
+    for it in range(passes):
+        d=elementQuality(p,t); bad=np.flatnonzero(d["quality"]<=target)
+        if not len(bad): break
+        candidates=list(dict.fromkeys(t[bad[np.argsort(d["quality"][bad])]].ravel().tolist()))
+        moves=0
+        for v in candidates:
+            if len(names[v])!=1 or names[v]&{"crop","inlet","outlet"} or min(abs(p[v,2]-zlo),abs(p[v,2]-zhi))<1e-13: continue
+            cells=star.indices[star.indptr[v]:star.indptr[v+1]]
+            faces=boundaryStar.indices[boundaryStar.indptr[v]:boundaryStar.indptr[v+1]]
+            old=p[v].copy(); before=elementQuality(p,t[cells])["quality"].min()
+            if before>target or not len(faces): continue
+            local=np.unique(t[cells]); scale=float(np.linalg.norm(p[local]-old,axis=1).max())
+            if scale<=0: continue
+            f0,owner=geometry.clearance(old[None]); f0=float(f0[0])
+            if owner[0] not in names[v]: continue
+            centers=p[bd[faces]].mean(axis=1)
+            residual0,tag0=geometry.clearance(centers)
+            # Sample directions in the local field tangent plane.
+            eps=max(scale*1e-4,1e-10)
+            basis=np.eye(3)*eps
+            f,_=geometry.clearance(np.vstack((old+basis,old-basis)))
+            normal=(f[:3]-f[3:])/(2*eps); length=np.linalg.norm(normal)
+            if not np.isfinite(length) or length<.2: continue
+            n=normal/length; u=np.eye(3)[np.argmin(np.abs(n))]
+            u-=np.dot(u,n)*n; u/=np.linalg.norm(u); w=np.cross(n,u)
+            a=np.linspace(0,2*np.pi,24,endpoint=False)
+            directions=np.cos(a)[:,None]*u+np.sin(a)[:,None]*w
+            samples=np.vstack((old,*(old+scale*r*directions for r in (.025,.05,.10,.15,.22))))
+            projected=[]; targets=[]
+            for goal in (f0,.5*f0,0.):
+                trial=samples.copy()
+                # Project onto a level set; reject discontinuity/nonconvergence.
+                for step in range(4):
+                    field,_=geometry.clearance(trial)
+                    f,_=geometry.clearance(np.vstack([trial+e for e in basis]+[trial-e for e in basis]))
+                    grad=(f[:3*len(trial)].reshape(3,-1).T-f[3*len(trial):].reshape(3,-1).T)/(2*eps)
+                    stepLength=np.maximum(np.sum(grad*grad,axis=1),1e-15)
+                    trial-=((field-goal)/stepLength)[:,None]*grad
+                projected.append(trial); targets.extend([goal]*len(trial))
+            xyz=np.vstack(projected); fnew,tag=geometry.clearance(xyz)
+            good=(np.abs(fnew)<=abs(f0)+1e-9)&(tag==owner[0])&(np.linalg.norm(xyz-old,axis=1)<=.25*scale)&(np.abs(fnew-np.asarray(targets))<max(1e-9,eps))
+            best=before; bestPoint=old
+            for point in xyz[good]:
+                p[v]=point
+                q=elementQuality(p,t[cells])
+                if q["measure"].min()<=0 or q["quality"].min()<=best+1e-9: continue
+                residual,tags=geometry.clearance(p[bd[faces]].mean(axis=1))
+                if np.any(tags!=tag0) or np.max(np.abs(residual))>np.max(np.abs(residual0))+1e-9 or np.linalg.norm(residual)>np.linalg.norm(residual0)+1e-9: continue
+                best=float(q["quality"].min()); bestPoint=point.copy()
+            p[v]=bestPoint
+            if best>before+1e-9: moves+=1
+        d=elementQuality(p,t)
+        history.append(dict(passIndex=it+1,wallMoves=moves,minimumQuality=float(d["quality"].min()),
+            cellsBelowTarget=int(np.count_nonzero(d["quality"]<=target))))
+        if not moves: break
+    d=elementQuality(p,t)
+    if np.any(d["measure"]<=0): raise RuntimeError("Wall repair inverted a cell")
+    residual,_=geometry.clearance(p[bd].mean(axis=1))
+    bad=np.flatnonzero(d["quality"]<=target)
+    metrics=dict(mesh.metrics,wallRepairHistory=history,
+        minimumTetQuality=float(d["quality"].min()),qualityP01=float(np.quantile(d["quality"],.01)),
+        minimumVolume=float(d["measure"].min()),volume=float(d["measure"].sum()),
+        wallRepairRelativeVolumeChange=float(abs(d["measure"].sum()-original)/original),
+        wallCentroidResidualMax=float(np.max(np.abs(residual))),
+        cellsBelowTarget=len(bad),qualityTargetMet=bool(d["quality"].min()>target),
+        remainingBadCellCenters=p[t[bad]].mean(axis=1).tolist())
+    result=TetMesh(p,t,bd,metrics)
+    result.bindSurfaces(geometry.components,{name:mesh.surface(name).facets for name in mesh.surfaceNames},approximate=True)
+    result.geometryFingerprint=mesh.geometryFingerprint
+    return result
