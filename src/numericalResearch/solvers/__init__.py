@@ -7,3 +7,5 @@ from .turbulence import Laminar, SST, PrescribedSST
 
 
 from .helical import HelicalSection, solveHelical
+
+from .helicalPlanes import HelicalPlaneSettings, HelicalFlowElements

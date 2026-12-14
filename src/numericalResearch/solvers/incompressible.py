@@ -68,7 +68,12 @@ class IncompressibleSolver:
         self.progress = progress
         self.thermalDiagnostics = {}
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
-        self.fe=FlowElements(mesh); self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
+        if mesh.metrics.get('method')=='helical_mapped_planes':
+            from .helicalPlanes import HelicalFlowElements
+            self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'])
+        else:
+            self.fe=FlowElements(mesh)
+        self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
         self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
 
     def initial(self,velocity=None,pressure=0.,temperature=293.15,k=1e-6,omega=1.,time=0.):
