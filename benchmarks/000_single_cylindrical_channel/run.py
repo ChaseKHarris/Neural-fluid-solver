@@ -7,7 +7,7 @@ from scipy import __version__ as scipyVersion
 from numericalResearch.solvers.fullyDevelopedPipe import pipeExact, pipeExactProfiles, PipeSettings, reconstructPipeFields
 from numericalResearch.diagnostics.convergence import observedOrder, relativeError
 from numericalResearch import Model, DevelopedInlet, Water
-from numericalResearch.geometry import Cylinder, PipeDomain
+from numericalResearch.geometry import Cylinder, FluidDomain
 from numericalResearch.meshing.radialGrid import RadialGrid, RadialMesh
 from numericalResearch.solvers import Boundary
 from numericalResearch.diagnostics.progress import SolverProgress
@@ -29,7 +29,7 @@ REFERENCE_SETTINGS = dict(method='lu',tolerance=1e-9)
 def solvePipe(inputs: dict, cells: int, method: str = "lu", tolerance: float = 1e-9,
               *, progress: SolverProgress | None = None) -> dict:
     """Construct the reduced pipe model using explicit geometry, mesh and BCs."""
-    geometry = PipeDomain(Cylinder(inputs["diameter"] / 2), inputs["length"])
+    geometry = FluidDomain("wall", Cylinder(inputs["diameter"] / 2), inputs["length"])
     liquid = Water(density=inputs["density"], viscosity=inputs["viscosity"],
                    conductivity=inputs["conductivity"], specificHeat=inputs["specificHeat"])
     model = Model(geometry, liquid, progress=progress or SolverProgress(console=False))

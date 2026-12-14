@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 import numpy as np
 from numericalResearch import Model
-from numericalResearch.geometry import annularDomain
+from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
 from numericalResearch.meshing import Mesh3D
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.meshing.quality import elementQuality, prismQuality
@@ -54,13 +54,12 @@ def runAnnulusCase(cfg: dict, name: str, out: Path, *, live: bool = False, conso
     out.mkdir(parents=True,exist_ok=True)
     spec = cfg['meshes'][level]
     # Geometry and discretization.
-    geometry = annularDomain(
-        innerRadius=cfg['innerDiameter'] / 2,
-        outerRadius=cfg['outerDiameter'] / 2,
-        length=cfg['length'],
-    )
-    a, b = geometry.a, geometry.b
-    L = geometry.length
+    a = cfg['innerDiameter'] / 2
+    b = cfg['outerDiameter'] / 2
+    L = cfg['length']
+    envelope = FluidDomain("outer", Cylinder(b), L)
+    pin = StructuralDomain("inner", Cylinder(a), L)
+    geometry = envelope - pin
     U = cfg['meanVelocity']
     T0 = cfg['inletTemperature']
     liquid = Water(density=cfg['density'], viscosity=cfg['viscosity'],

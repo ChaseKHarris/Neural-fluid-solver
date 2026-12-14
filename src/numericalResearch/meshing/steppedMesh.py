@@ -19,10 +19,14 @@ class GradedAnnulusMesher:
     growth: float=1.25
     angularPoints: int=16
     symmetricDiagonals: bool=True
+    axialSpacing: float | None = None
+    surfaceSeeds: tuple = ()
     def _partition(self, ends: list[float] | tuple[float, ...], axis: str) -> np.ndarray:
         """Apply the common inflation spacing to each geometric interval."""
         # Graded layer coordinates from the common InflationZone API; mirrored at
         # pin, duct, and step planes (extra refinement outside the shoulders).
+        if self.axialSpacing is not None and (not np.isfinite(self.axialSpacing) or self.axialSpacing <= 0):
+            raise ValueError('Positive finite axial spacing required')
         if self.layers<1 or self.coreSpacing<=0 or self.totalThickness<=0 or self.growth<=0:
             raise ValueError('Invalid mesh settings')
         d=InflationZone.fromThickness(axis,self.totalThickness,self.layers,self.growth).distances
@@ -30,12 +34,15 @@ class GradedAnnulusMesher:
         for a,b in zip(ends[:-1],ends[1:]):
             if 2*d[-1]>=b-a:
                 raise ValueError('Inflation exceeds interval')
-            n=max(1,int(np.ceil((b-a-2*d[-1])/self.coreSpacing)))
+            spacing = min(self.coreSpacing, self.axialSpacing) if axis == 'axial' and self.axialSpacing is not None else self.coreSpacing
+            n=max(1,int(np.ceil((b-a-2*d[-1])/spacing)))
             x=np.r_[a+d[:-1],np.linspace(a+d[-1],b-d[-1],n+1),b-d[-2::-1]]
             chunks.append(x[:-1])
         return np.r_[np.concatenate(chunks),ends[-1]]
     def arrays(self, g: AnnularDomain, dimension: int) -> tuple[np.ndarray, np.ndarray, str, np.ndarray, np.ndarray]:
         """Local (z,r) triangle or physical (x,y,z) wedge coordinates."""
+        if self.surfaceSeeds:
+            raise ValueError('Resolve named surface seeds through the domain mesh request')
         r = self._partition(sorted(set((*g.innerRadii, g.outerRadius))), 'radial')
         z = self._partition(g.axialStations, 'axial')
         nr,nz=len(r),len(z)

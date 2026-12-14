@@ -53,7 +53,8 @@ class RadialMesh:
     cells: int
 
     def generate(self, geometry, mesher=None) -> RadialGrid:
-        from numericalResearch.geometry import PipeDomain
-        if not isinstance(geometry, PipeDomain) or mesher is not None:
-            raise TypeError("Radial mesh requires a straight circular pipe")
-        return RadialGrid(geometry.cylinder.radius, self.cells)
+        from numericalResearch.geometry.domainProfiles import pipeProfile
+        if mesher is not None:
+            raise TypeError('Radial mesh uses its own cell count')
+        profile = pipeProfile(geometry)
+        return RadialGrid(profile.cylinder.radius, self.cells)

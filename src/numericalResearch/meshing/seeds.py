@@ -20,6 +20,11 @@ class SurfaceSeed:
     surfaceSpacing: float | None = None
 
     def __post_init__(self) -> None:
+        from numericalResearch.geometry import PrimitiveDomain
+        if isinstance(self.surface, PrimitiveDomain):
+            object.__setattr__(self, 'surface', self.surface.name)
+        if not isinstance(self.surface, str) or not self.surface:
+            raise ValueError('Surface seed requires a primitive name')
         for value in (self.circumferentialPoints, self.pointsPerFace):
             if value is not None and (not isinstance(value, Integral) or value < 2):
                 raise ValueError("Seed counts must be integers >= 2")

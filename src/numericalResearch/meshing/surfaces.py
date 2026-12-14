@@ -20,7 +20,12 @@ class SurfaceSelection:
 def bindSectionSurfaces(mesh,geometry,chordTolerance):
     if not hasattr(geometry,'boundaryOwners'): return
     tags=geometry.boundaryOwners(mesh.points[mesh.boundaryEdges].mean(axis=1),mesh.coordinate,chordTolerance)
-    mesh.bindSurfaces(geometry.components,{c.name:mesh.boundaryEdges[tags==c.name] for c in geometry.components})
+    from numericalResearch.geometry import Domain
+    if isinstance(geometry, Domain):
+        names = [name for name in geometry.surfaceNames() if np.any(tags == name)]
+        mesh.bindSurfaces(geometry.components, {name: mesh.boundaryEdges[tags == name] for name in names})
+    else:
+        mesh.bindSurfaces(geometry.components,{c.name:mesh.boundaryEdges[tags==c.name] for c in geometry.components})
 
 
 def bindVoxelSurfaces(mesh,geometry):

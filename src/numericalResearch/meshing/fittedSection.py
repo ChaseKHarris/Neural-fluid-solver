@@ -10,7 +10,7 @@ from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
-def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False,interiorPattern="cartesian"):
+def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False,interiorPattern="cartesian",boundarySpacing=None):
     """Recover every polygon boundary segment, with optional minimum triangle quality gate.
     spacing targets interior points and maximum boundary segment length, not a guaranteed
     maximum edge length. A failed recovery raises rather than returning an invalid mesh.
@@ -28,7 +28,10 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     for ring in rings:
         start=len(points)
         for a,b in zip(ring,np.roll(ring,-1,axis=0)):
-            n=1 if preserveBoundarySeeds else max(1,int(np.ceil(np.linalg.norm(b-a)/spacing)))
+            target = spacing if boundarySpacing is None else float(boundarySpacing((a+b)/2))
+            if not np.isfinite(target) or target <= 0:
+                raise ValueError('Invalid boundary seed spacing')
+            n=1 if preserveBoundarySeeds else max(1,int(np.ceil(np.linalg.norm(b-a)/target)))
             points.extend(a+(b-a)*t/n for t in range(n))
         stop=len(points); edges.extend(zip(range(start,stop),np.roll(np.arange(start,stop),-1)))
     p=np.asarray(points); boundary=np.asarray(edges,dtype=int)

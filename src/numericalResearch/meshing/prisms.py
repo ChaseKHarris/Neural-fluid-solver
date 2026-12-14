@@ -27,8 +27,12 @@ def buildPrismMesh(geometry,section,points,z,minQuality,dynamicWallTags=False):
         a,b=section.surface(name).facets.T; quad=np.column_stack((a,b,b+n,a+n)); tags[name]=(quad[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,4)
     if dynamicWallTags:
         wall=np.vstack([tags[name] for name in section.surfaceNames]); _,owners=geometry.clearance(points[wall].mean(axis=1)); tags.update({name:wall[owners==name] for name in section.surfaceNames})
-    for k,name in ((0,'inlet' if z[0]==0 else 'crop'),(nz,'outlet' if z[-1]==geometry.length else 'crop')):
+    from numericalResearch.geometry import Domain
+    lo, hi = (geometry.bounds[2], geometry.bounds[5]) if isinstance(geometry, Domain) else (0., geometry.length)
+    for k,name in ((0,'inlet' if z[0]==lo else 'crop'),(nz,'outlet' if z[-1]==hi else 'crop')):
         end=tri+k*n; tags[name]=np.vstack((tags[name],np.column_stack((end,end[:,2]))))
+    if isinstance(geometry, Domain) and not len(tags['crop']):
+        tags.pop('crop')
     assigned=np.vstack(list(tags.values())); keys=canonicalFaces(assigned)
     if len(keys)!=len(bd) or not np.array_equal(np.unique(keys,axis=0),bd): raise RuntimeError('Prism boundary partition mismatch')
     wall=np.vstack([tags[name] for name in section.surfaceNames]); residual,_=geometry.clearance(points[wall].mean(axis=1))

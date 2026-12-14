@@ -3,7 +3,7 @@ import json,time
 from pathlib import Path
 import numpy as np
 from numericalResearch import Model, DevelopedInlet, ProjectionSettings, Water
-from numericalResearch.geometry import annularDomain, AxisPlane
+from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain, AxisPlane
 from numericalResearch.meshing import Mesh2D
 from numericalResearch.solvers import Boundary, Laminar, SST
 from numericalResearch.diagnostics.progress import SolverProgress
@@ -29,7 +29,10 @@ def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path, *, live: 
     end=cfg['study']['endTime']
     # Geometry and discretization.
     g = cfg['geometry']
-    geometry = annularDomain(g['a'], g['b'], g['length'], ((g['z0'], g['step']), (g['z1'], g['a'])))
+    envelope = FluidDomain('outer', Cylinder(g['b']), g['length'])
+    pin = StructuralDomain('pin', Cylinder(g['a']), g['length'], surfaceName='heated')
+    collar = StructuralDomain('collar', Cylinder(g['step']), g['z1']-g['z0'], z0=g['z0'], surfaceName='heated')
+    geometry = envelope - (pin + collar)
     props = cfg['liquid']
     liquid = Water(props['rho'], props['mu'], props['conductivity'], props['cp'])
     model = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live))

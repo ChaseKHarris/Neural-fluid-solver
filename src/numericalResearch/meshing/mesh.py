@@ -73,6 +73,16 @@ class Mesh:
             a=np.asarray(f,dtype=np.int64).copy(); a.setflags(write=False); arrays[name]=a
         self._surfaceFacets=MappingProxyType(arrays); self._approximateSurfaces=approximate
 
+    def bindDomain(self, geometry) -> None:
+        """Associate a generated mesh with its original immutable CSG expression."""
+        from numericalResearch.geometry import Domain
+        from numericalResearch.geometry.geometryIO import geometryFingerprint
+        if not isinstance(geometry, Domain):
+            raise TypeError("Expected physical domain")
+        self._surfaceComponents = MappingProxyType({leaf.name: leaf for leaf in geometry.leaves()})
+        self.geometryFingerprint = geometryFingerprint(geometry)
+        self.domain = geometry
+
     @property
     def surfaceNames(self): return tuple(getattr(self,'_surfaceFacets',{}))
 
@@ -80,9 +90,9 @@ class Mesh:
         """Select one or multiple component objects/IDs. Shared nodes are deduplicated."""
         names=[]
         for c in components:
-            name=c if isinstance(c,str) else c.name
+            name=c if isinstance(c,str) else getattr(c, 'patch', c.name)
             if name not in self.surfaceNames: raise KeyError(f'Unknown surface {name}')
-            if not isinstance(c,str) and self._surfaceComponents.get(name)!=c: raise ValueError('Component does not match mesh geometry')
+            if not isinstance(c,str) and self._surfaceComponents.get(c.name)!=c: raise ValueError('Component does not match mesh geometry')
             if name not in names: names.append(name)
         if not names: raise ValueError('Select at least one surface')
         facets=np.concatenate([self._surfaceFacets[n] for n in names]); ids=np.unique(facets); xyz=self.nodeCoordinates(ids)

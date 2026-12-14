@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from .materials import Material, Liquid, Water
-from .geometry import AnnularDomain, PipeDomain, Rectangle, BundleGeometry
+from .geometry import Domain, DomainKind
+from .geometry.domainProfiles import annularProfile, pipeProfile
 from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil, AxisymmetricGrid
 from .solvers.axisymmetric import AxisymmetricSolver
 from .meshing.radialGrid import RadialMesh, RadialGrid
@@ -95,8 +96,9 @@ class Model:
     changing a condition invalidates the previous solver and results.
     """
 
-    def __init__(self, geometry: AnnularDomain | PipeDomain | Rectangle | BundleGeometry, material: Material = Water(), *,
+    def __init__(self, geometry: Domain, material: Material = Water(), *,
                  progress: SolverProgress | None = None) -> None:
+        self._validateMaterial(geometry, material)
         self._geometry = geometry
         self._material = material
         self.mesh = None
@@ -109,8 +111,18 @@ class Model:
         self.progress = progress if progress is not None else SolverProgress()
         self.results = ModelResults(self.progress)
 
+    @staticmethod
+    def _validateMaterial(geometry: Domain, material: Material) -> None:
+        """Physical role and assigned material must be consistent."""
+        from .materials import Solid
+        if not isinstance(geometry, Domain):
+            raise TypeError("Model geometry must be a named physical Domain")
+        expected = Liquid if geometry.kind == DomainKind.FLUID else Solid
+        if not isinstance(material, expected):
+            raise TypeError(f"{geometry.kind.value} region requires a {expected.__name__} material")
+
     @property
-    def geometry(self) -> AnnularDomain | PipeDomain | Rectangle | BundleGeometry:
+    def geometry(self) -> Domain:
         return self._geometry
 
     @property
@@ -122,8 +134,9 @@ class Model:
         """Read-only boundary assignments; use setBoundary or setBoundaries."""
         return MappingProxyType(self._boundaries)
 
-    def setGeometry(self, geometry: AnnularDomain | PipeDomain | Rectangle | BundleGeometry) -> None:
+    def setGeometry(self, geometry: Domain) -> None:
         """Replace geometry and invalidate the mesh, boundary assignments and results."""
+        self._validateMaterial(geometry, self.material)
         self._geometry = geometry
         self.mesh = None
         self.mesher = None
@@ -133,8 +146,7 @@ class Model:
 
     def setMaterial(self, material: Material) -> None:
         """Replace material without remeshing; invalidate the assembled solver."""
-        if not isinstance(material, Material):
-            raise TypeError("Expected material")
+        self._validateMaterial(self.geometry, material)
         self._material = material
         self._invalidate()
 
@@ -199,8 +211,9 @@ class Model:
         inputs instead of silently substituting a backend default.
         """
         self._checkFlow()
-        if not isinstance(self.geometry, AnnularDomain) or not isinstance(closure, (Laminar, SST)):
+        if not isinstance(closure, (Laminar, SST)):
             raise TypeError("Projection requires concentric annular geometry and laminar/SST closure")
+        profile = annularProfile(self.geometry)
         if isinstance(closure, SST) and closure != SST():
             raise ValueError("Projection uses the fixed SST closure constants")
         if set(self.boundaries) != {'inlet', 'outlet', 'heated', 'outer'}:
@@ -231,18 +244,19 @@ class Model:
                 turbulentPrandtl=settings.turbulentPrandtl, progress=self.progress)
         elif isinstance(self.mesh, PeriodicPrismStencil):
             if self.mesh.compact:
-                self.solver = CompactPeriodicPrismFlow(self.geometry, self.mesh, **controls, **settings.iterative())
+                self.solver = CompactPeriodicPrismFlow(profile, self.mesh, **controls, **settings.iterative())
             else:
-                self.solver = PeriodicPrismFlow(self.geometry, self.mesh, **controls)
+                self.solver = PeriodicPrismFlow(profile, self.mesh, **controls)
         else:
-            self.solver = ProjectedFlow(self.geometry, self.mesh, **controls)
+            self.solver = ProjectedFlow(profile, self.mesh, **controls)
         return self.solver
 
     def configurePipe(self, settings: PipeSettings) -> FullyDevelopedPipeSolver:
         """Configure the reduced fully-developed circular pipe problem."""
         self._checkFlow()
-        if not isinstance(self.geometry, PipeDomain) or not isinstance(self.mesh, RadialGrid):
+        if not isinstance(self.mesh, RadialGrid):
             raise TypeError("Reduced pipe solver requires a radial pipe mesh")
+        pipeProfile(self.geometry)
         inlet = self.boundaries["inlet"]
         wall = self.boundaries["wall"]
         if not isinstance(inlet, DevelopedInlet) or not isinstance(wall, Boundary):

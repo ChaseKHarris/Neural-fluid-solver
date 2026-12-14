@@ -13,7 +13,8 @@ from time import perf_counter
 import numpy as np
 import matplotlib.pyplot as plt
 
-from numericalResearch.geometry import annularDomain
+from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
+from numericalResearch.geometry.domainProfiles import annularProfile
 from numericalResearch import Model, DevelopedInlet, ProjectionSettings
 from numericalResearch.geometry import AxisPlane
 from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D
@@ -47,15 +48,12 @@ def run(
         raise ValueError("Positive timestep must divide the duration")
 
     # 1. Geometry (metres). Define the solid radius at each axial interval.
-    geometry = annularDomain(
-        innerRadius=0.00762,
-        outerRadius=0.01270,
-        length=0.02540,
-        radiusChanges=(
-            (0.01016, 0.01016),
-            (0.01524, 0.00762),
-        ),
-    )
+    envelope = FluidDomain("outer", Cylinder(0.01270), 0.02540)
+    pin = StructuralDomain("pin", Cylinder(0.00762), 0.02540, surfaceName="heated")
+    collar = StructuralDomain("collar", Cylinder(0.01016), 0.00508,
+                              z0=0.01016, surfaceName="heated")
+    geometry = envelope - (pin + collar)
+    profile = annularProfile(geometry)
 
     # 2. Mesh: core spacing, number of inflation layers, and angular divisions.
     meshLevels = {
@@ -124,7 +122,7 @@ def run(
     flowControls = dict(mode=mode, heat=heatFlux, speed=inletMeanVelocity, **settings.common())
     compactLinearControls = settings.iterative()
     if backend == "graded":
-        _, _, _, r, z = mesher.arrays(geometry, dimension)
+        r, z = (mesh.radialStations, mesh.axialStations) if dimension == 3 else (np.unique(mesh.points[:, 0]), np.unique(mesh.points[:, 1]))
         nodes = solver.e.n
         cells = len(solver.e.c)
         independentNodes = nodes
@@ -217,9 +215,9 @@ def run(
         "heatFlux": heatFlux,
         "inletMeanVelocity": inletMeanVelocity,
         "geometry": {
-            "outerRadius": geometry.outerRadius,
-            "axialStations": geometry.axialStations,
-            "innerRadii": geometry.innerRadii,
+            "outerRadius": profile.outerRadius,
+            "axialStations": profile.axialStations,
+            "innerRadii": profile.innerRadii,
         },
         "fullNodes": nodes,
         "cells": cells,

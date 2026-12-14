@@ -89,7 +89,7 @@ def importMesh(directory,geometry):
         mesh=SectionMesh(d['coordinate'],local,elements,boundary,d['metrics'],d['axis']) if kind=='triangle' else TetMesh(points,elements,boundary,d['metrics'])
     else: raise ValueError('Unsupported mesh kind')
     if mesh.nodeCount!=d['nodeCount']: raise ValueError('Node count mismatch')
-    names=d['surfaceNames']; allowed={c.name for c in geometry.components}|{'inlet','outlet','crop'}
+    names=d['surfaceNames']; allowed={getattr(c,'patch',c.name) for c in geometry.components}|{'inlet','outlet','crop','left','right','bottom','top'}
     if len(names)!=len(set(names)) or not set(names)<=allowed: raise ValueError('Invalid surface registry')
     rows={n:[] for n in names}
     with (directory/'surfaces.csv').open(newline='') as f:
