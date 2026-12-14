@@ -24,14 +24,14 @@ def test_entry_point_imports_without_running(path: Path) -> None:
 def test_primary_step_runner(mode: str, tmp_path: Path) -> None:
     """Exercise geometry, mesh, solver, field export and plots for one timestep."""
     namespace = runpy.run_path(str(BENCHMARKS / "003_stepped_annulus" / "run.py"))
-    result = namespace["run"](2, 8, mode, .02, .02, tmp_path)
+    result = namespace["run"](2, 8, mode, .02, .02, tmp_path, console=False)
     assert result["history"][-1]["t"] == pytest.approx(.02)
     assert result["quality"]["minDet"] > 0
     assert result["maxRelativeLinearResidual"] <= 1e-9
     assert np.isfinite(result["history"][-1]["wallMean"])
     assert len(list(tmp_path.glob("*.npz"))) == 1
     assert len(list(tmp_path.glob("*.json"))) == 1
-    assert len(list(tmp_path.glob("*.svg"))) == 5
+    assert len(list(tmp_path.glob("*.svg"))) == 6
 
 
 @pytest.mark.parametrize("backend, dimension", [("graded", 2), ("graded", 3), ("periodic", 3)])
@@ -40,7 +40,7 @@ def test_additional_step_backends(backend: str, dimension: int, tmp_path: Path) 
     namespace = runpy.run_path(str(BENCHMARKS / "003_stepped_annulus" / "run.py"))
     result = namespace["run"](
         0, 12, "laminar", .02, .02, tmp_path,
-        backend=backend, dimension=dimension,
+        backend=backend, dimension=dimension, console=False,
     )
     assert result["cells"] > 0
     assert result["history"][-1]["t"] == pytest.approx(.02)

@@ -112,8 +112,9 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     tags=geometry.boundaryOwners(points[bd].mean(axis=1),coordinate,chordTolerance); metrics=dict(nodes=len(points),triangles=len(e),boundaryEdges=len(bd),meshArea=float(area),relativeAreaError=float(abs(area/section.area-1)),connectedComponents=int(nc),minimumTriangleQuality=float(quality['quality'].min()),qualityP01=float(np.quantile(quality['quality'],.01)),minimumTriangleArea=float(quality['measure'].min()),inflationZones=ranges,coreElements=len(m.triangles),coreNodes=m.nodeCount,contourNodes=motion)
     if seeds:
         from dataclasses import asdict
+        import json
         from .seeds import resolvedGapCounts
-        metrics.update(seeds=asdict(seeds),transverseSpacing=float(spacing),gapSeeds=resolvedGapCounts(points,e,gaps),physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},acceptedGapSeeds=m.metrics.get('acceptedExtraSeeds',0),coreRefinementHistory=m.metrics.get('refinementHistory',[]),surfaceSeedCounts={name:len(wall) for name,pin,zone,wall,outer,line in data})
+        metrics.update(seeds=json.loads(json.dumps(asdict(seeds))),transverseSpacing=float(spacing),gapSeeds=resolvedGapCounts(points,e,gaps),physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},acceptedGapSeeds=m.metrics.get('acceptedExtraSeeds',0),coreRefinementHistory=m.metrics.get('refinementHistory',[]),surfaceSeedCounts={name:len(wall) for name,pin,zone,wall,outer,line in data})
     result=SectionMesh(coordinate,points,e,bd,metrics); result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components}); result.geometryFingerprint=geometryFingerprint(geometry); return result
 
 

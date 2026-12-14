@@ -6,9 +6,13 @@ import json
 from pathlib import Path
 from time import perf_counter
 import numpy as np
-from numericalResearch.meshing.annularPrisms import annularPrisms
+from numericalResearch import Model
+from numericalResearch.geometry import annularDomain
+from numericalResearch.meshing import Mesh3D
+from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.meshing.quality import elementQuality, prismQuality
-from numericalResearch.solvers import IncompressibleSolver, Liquid, FlowSettings, Boundary, Laminar, SST
+from numericalResearch.materials import Water
+from numericalResearch.solvers import FlowSettings, Boundary, Laminar, SST
 
 import argparse
 
@@ -40,7 +44,7 @@ CASE = {
 
 
 
-def runAnnulusCase(cfg: dict, name: str, out: Path) -> dict:
+def runAnnulusCase(cfg: dict, name: str, out: Path, *, live: bool = False, console: bool = True) -> dict:
     """Build mesh, configure flow and heat, integrate and save fields."""
     mode,level,dt=name.split('_')
     dt=float(dt)
@@ -50,19 +54,20 @@ def runAnnulusCase(cfg: dict, name: str, out: Path) -> dict:
     out.mkdir(parents=True,exist_ok=True)
     spec = cfg['meshes'][level]
     # Geometry and discretization.
-    m, sec, z = annularPrisms(
+    geometry = annularDomain(
         innerRadius=cfg['innerDiameter'] / 2,
         outerRadius=cfg['outerDiameter'] / 2,
         length=cfg['length'],
-        radialCells=spec['nr'],
-        angularCells=spec['nt'],
-        axialCells=spec['nz'],
     )
-    a,b=cfg['innerDiameter']/2,cfg['outerDiameter']/2
-    L=cfg['length']
-    U=cfg['meanVelocity']
-    T0=cfg['inletTemperature']
-    liquid=Liquid(*(cfg[k] for k in ('density','viscosity','conductivity','specificHeat')))
+    a, b = geometry.a, geometry.b
+    L = geometry.length
+    U = cfg['meanVelocity']
+    T0 = cfg['inletTemperature']
+    liquid = Water(density=cfg['density'], viscosity=cfg['viscosity'],
+                   conductivity=cfg['conductivity'], specificHeat=cfg['specificHeat'])
+    simulation = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live, every=10))
+    m = simulation.generateMesh(Mesh3D(radialCells=spec['nr'], angularCells=spec['nt'], axialCells=spec['nz']))
+    sec, z = m.sectionMesh, m.axialStations
     log=np.log(b/a)
     G=8*liquid.viscosity*U/(a*a+b*b-(b*b-a*a)/log)
     def velocity(x,t):
@@ -78,8 +83,9 @@ def runAnnulusCase(cfg: dict, name: str, out: Path) -> dict:
         bc['inlet']=Boundary.inlet(velocity,temperature=T0,k=k,omega=w)
         initial=dict(k=k,omega=w)
     # Solver and physical conditions.
-    solver=IncompressibleSolver(m,bc,liquid,model,FlowSettings(**cfg['settings']))
-    state=solver.initial(velocity=velocity,pressure=lambda x,t:G*(L-x[:,2]),temperature=T0,**initial)
+    simulation.setBoundaries(bc)
+    solver = simulation.configureFlow(model, FlowSettings(**cfg['settings']),
+        initial=dict(velocity=velocity, pressure=lambda x,t:G*(L-x[:,2]), temperature=T0, **initial))
     tri=sec.triangles
     n=sec.nodeCount
     area=elementQuality(sec.points,tri)['measure']
@@ -93,7 +99,7 @@ def runAnnulusCase(cfg: dict, name: str, out: Path) -> dict:
         raise ValueError('Timestep must divide end time')
     # Integrate the model or solve each refinement level.
     for j in range(steps):
-        result=solver.step(state,dt)
+        result = simulation.step(dt)
         state=result.state
         u=state.velocity[-n:,2][tri].mean(axis=1)
         T=state.temperature[-n:][tri].mean(axis=1)
@@ -106,6 +112,7 @@ def runAnnulusCase(cfg: dict, name: str, out: Path) -> dict:
     # Postprocess and persist numerical evidence.
     (out/(name+'.json')).write_text(json.dumps(data,indent=2)+'\n')
     np.savez_compressed(out/(name+'.npz'),section_points=sec.points,section_triangles=tri,zcoords=z,times=[r[0] for r in snaps],velocity=[r[1] for r in snaps],temperature=[r[2] for r in snaps],pressure=[r[3] for r in snaps],k=[r[4] for r in snaps],omega=[r[5] for r in snaps])
+    simulation.results.saveProgress(out, prefix=name + '-')
     return data
 
 
@@ -141,8 +148,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('annulus-results'))
     parser.add_argument('--case', action='append')
+    parser.add_argument('--live', action='store_true')
+    parser.add_argument('--quiet', action='store_true')
     args = parser.parse_args()
     for name in args.case or CASE['completedCases']:
-        print(name, runAnnulusCase(CASE, name, args.output)['final'], flush=True)
+        print(name, runAnnulusCase(CASE, name, args.output, live=args.live, console=not args.quiet)['final'], flush=True)
     if all((args.output / f'{m}_medium_0.25.npz').exists() for m in ('laminar', 'sst')):
         plotAnnulusDifferences(args.output)

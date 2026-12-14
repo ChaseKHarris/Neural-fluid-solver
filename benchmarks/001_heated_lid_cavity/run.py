@@ -4,9 +4,13 @@ from pathlib import Path
 from time import perf_counter
 import numpy as np
 from scipy.special import erfc
-from numericalResearch.meshing.structuredTriangles import rectangleTriangles
+from numericalResearch import Model
+from numericalResearch.geometry import Rectangle
+from numericalResearch.meshing import Mesh2D
+from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.meshing.quality import elementQuality
-from numericalResearch.solvers import IncompressibleSolver, Liquid, FlowSettings, Boundary, Laminar, SST
+from numericalResearch.materials import Water
+from numericalResearch.solvers import FlowSettings, Boundary, Laminar, SST
 
 import argparse
 
@@ -23,7 +27,7 @@ CASE = {
 
 
 
-def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path) -> dict:
+def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path, *, live: bool = False, console: bool = True) -> dict:
     """Set up geometry, boundaries, transient solver and outputs for one case."""
     if mode not in ('laminar','sst','conduction'):
         raise ValueError('Unknown cavity mode')
@@ -40,8 +44,9 @@ def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path) -> dict
         raise ValueError('Expected square cavity, common initial/top temperature and integral time steps')
     # Geometry and discretization.
     start=perf_counter()
-    m=rectangleTriangles(width=L, height=L, cellsX=n, cellsY=n)
-    liquid=Liquid(**config['fluid'])
+    liquid = Water(**config['fluid'])
+    simulation = Model(Rectangle(L, L), liquid, progress=SolverProgress(console=console, livePlot=live, every=10))
+    m = simulation.generateMesh(Mesh2D(cellsX=n, cellsY=n))
     model=SST() if mode=='sst' else Laminar()
     lid=0. if mode=='conduction' else U
     def top(x,t):
@@ -50,9 +55,10 @@ def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path) -> dict
     bc['top']=Boundary(velocity=top,wall=True,temperature=T0)
     bc['bottom']=Boundary.noSlip(2,heatFlux=Q)
     # Solver and physical conditions.
-    solver=IncompressibleSolver(m,bc,liquid,model,FlowSettings(tolerance=tol,maxIterations=study['maxIterations'],relaxation=study['relaxation']))
+    simulation.setBoundaries(bc)
+    settings = FlowSettings(tolerance=tol, maxIterations=study['maxIterations'], relaxation=study['relaxation'])
     k,w=SST.inlet(U,study['initialTurbulenceIntensity'],study['initialTurbulenceLengthScaleFraction']*L)
-    state=solver.initial(temperature=T0,k=k,omega=w)
+    solver = simulation.configureFlow(model, settings, initial=dict(temperature=T0, k=k, omega=w))
     f=solver.fe
     bottom=m.surface('bottom').nodeIds
     x=m.points[bottom,0]
@@ -71,7 +77,7 @@ def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path) -> dict
     topenergy=0.
     # Integrate the model or solve each refinement level.
     for j in range(round(end/dt)):
-        r=solver.step(state,dt)
+        r = simulation.step(dt)
         state=r.state
         maxit=max(maxit,r.iterations)
         maxerr=max(maxerr,r.relativeUpdate)
@@ -97,6 +103,7 @@ def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path) -> dict
     # Postprocess and persist numerical evidence.
     (out/(name+'.json')).write_text(json.dumps(summary,indent=2)+'\n')
     np.savez_compressed(out/(name+'.npz'),points=m.points,triangles=m.cells,times=[s[0] for s in snaps],velocity=[s[1] for s in snaps],temperatureRise=[s[2] for s in snaps],pressure=[s[3] for s in snaps],k=[s[4] for s in snaps],omega=[s[5] for s in snaps])
+    simulation.results.saveProgress(out, prefix=name + '-')
     print(name,summary['seconds'],hist[-1],flush=True)
     return summary
 
@@ -216,13 +223,13 @@ def summarizeCavityStudy(config: dict, out: Path) -> dict:
     return summary
 
 
-def runCavityStudy(config: dict, output: Path, selection: list[str] | None = None) -> dict:
+def runCavityStudy(config: dict, output: Path, selection: list[str] | None = None, *, live: bool = False, console: bool = True) -> dict:
     """Execute selected refinement cases and summarize saved results."""
     for mode,n,dt in config['study']['cases']:
         name=f'{mode}_{n}_{dt:g}'
         if selection is not None and name not in selection:
             continue
-        runCavityCase(config,mode,n,dt,output)
+        runCavityCase(config,mode,n,dt,output,live=live,console=console)
     return summarizeCavityStudy(config,output)
 
 
@@ -231,8 +238,10 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=Path('cavity-results'))
     parser.add_argument('--case', action='append')
     parser.add_argument('--summarize', action='store_true')
+    parser.add_argument('--live', action='store_true')
+    parser.add_argument('--quiet', action='store_true')
     args = parser.parse_args()
     if args.summarize:
         summarizeCavityStudy(CASE, args.output)
     else:
-        runCavityStudy(CASE, args.output, args.case)
+        runCavityStudy(CASE, args.output, args.case, live=args.live, console=not args.quiet)

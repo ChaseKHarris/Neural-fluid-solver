@@ -14,11 +14,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from numericalResearch.geometry import annularDomain
-from numericalResearch.meshing import GradedAnnulusMesher
-from numericalResearch.solvers import Liquid
-from numericalResearch.solvers.compactPeriodicPrismFlow import CompactPeriodicPrismFlow
-from numericalResearch.solvers.periodicPrismFlow import PeriodicPrismFlow
-from numericalResearch.solvers.projectedFlow import ProjectedFlow
+from numericalResearch import Model, DevelopedInlet, ProjectionSettings
+from numericalResearch.geometry import AxisPlane
+from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D
+from numericalResearch.diagnostics.progress import SolverProgress
+from numericalResearch.materials import Water
+from numericalResearch.solvers import Boundary, Laminar, SST
 
 
 def run(
@@ -32,6 +33,8 @@ def run(
     backend: str = "compact",
     dimension: int = 3,
     symmetricDiagonals: bool = True,
+    live: bool = False,
+    console: bool = True,
 ) -> dict:
     """Run the chosen 2D, unrestricted 3D or rotationally periodic discretization."""
     if backend not in ("graded", "periodic", "compact"):
@@ -76,7 +79,7 @@ def run(
     # 3. Physical inputs. Fixed inlet developed profile, zero outlet modified
     # pressure, no-slip walls, uniform heat flux on the inner wall/shoulders,
     # adiabatic duct, initially stationary interior and uniform temperature.
-    liquid = Liquid(
+    liquid = Water(
         density=1000.0,
         viscosity=0.001,
         conductivity=0.6,
@@ -86,48 +89,53 @@ def run(
     heatFlux = 20000.0
     inletMeanVelocity = 0.05
 
-    # 4. Choose a solver using explicit physical and algebraic controls.
-    flowControls = dict(
-        mode=mode,
+    # 4. Generate the actual mesh and bind its physical boundary conditions.
+    start = perf_counter()
+    simulation = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live))
+    if dimension == 2:
+        mesh = simulation.generateMesh(Mesh2D(plane=AxisPlane("y", 0.)), mesher)
+    else:
+        mesh = simulation.generateMesh(
+            Mesh3D(periodicStencil=backend != "graded", compact=backend == "compact"),
+            mesher,
+        )
+    simulation.setBoundaries({
+        "inlet": DevelopedInlet(inletMeanVelocity, initialTemperature),
+        "outlet": Boundary.outlet(0.),
+        "heated": Boundary.noSlip(dimension, heatFlux=heatFlux),
+        "outer": Boundary.noSlip(dimension),
+    })
+
+    # Set the closure and solver controls, independently of mesh generation.
+    closure = SST() if mode == "sst" else Laminar()
+    settings = ProjectionSettings(
         dt=dt,
-        heat=heatFlux,
-        speed=inletMeanVelocity,
-        liquid=liquid,
         turbulenceIntensity=0.05,
         turbulenceLengthScaleFraction=0.07,
         turbulentPrandtl=0.9,
         pressureStabilization=0.02,
-    )
-    compactLinearControls = dict(
         linearTolerance=1e-10,
         residualTolerance=1e-9,
         iluDropTolerance=1e-3,
         iluFillFactor=8,
         maxLinearIterations=150,
     )
-    start = perf_counter()
+    solver = simulation.configureProjection(closure, settings)
+    flowControls = dict(mode=mode, heat=heatFlux, speed=inletMeanVelocity, **settings.common())
+    compactLinearControls = settings.iterative()
     if backend == "graded":
-        # Generate the actual unrestricted triangle or prism mesh.
-        mesh = mesher.mesh(geometry, dimension)
         _, _, _, r, z = mesher.arrays(geometry, dimension)
-        solver = ProjectedFlow(geometry, mesh, **flowControls)
         nodes = solver.e.n
         cells = len(solver.e.c)
         independentNodes = nodes
         quality = mesh.metrics
     elif backend == "periodic":
-        solver = PeriodicPrismFlow(geometry, mesher, **flowControls)
         r, z = solver.r, solver.z
         nodes = len(solver.fullPoints)
         cells = len(solver.fullCells)
         independentNodes = solver.n
         quality = solver.quality
     else:
-        # Generate the local mesh explicitly, without full-circle allocation.
-        stencil = mesher.periodicStencil(geometry)
-        solver = CompactPeriodicPrismFlow(
-            geometry, stencil, **flowControls, **compactLinearControls
-        )
         r, z = solver.r, solver.z
         nodes = solver.fullNodeCount
         cells = solver.fullCount
@@ -145,7 +153,7 @@ def run(
     turbulentK = []
     turbulentOmega = []
     for step in range(steps):
-        solver.step()
+        simulation.step()
         if (step + 1) % sampleEvery == 0 or step + 1 == steps:
             metrics = solver.metrics()
             history.append(metrics)
@@ -266,6 +274,7 @@ def run(
         fig.tight_layout()
         fig.savefig(output / f"{name}-{field}.svg")
         plt.close(fig)
+    simulation.results.saveProgress(output, prefix=name + '-')
     return summary
 
 
@@ -281,12 +290,15 @@ def main() -> None:
     parser.add_argument("--dt", type=float, default=0.02)
     parser.add_argument("--end", type=float, default=1.0)
     parser.add_argument("--output", type=Path, default=Path("step-results"))
+    parser.add_argument('--live', action='store_true')
+    parser.add_argument('--quiet', action='store_true')
     args = parser.parse_args()
     # The original graded study used these per-level angular counts.
     defaultAngular = [12, 16, 24, 32, 48, 64][args.level] if args.backend == "graded" else 192
     angular = args.angular if args.angular is not None else defaultAngular
     run(args.level, angular, args.mode, args.dt, args.end, args.output,
-        backend=args.backend, dimension=args.dimension, symmetricDiagonals=args.symmetric)
+        backend=args.backend, dimension=args.dimension, symmetricDiagonals=args.symmetric,
+        live=args.live, console=not args.quiet)
 
 
 if __name__ == "__main__":

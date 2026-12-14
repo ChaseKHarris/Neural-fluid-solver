@@ -65,13 +65,13 @@ class ModelResults:
     latest: Any = None
     history: list[dict] = field(default_factory=list)
 
-    def saveProgress(self, directory: Path) -> None:
+    def saveProgress(self, directory: Path, *, prefix: str = '') -> None:
         """Save the recorded diagnostics and a static residual history."""
         import matplotlib.pyplot as plt
         directory = Path(directory)
-        self.progress.save(directory / "progress.csv")
+        self.progress.save(directory / (prefix + "progress.csv"))
         figure = self.progress.plot()
-        figure.savefig(directory / "progress.svg")
+        figure.savefig(directory / (prefix + "progress.svg"))
         plt.close(figure)
 
 
