@@ -52,6 +52,8 @@ class RadialPrismMesher:
     def _template(self,g,z):
         if any(p.wire and p.wire.secondaryJunctionFill for p in g.pins): raise ValueError('Radial sweep requires isolated contours')
         h=self.seeds.fluidSpacing(g); duct=g.duct.section(self.chordTolerance); centers=np.array([p.center for p in g.pins]); reach=np.array([p.radius+(p.wire.protrusion if p.wire else 0.) for p in g.pins]); groups=[]; selected={}
+        if self.seeds.surfaceSeeds:
+            duct = sh.segmentize(duct, self.seeds.ductSpacing(g.duct, h))
         for zone in self.zones:
             found=[p for p in g.pins if zone.surface in (p.name,p.wire.name if p.wire else '')]
             if len(found)!=1 or found[0].name in selected: raise ValueError('Radial inflation requires distinct pin/wire contours')
@@ -60,9 +62,17 @@ class RadialPrismMesher:
             distances=np.linalg.norm(centers-centers[i],axis=1); distances[i]=np.inf
             limit=min(distances.min()/2,duct.boundary.distance(sh.Point(p.center)))
             if limit<=reach[i]: raise ValueError('No disjoint circular support neighborhood')
-            radius=reach[i]+self.supportFraction*(limit-reach[i]); n=max(self.angularPoints,self.seeds.pinCircumferentialPoints)
+            radius=reach[i]+self.supportFraction*(limit-reach[i]); n=max(self.angularPoints,self.seeds.seedFor(p.name).circumferentialPoints or self.seeds.pinCircumferentialPoints)
+            pinSeed = self.seeds.seedFor(p.name)
+            if pinSeed.surfaceSpacing is not None:
+                n = max(n, int(np.ceil(2*np.pi*radius/pinSeed.surfaceSpacing)))
             # Uniform rays cannot follow a moving bias. Wire circumference sets a global density floor.
-            if p.wire: n=max(n,int(np.ceil(2*radius/p.wire.diameter*self.seeds.wireCircumferentialPoints)))
+            if p.wire:
+                wireSeed = self.seeds.seedFor(p.wire.name)
+                count = wireSeed.circumferentialPoints or self.seeds.wireCircumferentialPoints
+                n = max(n, int(np.ceil(2*radius/p.wire.diameter*count)))
+                if wireSeed.surfaceSpacing is not None:
+                    n = max(n, int(np.ceil(2*np.pi*radius/wireSeed.surfaceSpacing)))
             zone=selected.get(p.name)
             if zone: n=max(n,int(np.ceil(2*np.pi*radius/zone.tangentialSpacing)))
             theta=np.arange(n)*2*np.pi/n; ring=centers[i]+radius*np.column_stack((np.cos(theta),np.sin(theta))); groups.append((p,radius,ring,zone))
@@ -121,7 +131,7 @@ class RadialPrismMesher:
             repeats=int(round((z1-z0)/period))
             if repeats<1 or abs(repeats*period-(z1-z0))>1e-12 or any(p.wire and abs(period/p.wire.pitchLength-round(period/p.wire.pitchLength))>1e-10 for p in g.pins): raise ValueError('Span and wire pitches must match integral periods')
         unitEnd=z0+(z1-z0)/repeats
-        unitZ=np.linspace(z0,unitEnd,self.seeds.axialPlanes); nz=(len(unitZ)-1)*repeats
+        unitZ=np.linspace(z0,unitEnd,self.seeds.forSpan(g, unitEnd-z0).axialPlanes); nz=(len(unitZ)-1)*repeats
         if s.cellCount*nz>maxElements: raise MemoryError('Prism element budget exceeded')
         sections=[]; stats=[]
         for zz in unitZ:

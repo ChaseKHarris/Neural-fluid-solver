@@ -166,6 +166,19 @@ class PeriodicPrismStencil:
             raise ValueError("Geometry or dimension differs from the prebuilt prism stencil")
         return self.points, self.cells, "prism", self.radialStations, self.axialStations
 
+    @property
+    def surfaceNames(self) -> tuple[str, ...]:
+        """Physical patches of the periodic representation (cuts are not BCs)."""
+        return ("inlet", "outlet", "heated", "outer")
+
+    def plot(self, *, maxFaces: int = 20000):
+        """Plot actual local prism facets; artificial cuts are visible."""
+        used = np.unique(self.cells)
+        inverse = np.full(len(self.points), -1, int)
+        inverse[used] = np.arange(len(used))
+        mesh = PrismMesh.fromArrays(self.points[used], inverse[self.cells])
+        return mesh.plot(maxFaces=maxFaces)
+
     def fullMesh(self) -> tuple[np.ndarray, np.ndarray]:
         """Reconstruct the full-volume point and cell arrays on demand."""
         points, cells, _, _, _ = self.mesher.arrays(self.geometry, 3)

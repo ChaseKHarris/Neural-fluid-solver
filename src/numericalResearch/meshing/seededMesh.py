@@ -20,5 +20,6 @@ def meshSeededSection(geometry, coordinate, seeds=BundleSeeds(), zones=(), axis=
 
 def meshSeededVolume(geometry,zRange,seeds=BundleSeeds(),zones=(),elementType="prism",**options):
     """Every node is on one of seeds.axialPlanes uniformly spaced z stations."""
+    seeds = seeds.forSpan(geometry, zRange[1]-zRange[0])
     h=seeds.fluidSpacing(geometry); dz=(zRange[1]-zRange[0])/(seeds.axialPlanes-1)
     return meshInflatedVolume(geometry,h,dz,zRange,zones,seeds=seeds,elementType=elementType,**options)

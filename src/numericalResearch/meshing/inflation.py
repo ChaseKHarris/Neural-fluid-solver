@@ -78,7 +78,8 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
         outer=_offset(wall,zone.distances[-1]) if zone else wall.copy()
         if zone or seeds:
             target=zone.tangentialSpacing if zone else spacing
-            target=seeds.segmentSpacing(pin,wall,coordinate,target,limit=zone.tangentialSpacing if zone else None) if seeds else target
+            if seeds is not None:
+                target = seeds.ductSpacing(geometry.duct, target) if pin is None else seeds.segmentSpacing(pin,wall,coordinate,target,limit=zone.tangentialSpacing if zone else None)
             n=np.maximum(1,np.ceil(np.maximum(np.linalg.norm(np.roll(wall,-1,axis=0)-wall,axis=1),np.linalg.norm(np.roll(outer,-1,axis=0)-outer,axis=1))/target).astype(int))
             def densify(a): return np.vstack([x+(y-x)*np.arange(k)[:,None]/k for x,y,k in zip(a,np.roll(a,-1,axis=0),n)])
             wall,outer=densify(wall),densify(outer)

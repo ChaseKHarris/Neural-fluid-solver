@@ -32,3 +32,6 @@ from .layerQuality import prismLayerQuality, plotPrismLayer, plotTriangleQuality
 from .structuredTriangles import rectangleTriangles
 from .annularPrisms import annularPrisms
 from .steppedMesh import GradedAnnulusMesher, PeriodicPrismStencil
+
+from .seeds import SurfaceSeed
+from .meshSettings import Mesh2D, Mesh3D
