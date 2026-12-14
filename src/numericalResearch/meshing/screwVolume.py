@@ -123,10 +123,12 @@ class ScrewCutMeshSettings:
             return rotateXY(x,-phi) if abs(x[2]-span)<1e-12 else x
         pair={int(len(p)-n+i):int(j) for i,j in enumerate(perm)}
         pair.update({v:k for k,v in list(pair.items())})
+        canonical={i:i for i in range(n)}
+        canonical.update({int(len(p)-n+i):int(j) for i,j in enumerate(perm)})
         m=meshCutVolume(geometry,self.transverseSpacing,self.axialSpacing,zRange=(0.,span),
             background=(p,t,field),rankTransform=rank,
             lockedNodes=None if self.pairSeamSnaps else np.r_[np.arange(n),np.arange(len(p)-n,len(p))],
-            pairedNodes=pair if self.pairSeamSnaps else None,
+            pairedNodes=pair if self.pairSeamSnaps else None,seamCanonicalIds=canonical,
             maxBackgroundTetrahedra=self.maxBackgroundTetrahedra,
             snapFraction=self.snapFraction,snapMinVolumeRatio=self.snapMinVolumeRatio,cutMethod=self.cutMethod,requireConnected=True)
         m.metrics.update(symmetry=symmetry,seamFieldMismatch=float(mismatch),
@@ -155,7 +157,7 @@ class ScrewCutMeshSettings:
         mapped=lo[ix]
         faces=mapped[np.searchsorted(hi,top)]
         if not np.array_equal(np.unique(canonicalFaces(faces),axis=0),np.unique(canonicalFaces(bottom),axis=0)):
-            raise RuntimeError("Screw seam face connectivity mismatch")
+            raise RuntimeError(f"Screw seam face connectivity mismatch: lower={len(bottom)}, upper={len(top)}")
         points=[p.copy()]; cells=[e.copy()]; previous=np.arange(n)
         keep=np.setdiff1d(np.arange(n),lo); nextId=n
         walls=sector.boundaryFaces[~(np.all(np.isin(sector.boundaryFaces,lo),axis=1)|np.all(np.isin(sector.boundaryFaces,hi),axis=1))]

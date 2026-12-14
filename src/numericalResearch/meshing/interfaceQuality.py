@@ -27,6 +27,13 @@ def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,locked
     ref=determinant(p[tets]); fixed=np.isclose(p,np.asarray(bounds[:3]),rtol=0,atol=1e-13)|np.isclose(p,np.asarray(bounds[3:]),rtol=0,atol=1e-13)
     if lockedNodes is not None: fixed[np.asarray(lockedNodes,int)]=True
     pairsMap={} if pairedNodes is None else dict(pairedNodes)
+    seamStars={}
+    if pairsMap:
+        faces=np.unique(np.sort(tets[:,np.array([(0,1,2),(0,1,3),(0,2,3),(1,2,3)])].reshape(-1,3),axis=1),axis=0)
+        mask=np.all(np.isin(faces,np.fromiter(pairsMap,dtype=int)),axis=1)
+        faces=faces[mask]; faces=faces[np.ptp(p[faces,2],axis=1)==0.]
+        for face in faces:
+            for v0 in face: seamStars.setdefault(int(v0),[]).append(face)
     count=0; maxMove=0.; moved=set()
     for j in np.argsort(frac,kind='stable'):
         i,k=int(v[j]),int(u[j])
@@ -41,6 +48,11 @@ def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,locked
             ids=np.array([i,partner]); neighbors=np.array([k,other])
         else:
             ids=np.array([i]); neighbors=np.array([k])
+        # A whole zero-valued seam triangle is ambiguous: the two adjacent
+        # volume stars can classify that face differently. Preserve at least
+        # one strict sign on each seam triangle.
+        if any(np.all((f[face]==0.)|np.isin(face,ids)) for v0 in ids for face in seamStars.get(int(v0),())):
+            continue
         old=p[ids].copy(); target=old+frac[j]*(p[neighbors]-old)
         if np.any(fixed[ids] & (np.abs(target-old)>1e-13)): continue
         star=np.unique(np.concatenate([incidence.indices[incidence.indptr[v]:incidence.indptr[v+1]] for v in ids]))

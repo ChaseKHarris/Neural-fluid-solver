@@ -12,7 +12,7 @@ from .sectionMesh import _edges
 from .mesh import TetMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.,background=None,rankTransform=None,lockedNodes=None,pairedNodes=None):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.,background=None,rankTransform=None,lockedNodes=None,pairedNodes=None,seamCanonicalIds=None):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
@@ -57,16 +57,20 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     positive=(f[t]>0).any(axis=1); negative=(f[t]<0).any(axis=1)
     inside=t[positive&~negative]; mixed=t[positive&negative]
     new=[]; cache={}; cutNodes=set(np.flatnonzero(f==0)); out=[]; n0=len(p)
+    seamKeys={} if seamCanonicalIds is None else {int(k):(0,int(v),-1) for k,v in seamCanonicalIds.items()}
     def point(i): return p[i] if i<n0 else new[i-n0]
     def add(v): new.append(v); return n0+len(new)-1
     def cut(a,b):
         key=tuple(sorted((int(a),int(b))))
         if key not in cache:
             a,b=key; cache[key]=add(p[a]+f[a]/(f[a]-f[b])*(p[b]-p[a])); cutNodes.add(cache[key])
+            if a in seamKeys and b in seamKeys and p[a,2]==p[b,2]:
+                ka,kb=sorted((seamKeys[a][1],seamKeys[b][1]))
+                seamKeys[cache[key]]=(1,ka,kb)
         return cache[key]
     def rank(i):
         x=point(i)
-        return tuple(np.round(x if rankTransform is None else rankTransform(x),12))+(i,)
+        return seamKeys[i] if i in seamKeys else (2,)+tuple(np.round(x if rankTransform is None else rankTransform(x),12))+(i,)
     def triShape(tri):
         x,y,z=np.array([point(i) for i in tri]); u=y-x; v=z-x
         return 2*np.sqrt(3)*np.linalg.norm(np.cross(u,v))/max(np.dot(u,u)+np.dot(v,v)+np.dot(u-v,u-v),1e-300)
