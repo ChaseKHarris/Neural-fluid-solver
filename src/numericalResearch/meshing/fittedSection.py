@@ -10,7 +10,7 @@ from .surfaces import bindSectionSurfaces
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
 
-def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False,interiorPattern="cartesian",boundarySpacing=None,protectedPoints=None):
+def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCells=2_000_000,maxRecovery=12,minQuality=0.,axis="z",sampleSpacing=None,refinementIterations=0,refinementOptions=None,extraPoints=None,preserveBoundarySeeds=False,interiorPattern="cartesian",boundarySpacing=None,protectedPoints=None,gradingLevels=0,sizeGrowth=1.5):
     """Recover every polygon boundary segment, with optional minimum triangle quality gate.
     spacing targets interior points and maximum boundary segment length, not a guaranteed
     maximum edge length. A failed recovery raises rather than returning an invalid mesh.
@@ -45,6 +45,10 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
         yy=np.arange(bot+spacing*np.sqrt(3)/4,top,spacing*np.sqrt(3)/2); xx=np.arange(lo+spacing/2,hi,spacing); X,Y=np.meshgrid(xx,yy); X[1::2]+=spacing/2; pts=np.column_stack((X.ravel(),Y.ravel()))
     mask=sh.contains_xy(section,pts[:,0],pts[:,1]); pts=pts[mask]
     pts=pts[sh.distance(sh.points(pts),section.boundary)>.25*spacing]
+    pointSizes=np.full(len(pts),spacing)
+    if gradingLevels:
+        from .sizeField import gradedInteriorPoints
+        pts,pointSizes=gradedInteriorPoints(section,p,boundary,spacing,gradingLevels,sizeGrowth,maxGridCells)
     from scipy.spatial import cKDTree
     fixed = np.empty((0,2)) if protectedPoints is None else np.round(np.asarray(protectedPoints,float).reshape(-1,2),12)
     if len(fixed):
@@ -52,7 +56,8 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
             raise ValueError('Protected inflation seeds must be unique and inside the fluid')
         if np.min(cKDTree(p).query(fixed)[0])<=1e-12:
             raise ValueError('Protected seed coincides with boundary seed')
-        pts=pts[cKDTree(fixed).query(pts)[0]>.35*spacing]
+        keep=cKDTree(fixed).query(pts)[0]>.35*pointSizes
+        pts,pointSizes=pts[keep],pointSizes[keep]
     if extraPoints is not None:
         from scipy.spatial import cKDTree
         candidates=np.asarray(extraPoints,float).reshape(-1,2)
@@ -83,7 +88,7 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     from .topology import simplexTopology
     _,_,_,nc=simplexTopology(tri,len(p))
     if np.any(count>2) or np.any(areas<=0) or ae>1e-8 or pe>1e-8 or (not refinementIterations and q.min()<minQuality): raise RuntimeError(f'Section topology/quality gate failed {ae=} {pe=} {q.min()=} {areas.min()=} {count.max()=}')
-    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step,acceptedExtraSeeds=acceptedCount)
+    metrics=dict(nodes=len(p),triangles=len(tri),boundaryEdges=len(bd),meshArea=float(area),polygonArea=section.area,relativeAreaError=float(ae),relativePerimeterError=float(pe),minimumTriangleArea=float(areas.min()),minimumTriangleQuality=float(q.min()),connectedComponents=int(nc),geometryComponents=len(sh.get_parts(section)),boundaryConforming=True,recoveryIterations=step,acceptedExtraSeeds=acceptedCount,gradingLevels=int(gradingLevels),sizeGrowth=float(sizeGrowth))
     mesh=SectionMesh(coordinate,p,tri,bd,metrics,axis); mesh.geometryFingerprint=geometryFingerprint(geometry)
     if axis=='z': bindSectionSurfaces(mesh,geometry,chordTolerance)
     else:

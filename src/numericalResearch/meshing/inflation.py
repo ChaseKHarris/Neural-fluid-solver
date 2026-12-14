@@ -119,7 +119,7 @@ def _seedContours(geometry,coordinate,spacing,zones,seeds,tol):
     return data,polygon,columns,list(stats.values())
 
 
-def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,minQuality=0.,maxGridCells=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None):
+def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,minQuality=0.,maxGridCells=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gradingLevels=0,sizeGrowth=1.5):
     """Generate all boundary and inflation seeds before triangulation.
 
     Inflation is patch-specific: pin and wire selections are independent.
@@ -137,7 +137,7 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
         options["maxElementSize"]=min(options.get("maxElementSize",np.inf),spacing)
     m=meshFittedSection(PolygonCoreDomain(geometry,section),coordinate,spacing,chordTolerance,
         maxGridCells=maxGridCells,extraPoints=extra,preserveBoundarySeeds=True,
-        protectedPoints=fixed,interiorPattern="triangular",
+        protectedPoints=fixed,interiorPattern="triangular",gradingLevels=gradingLevels,sizeGrowth=sizeGrowth,
         refinementIterations=coreRefinementIterations,refinementOptions=options)
     from scipy.spatial import cKDTree
     tree=cKDTree(m.points); bd=m.boundaryEdges
@@ -178,7 +178,7 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     return result
 
 
-def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8):
+def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8,gradingLevels=0,sizeGrowth=1.5):
     """Generate matching axial layers before connecting any volume elements.
     Choose linear prisms or conforming tetrahedral subdivision. Preserves
     layers and component tags. Large helical rotations may invert core elements;
@@ -188,7 +188,7 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     if not isinstance(gapCheckStations,int) or isinstance(gapCheckStations,bool) or gapCheckStations<1: raise ValueError('gapCheckStations must be a positive integer')
     z0,z1=zRange
     if not 0<=z0<z1<=geometry.length or axialSpacing<=0 or not 0<=minQuality<=1: raise ValueError('Invalid sweep controls')
-    s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
+    s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions,gradingLevels=gradingLevels,sizeGrowth=sizeGrowth); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
     if elementType not in ("prism","tetrahedron"): raise ValueError("Invalid sweep element type")
     if len(s.triangles)*nz*(1 if elementType=="prism" else 3)>maxElements: raise MemoryError('Inflated sweep element budget exceeded')
     # Incremental harmonic deformation; preserve boundary and accepted offset
@@ -248,12 +248,12 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     return s, sections, z
 
 
-def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8):
+def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8,gradingLevels=0,sizeGrowth=1.5):
     """Generate matching axial layers and connect them into volume elements."""
     s, sections, z = meshInflatedLayers(
         geometry, transverseSpacing, axialSpacing, zRange, zones, chordTolerance,
         minQuality, maxElements, seeds, coreRefinementIterations,
-        coreRefinementOptions, gapCheckStations, elementType, maxSweepSubdivisions)
+        coreRefinementOptions, gapCheckStations, elementType, maxSweepSubdivisions, gradingLevels, sizeGrowth)
     p=s.points; n=len(p); nz=len(z)-1; z0,z1=zRange
     points=np.vstack(sections)
     if elementType=="prism":

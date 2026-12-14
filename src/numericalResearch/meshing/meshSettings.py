@@ -64,6 +64,8 @@ class MeshSizing:
     minimumGapCells: int = 3
     maximumGapCells: int = 6
     wireBias: float = 1.
+    gradingLevels: int = 2
+    sizeGrowth: float = 1.5
 
     def __post_init__(self):
         object.__setattr__(self, "surfaceSeeds", tuple(self.surfaceSeeds))
@@ -72,6 +74,8 @@ class MeshSizing:
             raise ValueError("Positive finite size and chord tolerance required")
         if not 0 <= self.minQuality <= 1 or self.maxElements < 1:
             raise ValueError("Invalid mesh quality or element budget")
+        if not isinstance(self.gradingLevels,int) or not 0<=self.gradingLevels<=6 or not np.isfinite(self.sizeGrowth) or self.sizeGrowth<=1:
+            raise ValueError("Invalid graded seeding settings")
 
     def bundleControls(self, geometry, *, axialPlanes=2):
         profile = bundleProfile(geometry)
@@ -103,7 +107,7 @@ class PlanarMeshSettings(MeshSizing):
                 raise ValueError("Select fitted algorithm for contour inflation")
             mesh = CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
                              refinement=replace(self.refinement,maxElementSize=min(self.size,self.refinement.maxElementSize)), chordTolerance=self.chordTolerance,
-                             minQuality=0., maxElements=self.maxElements).section(geometry, self.plane)
+                             minQuality=0., maxElements=self.maxElements, gradingLevels=self.gradingLevels, sizeGrowth=self.sizeGrowth).section(geometry, self.plane)
         elif self.algorithm == "fitted":
             profile, seeds, zones = self.bundleControls(geometry)
             if self.plane.axis != "z" or any(seed.axialSpacing is not None for seed in seeds.surfaceSeeds):
@@ -111,7 +115,8 @@ class PlanarMeshSettings(MeshSizing):
             mesh = meshSeededSection(profile, self.plane.coordinate, seeds, zones,
                 chordTolerance=self.chordTolerance,
                 coreRefinementIterations=self.refinement.iterations,
-                coreRefinementOptions=self.refinement.options(), minQuality=self.minQuality)
+                coreRefinementOptions=self.refinement.options(), minQuality=self.minQuality,
+                gradingLevels=self.gradingLevels, sizeGrowth=self.sizeGrowth)
         else:
             raise ValueError("Unknown planar algorithm")
         if mesh.cellCount > self.maxElements:
@@ -165,7 +170,8 @@ class MeshLayerSettings(MeshSizing):
             minQuality=self.minQuality, maxElements=self.maxElements, seeds=seeds,
             coreRefinementIterations=self.refinement.iterations,
             coreRefinementOptions=self.refinement.options(), elementType="prism",
-            maxSweepSubdivisions=self.maxSweepSubdivisions,
+            maxSweepSubdivisions=self.maxSweepSubdivisions, gradingLevels=self.gradingLevels,
+            sizeGrowth=self.sizeGrowth,
         )
         return matchingLayers(geometry, profile, s, sections, z)
 
@@ -201,7 +207,7 @@ class VolumeMeshSettings(MeshLayerSettings):
             dz = min(self.axialSpacing or self.size, geometry.length/(self.axialPlanes-1))
             return _bind(CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
                 axialSpacing=dz, refinement=self.refinement, chordTolerance=self.chordTolerance,
-                minQuality=0., maxElements=self.maxElements).volume(geometry), geometry)
+                minQuality=0., maxElements=self.maxElements, gradingLevels=self.gradingLevels, sizeGrowth=self.sizeGrowth).volume(geometry), geometry)
         layers = super().generate(geometry)
         return layers.connect(minQuality=self.minQuality, maxElements=self.maxElements)
 

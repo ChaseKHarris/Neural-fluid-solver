@@ -198,3 +198,5 @@ mesh.plot(mode="quality", transparentAbove=.3, vmin=0., vmax=1.)
 ```
 
 `mesh.plot` documents its options: mesh or quality mode, metric, colormap, color limits, colorbar, high-quality cell transparency threshold, alpha, outlines, plotting face budget and axial layer selection. Quality transparency displays the exposed faces of the selected low-quality cell complex, including internal interfaces against omitted cells. A fitted sweep rejects inverted triangles or prisms; low but positive quality is reported against the requested target. no full-turn or general changing-topology 3D CSG guarantee. Mesh sizing targets are not exact final counts.
+
+`gradingLevels` and `sizeGrowth` control the initial distance-based size field. The global target is approached away from locally fine boundary seeds. This sampled field and the adaptation budget are resolution targets, not strict global edge-size guarantees. Every accepted edge collapse is bounded by the specified maximum mesh size.

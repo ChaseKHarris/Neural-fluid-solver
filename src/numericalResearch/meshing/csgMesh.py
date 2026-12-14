@@ -29,6 +29,8 @@ class CSGMesher:
     chordTolerance: float = 5e-6
     minQuality: float = 0.
     maxElements: int = 2_000_000
+    gradingLevels: int = 0
+    sizeGrowth: float = 1.5
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "surfaceSeeds", tuple(self.surfaceSeeds))
@@ -78,6 +80,7 @@ class CSGMesher:
             minQuality=self.minQuality, boundarySpacing=spacing,
             refinementIterations=self.refinement.iterations,
             refinementOptions=self.refinement.options(), interiorPattern="triangular",
+            gradingLevels=self.gradingLevels,sizeGrowth=self.sizeGrowth,
         )
         if mesh.cellCount > self.maxElements:
             raise MemoryError("CSG section exceeds element budget")
