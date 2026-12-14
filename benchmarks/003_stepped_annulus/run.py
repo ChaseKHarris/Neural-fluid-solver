@@ -250,7 +250,7 @@ def run(
             "conductivity": liquid.conductivity,
             "specificHeat": liquid.specificHeat,
         },
-        "flowSettings": {key: value for key, value in flowControls.items() if key != "liquid"},
+        "flowSettings": dict(mode=mode, heat=heatFlux, speed=inletMeanVelocity, **settings.common()),
         "history": history,
         "seconds": perf_counter() - start,
     }
@@ -259,7 +259,7 @@ def run(
             maxRelativeLinearResidual=solver.linearResidual,
             luFallbacks=solver.fallbacks,
             solveCalls=solver.solveCalls,
-            linearSettings=compactLinearControls,
+            linearSettings=settings.iterative(),
         )
     elif backend == "graded":
         summary.update(

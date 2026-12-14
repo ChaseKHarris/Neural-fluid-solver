@@ -88,6 +88,8 @@ Quality q=1 is ideal; q01 is the first percentile. Linear planar prism Jacobian 
 | identity.py | Mesh identity, bound arrays |
 | meshIO.py | CSV/JSON restart |
 | settings.py | Reusable strategy/refinement configuration |
+| csgMesh.py | General Boolean transverse sections and constant-section extrusion |
+| meshSettings.py | Domain-aware 2D/3D strategy dispatch |
 | seeds.py | Geometry-derived seed controls and gap probes |
 | seededMesh.py | Seeded strategy entry functions |
 | radialPrisms.py | Fixed-ray full-period prism generator |
@@ -108,7 +110,7 @@ Quality q=1 is ideal; q01 is the first percentile. Linear planar prism Jacobian 
 | qualityHotspots.py | General element hotspots |
 | layerQuality.py | 2D triangle and adjacent-prism quality maps |
 
-## Example
+## Specialized bundle mesh research example
 
 ~~~python
 from numericalResearch.geometry import HelicalBundle, AxisPlane, exportGeometry
@@ -162,3 +164,42 @@ For rotationally periodic calculations, call `stencil = mesher.periodicStencil(g
 | `BundleSeeds` | Fluid size or minimum-gap-derived sizing; gap counts; global axial planes; named surface seed overrides |
 
 A common conforming sweep uses the smallest requested maximum axial spacing; individual components do not receive unrelated axial planes. Named surface seeds refine actual boundary segments/radial support rays in the transverse algorithms. Independent longitudinal cuts reject transverse seed controls. Existing inflation and refinement restrictions still apply. `mesh.plot()` displays actual mesh edges/facets, with a finite plotting budget for large 3D meshes. `PeriodicPrismStencil.plot()` displays the local stencil, including its artificial cuts.
+
+
+## Named physical domains and seeded mesh example
+
+~~~python
+from numericalResearch import Model, Water
+from numericalResearch.geometry import (
+    FluidDomain, StructuralDomain, PolygonSurface, Cylinder, HelicalWire,
+)
+from numericalResearch.meshing import (
+    Mesh2D, Mesh3D, SurfaceSeed, BundleSeeds, SeededMesher, RefinementSettings,
+)
+
+length = 0.001  # short demonstration span; increase with an appropriate axial mesh
+duct = FluidDomain("duct", PolygonSurface(0.01, 6), length)
+pin = StructuralDomain("pin", Cylinder(0.002), length)
+wire = StructuralDomain("wire", HelicalWire(0.0023, 0.0008, 0.04), length)
+fluid = duct - (pin + wire)
+model = Model(fluid, Water())
+
+seeds = BundleSeeds(
+    fluidSize=0.001,
+    axialPlanes=5,
+    surfaceSeeds=(
+        SurfaceSeed(duct, pointsPerFace=20),
+        SurfaceSeed(pin, circumferentialPoints=48),
+        SurfaceSeed(wire, circumferentialPoints=24),
+    ),
+)
+mesher = SeededMesher(seeds=seeds, refinement=RefinementSettings(iterations=0))
+section = model.generateMesh(Mesh2D(), mesher)
+section.plot()
+volume = model.generateMesh(Mesh3D(), mesher)
+wireNodes = volume.surface(wire).nodeIds
+~~~
+
+For an arbitrary transverse Boolean section choose CSGMesher(size=..., surfaceSeeds=..., refinement=...). Its named targets actually subdivide exposed edges; hidden interior boundaries are not meshed. It can extrude constant sections using an axial spacing target. Varying-topology general 3D CSG, general solid/fluid interface conformity, and arbitrary helical volume sweeps are not yet supported. Use the specialized annular/bundle strategies where their geometric restrictions hold.
+
+Seed counts are minimum resolution targets, not exact node counts. Geometry chord error and boundary recovery may require more nodes. Seeds on grouped surfaces resolve conservatively; a shared conforming sweep uses the most restrictive applicable axial/angular spacing. For specialized annular projection, all heated solid pieces must share the named heated patch. For a reduced radial mesh, circumferential and axial seeds have no numerical meaning.

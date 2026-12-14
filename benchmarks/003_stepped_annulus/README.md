@@ -2,7 +2,7 @@
 
 ## Implementation example
 
-`run.py` is the current explicit compact 3D prism benchmark. Geometry, mesh, material, closure, boundary convention, solver tolerances, timestep, output sampling and plots are defined in the file itself. Set `MODE = "sst"` for the SST study (the default is laminar), then run `python benchmarks/003_stepped_annulus/run.py`. Select `--backend graded --dimension 2` for meridional triangles, `--backend graded --dimension 3` for unrestricted prisms, or `--backend periodic` for the original rotational restriction. The default is compact periodic. All use the same direct source APIs in this run file. The historical 5,000 W/m² orthogonal finite-volume runner remains independently available in `orthogonal/run.py`; all historical evidence is retained. Case JSON files are historical evidence, not an input dependency for the current runner.
+`run.py` is the current explicit compact 3D prism benchmark. Geometry, mesh, material, closure, boundary convention, solver tolerances, timestep, output sampling and plots are defined in the file itself. Set `MODE = "sst"` for the SST study (the default is laminar), then run `python benchmarks/003_stepped_annulus/run.py`. Set `BACKEND = "graded"`, `DIMENSION = 2` for meridional triangles, or `DIMENSION = 3` for unrestricted prisms; set `BACKEND = "periodic"` for the original rotational restriction. The default is compact periodic. All use the same direct source APIs in this run file. The historical 5,000 W/m² orthogonal finite-volume runner remains independently available in `orthogonal/run.py`; all historical evidence is retained. Case JSON files are historical evidence, not an input dependency for the current runner.
 
 **Latest:** [2,027,520-prism-equivalent 3D study](graded/refined/next/README.md). Both closures completed; thermal spatial convergence remains open.
 
@@ -128,3 +128,7 @@ python -m pytest -q tests/testAxisymmetric.py
 ```
 
 Three focused local tests passed (0.27 s): exact fluid/heat area, invalid grid rejection, laminar/SST conservation and nonnegative temperature. Replacing duplicated temporary SST formula with the shared coefficient class reproduced the coarse SST histories exactly. The publication uses the same local algorithm, with package imports and a thin configuration runner; no full-repository regression run. [Inputs](case.json) · [Summary](resultsSummary.json) · [Histories](histories.csv) · [Field display data](fieldAverages.json).
+
+## Physical region construction
+
+The current run file constructs `envelope - (pin + collar)` using a fluid cylinder and two structural cylinders. The axial profile used by specialized numerical methods is derived from this expression. The pin and collar are intentionally grouped into the `heated` patch for the uniform heat-flux projection formulation. No new physical convergence claim is made by this refactor.

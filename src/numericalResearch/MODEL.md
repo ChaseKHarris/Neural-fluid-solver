@@ -19,10 +19,13 @@ flowchart TD
 |---|---|
 | model.py | Model lifecycle, mesh-bound conditions, solver configuration, results |
 | materials.py | Material, Liquid, Solid, Water, LiquidSodium, Steel |
-| geometry/shapes.py | Independent physical shape primitives |
+| geometry/shapes.py | Independent mathematical shape primitives |
+| geometry/domains.py | Named fluid/structural regions and Boolean expressions |
+| geometry/domainProfiles.py | Exact admissibility checks and specialized solver/mesher profiles |
 | geometry/components.py | Named pin, duct, wire and bundle assembly |
 | geometry/annularDomain.py | Concentric axial radius profile |
 | meshing/meshSettings.py | Mesh2D and Mesh3D requests |
+| meshing/csgMesh.py | General Boolean transverse mesh and constant-section prism sweep |
 | meshing/radialGrid.py | Reduced pipe mesh |
 | meshing/axisymmetricGrid.py | Orthogonal annular control volumes |
 | meshing/seeds.py | Named surface and fluid seed settings |
@@ -33,18 +36,17 @@ flowchart TD
 
 ~~~python
 from numericalResearch import Model, Water, DevelopedInlet, ProjectionSettings
-from numericalResearch.geometry import annularDomain
-from numericalResearch.meshing import Mesh3D, GradedAnnulusMesher
+from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
+from numericalResearch.meshing import Mesh3D, GradedAnnulusMesher, SurfaceSeed
 from numericalResearch.solvers import Boundary, SST
 from numericalResearch.diagnostics.progress import SolverProgress
 
 # Geometry and material.
-geometry = annularDomain(
-    innerRadius=0.00762,
-    outerRadius=0.01270,
-    length=0.02540,
-    radiusChanges=((0.01016, 0.01016), (0.01524, 0.00762)),
-)
+envelope = FluidDomain("outer", Cylinder(0.01270), 0.02540)
+pin = StructuralDomain("pin", Cylinder(0.00762), 0.02540, surfaceName="heated")
+collar = StructuralDomain("collar", Cylinder(0.01016), 0.00508,
+                          z0=0.01016, surfaceName="heated")
+geometry = envelope - (pin + collar)
 model = Model(geometry, Water(), progress=SolverProgress(livePlot=True))
 
 # Generate the mesh before assigning conditions.
@@ -54,10 +56,12 @@ mesher = GradedAnnulusMesher(
     totalThickness=0.00035,
     growth=1.25,
     angularPoints=192,
+    surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=192),),
 )
 mesh = model.generateMesh(Mesh3D(periodicStencil=True), mesher)
 geometry.plot()
-mesh.plot(maxFaces=20000)
+# Plot a small/coarse mesh first; full mesh plotting has a facet budget.
+# mesh.plot(maxFaces=100000)
 
 # Conditions on the physical mesh patches.
 model.setBoundaries({
@@ -77,6 +81,12 @@ model.results.saveProgress("results")
 ~~~
 
 For a full 3D graded mesh use Mesh3D() instead; for independent meridional triangles use Mesh2D(plane=AxisPlane("y", 0.)). For the general incompressible FE solver use configureFlow(Laminar() or SST(), FlowSettings(), initial=...), followed by step(dt) or steady(). The general solver accepts arbitrary supported Boundary conditions; projection requires a developed inlet, zero modified outlet pressure, uniform heated no-slip inner wall and adiabatic no-slip duct. The radial pipe backend uses configurePipe(PipeSettings()) and steady().
+
+## Constructive geometry and component seeds
+
+`Model` accepts a named `Domain`, not a raw shape or specialized profile. Use `FluidDomain` and `StructuralDomain` to assign a role and axial interval. `+` unions same-role regions; `-` subtracts an occupied region and retains the left role. Leaves remain immutable and named. Materials must match the solved region: liquid for fluid, solid for structure. Use `SurfaceSeed(primitive, ...)` on an actual primitive, or its unique name. Shared patch names intentionally group physical surfaces for solvers with uniform boundary conditions.
+
+General `CSGMesher` produces transverse triangles from arbitrary supported Boolean sections and prisms for constant-section connected extrusions. `SeededMesher`/`RadialPrismMesher` recognize full-length circular pins and attached helical wires within supported duct shapes. `GradedAnnulusMesher` recognizes concentric cylinders and axial shoulders, resolving all requested axial and circumferential seed constraints to common conforming partitions. Unsupported topology or seed combinations fail explicitly.
 
 ## Capabilities and limits
 

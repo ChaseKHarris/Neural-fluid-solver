@@ -120,3 +120,22 @@ def test_shoulder_profile_and_seed_resolution() -> None:
     assert mesh.geometryFingerprint == geometryFingerprint(fluid)
     with pytest.raises(ValueError):
         model.generateMesh(Mesh3D(), CSGMesher(.001))
+
+
+def test_structural_mesh_and_boundary_transaction() -> None:
+    from numericalResearch.solvers import Boundary
+    core = StructuralDomain("core", Cylinder(.002), .004)
+    wire = StructuralDomain("wire", HelicalWire(.0023, .0008, .04), .004)
+    structure = core + wire
+    solid = Model(structure, Steel(), progress=SolverProgress(console=False))
+    mesh = solid.generateMesh(Mesh2D(), CSGMesher(
+        .0005, chordTolerance=.00001,
+        surfaceSeeds=(SurfaceSeed(core, circumferentialPoints=48),
+                      SurfaceSeed(wire, circumferentialPoints=24)),
+        refinement=RefinementSettings(iterations=0),
+    ))
+    assert mesh.metrics["meshArea"] == pytest.approx(structure.section(0., .00001).area, rel=1e-8)
+    assert len(mesh.surface(wire).nodeIds) > 0
+    with pytest.raises(KeyError):
+        solid.setBoundaries({"core": Boundary.noSlip(2), "missing": Boundary.noSlip(2)})
+    assert not solid.boundaries

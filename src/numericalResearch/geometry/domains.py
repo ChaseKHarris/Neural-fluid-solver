@@ -121,7 +121,10 @@ class Domain(ABC):
             xy = xyz[ids, :2]
             distance = sh.distance(sh.points(xy), polygon.boundary)
             values[ids] = np.where(sh.contains_xy(polygon, xy[:, 0], xy[:, 1]), distance, -distance)
-            tags[ids] = self.boundaryOwners(xy, z, chordTolerance)
+            # Classify at the nearest exposed point, not at hidden primitive boundaries.
+            lines = sh.shortest_line(sh.points(xy), polygon.boundary)
+            nearest = sh.get_point(lines, 1)
+            tags[ids] = self.boundaryOwners(sh.get_coordinates(nearest), z, chordTolerance)
         return values, tags
 
     @property

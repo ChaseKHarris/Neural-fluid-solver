@@ -63,11 +63,13 @@ Secondary bridging can close real fluid paths and changes topology; activation i
 | fields.py | Shared implicit clearance classification |
 | planes.py | AxisPlane, independent contour sections |
 | geometryIO.py | JSON serialization and fingerprints |
-| radial.py | Radial grid for reduced cylindrical verification |
+| domains.py | Immutable named fluid/structural CSG expression |
+| domainProfiles.py | Specialized profile recognition (annulus, pipe, bundle) |
+| shapes.py | Shape primitives and circular polygon construction |
 | rectangle.py | Cartesian rectangular grid |
 | circularBundle.py | Earlier circular-bundle preview mesher / geometry utility |
 
-## Example
+## Specialized bundle research example
 
 ~~~python
 from dataclasses import replace
@@ -91,18 +93,41 @@ path = exportGeometry(g, "geometry.json")
 restored = importGeometry(path)
 ~~~
 
-For independently configured components, instantiate Pin, Wire, Duct and BundleGeometry directly. See [meshing](../meshing/README.md) for physical surface selection and mesh restart.
+For low-level bundle junction/tangency research, instantiate Pin, Wire, Duct and BundleGeometry directly. For new `Model` implementations, construct typed domains as shown below. See [meshing](../meshing/README.md) for physical surface selection and mesh restart.
 
 
 ## Axially varying concentric domains
 
-`annularDomain.py` provides `annularDomain(innerRadius, outerRadius, length, radiusChanges=())`. Specify `(z, newRadius)` tuples for sharp changes; the returned `AnnularDomain` owns only geometry queries (area, volume, exposed area, wall distance and radius). No specific benchmark dimensions are embedded in this constructor.
+`AnnularDomain` is the exact numerical profile consumed by specialized annular algorithms. `domainProfiles.annularProfile` derives it from the Boolean region; the public Model retains the original expression.
 
 ## Shape composition
 
 | File | Contents |
 |---|---|
-| `shapes.py` | `Cylinder`, `PolygonSurface`, `HelicalWire`, `Rectangle`, `PipeDomain`; physical section and plotting operations |
+| `shapes.py` | `Cylinder`, `PolygonSurface`, `HelicalWire`, `Rectangle`; physical section and plotting operations |
 | `annularDomain.py` | Arbitrary concentric piecewise axial radius profile |
 
 Use `geometry.plot()` for `BundleGeometry`, `AnnularDomain`, `PipeDomain` and `Rectangle`. For sectioned geometry use `geometry.plot(z=0.)` for a physical transverse section. These figures are geometric previews, not mesh representations.
+
+
+## Public physical-domain example
+
+~~~python
+from numericalResearch.geometry import (
+    FluidDomain, StructuralDomain, Cylinder, PolygonSurface, HelicalWire,
+)
+
+duct = FluidDomain("duct", PolygonSurface(0.008, 6), 0.1016)
+pin = StructuralDomain("pin", Cylinder(0.00381), 0.1016)
+wire = StructuralDomain(
+    "wire",
+    HelicalWire(orbitRadius=0.00441, diameter=0.0015, pitchLength=0.1016),
+    0.1016,
+)
+structure = pin + wire
+fluid = duct - structure
+fluid.plot(z=0.0)
+structure.plot()
+~~~
+
+A role belongs to the occupied domain, not the mathematical shape. The same Cylinder can be fluid or structural. Primitive names are unique; optional surfaceName groups leaves into one physical patch. A Boolean expression keeps the role of its left operand. Union requires equal roles, so fluid and structure cannot accidentally become one homogeneous material region. Export/import preserves the expression, names, shapes and physical roles. Polygonal sections approximate curved surfaces according to chord tolerance.

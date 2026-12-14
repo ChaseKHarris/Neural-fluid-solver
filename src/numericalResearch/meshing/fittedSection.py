@@ -27,8 +27,11 @@ def meshFittedSection(geometry,coordinate,spacing,chordTolerance=1e-5,maxGridCel
     points=[]; edges=[]
     for ring in rings:
         start=len(points)
-        for a,b in zip(ring,np.roll(ring,-1,axis=0)):
-            target = spacing if boundarySpacing is None else float(boundarySpacing((a+b)/2))
+        ends = np.roll(ring, -1, axis=0)
+        targets = np.full(len(ring), spacing) if boundarySpacing is None else np.asarray(boundarySpacing((ring+ends)/2), float)
+        if targets.shape != (len(ring),):
+            raise ValueError('Boundary spacing must return one target per segment')
+        for a, b, target in zip(ring, ends, targets):
             if not np.isfinite(target) or target <= 0:
                 raise ValueError('Invalid boundary seed spacing')
             n=1 if preserveBoundarySeeds else max(1,int(np.ceil(np.linalg.norm(b-a)/target)))

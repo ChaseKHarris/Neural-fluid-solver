@@ -70,15 +70,17 @@ class CSGMesher:
         if geometry.section(z, self.chordTolerance).is_empty:
             raise ValueError("Requested section is empty")
         # Assign target lengths to the exposed Boolean boundary segments.
-        def spacing(midpoint: np.ndarray) -> float:
-            name = geometry.boundaryOwners(midpoint[None, :], z, self.chordTolerance)[0]
-            return targets[name]
+        def spacing(midpoints: np.ndarray) -> np.ndarray:
+            names = geometry.boundaryOwners(midpoints, z, self.chordTolerance)
+            return np.asarray([targets[name] for name in names])
         mesh = meshFittedSection(
             geometry, z, self.size, chordTolerance=self.chordTolerance,
             minQuality=self.minQuality, boundarySpacing=spacing,
             refinementIterations=self.refinement.iterations,
             refinementOptions=self.refinement.options(), interiorPattern="triangular",
         )
+        if mesh.cellCount > self.maxElements:
+            raise MemoryError("CSG section exceeds element budget")
         mesh.metrics["surfaceTargetSpacing"] = targets
         mesh.metrics["surfaceSeedCounts"] = {
             name: len(mesh.surface(name).nodeIds) for name in mesh.surfaceNames

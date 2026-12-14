@@ -168,21 +168,25 @@ class Model:
         self._invalidate()
         return mesh
 
-    def setBoundary(self, name: str, condition: Boundary | DevelopedInlet) -> None:
-        """Assign a condition to an existing named physical mesh patch."""
+    def _validateBoundary(self, name: str, condition: Boundary | DevelopedInlet) -> None:
+        """Validate a condition without mutating the configured problem."""
         if self.mesh is None:
             raise RuntimeError("Generate the mesh before assigning boundaries")
         if name not in self.mesh.surfaceNames:
             raise KeyError(f"Unknown mesh patch {name}")
         if not isinstance(condition, (Boundary, DevelopedInlet)):
             raise TypeError("Expected a physical boundary condition")
-        self._boundaries[name] = condition
-        self._invalidate()
+
+    def setBoundary(self, name: str, condition: Boundary | DevelopedInlet) -> None:
+        """Assign a condition to an existing named physical mesh patch."""
+        self.setBoundaries({name: condition})
 
     def setBoundaries(self, conditions: dict[str, Boundary | DevelopedInlet]) -> None:
-        """Assign all specified conditions after validating the patch names."""
+        """Validate an entire update before replacing conditions and invalidating results."""
         for name, condition in conditions.items():
-            self.setBoundary(name, condition)
+            self._validateBoundary(name, condition)
+        self._boundaries.update(conditions)
+        self._invalidate()
 
     def _checkFlow(self) -> None:
         if not isinstance(self.material, Liquid):
