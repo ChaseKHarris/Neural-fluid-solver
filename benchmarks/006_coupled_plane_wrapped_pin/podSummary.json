@@ -1,0 +1,118 @@
+{
+  "sourceRun": 49319171793,
+  "source": "Three downloaded 004 NPZ field archives, centered mass-weighted snapshots. Full in-sample and alternate-plane holdout projection; cubic coefficient interpolation uses no odd-plane solution data.",
+  "rankRelativeTolerance": 1e-12,
+  "sectionNodes": 159,
+  "sectionTriangles": 236,
+  "axialStations": 65,
+  "results": [
+    {
+      "field": "velocity",
+      "full": {
+        "trainingSnapshots": 195,
+        "rank": 192,
+        "modes": 96,
+        "relativeL2": 0.000001749719953940603
+      },
+      "holdout": {
+        "trainingSnapshots": 99,
+        "testSnapshots": 96,
+        "rank": 96,
+        "modes": 48,
+        "relativeL2": 0.007444358154690374,
+        "cubicModalInterpolationL2": 0.012561241880375185,
+        "directLinearInterpolationL2": 0.022002874473566147
+      }
+    },
+    {
+      "field": "velocityRotating",
+      "full": {
+        "trainingSnapshots": 195,
+        "rank": 192,
+        "modes": 96,
+        "relativeL2": 9.397091048597777e-7
+      },
+      "holdout": {
+        "trainingSnapshots": 99,
+        "testSnapshots": 96,
+        "rank": 96,
+        "modes": 48,
+        "relativeL2": 0.007253429151310232,
+        "cubicModalInterpolationL2": 0.012675789948186064,
+        "directLinearInterpolationL2": 0.02180135237417057
+      }
+    },
+    {
+      "field": "staticPressure",
+      "full": {
+        "trainingSnapshots": 195,
+        "rank": 158,
+        "modes": 79,
+        "relativeL2": 0.000001101839651186767
+      },
+      "holdout": {
+        "trainingSnapshots": 99,
+        "testSnapshots": 96,
+        "rank": 98,
+        "modes": 49,
+        "relativeL2": 0.0034308468571404567,
+        "cubicModalInterpolationL2": 0.014633186845399602,
+        "directLinearInterpolationL2": 0.01566379002787368
+      }
+    },
+    {
+      "field": "temperature",
+      "full": {
+        "trainingSnapshots": 195,
+        "rank": 159,
+        "modes": 80,
+        "relativeL2": 2.254845786080093e-7
+      },
+      "holdout": {
+        "trainingSnapshots": 99,
+        "testSnapshots": 96,
+        "rank": 96,
+        "modes": 48,
+        "relativeL2": 0.00021208430963473547,
+        "cubicModalInterpolationL2": 0.05376719871624684,
+        "directLinearInterpolationL2": 0.03816082709056411
+      }
+    },
+    {
+      "field": "k",
+      "full": {
+        "trainingSnapshots": 130,
+        "rank": 53,
+        "modes": 27,
+        "relativeL2": 1.0194615646057628e-8
+      },
+      "holdout": {
+        "trainingSnapshots": 66,
+        "testSnapshots": 64,
+        "rank": 32,
+        "modes": 16,
+        "relativeL2": 0.0012424596937035664,
+        "cubicModalInterpolationL2": 0.004818179320081932,
+        "directLinearInterpolationL2": 0.010155111464002109
+      }
+    },
+    {
+      "field": "omega",
+      "full": {
+        "trainingSnapshots": 130,
+        "rank": 64,
+        "modes": 32,
+        "relativeL2": 0.000002482437445265495
+      },
+      "holdout": {
+        "trainingSnapshots": 66,
+        "testSnapshots": 64,
+        "rank": 32,
+        "modes": 16,
+        "relativeL2": 0.001417731609405525,
+        "cubicModalInterpolationL2": 0.005405028862687686,
+        "directLinearInterpolationL2": 0.017735656527184777
+      }
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "status": "local measured fully developed 2D results; pressure converged only on laminar sequence; thermal mesh convergence not established",
+  "source": "Earlier local helical solver measured JSON summaries, fixed polygonal section",
+  "cases": [
+    {
+      "case": "laminar",
+      "triangles": 236,
+      "pressureDropPa": 316.53223972317704,
+      "maxPinTemperatureK": 303.6060358607179,
+      "divergenceRMS": 31.256560214448566,
+      "converged": true
+    },
+    {
+      "case": "laminar",
+      "triangles": 944,
+      "pressureDropPa": 310.8773085421684,
+      "maxPinTemperatureK": 304.74710861526273,
+      "divergenceRMS": 21.83848953275977,
+      "converged": true
+    },
+    {
+      "case": "laminar",
+      "triangles": 3776,
+      "pressureDropPa": 270.6715622443293,
+      "maxPinTemperatureK": 309.3832266881527,
+      "divergenceRMS": 7.111244535948585,
+      "converged": true
+    },
+    {
+      "case": "laminar",
+      "triangles": 15104,
+      "pressureDropPa": 268.97465145812436,
+      "maxPinTemperatureK": 313.2989175321123,
+      "divergenceRMS": 2.913123904708431,
+      "converged": true
+    },
+    {
+      "case": "prescribed_sst",
+      "triangles": 236,
+      "pressureDropPa": 349.79978337657286,
+      "maxPinTemperatureK": 298.67387633242106,
+      "divergenceRMS": 31.11398608119018,
+      "converged": true
+    },
+    {
+      "case": "prescribed_sst",
+      "triangles": 944,
+      "pressureDropPa": 324.09678725639924,
+      "maxPinTemperatureK": 300.8896838448795,
+      "divergenceRMS": 18.406543961478686,
+      "converged": true
+    },
+    {
+      "case": "prescribed_sst",
+      "triangles": 3776,
+      "pressureDropPa": 310.4009127363017,
+      "maxPinTemperatureK": 303.7039582607171,
+      "divergenceRMS": 6.971838779549871,
+      "converged": true
+    },
+    {
+      "case": "k_omega_sst",
+      "triangles": 236,
+      "pressureDropPa": 316.5313498580309,
+      "maxPinTemperatureK": 303.6057021915574,
+      "divergenceRMS": 31.25626544185817,
+      "converged": true
+    },
+    {
+      "case": "k_omega_sst",
+      "triangles": 944,
+      "pressureDropPa": 310.87655910603087,
+      "maxPinTemperatureK": 304.74809590271985,
+      "divergenceRMS": 21.83866555467208,
+      "converged": true
+    },
+    {
+      "case": "k_omega_sst",
+      "triangles": 3776,
+      "pressureDropPa": 304.58740698611774,
+      "maxPinTemperatureK": 307.3314943662123,
+      "divergenceRMS": 6.999773677671662,
+      "converged": false
+    }
+  ],
+  "thermalOnly": {
+    "velocityTriangles": 15104,
+    "thermalTriangles": 241664,
+    "maxPinTemperatureK": 317.10487273613694,
+    "bulkRiseK": 0.32496197316669234
+  }
+}

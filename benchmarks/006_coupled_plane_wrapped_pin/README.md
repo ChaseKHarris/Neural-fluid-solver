@@ -79,3 +79,18 @@ a finer axial run is required if the last independent refinement has not
 stabilized. Transverse discretization is fixed for this stage. Local
 continuity and numerical diffusion are reported separately from nonlinear
 convergence. A small residual alone is not a validation claim.
+
+## POD: half the available empirical rank
+
+An offline analysis of the three measured 004 field archives uses section mass-weighted, mean-centered snapshots. Velocity is vector-valued; temperature is expressed as rise above 293.15 K. For each variable retain the ceiling of half the numerical rank (singular values above 1e-12 of the largest). This is empirical rank, not half the nominal FE unknowns. All three closures yield 195 snapshots; SST quantities use 130 snapshots from the two SST closures. A separate holdout fits only even axial stations and tests odd stations. Projection uses the held-out field itself and is an oracle compression diagnostic; cubic interpolation uses only coefficients of known even stations, so it is a more stringent interpolation test. Neither is a solved ROM.
+
+| Field | Full rank | Retained | In-sample weighted L2 error (%) | Holdout modes | Holdout projection error (%) | Cubic modal interpolation (%) | Direct linear interpolation (%) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| velocity | 192 | 96 | 0.0001750 | 48 | 0.7444 | 1.2561 | 2.2003 |
+| velocityRotating | 192 | 96 | 0.00009397 | 48 | 0.7253 | 1.2676 | 2.1801 |
+| staticPressure | 158 | 79 | 0.0001102 | 49 | 0.3431 | 1.4633 | 1.5664 |
+| temperature | 159 | 80 | 0.00002255 | 48 | 0.0212 | 5.3767 | 3.8161 |
+| k | 53 | 27 | 0.000001019 | 16 | 0.1242 | 0.4818 | 1.0155 |
+| omega | 64 | 32 | 0.0002482 | 16 | 0.1418 | 0.5405 | 1.7736 |
+
+Rotating the velocity components provides only a modest difference in held-out projection error (0.725% versus 0.744% for global Cartesian components); it does not eliminate asymmetric development. The temperature-rise coefficient interpolation is harder than velocity despite small oracle projection error. A predictive ROM still needs projected momentum/continuity/thermal operators, inlet lifting, pressure stability, turbulence positivity and conservation checks. See [measured POD summary](podSummary.json) and run `python benchmarks/006_coupled_plane_wrapped_pin/podStudy.py` after extracting the 004 solution archives into 004/results.

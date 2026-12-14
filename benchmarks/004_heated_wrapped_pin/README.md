@@ -56,3 +56,21 @@ Mesh: 15,104 prisms, 10,335 nodes, 65 axial stations, minimum prism quality 0.30
 ![Actual nested helical section meshes](figures/helicalMeshes.svg)
 
 The reduced meshes are based on the extracted first layer of the common 3D mesh. They are independently refined for the helical solver. The section polygon is fixed; the mesh refinement study therefore measures solution-discretization error, not CAD/chord-approximation convergence.
+
+### Measured fully developed helical comparison
+
+The 2D3C solver prescribes mass flow, heating and a developed pressure gradient, not the asymmetric inlet development of 004. The measured local sequence is retained in [helicalResultsSummary.json](helicalResultsSummary.json).
+
+| Closure | Transverse triangles | Pressure drop (Pa) | Peak pin temperature (°C) | RMS divergence (1/s) |
+|---|---:|---:|---:|---:|
+| laminar | 236 | 316.53 | 30.46 | 31.26 |
+| laminar | 944 | 310.88 | 31.60 | 21.84 |
+| laminar | 3776 | 270.67 | 36.23 | 7.11 |
+| laminar | 15104 | 268.97 | 40.15 | 2.91 |
+| prescribed_sst | 236 | 349.80 | 25.52 | 31.11 |
+| prescribed_sst | 944 | 324.10 | 27.74 | 18.41 |
+| prescribed_sst | 3776 | 310.40 | 30.55 | 6.97 |
+| k_omega_sst | 236 | 316.53 | 30.46 | 31.26 |
+| k_omega_sst | 944 | 310.88 | 31.60 | 21.84 |
+
+Laminar pressure changes 0.63% from 3,776 to 15,104 triangles, but peak wall temperature is not mesh-converged: thermal-only refinement to 241,664 triangles raises it to 43.95 °C. The 3,776-triangle transported SST iteration did not converge and is excluded above. For the asymmetric developing flow, see [006 coupled helical planes](../006_coupled_plane_wrapped_pin/README.md), which keeps the independent axial coordinate.
