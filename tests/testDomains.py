@@ -139,3 +139,43 @@ def test_structural_mesh_and_boundary_transaction() -> None:
     with pytest.raises(KeyError):
         solid.setBoundaries({"core": Boundary.noSlip(2), "missing": Boundary.noSlip(2)})
     assert not solid.boundaries
+
+
+@pytest.mark.parametrize("overlap", [0., .0001])
+def test_csg_tangent_fill(overlap, tmp_path):
+    from numericalResearch.geometry.domainProfiles import bundleProfile
+    R, r, length = .002, .0004, .001
+    duct = FluidDomain("duct", PolygonSurface(.01, 6), length)
+    pin = StructuralDomain("pin", Cylinder(R), length)
+    areas = []
+    for fill in (.25, .5, 1.):
+        shape = HelicalWire(R+r-overlap, 2*r, .04, pinRadius=R, junctionFill=fill)
+        wire = StructuralDomain("wire", shape, length)
+        fluid = duct - (pin + wire)
+        profile = bundleProfile(fluid)
+        for z in (0., length/2, length):
+            actual = fluid.section(z, 1e-6)
+            expected = profile.section(z, 1e-6)
+            assert actual.is_valid and len(actual.interiors) == 1
+            assert actual.symmetric_difference(expected).area < 1e-12
+            bridge = shape.bridge(z)
+            midpoints = np.array([(bridge[0]+bridge[1])/2, (bridge[2]+bridge[3])/2])
+            assert np.all(fluid.boundaryOwners(midpoints, z, 1e-6) == "wire")
+        areas.append(fluid.section(0., 1e-6).area)
+    assert np.all(np.diff(areas) < 0)
+    assert importGeometry(exportGeometry(fluid, tmp_path/"filled.json")) == fluid
+    model = Model(fluid, Water(), progress=SolverProgress(console=False))
+    mesh = model.generateMesh(Mesh2D(), CSGMesher(
+        .001, chordTolerance=1e-5, refinement=RefinementSettings(iterations=0),
+        surfaceSeeds=(SurfaceSeed(wire, circumferentialPoints=24),),
+    ))
+    assert len(mesh.surface(wire).nodeIds) > 0
+    assert mesh.metrics["meshArea"] == pytest.approx(fluid.section(0., 1e-5).area)
+    sweep = SeededMesher(
+        seeds=BundleSeeds(fluidSize=.001, axialPlanes=4, wireBias=1.,
+                          surfaceSeeds=(SurfaceSeed(wire, circumferentialPoints=24),)),
+        chordTolerance=1e-5, refinement=RefinementSettings(iterations=0),
+    )
+    volume = model.generateMesh(Mesh3D(), sweep)
+    assert volume.metrics["minimumJacobian"] > 0
+    assert len(volume.surface(wire).nodeIds) > 0

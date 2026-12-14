@@ -44,34 +44,19 @@ class Wire(SurfaceComponent):
                             self.pitchLength, self.clockingDeg, self.handedness, pin.center)
         return shape.center(z)
 
-    def bridge(self,pin,z):
-        """Wire-tangent bridge: sweep the wire contact angle, intersect the pin.
+    def _shape(self, pin):
+        return HelicalWire(
+            pin.radius + self.diameter/2 - self.overlap, self.diameter,
+            self.pitchLength, self.clockingDeg, self.handedness, pin.center,
+            pinRadius=pin.radius, junctionFill=self.junctionFill,
+        )
 
-        In a local frame the pin is centered at zero and the wire at (d,0).
-        For fill > 0 both straight sides are exactly tangent to the wire.
-        The pin endpoint is the first hit along the tangent ray. Only at full
-        fill is the ray also tangent to the pin. Fill interpolates wire angle,
-        not area. All four endpoints rotate with the wire.
-        """
-        f=self.junctionFill
-        if f==0: return None
-        R=pin.radius; r=self.diameter/2; d=R+r-self.overlap
-        xi=(d*d+R*R-r*r)/(2*d); yi=np.sqrt(max(0.,R*R-xi*xi))
-        start=np.arctan2(yi,xi-d)
-        limit=np.arccos(np.clip((R-r)/d,-1.,1.))
-        beta=(1-f)*start+f*limit
-        n=np.array([np.cos(beta),np.sin(beta)])
-        t=np.array([-n[1],n[0]])  # tangent ray directed toward pin
-        W=np.array([d,0.])+r*n
-        h=d*n[0]+r  # signed distance of tangent line from pin center
-        # W has tangent coordinate -d*sin(beta); choose the first intersection.
-        P=R*n if f==1 else h*n-np.sqrt(max(0.,(R-h)*(R+h)))*t
-        v=np.array([P,W,W*[1,-1],P*[1,-1]]); a=self.angle(z)
-        return v@np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])+pin.center
+    def bridge(self,pin,z):
+        """Use the same rotating tangent geometry as the CSG primitive."""
+        return self._shape(pin).bridge(z)
 
     def section(self,pin,z,tol):
-        bridge=self.bridge(pin,z); w=circle(self.center(pin,z),self.diameter/2,tol,None if bridge is None else bridge[[1,2]])
-        return w if bridge is None else w.union(Polygon(bridge))
+        return self._shape(pin).section(z,tol)
 
     def contains(self,pin,xy,z):
         inside=np.sum((xy-self.center(pin,z))**2,axis=-1)<=(self.diameter/2)**2

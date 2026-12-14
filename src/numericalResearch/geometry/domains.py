@@ -13,7 +13,7 @@ import numpy as np
 import shapely as sh
 from shapely.geometry import Polygon, box
 
-from .shapes import Cylinder, PolygonSurface, HelicalWire, Rectangle
+from .shapes import Cylinder, PolygonSurface, HelicalWire, Rectangle, circle
 
 
 class DomainKind(str, Enum):
@@ -71,6 +71,30 @@ class Domain(ABC):
     def surfaceNames(self) -> tuple[str, ...]:
         return tuple(dict.fromkeys(leaf.patch for leaf in self.leaves()))
 
+    def _primitiveSections(self, z: float, chordTolerance: float) -> dict:
+        """Resolve section polygons with matching tangent endpoints on attached pins."""
+        leaves = self.leaves()
+        polygons = {leaf.name: leaf.section(z, chordTolerance) for leaf in leaves}
+        active_wires = [
+            leaf for leaf in leaves if isinstance(leaf.shape, HelicalWire)
+            and leaf.shape.junctionFill and leaf.z0 <= z <= leaf.z1
+        ]
+        for leaf in leaves:
+            shape = leaf.shape
+            if not isinstance(shape, Cylinder) or not leaf.z0 <= z <= leaf.z1:
+                continue
+            points = []
+            for wire in active_wires:
+                w = wire.shape
+                if (leaf.kind == wire.kind
+                    and np.allclose(shape.center, w.axisCenter, rtol=0, atol=1e-12)
+                    and np.isclose(shape.radius, w.pinRadius, rtol=0, atol=1e-12)):
+                    points.extend(w.bridge(z-wire.z0)[[0, 3]])
+            if points:
+                polygons[leaf.name] = circle(shape.center, shape.radius,
+                                             chordTolerance, points)
+        return polygons
+
     def boundaryOwners(self, xy: np.ndarray, z: float, chordTolerance: float) -> np.ndarray:
         """Attribute exposed section edges to their original primitive boundary.
 
@@ -81,8 +105,8 @@ class Domain(ABC):
         if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
             raise ValueError('Expected finite (n,2) section coordinates')
         pts = sh.points(xy)
-        candidates = [(leaf.patch, leaf.section(z, chordTolerance))
-                      for leaf in self.leaves()]
+        sections = self._primitiveSections(z, chordTolerance)
+        candidates = [(leaf.patch, sections[leaf.name]) for leaf in self.leaves()]
         candidates = [(name, poly.boundary) for name, poly in candidates if not poly.is_empty]
         if not candidates:
             raise ValueError("No active physical boundary at this station")
@@ -240,11 +264,16 @@ class BooleanDomain(Domain):
 
     def section(self, z: float, chordTolerance: float = 1e-5):
         """Evaluate the exact Boolean operation on polygonal sections."""
-        a = self.left.section(z, chordTolerance)
-        b = self.right.section(z, chordTolerance)
-        result = a.union(b) if self.operation == "union" else a.difference(b)
-        # Tangency at a section may produce lower-dimensional fragments.
-        return sh.union_all([p for p in sh.get_parts(result) if p.geom_type == "Polygon"])
+        sections = self._primitiveSections(z, chordTolerance)
+
+        def evaluate(region):
+            if isinstance(region, PrimitiveDomain):
+                return sections[region.name]
+            a, b = evaluate(region.left), evaluate(region.right)
+            result = a.union(b) if region.operation == "union" else a.difference(b)
+            return sh.union_all([p for p in sh.get_parts(result) if p.geom_type == "Polygon"])
+
+        return evaluate(self)
 
     @cached_property
     def bounds(self) -> tuple[float, ...]:

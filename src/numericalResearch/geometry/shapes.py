@@ -70,11 +70,23 @@ class HelicalWire:
     clockingDeg: float = 0.
     handedness: int = 1
     axisCenter: tuple[float, float] = (0., 0.)
+    pinRadius: float | None = None
+    junctionFill: float = 0.
 
     def __post_init__(self) -> None:
         object.__setattr__(self, 'axisCenter', tuple(self.axisCenter))
         if not np.isfinite([self.orbitRadius, self.diameter, self.pitchLength, self.clockingDeg, *self.axisCenter]).all() or min(self.diameter, self.pitchLength) <= 0 or self.orbitRadius < 0 or self.handedness not in (-1, 1):
             raise ValueError('Invalid helical shape')
+        if not np.isfinite(self.junctionFill) or not 0 <= self.junctionFill <= 1:
+            raise ValueError("Junction fill must lie between zero and one")
+        if self.pinRadius is not None and (not np.isfinite(self.pinRadius) or self.pinRadius <= 0):
+            raise ValueError("Positive finite pin radius required")
+        if self.junctionFill:
+            if self.pinRadius is None:
+                raise ValueError("Tangent fill requires pinRadius")
+            overlap = self.pinRadius + self.diameter / 2 - self.orbitRadius
+            if overlap < -1e-14 or overlap >= self.diameter / 2:
+                raise ValueError("Tangent fill requires a touching or partially overlapping pin")
 
     def angle(self, z: float) -> float:
         return np.deg2rad(self.clockingDeg) + self.handedness * 2 * np.pi * z / self.pitchLength
@@ -83,8 +95,36 @@ class HelicalWire:
         angle = self.angle(z)
         return np.asarray(self.axisCenter) + self.orbitRadius * np.array([np.cos(angle), np.sin(angle)])
 
+    def bridge(self, z: float) -> np.ndarray | None:
+        """Rotating wire-tangent quadrilateral; one means a common external tangent.
+
+        Fill interpolates the wire contact angle, not the filled volume fraction.
+        The two pin endpoints are the first intersections of the tangent rays.
+        """
+        if not self.junctionFill:
+            return None
+        R, r, d = self.pinRadius, self.diameter / 2, self.orbitRadius
+        xi = (d*d + R*R - r*r) / (2*d)
+        yi = np.sqrt(max(0., R*R - xi*xi))
+        start = np.arctan2(yi, xi-d)
+        limit = np.arccos(np.clip((R-r)/d, -1., 1.))
+        beta = (1-self.junctionFill)*start + self.junctionFill*limit
+        n = np.array([np.cos(beta), np.sin(beta)])
+        t = np.array([-n[1], n[0]])
+        W = np.array([d, 0.]) + r*n
+        h = d*n[0] + r
+        P = R*n if self.junctionFill == 1 else h*n - np.sqrt(max(0., (R-h)*(R+h)))*t
+        vertices = np.array([P, W, W*[1, -1], P*[1, -1]])
+        a = self.angle(z)
+        rotation = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+        return vertices @ rotation + self.axisCenter
+
     def section(self, z: float, tolerance: float = 1e-5) -> Polygon:
-        return Cylinder(self.diameter / 2, tuple(self.center(z))).section(tolerance)
+        """Wire circle plus optional tangent bridge, belonging to the wire."""
+        bridge = self.bridge(z)
+        wire = circle(self.center(z), self.diameter/2, tolerance,
+                      None if bridge is None else bridge[[1, 2]])
+        return wire if bridge is None else wire.union(Polygon(bridge))
 
     def plot(self, length: float, stations: int = 48):
         return plotAxialShape(self.section, length, stations)

@@ -70,9 +70,9 @@ def annularProfile(region: Domain, *, innerPatch: str = "heated") -> AnnularDoma
 def bundleProfile(region: Domain) -> BundleGeometry:
     """Recognize a circular/polygon duct minus full-length pins and attached helices.
 
-    Existing conforming sweep algorithms require the wire to overlap one pin
-    and do not support disconnected obstacles, partial axial extent or arbitrary
-    unions. Junction-fill shapes are not silently substituted.
+    Existing conforming sweep algorithms require each wire to attach to one pin
+    by overlap or tangent fill. Disconnected obstacles, partial axial extent and
+    arbitrary unions are not supported. The primitive's tangent fill is retained.
     """
     outer, solids = subtractionParts(region)
     if region.kind != DomainKind.FLUID or outer.z0 != 0 or not solids:
@@ -101,9 +101,14 @@ def bundleProfile(region: Domain) -> BundleGeometry:
             leaf = attached[0]
             w = leaf.shape
             overlap = pin.shape.radius+w.diameter/2-w.orbitRadius
-            if not 0 < overlap < w.diameter/2:
-                raise ValueError("Bundle meshing requires positive pin-wire overlap smaller than wire radius")
-            wire = Wire(leaf.patch, w.diameter, w.pitchLength, w.clockingDeg, overlap, w.handedness)
+            if abs(overlap) < 1e-14:
+                overlap = 0.
+            if not 0 <= overlap < w.diameter/2 or (overlap == 0 and not w.junctionFill):
+                raise ValueError("Bundle meshing requires pin-wire overlap or tangent fill")
+            if w.junctionFill and not np.isclose(w.pinRadius, pin.shape.radius, rtol=0, atol=1e-12):
+                raise ValueError("Tangent fill pin radius must match the attached cylinder")
+            wire = Wire(leaf.patch, w.diameter, w.pitchLength, w.clockingDeg,
+                        overlap, w.handedness, junctionFill=w.junctionFill)
             consumed.add(leaf.name)
         pins.append(Pin(pin.patch, pin.shape.center, 2*pin.shape.radius, wire))
     if len(consumed) != len(wires):
