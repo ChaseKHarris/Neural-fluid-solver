@@ -35,7 +35,7 @@ class MeshLayerStack:
                 or not np.array_equal(layer.cells, self.template.cells)):
                 raise ValueError("Prism layers must share identical node connectivity")
         xyz = np.vstack([layer.nodeCoordinates(np.arange(layer.nodeCount)) for layer in self.layers])
-        mesh = buildPrismMesh(self.profile, self.template, xyz, self.elevations, 0.)
+        mesh = buildPrismMesh(self.profile, self.template, xyz, self.elevations, 0., dynamicWallTags=self.template.metrics.get('dynamicWallTags',False))
         mesh.metrics.update(requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(mesh.metrics['minimumPrismQuality']>=minQuality))
         for key in ('requestedAxialStations','insertedAxialStations','sweepMethod','inflationMethod'):
             if key in self.template.metrics: mesh.metrics[key]=self.template.metrics[key]
@@ -57,8 +57,13 @@ def matchingLayers(geometry, profile, template, sections, z):
                        qualityTargetMet=bool(q['quality'].min()>=template.metrics.get('requestedMinimumQuality',0.)))
         layer = SectionMesh(float(elevation), p, template.cells.copy(),
                             template.boundaryEdges.copy(), metrics)
-        layer.bindSurfaces(profile.components, {name: template.surface(name).facets
-                           for name in template.surfaceNames}, approximate=True)
+        if template.metrics.get("dynamicWallTags",False):
+            bd=template.boundaryEdges
+            _,tags=profile.clearance(np.column_stack((p[bd].mean(axis=1),np.full(len(bd),elevation))))
+            layer.bindSurfaces(profile.components,{c.name:bd[tags==c.name] for c in profile.components},approximate=True)
+        else:
+            layer.bindSurfaces(profile.components, {name: template.surface(name).facets
+                               for name in template.surfaceNames}, approximate=True)
         layer.bindDomain(geometry)
         layers.append(layer)
     return MeshLayerStack(geometry, profile, template, tuple(layers))

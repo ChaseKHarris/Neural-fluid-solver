@@ -170,3 +170,134 @@ class RadialPrismMesher:
                 audits.append(dict(station=int(i),z=zz,probeCount=len(gaps),targetsMet=sum(x['resolvedIntervals']>=x['targetCells'] for x in gaps),gaps=gaps))
         m.metrics['gapStationChecks']=audits
         return m
+
+def radialMeshLayers(g, seeds, zones=(), refinement=RefinementSettings(),
+                     chordTolerance=5e-6, angularPoints=96, radialCells=4,
+                     supportFraction=.8, minQuality=0., maxElements=2_000_000,
+                     gradingLevels=0, sizeGrowth=1.5):
+    """Matching layers with fixed angular rays and independently sized patches.
+
+    A moving wire is sampled by stationary angular addresses. Its wall tags
+    change with elevation. Inflation heights are radial (not normal) and
+    applied only on rays belonging to the requested exposed patch; remaining
+    rays are distributed uniformly over the available radial fluid gap.
+    The core and outer support interface are stationary. Every layer and
+    every wedge is checked before return.
+    """
+    from .quality import prismQuality
+    h=seeds.fluidSpacing(g); duct=g.duct.section(chordTolerance)
+    duct=sh.segmentize(duct,seeds.ductSpacing(g.duct,h))
+    centers=np.array([pin.center for pin in g.pins])
+    zoneMap={zone.surface:zone for zone in zones}
+    allowed={name for pin in g.pins for name in (pin.name,pin.wire.name if pin.wire else pin.name)}
+    if len(zoneMap)!=len(zones) or not set(zoneMap)<=allowed:
+        raise ValueError("Radial layer inflation supports independent pin and wire patches only")
+    if radialCells<1 or angularPoints<8 or not 0<supportFraction<1:
+        raise ValueError("Invalid radial mesh settings")
+    groups=[]
+    for i,pin in enumerate(g.pins):
+        c=centers[i]; distance=np.linalg.norm(centers-c,axis=1); distance[i]=np.inf
+        limit=min(distance.min()/2,duct.boundary.distance(sh.Point(c)))
+        reach=pin.radius+(pin.wire.protrusion if pin.wire else 0.)
+        localZones=[zoneMap[name] for name in (pin.name,pin.wire.name if pin.wire else "") if name in zoneMap]
+        H=max([0.]+[zone.distances[-1] for zone in localZones])
+        if limit<=reach+H:
+            raise ValueError(f"No radial support clearance for {pin.name}")
+        radius=reach+H+supportFraction*(limit-reach-H)
+        count=max(angularPoints,seeds.seedFor(pin.name).circumferentialPoints or seeds.pinCircumferentialPoints,
+                  int(np.ceil(2*np.pi*radius/h)))
+        if pin.wire:
+            wireSeed=seeds.seedFor(pin.wire.name)
+            count=max(count,int(np.ceil(2*radius/pin.wire.diameter*(wireSeed.circumferentialPoints or seeds.wireCircumferentialPoints))))
+        for name in (pin.name,pin.wire.name if pin.wire else ""):
+            if name:
+                seed=seeds.seedFor(name)
+                if seed.surfaceSpacing: count=max(count,int(np.ceil(2*np.pi*radius/seed.surfaceSpacing)))
+                if name in zoneMap: count=max(count,int(np.ceil(2*np.pi*radius/zoneMap[name].tangentialSpacing)))
+        theta=np.arange(count)*2*np.pi/count
+        ring=c+radius*np.column_stack((np.cos(theta),np.sin(theta)))
+        groups.append((pin,ring,localZones))
+    core=Polygon(duct.exterior.coords,[ring for _,ring,_ in groups])
+    if not core.is_valid: raise ValueError("Radial support neighborhoods intersect")
+    options=refinement.options()
+    options["maxElementSize"]=min(h,options.get("maxElementSize",np.inf))
+    m=meshFittedSection(PolygonCoreDomain(g,core),0.,h,chordTolerance,
+        preserveBoundarySeeds=True,interiorPattern="triangular",gradingLevels=gradingLevels,
+        sizeGrowth=sizeGrowth,refinementIterations=refinement.iterations,refinementOptions=options)
+    points=m.points.copy(); elements=[m.triangles]; strips=[]; motion=[]
+    boundary=m.boundaryEdges; mid=points[boundary].mean(axis=1); offset=len(m.triangles)
+    for pin,ring,localZones in groups:
+        line=sh.LineString(np.vstack((ring,ring[0])))
+        ids=np.unique(boundary[sh.distance(sh.points(mid),line)<1e-9])
+        delta=points[ids]-pin.center; theta=np.arctan2(delta[:,1],delta[:,0])
+        order=np.argsort(theta); ids=ids[order]; theta=theta[order]
+        u=np.column_stack((np.cos(theta),np.sin(theta))); outer=np.linalg.norm(points[ids]-pin.center,axis=1)
+        profile=_radialProfile(pin,0.,chordTolerance)
+        extra=max([0]+[zone.layers for zone in localZones])
+        nr=radialCells+extra
+        ringIds=[]
+        for k in range(nr):
+            ind=np.arange(len(points),len(points)+len(ids)); ringIds.append(ind)
+            points=np.vstack((points,np.zeros((len(ids),2))))
+        for a,b in zip(ringIds,[*ringIds[1:],ids]):
+            aa=np.roll(a,-1); bb=np.roll(b,-1)
+            tri=np.vstack((np.column_stack((a,b,bb)),np.column_stack((a,bb,aa))))
+            alternate=np.vstack((np.column_stack((a,b,aa)),np.column_stack((b,bb,aa))))
+            elements.append(tri); strips.append((offset,len(a),alternate)); offset+=len(tri)
+        motion.append((pin,theta,u,outer,profile,nr,ringIds))
+    tri=np.vstack(elements); z=np.linspace(0.,g.length,seeds.forSpan(g,g.length).axialPlanes)
+    if len(tri)*(len(z)-1)>maxElements: raise MemoryError("Radial prism element budget exceeded")
+    sections=[]; zoneCounts={name:[] for name in zoneMap}
+    for zz in z:
+        q=points.copy()
+        for pin,theta,u,outer,profile,nr,ids in motion:
+            angle=0. if pin.wire is None else pin.wire.angle(zz)-pin.wire.angle(0.)
+            wall=_rayRadius(theta-angle,profile)
+            gap=outer-wall
+            if np.any(gap<=0): raise RuntimeError("Radial wall outside support")
+            fractions=np.arange(nr)[:,None]/nr
+            distances=fractions*gap
+            wallXY=np.asarray(pin.center)+wall[:,None]*u
+            # Use exposed component polygon boundaries, not closest solid
+            # interior, to classify the exact sampled wall location.
+            components=g.componentSections(float(zz),chordTolerance)
+            names=[pin.name]+([pin.wire.name] if pin.wire else [])
+            error=np.stack([sh.distance(sh.points(wallXY),components[name].boundary) for name in names])
+            tags=np.array(names)[error.argmin(axis=0)]
+            for name in names:
+                if name not in zoneMap: continue
+                zone=zoneMap[name]; mask=tags==name
+                zoneCounts[name].append(int(mask.sum()))
+                H=zone.distances[-1]; k=zone.layers
+                if np.any(gap[mask]<=H): raise ValueError("Inflation exceeds radial gap")
+                for j in range(nr):
+                    distances[j,mask]=zone.distances[j] if j<=k else H+(j-k)/(nr-k)*(gap[mask]-H)
+            for j,ind in enumerate(ids):
+                q[ind]=np.asarray(pin.center)+(wall+distances[j])[:,None]*u
+        d=elementQuality(q,tri)
+        if np.any(d["measure"]<=0): raise RuntimeError("Radial layer has nonpositive triangles")
+        sections.append(np.column_stack((q,np.full(len(q),zz))))
+    from .triangleOptimization import optimizeStripDiagonals
+    tri,flips=optimizeStripDiagonals(np.asarray(sections)[:,:,:2],tri,strips)
+    bd,_,_,nc=simplexTopology(tri,len(points))
+    if nc!=1: raise RuntimeError("Disconnected radial mesh")
+    for i in range(len(z)-1):
+        n=len(points); wedge=np.column_stack((tri,tri+n))
+        if np.any(prismQuality(np.vstack((sections[i],sections[i+1])),wedge)["minimumDeterminant"]<=0):
+            raise RuntimeError(f"Nonpositive radial prism Jacobian in interval {i}")
+    q=elementQuality(sections[0][:,:2],tri)
+    _,tags=g.clearance(np.column_stack((sections[0][bd,:2].mean(axis=1),np.zeros(len(bd)))))
+    stats=[dict(requestedSurface=name,firstHeight=zone.firstHeight,layers=zone.layers,growth=zone.growth,
+                totalThickness=float(zone.distances[-1]),ranges=[],acceptedColumns=zoneCounts[name][0],
+                rejectedColumns=0,radialRayCounts=zoneCounts[name]) for name,zone in zoneMap.items()]
+    metrics=dict(nodes=len(points),triangles=len(tri),minimumTriangleQuality=float(q["quality"].min()),
+        minimumTriangleArea=float(q["measure"].min()),qualityP01=float(np.quantile(q["quality"],.01)),
+        meshArea=float(q["measure"].sum()),inflationZones=stats,coreElements=len(m.triangles),
+        requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(q["quality"].min()>=minQuality),
+        dynamicWallTags=True,inflationMethod="patch_specific_radial_spacing",sweepMethod="fixed_angular_radial",
+        requestedAxialStations=len(z),insertedAxialStations=0,optimizedStripDiagonals=flips,
+        angularCounts={pin.name:len(theta) for pin,theta,*_ in motion})
+    s=SectionMesh(0.,sections[0][:,:2],tri,bd,metrics)
+    s.bindSurfaces(g.components,{c.name:bd[tags==c.name] for c in g.components},approximate=True)
+    s.geometryFingerprint=geometryFingerprint(g)
+    return s,sections,z

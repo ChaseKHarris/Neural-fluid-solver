@@ -150,10 +150,13 @@ class MeshLayerSettings(MeshSizing):
     axialSpacing: float | None = None
     algorithm: str = "fitted"
     maxSweepSubdivisions: int = 8
+    angularPoints: int = 96
+    radialCells: int = 3
+    supportFraction: float = .8
 
     def generate(self, geometry):
-        if self.algorithm != "fitted":
-            raise ValueError("Matching layer algorithm currently supports fitted sweep")
+        if self.algorithm not in ("fitted","radial"):
+            raise ValueError("Select fitted or radial matching layer algorithm")
         if self.axialPlanes < 2 or (self.axialSpacing is not None and self.axialSpacing <= 0):
             raise ValueError("Invalid axial layer settings")
         if self.axialSpacing is not None and not np.isfinite(self.axialSpacing):
@@ -164,6 +167,12 @@ class MeshLayerSettings(MeshSizing):
                     if self.axialSpacing is not None else 2)
         profile, seeds, zones = self.bundleControls(geometry, axialPlanes=count)
         seeds = seeds.forSpan(profile, geometry.length)
+        if self.algorithm == 'radial':
+            from .radialPrisms import radialMeshLayers
+            s, sections, z = radialMeshLayers(profile,seeds,zones,self.refinement,
+                self.chordTolerance,self.angularPoints,self.radialCells,self.supportFraction,
+                self.minQuality,self.maxElements,self.gradingLevels,self.sizeGrowth)
+            return matchingLayers(geometry, profile, s, sections, z)
         s, sections, z = meshInflatedLayers(
             profile, self.size, geometry.length/(seeds.axialPlanes-1),
             (0., geometry.length), zones, chordTolerance=self.chordTolerance,
