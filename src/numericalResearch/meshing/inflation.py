@@ -188,7 +188,7 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     if not isinstance(gapCheckStations,int) or isinstance(gapCheckStations,bool) or gapCheckStations<1: raise ValueError('gapCheckStations must be a positive integer')
     z0,z1=zRange
     if not 0<=z0<z1<=geometry.length or axialSpacing<=0 or not 0<=minQuality<=1: raise ValueError('Invalid sweep controls')
-    s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions,gradingLevels=gradingLevels,sizeGrowth=sizeGrowth); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
+    s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,minQuality=minQuality,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions,gradingLevels=gradingLevels,sizeGrowth=sizeGrowth); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
     if elementType not in ("prism","tetrahedron"): raise ValueError("Invalid sweep element type")
     if len(s.triangles)*nz*(1 if elementType=="prism" else 3)>maxElements: raise MemoryError('Inflated sweep element budget exceeded')
     # Incremental harmonic deformation; preserve boundary and accepted offset

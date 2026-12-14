@@ -205,9 +205,13 @@ class VolumeMeshSettings(MeshLayerSettings):
             if self.inflation:
                 raise ValueError("Boolean extrusion does not support inflation")
             dz = min(self.axialSpacing or self.size, geometry.length/(self.axialPlanes-1))
-            return _bind(CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
-                axialSpacing=dz, refinement=self.refinement, chordTolerance=self.chordTolerance,
-                minQuality=0., maxElements=self.maxElements, gradingLevels=self.gradingLevels, sizeGrowth=self.sizeGrowth).volume(geometry), geometry)
+            mesh = CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
+                axialSpacing=dz, refinement=replace(self.refinement,maxElementSize=min(self.size,self.refinement.maxElementSize)),
+                chordTolerance=self.chordTolerance, minQuality=0., maxElements=self.maxElements,
+                gradingLevels=self.gradingLevels, sizeGrowth=self.sizeGrowth).volume(geometry)
+            mesh.metrics.update(requestedMinimumQuality=self.minQuality,
+                                qualityTargetMet=bool(mesh.metrics["minimumPrismQuality"]>=self.minQuality))
+            return _bind(mesh, geometry)
         layers = super().generate(geometry)
         return layers.connect(minQuality=self.minQuality, maxElements=self.maxElements)
 
