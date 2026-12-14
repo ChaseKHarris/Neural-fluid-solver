@@ -3,7 +3,7 @@ Equal-order stabilized Galerkin, Picard coupling, backward Euler; SI units.
 """
 from dataclasses import dataclass
 import numpy as np
-from scipy.sparse import bmat, diags
+from scipy.sparse import bmat, diags, coo_matrix
 from .flowElements import FlowElements, constrainedSolve
 from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
@@ -20,8 +20,17 @@ class FlowSettings:
     relaxation: float = .7
     stabilization: float = .5
     linearTolerance: float = 1e-9
+    skewConvection: bool = False
+    gradDiv: float = 0.
+    pseudoIterations: int = 0
+    pseudoTimeStep: float = .001
+    pseudoGrowth: float = 1.5
+    adaptiveRelaxation: bool = False
+    thermalScheme: str = 'supg'
     def __post_init__(self):
         if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
+        if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('supg','conservativeGraph'):
+            raise ValueError('Invalid robust flow controls')
 
 
 @dataclass(frozen=True)
@@ -57,6 +66,7 @@ class IncompressibleSolver:
     """
     def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None):
         self.progress = progress
+        self.thermalDiagnostics = {}
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         self.fe=FlowElements(mesh); self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
         self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
@@ -90,11 +100,30 @@ class IncompressibleSolver:
 
     def _momentum(self,u,nut,rate,old,time,force):
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
-        base=f.bilinear(test,op)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,nu,G,G)); blocks=[]
+        diffusion=f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,nu,G,G))
+        if self.settings.skewConvection:
+            C=f.bilinear(N,adv)
+            rows=[]; cols=[]; data=[]
+            for bc,_,rules in self.bc.patches:
+                if bc.wall: continue
+                for ids,shape,_,A in rules:
+                    flux=float((shape@u[ids])@A)
+                    if bc.pressure is not None: flux=max(flux,0.)
+                    a,b=np.meshgrid(ids,ids,indexing='ij')
+                    rows.extend(a.ravel()); cols.extend(b.ravel())
+                    data.extend((.5*flux*np.outer(shape,shape)).ravel())
+            B=coo_matrix((data,(rows,cols)),shape=(n,n)).tocsr()
+            base=f.bilinear(N,rate*N)+.5*(C-C.T)+B+f.bilinear(tau[...,None]*adv,op)+diffusion
+        else:
+            base=f.bilinear(test,op)+diffusion
+        gamma=self.settings.gradDiv*(nu+f.h[:,None]*np.linalg.norm(w,axis=-1))
+        blocks=[]
         for i in range(d):
             row=[]
             for j in range(d):
-                v=f.bilinear(G[...,j]*nu[...,None],G[...,i]); row.append(v+base if i==j else v)
+                v=f.bilinear(G[...,j]*nu[...,None],G[...,i])
+                if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
+                row.append(v+base if i==j else v)
             row.append(-f.bilinear(G[...,i],N)+f.bilinear(tau[...,None]*adv,G[...,i])); blocks.append(row)
         blocks.append([f.bilinear(N,G[...,i])+f.bilinear(tau[...,None]*G[...,i],op) for i in range(d)]+[f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,tau,G,G))]); A=bmat(blocks,format='csr')
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
@@ -129,21 +158,35 @@ class IncompressibleSolver:
         if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
         if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
         f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
+        relaxation=s.relaxation; previousError=np.inf
         for it in range(1,s.maxIterations+1):
-            c=self._closure(u,k,omega); un,pn=self._momentum(u,c['nut'],rate,old.velocity,time,force); fields=[(u,un,'velocity'),(p,pn,None)]
+            pseudo=dt is None and it<=s.pseudoIterations
+            localRate=1/(s.pseudoTimeStep*s.pseudoGrowth**(it-1)) if pseudo else rate
+            reference=FlowState(u.copy(),p.copy(),old.temperature,k.copy(),omega.copy(),time,self.meshId) if pseudo else old
+            c=self._closure(u,k,omega); un,pn=self._momentum(u,c['nut'],localRate,reference.velocity,time,force); fields=[(u,un,'velocity'),(p,pn,None)]
             if isinstance(self.model,SST) and not isinstance(self.model,PrescribedSST):
-                kn,wn,nclip=self._turbulence(un,k,omega,old,rate,time); clipped=max(clipped,nclip); fields.extend([(k,kn,'k'),(omega,wn,'omega')])
+                kn,wn,nclip=self._turbulence(un,k,omega,reference,localRate,time); clipped=max(clipped,nclip); fields.extend([(k,kn,'k'),(omega,wn,'omega')])
             error=0.
             for a,b,name in fields:
-                error=max(error,float(np.linalg.norm(b-a)/max(np.linalg.norm(b),np.linalg.norm(a),np.sqrt(a.size)*{'velocity':1e-3,None:1.,'k':1e-8,'omega':1.}[name]))); a[:]=(1-s.relaxation)*a+s.relaxation*b
+                error=max(error,float(np.linalg.norm(b-a)/max(np.linalg.norm(b),np.linalg.norm(a),np.sqrt(a.size)*{'velocity':1e-3,None:1.,'k':1e-8,'omega':1.}[name])))
+            if s.adaptiveRelaxation:
+                if error>1.25*previousError: relaxation=max(.12,.65*relaxation)
+                elif error<.9*previousError: relaxation=min(s.relaxation,1.05*relaxation)
+            for a,b,name in fields:
+                a[:]=(1-relaxation)*a+relaxation*b
                 if name is not None:
                     ids,v=self.bc.fixed(name,time,self.wallOmega); a[ids]=v
+            previousError=error
             if self.progress is not None:
-                self.progress.emit('Picard', 'relative field update', error, it, 'nonlinear')
-            if error<=s.tolerance: break
+                self.progress.emit('pseudo-continuation' if pseudo else 'Picard', 'relative field update', error, it, 'nonlinear')
+            if not pseudo and error<=s.tolerance: break
         c=self._closure(u,k,omega); diff=self.liquid.alpha+c['nut']/self.model.turbulentPrandtl; i,v=self.bc.fixed('temperature',time); _,q=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         if dt is None and not len(i): raise ValueError('Steady thermal problem requires a temperature datum')
-        T=self._scalar(f.at(u),diff,rate,old.temperature,np.zeros_like(diff),np.zeros_like(diff),i,v,q)
+        if s.thermalScheme=='conservativeGraph':
+            from .thermalGraph import conservativeTemperature
+            T=conservativeTemperature(self,u,diff,rate,old.temperature,q,i,v)
+        else:
+            T=self._scalar(f.at(u),diff,rate,old.temperature,np.zeros_like(diff),np.zeros_like(diff),i,v,q)
         div=np.trace(f.grad(u),axis1=-2,axis2=-1); rms=np.sqrt(np.sum(f.W*div**2)/f.W.sum()); state=FlowState(u,p,T,k,omega,time,self.meshId)
         if self.progress is not None:
             self.progress.emit('continuity', 'RMS divergence (1/s)', rms)

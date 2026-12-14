@@ -32,14 +32,16 @@ TIP_CLEARANCE=.0004
 DUCT_RADIUS=PIN_DIAMETER/2+WIRE_DIAMETER-WIRE_OVERLAP+TIP_CLEARANCE
 MEAN_SPEED=.8
 INLET_SKEW=.5
-INLET_RAMP=.00055
+INLET_RAMP=.00020
 INLET_TEMPERATURE=293.15
 PIN_HEAT_FLUX=50_000.
 INTENSITY=.05
 LENGTH_SCALE_FRACTION=.07
 MESH_SETTINGS=SingleHelixMeshSettings()
-FLOW_SETTINGS=FlowSettings(tolerance=2e-3,maxIterations=80,relaxation=.55,
-    stabilization=.5,linearTolerance=1e-8)
+FLOW_SETTINGS=FlowSettings(tolerance=2e-3,maxIterations=100,relaxation=.55,
+    stabilization=.5,linearTolerance=1e-8,skewConvection=True,gradDiv=.15,
+    pseudoIterations=16,pseudoTimeStep=.001,pseudoGrowth=1.5,
+    adaptiveRelaxation=True,thermalScheme='conservativeGraph')
 
 
 def geometry():
@@ -151,7 +153,8 @@ def summarize(solver,result,physical,case,elapsed):
         advectiveOnlyHeatMismatchFraction=float(abs(adv-heat)/heat),
         meanEddyViscosityRatio=float(np.sum(nut*solver.fe.W)/solver.fe.W.sum()/solver.liquid.nu),
         maxEddyViscosityRatio=float(nut.max()/solver.liquid.nu),
-        **{k:physical[k] for k in ("hydraulicDiameter","reynolds","inletK","inletOmega")})
+        **{k:physical[k] for k in ("hydraulicDiameter","reynolds","inletK","inletOmega")},
+        **solver.thermalDiagnostics)
     return row,pressure
 
 
@@ -213,6 +216,8 @@ def run(case,prepared=None,output=OUTPUT):
     plotResults(mesh,result.state,pressure,case,path)
     fig=mesh.plot(layer=0,mode="quality",vmin=0.,vmax=1.); fig.savefig(path/"mesh_section.png",dpi=150); plt.close(fig)
     fig=mesh.plot(mode="quality",vmin=0.,vmax=1.,edges=False,maxFaces=50000); fig.savefig(path/"mesh_3d.png",dpi=150); plt.close(fig)
+    if not np.isfinite(result.state.temperature).all() or result.state.temperature.min()<INLET_TEMPERATURE-1e-6 or result.state.temperature.max()>INLET_TEMPERATURE+200:
+        raise RuntimeError(f'{case}: unbounded or physically implausible thermal result')
     if not result.converged: raise RuntimeError(f"{case}: nonconverged steady result, update={result.relativeUpdate:g}")
     return row
 

@@ -19,7 +19,7 @@
   },
   "boundaryConditions": {
     "inletMeanAxialVelocity": 0.8,
-    "inletProfile": "axial with 0.5 x/R skew and 0.55 mm clearance taper; area-normalized on common mesh",
+    "inletProfile": "axial with 0.5 x/R skew and 0.20 mm clearance taper; area-normalized on common mesh",
     "inletTemperature": 293.15,
     "outletGaugePressure": 0,
     "pinHeatFluxIntoFluid": 50000,
