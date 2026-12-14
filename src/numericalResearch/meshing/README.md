@@ -153,53 +153,48 @@ See [Benchmark 003 run.py](../../../benchmarks/003_stepped_annulus/run.py) for a
 
 For rotationally periodic calculations, call `stencil = mesher.periodicStencil(geometry)` to explicitly build a local mesh. Pass that prebuilt stencil to `CompactPeriodicPrismFlow`; call `stencil.fullMesh()` only when full-domain geometry is needed. This keeps meshing and numerical assembly separate without changing the element discretization.
 
-## Dimension-specific model mesh requests
+## Model mesh settings
 
-| Request | Available controls |
+Call `model.generateMesh(settings)`. The settings describe the requested output and contain the sizing, surface seeds, refinement and inflation controls; no separate mesher argument exists.
+
+| Settings | Controls |
 |---|---|
-| `Mesh2D` | Cartesian counts, physical section plane, graded meridional triangles, orthogonal annulus radial/axial counts |
-| `Mesh3D` | Straight annulus radial/angular/axial counts; selected bundle/graded strategy; prism/tet where supported; optional compact periodic stencil |
-| `RadialMesh` | Reduced pipe radial finite-volume cell count |
-| `SurfaceSeed` | Named component circumferential count, polygon duct points per face, surface spacing, maximum axial interval |
-| `BundleSeeds` | Fluid size or minimum-gap-derived sizing; gap counts; global axial planes; named surface seed overrides |
+| PlanarMeshSettings | Independent physical plane, global size, named seeds, fitted or Boolean algorithm |
+| StructuredPlanarMeshSettings | Rectangular subdivisions |
+| AxisymmetricMeshSettings | Orthogonal radial and axial control-volume counts |
+| MeshLayerSettings | Matching axial triangles, axial count/spacing, fitted sweep, inflation and refinement |
+| PrismMeshSettings | Connect a previously generated matching layer stack |
+| VolumeMeshSettings | Direct fitted or constant-section Boolean prism volume |
+| AnnularPrismMeshSettings | Structured straight annulus prism counts |
+| GradedMeshSettings | Concentric step mesh, meridional or 3D, optional periodic stencil |
+| RadialMesh | Reduced radial pipe control volumes |
 
-A common conforming sweep uses the smallest requested maximum axial spacing; individual components do not receive unrelated axial planes. Named surface seeds refine actual boundary segments/radial support rays in the transverse algorithms. Independent longitudinal cuts reject transverse seed controls. Existing inflation and refinement restrictions still apply. `mesh.plot()` displays actual mesh edges/facets, with a finite plotting budget for large 3D meshes. `PeriodicPrismStencil.plot()` displays the local stencil, including its artificial cuts.
+The fitted algorithm inflates the entire connected pin/wire contour when a wire is selected; separate boundary tags remain. Independent 2D meshes cannot be connected automatically as prisms. Axial layer generation preserves topology across elevations.
 
-
-## Named physical domains and seeded mesh example
-
-~~~python
+```python
 from numericalResearch import Model, Water
-from numericalResearch.geometry import (
-    FluidDomain, StructuralDomain, PolygonSurface, Cylinder, HelicalWire,
+from numericalResearch.geometry import FluidDomain, StructuralDomain, Cylinder, PolygonSurface, HelicalWire
+from numericalResearch.meshing import MeshLayerSettings, PrismMeshSettings, SurfaceSeed, InflationZone, RefinementSettings
+
+length = .001
+duct = FluidDomain("duct", PolygonSurface(.01, 6), length)
+pin = StructuralDomain("pin", Cylinder(.002), length)
+wire = StructuralDomain("wire", HelicalWire(.0023, .0008, .04,
+    pinRadius=.002, junctionFill=1.), length)
+model = Model(duct - (pin + wire), Water())
+settings = MeshLayerSettings(
+    size=.001, axialPlanes=5,
+    surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=48),
+                  SurfaceSeed(wire, circumferentialPoints=24),
+                  SurfaceSeed(duct, pointsPerFace=20)),
+    inflation=(InflationZone.fromThickness("wire", .00002, 2),),
+    refinement=RefinementSettings(iterations=2, maxFlips=300),
 )
-from numericalResearch.meshing import (
-    Mesh2D, Mesh3D, SurfaceSeed, BundleSeeds, SeededMesher, RefinementSettings,
-)
+layers = model.generateMesh(settings)
+for layer in layers.layers:
+    layer.plot(mode="quality", vmin=0., vmax=1.)
+mesh = model.generateMesh(PrismMeshSettings(layers))
+mesh.plot(mode="quality", transparentAbove=.3, vmin=0., vmax=1.)
+```
 
-length = 0.001  # short demonstration span; increase with an appropriate axial mesh
-duct = FluidDomain("duct", PolygonSurface(0.01, 6), length)
-pin = StructuralDomain("pin", Cylinder(0.002), length)
-wire = StructuralDomain("wire", HelicalWire(0.0023, 0.0008, 0.04), length)
-fluid = duct - (pin + wire)
-model = Model(fluid, Water())
-
-seeds = BundleSeeds(
-    fluidSize=0.001,
-    axialPlanes=5,
-    surfaceSeeds=(
-        SurfaceSeed(duct, pointsPerFace=20),
-        SurfaceSeed(pin, circumferentialPoints=48),
-        SurfaceSeed(wire, circumferentialPoints=24),
-    ),
-)
-mesher = SeededMesher(seeds=seeds, refinement=RefinementSettings(iterations=0))
-section = model.generateMesh(Mesh2D(), mesher)
-section.plot()
-volume = model.generateMesh(Mesh3D(), mesher)
-wireNodes = volume.surface(wire).nodeIds
-~~~
-
-For an arbitrary transverse Boolean section choose CSGMesher(size=..., surfaceSeeds=..., refinement=...). Its named targets actually subdivide exposed edges; hidden interior boundaries are not meshed. It can extrude constant sections using an axial spacing target. Varying-topology general 3D CSG, general solid/fluid interface conformity, and arbitrary helical volume sweeps are not yet supported. Use the specialized annular/bundle strategies where their geometric restrictions hold.
-
-Seed counts are minimum resolution targets, not exact node counts. Geometry chord error and boundary recovery may require more nodes. Seeds on grouped surfaces resolve conservatively; a shared conforming sweep uses the most restrictive applicable axial/angular spacing. For specialized annular projection, all heated solid pieces must share the named heated patch. For a reduced radial mesh, circumferential and axial seeds have no numerical meaning.
+`mesh.plot` documents its options: mesh or quality mode, metric, colormap, color limits, colorbar, high-quality cell transparency threshold, alpha, outlines, plotting face budget and axial layer selection. Quality transparency displays the exposed faces of the selected low-quality cell complex, including internal interfaces against omitted cells. A fitted sweep rejects inverted triangles or prisms; no full-turn or general changing-topology 3D CSG guarantee. Mesh sizing targets are not exact final counts.

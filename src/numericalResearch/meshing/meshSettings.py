@@ -1,7 +1,7 @@
 """Model-facing mesh settings: all sizing, inflation and topology controls."""
 from dataclasses import dataclass, field, replace
 import numpy as np
-from numericalResearch.geometry import AxisPlane
+from numericalResearch.geometry import AxisPlane, Domain
 from numericalResearch.geometry.domainProfiles import bundleProfile, annularProfile
 from .settings import RefinementSettings
 from .seeds import SurfaceSeed, BundleSeeds
