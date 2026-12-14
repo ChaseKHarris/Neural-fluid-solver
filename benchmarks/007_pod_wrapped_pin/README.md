@@ -109,3 +109,36 @@ Hold temperature rank at 50%, and transported turbulence at 25%, while reducing 
 The observed 004-to-POD solve-time ratios are laminar 0.96x, prescribed_sst 1.62x, k_omega_sst 2.50x. High-rank dense reduced blocks can cost more than the sparse full-order factorization; full nonlinear assembly and graph flux correction remain. The 257-plane result is a different axial discretization and is not a validated fine-grid truth for wall temperature. POD reproduces the 004 discretization, including its thermal errors. No claim of out-of-sample generalization, hyper-reduction or thermally converged CFD is made.
 
 [Machine-readable measured summary](resultsSummary.json). Individual fields, axial section plots and residual histories: [uniform rank workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49337895386) and [mixed rank workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49338656039). [Regression](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49337895366): 143 tests and 6 subtests passed.
+
+
+## Refined transient SST comparison
+
+**Implementation committed; numerical verification in progress in [workflow 49369915214](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49369915214).** No measured transient accuracy or speedup is claimed until both trajectories have completed.
+
+The new study compares exactly two physical model configurations: Cartesian 3D transported SST and global POD transported SST, both on the same refined mesh. Geometry, asymmetric 0.8 m/s inlet, water, 5% inlet turbulence intensity, 50 kW/m² pin heating and outlet conditions are unchanged from 004. Initial conditions are the same prescribed clearance-tapered velocity and turbulence fields, with initially uniform 293.15 K water. All time samples use the same backward-Euler temporal discretization and nonlinear stopping criteria.
+
+![Common geometry and boundary conditions](../004_heated_wrapped_pin/figures/setup.svg)
+
+The reference mesh is the measured 236-triangle section red-refined once (944 triangles) and swept through 128 physical intervals (129 stations). This requests 120,832 prisms, eight times the original 15,104. It is still a Cartesian straight-sided prism FE mesh; no helical equation approximation is used. Quality and positive Jacobian checks are enforced. Fixed transverse boundary chords mean geometric convergence and wall-resolved SST qualification are not established. The existing axial convergence studies are not a substitute for a transient spatial and temporal convergence study.
+
+The default time increment is 0.001 s, with 64 increments over 0.064 s, approximately one flow-through time. The previous suggested 0.32 s / 0.0005 s (640 increments) is a configurable longer study, not the current measured run. Every accepted time increment is stored. The first 75% of snapshots are used to train separate global velocity, modified pressure, temperature, k and omega POD bases; the remainder is withheld. Unlike the earlier transverse modal formulation, one basis covers the entire volume. This avoids a dense modal block for each plane. The online solve restarts from the same physical initial conditions and advances independently. It does not interpolate amplitudes from the reference. Global pressure and scalar constant modes preserve the summed equations; any positivity shift is reported as a perturbation of the reduced equations.
+
+![Conceptual global transient POD workflow](figures/transientWorkflow.svg)
+
+### Editable Python API
+
+`runTransient.py` exposes mesh refinement, physical time, SST flow tolerances, per-field POD fractions and training window, and full-order linear factorization reuse. The source classes `RefinedSingleHelixSettings`, `ReuseSettings`, and `GlobalPODSettings` can be imported into any implementation script. Example:
+
+```python
+from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
+from numericalResearch.reduction.globalGalerkin import GlobalPODSettings, ReuseSettings
+# In runTransient.py:
+MESH = RefinedSingleHelixSettings(transverseLevels=1, axialFactor=2)
+TIME = TimeSettings(dt=.001, steps=64, outputEvery=1)
+POD = GlobalPODSettings(velocityFraction=.5, pressureFraction=.5,
+    temperatureFraction=.75, kFraction=.5, omegaFraction=.5,
+    maxModes=64, trainingFraction=.75)
+REUSE = ReuseSettings(relativeTolerance=1e-8, restart=25, maxCycles=2)
+```
+
+Run `python benchmarks/007_pod_wrapped_pin/runTransient.py`. Full-order matrices use prior LU factors as GMRES preconditioners, with a fresh factorization if the independently computed residual does not meet tolerance. POD projects the original equations at each iteration and solves small dense systems. This is not hyper-reduction: nonlinear quadrature, full-order assembly and thermal mass-flux projection remain in the online cost. The output includes separate offline training and online solve costs, accepted-step histories of k, omega, eddy viscosity, pressure, temperature and mass/energy balance, complete field arrays and weighted field errors for each common physical time. No target wall-clock runtime or grid independence is assumed.
