@@ -11,3 +11,5 @@ from .fields import clearance
 from .planes import AxisPlane, planePolygon
 
 from .annularDomain import AnnularDomain, annularDomain
+
+from .shapes import Cylinder, PolygonSurface, HelicalWire, Rectangle

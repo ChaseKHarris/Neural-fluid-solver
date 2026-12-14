@@ -30,6 +30,21 @@ class AnnularDomain:
             raise ValueError("Inner radii must be inside the outer wall")
 
     @property
+    def bounds(self) -> tuple[float, ...]:
+        return (-self.outerRadius, -self.outerRadius, 0., self.outerRadius, self.outerRadius, self.length)
+
+    def section(self, z: float, chordTolerance: float = 1e-5):
+        """Physical annular cross-section at an axial coordinate."""
+        from .shapes import Cylinder
+        return Cylinder(self.outerRadius).section(chordTolerance).difference(
+            Cylinder(float(self.innerRadiusAt(z))).section(chordTolerance))
+
+    def plot(self, *, z: float | None = None, stations: int = 12):
+        """Plot a section or axial geometry outline."""
+        from numericalResearch.meshing.plotting import plotGeometry, plotSection
+        return plotGeometry(self, stations=stations) if z is None else plotSection(self, z)
+
+    @property
     def length(self) -> float:
         return self.axialStations[-1]
 

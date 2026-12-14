@@ -10,12 +10,12 @@ from scipy.sparse.linalg import spilu, bicgstab, LinearOperator, splu
 from .periodicPrismFlow import PeriodicPrismFlow
 from .incompressible import Liquid
 from numericalResearch.geometry.annularDomain import AnnularDomain
-from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher, PeriodicPrismStencil
+from numericalResearch.meshing.steppedMesh import PeriodicPrismStencil
 from numericalResearch.meshing.quality import prismQuality
 
 class CompactPeriodicPrismFlow(PeriodicPrismFlow):
     """Equivalent two-angular-cell restriction, without allocating full mesh."""
-    def __init__(self, g: AnnularDomain, mesher: GradedAnnulusMesher | PeriodicPrismStencil,
+    def __init__(self, g: AnnularDomain, stencil: PeriodicPrismStencil,
                  mode: str, dt: float = .02, heat: float = 20000., speed: float = .05,
                  *, liquid: Liquid = Liquid(), turbulenceIntensity: float = .05,
                  turbulenceLengthScaleFraction: float = .07,
@@ -25,8 +25,7 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
                  maxLinearIterations: int = 150) -> None:
         """Assemble a prebuilt stencil and configure checked iterative linear solves.
 
-        Passing a mesher remains supported for earlier callers; new examples
-        explicitly construct the stencil before initializing the solver.
+        The caller explicitly constructs the stencil before initializing the solver.
         """
         if not 0 < linearTolerance <= residualTolerance < 1:
             raise ValueError('Invalid linear tolerances')
@@ -38,7 +37,9 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         self.iluFillFactor = iluFillFactor
         self.maxLinearIterations = maxLinearIterations
         # The preferred input is a prebuilt mesh stencil, not a meshing strategy.
-        self.stencil = mesher if isinstance(mesher, PeriodicPrismStencil) else mesher.periodicStencil(g)
+        if not isinstance(stencil, PeriodicPrismStencil):
+            raise TypeError('Expected a prebuilt PeriodicPrismStencil')
+        self.stencil = stencil
         super().__init__(
             g, self.stencil, mode, dt, heat, speed,
             liquid=liquid,

@@ -4,6 +4,7 @@ import numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 from .lattice import ringPosition
+from .shapes import Cylinder, PolygonSurface, HelicalWire
 from .secondary import secondaryBridges, bridgeField
 
 
@@ -46,10 +47,13 @@ class Wire(SurfaceComponent):
     @property
     def protrusion(self): return self.diameter-self.overlap
 
-    def angle(self,z): return np.deg2rad(self.clockingDeg)+self.handedness*2*np.pi*z/self.pitchLength
+    def angle(self, z: float) -> float:
+        return HelicalWire(0., self.diameter, self.pitchLength, self.clockingDeg, self.handedness).angle(z)
 
     def center(self,pin,z):
-        a=self.angle(z); return np.asarray(pin.center)+(pin.radius+self.diameter/2-self.overlap)*np.array([np.cos(a),np.sin(a)])
+        shape = HelicalWire(pin.radius + self.diameter / 2 - self.overlap, self.diameter,
+                            self.pitchLength, self.clockingDeg, self.handedness, pin.center)
+        return shape.center(z)
 
     def bridge(self,pin,z):
         """Wire-tangent bridge: sweep the wire contact angle, intersect the pin.
@@ -119,7 +123,9 @@ class Pin(SurfaceComponent):
 
     def section(self,z,tol):
         bridge=self.wire.bridge(self,z) if self.wire else None
-        return circle(self.center,self.radius,tol,None if bridge is None else bridge[[0,3]])
+        if bridge is None:
+            return Cylinder(self.radius, self.center).section(tol)
+        return circle(self.center, self.radius, tol, bridge[[0,3]])
 
     def solidSection(self,z,tol):
         p=self.section(z,tol); return p if self.wire is None else p.union(self.wire.section(self,z,tol))
@@ -144,9 +150,9 @@ class Duct(SurfaceComponent):
         return np.column_stack((np.cos(a),np.sin(a)))
 
     def section(self,tol=1e-5):
-        if self.shape=='circle': return circle((0,0),self.size,tol)
-        n=len(self.normals); a=np.deg2rad(self.clockingDeg)+(np.arange(n)+.5)*2*np.pi/n
-        return Polygon(self.size/np.cos(np.pi/n)*np.column_stack((np.cos(a),np.sin(a))))
+        if self.shape == 'circle':
+            return Cylinder(self.size).section(tol)
+        return PolygonSurface(self.size, len(self.normals), self.clockingDeg).section()
 
     def contains(self,xy):
         return np.sum(xy**2,axis=-1)<self.size**2 if self.normals is None else np.all(xy@self.normals.T<self.size,axis=-1)
@@ -164,6 +170,11 @@ class BundleGeometry:
         addresses=[p.latticeIndex for p in self.pins if p.latticeIndex is not None]
         if len(addresses)!=len(set(addresses)): raise ValueError('Duplicate lattice address')
         self.validateClearance()
+
+    def plot(self, *, z: float | None = None, stations: int = 12):
+        """Plot a transverse section or an axial geometry preview."""
+        from numericalResearch.meshing.plotting import plotGeometry, plotSection
+        return plotGeometry(self, stations=stations) if z is None else plotSection(self, z)
 
     def validateClearance(self):
         if self.minimumOuterGap<=0: raise ValueError('Wire/pin could intersect duct')

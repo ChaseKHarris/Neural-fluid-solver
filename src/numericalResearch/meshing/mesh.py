@@ -16,6 +16,34 @@ class Mesh:
     @property
     def cellCount(self): return len(self.cells)
 
+    def plot(self, *, maxFaces: int = 20000, layer: int | None = None):
+        """Plot 2D elements or actual exterior 3D facets (bounded display size)."""
+        from .plotting import plotSectionMesh, plotVolumeMesh
+        if self.cellType == "triangle":
+            return plotSectionMesh(self)
+        if self.cellType == "hexahedron":
+            return plotVolumeMesh(self, layer=layer)
+        if layer is not None:
+            from .layerQuality import plotPrismLayer
+            if self.cellType != "prism":
+                raise ValueError("Layer plots require an ordered prism sweep")
+            return plotPrismLayer(self, station=layer)
+        import matplotlib.pyplot as plt
+        from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+        topology = self.faceTopology()
+        faces = topology.faces[topology.boundaryIds]
+        if len(faces) > maxFaces:
+            raise ValueError("Exterior facet plot exceeds budget; crop or select a layer")
+        points = self.nodeCoordinates(faces.ravel()).reshape(*faces.shape, 3) * 1000
+        fig = plt.figure(figsize=(8, 6))
+        ax = fig.add_subplot(111, projection="3d")
+        ax.add_collection3d(Poly3DCollection(points, facecolors="#a7c9d9", edgecolors="#31566d", linewidths=.25))
+        p = points.reshape(-1, 3)
+        ax.auto_scale_xyz(*p.T)
+        ax.set_box_aspect(np.maximum(np.ptp(p, axis=0), 1e-9))
+        ax.set(xlabel="x (mm)", ylabel="y (mm)", zlabel="z (mm)")
+        return fig
+
     def faceTopology(self):
         from .topology import CellTopology
         return CellTopology.fromCells(self.cells,self.cellType,self.nodeCount)

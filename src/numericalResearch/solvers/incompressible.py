@@ -9,19 +9,7 @@ from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST
 
 
-@dataclass(frozen=True)
-class Liquid:
-    density: float = 1000.
-    viscosity: float = .001
-    conductivity: float = .6
-    specificHeat: float = 4180.
-    def __post_init__(self):
-        a=[self.density,self.viscosity,self.conductivity,self.specificHeat]
-        if not np.isfinite(a).all() or min(a)<=0: raise ValueError('Positive constant liquid properties required')
-    @property
-    def nu(self): return self.viscosity/self.density
-    @property
-    def alpha(self): return self.conductivity/(self.density*self.specificHeat)
+from numericalResearch.materials import Liquid
 
 
 @dataclass(frozen=True)

@@ -171,6 +171,3 @@ class PeriodicPrismStencil:
         points, cells, _, _, _ = self.mesher.arrays(self.geometry, 3)
         return points, cells
 
-
-# Historical import retained for archived source; active examples use GradedAnnulusMesher.
-GradedStepMesher = GradedAnnulusMesher
