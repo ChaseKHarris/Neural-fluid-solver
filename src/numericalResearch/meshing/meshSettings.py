@@ -51,8 +51,8 @@ def _gradedMesher(geometry: Domain, mesher: GradedAnnulusMesher, dimension: int)
 class MeshSizing:
     """Common SI sizing and refinement controls.
 
-    surfaceSeeds identify named geometry primitives. Inflation on a wire
-    covers its connected pin/wire contour; distinct wall tags are retained.
+    surfaceSeeds identify named geometry primitives. Inflation is independently
+    applied to each named exposed surface and accepted seeds remain fixed.
     """
     size: float
     surfaceSeeds: tuple[SurfaceSeed, ...] = ()
@@ -92,7 +92,7 @@ class PlanarMeshSettings(MeshSizing):
     """Independent 2D triangles on a specified physical plane.
 
     algorithm='boolean' meshes arbitrary transverse CSG without inflation;
-    'fitted' reserves conforming wall strips around supported pin/wire contours.
+    'fitted' generates protected normal offset seeds on selected surfaces.
     """
     plane: AxisPlane = AxisPlane()
     algorithm: str = "boolean"
@@ -102,8 +102,8 @@ class PlanarMeshSettings(MeshSizing):
             if self.inflation:
                 raise ValueError("Select fitted algorithm for contour inflation")
             mesh = CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
-                             refinement=self.refinement, chordTolerance=self.chordTolerance,
-                             minQuality=self.minQuality, maxElements=self.maxElements).section(geometry, self.plane)
+                             refinement=replace(self.refinement,maxElementSize=min(self.size,self.refinement.maxElementSize)), chordTolerance=self.chordTolerance,
+                             minQuality=0., maxElements=self.maxElements).section(geometry, self.plane)
         elif self.algorithm == "fitted":
             profile, seeds, zones = self.bundleControls(geometry)
             if self.plane.axis != "z" or any(seed.axialSpacing is not None for seed in seeds.surfaceSeeds):
@@ -116,6 +116,8 @@ class PlanarMeshSettings(MeshSizing):
             raise ValueError("Unknown planar algorithm")
         if mesh.cellCount > self.maxElements:
             raise MemoryError("Planar mesh element budget exceeded")
+        mesh.metrics.update(requestedMinimumQuality=self.minQuality,
+                            qualityTargetMet=bool(mesh.metrics["minimumTriangleQuality"]>=self.minQuality))
         return _bind(mesh, geometry)
 
 
@@ -137,7 +139,7 @@ class MeshLayerSettings(MeshSizing):
 
     axialPlanes includes both endpoints; axialSpacing and axial surface seeds
     can increase the uniform station count. Fitted harmonic mapping preserves
-    wall strips and rejects inverted triangles; it is not a full-turn guarantee.
+    protected inflation seeds and rejects inverted triangles; it is not a full-turn guarantee.
     """
     axialPlanes: int = 5
     axialSpacing: float | None = None
@@ -197,7 +199,7 @@ class VolumeMeshSettings(MeshLayerSettings):
             dz = min(self.axialSpacing or self.size, geometry.length/(self.axialPlanes-1))
             return _bind(CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
                 axialSpacing=dz, refinement=self.refinement, chordTolerance=self.chordTolerance,
-                minQuality=self.minQuality, maxElements=self.maxElements).volume(geometry), geometry)
+                minQuality=0., maxElements=self.maxElements).volume(geometry), geometry)
         layers = super().generate(geometry)
         return layers.connect(minQuality=self.minQuality, maxElements=self.maxElements)
 

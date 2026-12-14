@@ -7,7 +7,7 @@ from .quality import elementQuality
 from .topology import simplexTopology, adjacentMeasureRatio
 
 
-def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,maxSizeRatio=12.,maxElementSize=np.inf,maxSplits=150,maxSmooth=1000,minEdge=1e-7,minQuality=0.,maxSplitFraction=1.,maxFlips=0):
+def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,maxSizeRatio=12.,maxElementSize=np.inf,maxSplits=150,maxSmooth=1000,minEdge=1e-7,minQuality=0.,maxSplitFraction=1.,maxFlips=0,maxCollapses=100):
     """Target low mean ratio, edge aspect, neighbor measure ratio and element size.
 
     Interior node moves accept only positive-measure patches with improved minimum
@@ -19,11 +19,16 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
     from numericalResearch.geometry.geometryIO import geometryFingerprint
     if mesh.metrics.get("inflationZones") or mesh.metrics.get("axialPlaneCoordinates"): raise ValueError("Layered mesh requires layer-preserving remeshing; ordinary refinement would invalidate layer ranges")
     if mesh.geometryFingerprint!=geometryFingerprint(geometry): raise ValueError("Geometry mismatch")
-    if iterations<0 or not 0<=targetQuality<=1 or maxSplits<0 or maxSmooth<0 or maxFlips<0 or minEdge<=0 or maxAspectRatio<1 or maxSizeRatio<1 or not 0<=maxSplitFraction<=1: raise ValueError('Invalid refinement settings')
+    if iterations<0 or not 0<=targetQuality<=1 or maxSplits<0 or maxSmooth<0 or maxFlips<0 or maxCollapses<0 or minEdge<=0 or maxAspectRatio<1 or maxSizeRatio<1 or not 0<=maxSplitFraction<=1: raise ValueError('Invalid refinement settings')
     p=mesh.points.copy(); e=(mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra).copy(); tags={n:mesh.surface(n).facets.copy() for n in mesh.surfaceNames}; dim=p.shape[1]; hist=[]
     original=elementQuality(p,e)['measure'].sum()
     protected=set(mesh.metrics.get('protectedNodeIds',[]))
     for it in range(iterations):
+        collapses=0
+        if dim==2 and maxCollapses and np.isfinite(maxElementSize):
+            from .coarsening import collapseTriangleEdges
+            boundaryNodes=np.unique(simplexTopology(e,len(p))[0])
+            e,collapses=collapseTriangleEdges(p,e,set(boundaryNodes)|protected,maxElementSize,maxCollapses,maxSizeRatio)
         flips=0
         if dim==2 and maxFlips:
             from .triangleOptimization import improveTriangleEdges
@@ -123,11 +128,20 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
                 for name,f in tags.items():
                     hit=np.any(f==a,axis=1)&np.any(f==b,axis=1); l=f[hit].copy(); r=l.copy(); l[l==a]=j; r[r==b]=j; tags[name]=np.vstack((f[~hit],l,r))
         if len(e)!=parentCount+len(remove) or len(e)>2*parentCount: raise RuntimeError('One-bisection-per-parent invariant failed')
-        after=elementQuality(p,e); hist.append(dict(iteration=it+1,targeted=int(len(bad)),smoothed=int(smooth),flippedEdges=int(flips),splitEdges=len(splits),parentsBefore=parentCount,bisectedParents=len(remove),maxChildrenPerParent=2 if remove else 1,elements=len(e),growthFactor=len(e)/parentCount,minimumQuality=float(after['quality'].min()),qualityP01=float(np.quantile(after['quality'],.01)),maximumNeighborAreaRatio=float(adjacentMeasureRatio(after['measure'],*simplexTopology(e,len(p))[1:3]).max())))
-        if not smooth and not splits and not flips: break
+        after=elementQuality(p,e); hist.append(dict(iteration=it+1,targeted=int(len(bad)),smoothed=int(smooth),flippedEdges=int(flips),collapsedEdges=int(collapses),splitEdges=len(splits),parentsBefore=parentCount,bisectedParents=len(remove),maxChildrenPerParent=2 if remove else 1,elements=len(e),growthFactor=len(e)/parentCount,minimumQuality=float(after['quality'].min()),qualityP01=float(np.quantile(after['quality'],.01)),maximumNeighborAreaRatio=float(adjacentMeasureRatio(after['measure'],*simplexTopology(e,len(p))[1:3]).max())))
+        if not smooth and not splits and not flips and not collapses: break
+    # Collapse leaves unused points; compact once, remapping every physical
+    # patch and protected inflation seed consistently.
+    used=np.unique(e)
+    if len(used)!=len(p):
+        remap=np.full(len(p),-1,dtype=int); remap[used]=np.arange(len(used))
+        if any(remap[v]<0 for v in protected): raise RuntimeError("Protected seed collapsed")
+        p=p[used]; e=remap[e]
+        tags={name:remap[facets] for name,facets in tags.items()}
+        protected={int(remap[v]) for v in protected}
     d=elementQuality(p,e); bd,_,_,nc=simplexTopology(e,len(p)); allf=np.concatenate(list(tags.values())) if tags else bd
     if d['measure'].min()<=0 or not np.isclose(d['measure'].sum(),original,rtol=1e-9,atol=1e-18) or not np.array_equal(np.unique(np.sort(allf,axis=1),axis=0),bd) or d['quality'].min()<minQuality: raise RuntimeError('Refined mesh failed quality or conformity check')
-    metrics=dict(mesh.metrics,refinementHistory=hist,nodes=len(p),qualityP01=float(np.quantile(d['quality'],.01)),maximumEdgeAspect=float(d['aspect'].max()))
+    metrics=dict(mesh.metrics,refinementHistory=hist,nodes=len(p),qualityP01=float(np.quantile(d['quality'],.01)),maximumEdgeAspect=float(d['aspect'].max()),protectedNodeIds=sorted(protected))
     if dim==2:
         metrics.update(triangles=len(e),boundaryEdges=len(bd),minimumTriangleQuality=float(d['quality'].min()),minimumTriangleArea=float(d['measure'].min()),connectedComponents=int(nc),meshArea=float(d['measure'].sum())); result=SectionMesh(mesh.coordinate,p,e,bd,metrics,mesh.axis)
     else:

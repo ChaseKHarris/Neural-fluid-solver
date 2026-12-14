@@ -35,7 +35,8 @@ class MeshLayerStack:
                 or not np.array_equal(layer.cells, self.template.cells)):
                 raise ValueError("Prism layers must share identical node connectivity")
         xyz = np.vstack([layer.nodeCoordinates(np.arange(layer.nodeCount)) for layer in self.layers])
-        mesh = buildPrismMesh(self.profile, self.template, xyz, self.elevations, minQuality)
+        mesh = buildPrismMesh(self.profile, self.template, xyz, self.elevations, 0.)
+        mesh.metrics.update(requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(mesh.metrics['minimumPrismQuality']>=minQuality))
         mesh.bindDomain(self.geometry)
         return mesh
 
@@ -50,7 +51,8 @@ def matchingLayers(geometry, profile, template, sections, z):
             raise ValueError("Nonpositive triangle in axial layer")
         metrics = dict(template.metrics, meshArea=float(q["measure"].sum()),
                        minimumTriangleQuality=float(q["quality"].min()),
-                       qualityP01=float(np.quantile(q["quality"], .01)))
+                       qualityP01=float(np.quantile(q["quality"], .01)),
+                       qualityTargetMet=bool(q['quality'].min()>=template.metrics.get('requestedMinimumQuality',0.)))
         layer = SectionMesh(float(elevation), p, template.cells.copy(),
                             template.boundaryEdges.copy(), metrics)
         layer.bindSurfaces(profile.components, {name: template.surface(name).facets
