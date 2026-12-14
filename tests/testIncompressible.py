@@ -105,3 +105,27 @@ def testThreeDimensionalPrismShear():
     assert np.max(abs(r.state.velocity-exact(points,0)))<1e-6
     assert np.max(abs(r.state.temperature-300-2*points[:,2]))<1e-8
     assert r.divergenceRMS<1e-6
+
+
+def testConservativeGraphHeatConduction():
+    m=square(5)
+    bc={name:Boundary.noSlip(2) for name in m.surfaceNames}
+    bc['top']=Boundary.noSlip(2,temperature=300.)
+    bc['bottom']=Boundary.noSlip(2,heatFlux=2.)
+    s=IncompressibleSolver(m,bc,Liquid(1,.1,1,1),
+        settings=FlowSettings(thermalScheme='conservativeGraph'))
+    r=s.steady()
+    assert np.max(np.abs(r.state.temperature-(302-2*m.points[:,1])))<1e-7
+    assert abs(s.thermalDiagnostics['graphEnergyResidualW'])<1e-8
+
+def testSkewConvectionAndGraphConstantTemperature():
+    m=square(5)
+    exact=lambda x,t:np.column_stack((x[:,1],0*x[:,1]))
+    bc={name:Boundary(velocity=exact,temperature=300.) for name in m.surfaceNames}
+    s=IncompressibleSolver(m,bc,Liquid(1,.1,.1,1),
+        settings=FlowSettings(skewConvection=True,gradDiv=.15,
+            pseudoIterations=3,thermalScheme='conservativeGraph'))
+    r=s.steady()
+    assert np.max(np.abs(r.state.velocity-exact(m.points,0)))<1e-6
+    assert np.allclose(r.state.temperature,300.)
+    assert abs(s.thermalDiagnostics['graphEnergyResidualW'])<1e-8

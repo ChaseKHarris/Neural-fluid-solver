@@ -128,3 +128,30 @@ The projected and periodic annular solvers now accept `Liquid`, turbulence inten
 ## Progress reporting
 
 `diagnostics/progress.py` provides `SolverProgress(console=True, livePlot=False, every=1, plotInterval=.5)`. The model passes it to the configured solver. Events record physical step, target physical time, dt, stage, method, iteration (null for LU), measured metric, value and wall-clock elapsed time. Picard relative field updates, algebraic residuals, GMRES preconditioned residuals, and divergence/flux metrics have distinct labels. A projection method has no nonlinear convergence loop; the monitor does not invent iteration counts. Live plotting needs a Matplotlib GUI backend; headless runs retain CSV and static SVG evidence. Use `model.results.saveProgress(output)`.
+
+
+## Optional robust steady iteration and thermal transport
+
+`FlowSettings` exposes experimental controls for strongly advective cases:
+`skewConvection` replaces the Galerkin convection term by its skew-symmetric
+form plus open-boundary energy flux (including backflow stabilization).
+`gradDiv` penalizes discrete velocity divergence with a local
+kinematic-viscosity scale; it is not additional physical viscosity.
+`pseudoIterations`, `pseudoTimeStep`, and `pseudoGrowth` perform startup
+numerical continuation before the actual steady residual/update criterion.
+`adaptiveRelaxation` reduces relaxation following growth in the unrelaxed
+field update. Defaults retain the earlier discretization.
+
+`thermalScheme='conservativeGraph'` projects the nodal advective edge flux
+onto discrete mass balance and uses a conservative first-order upwind graph
+plus monotone diffusion. It reports the flux correction, discrete mass and
+energy balance, and diffusion correction in `solver.thermalDiagnostics`.
+For unfixed inflow/backflow it uses the mean prescribed temperature as
+the inflow reference (not a separate validated backflow model). Graph
+diffusion introduces numerical smearing; mesh convergence and comparison
+against physical thermal reference data remain necessary.
+
+`PrescribedSST` is a nonstandard comparison closure which evaluates the
+SST viscosity limiter using initialized, prescribed k/omega fields without
+transporting either variable. `SST` remains the transported SST-2003m
+implementation.
