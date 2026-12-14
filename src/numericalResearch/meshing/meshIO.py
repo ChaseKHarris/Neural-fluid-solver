@@ -103,4 +103,9 @@ def importMesh(directory,geometry):
     if np.any(allFacets<0) or np.any(allFacets>=mesh.nodeCount) or len(np.unique(keys,axis=0))!=len(allFacets): raise ValueError('Invalid/duplicate surface indices')
     if kind!='voxel' and names and not np.array_equal(np.unique(keys,axis=0),boundary): raise ValueError('Surface partition mismatch')
     if kind=='prism': mesh.boundaryFaces=allFacets
-    mesh.bindSurfaces(geometry.components,tags,approximate=d['approximate']); mesh.geometryFingerprint=d['geometryFingerprint']; return mesh
+    mesh.bindSurfaces(geometry.components,tags,approximate=d['approximate'])
+    mesh.geometryFingerprint = d['geometryFingerprint']
+    from numericalResearch.geometry import Domain
+    if isinstance(geometry, Domain):
+        mesh.bindDomain(geometry)
+    return mesh

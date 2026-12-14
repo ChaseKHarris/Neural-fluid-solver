@@ -93,6 +93,8 @@ class Mesh:
             name=c if isinstance(c,str) else getattr(c, 'patch', c.name)
             if name not in self.surfaceNames: raise KeyError(f'Unknown surface {name}')
             if not isinstance(c,str) and self._surfaceComponents.get(c.name)!=c: raise ValueError('Component does not match mesh geometry')
+            if not isinstance(c, str) and hasattr(c, 'patch') and sum(getattr(item, 'patch', item.name) == name for item in self._surfaceComponents.values()) > 1:
+                raise ValueError('Grouped surface: select its shared patch name explicitly')
             if name not in names: names.append(name)
         if not names: raise ValueError('Select at least one surface')
         facets=np.concatenate([self._surfaceFacets[n] for n in names]); ids=np.unique(facets); xyz=self.nodeCoordinates(ids)

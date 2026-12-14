@@ -62,4 +62,8 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
     else:
         metrics.update(tetrahedra=len(e),boundaryFaces=len(bd),minimumTetQuality=float(d['quality'].min()),minimumVolume=float(d['measure'].min()),faceConnectedComponents=int(nc),volume=float(d['measure'].sum())); result=TetMesh(p,e,bd,metrics)
     if tags: result.bindSurfaces(geometry.components,tags,approximate=mesh._approximateSurfaces)
-    result.geometryFingerprint=mesh.geometryFingerprint; return result
+    result.geometryFingerprint = mesh.geometryFingerprint
+    from numericalResearch.geometry import Domain
+    if isinstance(geometry, Domain):
+        result.bindDomain(geometry)
+    return result

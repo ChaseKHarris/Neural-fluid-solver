@@ -7,7 +7,6 @@ Operations evaluate actual planar polygon sets, not bounding boxes.
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterator
 from functools import cached_property
 
 import numpy as np
@@ -78,7 +77,10 @@ class Domain(ABC):
         At coincident boundaries, the first leaf is the deterministic owner.
         Interior faces of the Boolean expression never become mesh patches.
         """
-        pts = sh.points(np.asarray(xy, dtype=float))
+        xy = np.asarray(xy, dtype=float)
+        if xy.ndim != 2 or xy.shape[1] != 2 or not np.isfinite(xy).all():
+            raise ValueError('Expected finite (n,2) section coordinates')
+        pts = sh.points(xy)
         candidates = [(leaf.patch, leaf.section(z, chordTolerance))
                       for leaf in self.leaves()]
         candidates = [(name, poly.boundary) for name, poly in candidates if not poly.is_empty]
@@ -99,6 +101,10 @@ class Domain(ABC):
         This is a section-wise distance, not a 3D Euclidean wall distance.
         """
         xyz = np.asarray(xyz, dtype=float)
+        if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
+            raise ValueError('Expected finite (n,3) coordinates')
+        if np.any(xyz[:, 2] < self.bounds[2]) or np.any(xyz[:, 2] > self.bounds[5]):
+            raise ValueError('Coordinates outside axial domain bounds')
         values = np.empty(len(xyz))
         tags = np.empty(len(xyz), dtype=f"U{max(map(len, self.surfaceNames()))}")
         # Constant sections share one polygon and one vectorized query.
@@ -150,7 +156,7 @@ class PrimitiveDomain(Domain):
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "role", DomainKind(self.role))
-        if not self.name or not self.patch or self.patch in ("inlet", "outlet", "crop"):
+        if not isinstance(self.name, str) or not self.name or not isinstance(self.patch, str) or not self.patch or self.patch in ("inlet", "outlet", "crop"):
             raise ValueError("Invalid or reserved region/surface name")
         if not isinstance(self.shape, (Cylinder, PolygonSurface, HelicalWire, Rectangle)):
             raise TypeError("Expected an axial or planar shape")
@@ -214,6 +220,8 @@ class BooleanDomain(Domain):
         if self.operation == "union" and self.left.kind != self.right.kind:
             raise ValueError("Union requires matching physical roles; subtract solids from fluid instead")
         planar = [region.length == 0 for region in (self.left, self.right)]
+        if all(planar) and self.left.bounds[2] != self.right.bounds[2]:
+            raise ValueError('Planar operands must occupy the same plane')
         if planar[0] != planar[1]:
             raise ValueError("Cannot combine a planar region and a volume")
         names = [leaf.name for leaf in self.leaves()]

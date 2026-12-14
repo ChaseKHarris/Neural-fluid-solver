@@ -6,7 +6,7 @@ CSG. The public model retains its Boolean expression as geometry provenance.
 import numpy as np
 
 from .domains import Domain, DomainKind, PrimitiveDomain, BooleanDomain
-from .shapes import Cylinder, PolygonSurface, HelicalWire, Rectangle, PipeDomain
+from .shapes import Cylinder, PolygonSurface, HelicalWire, Rectangle
 from .annularDomain import AnnularDomain
 from .components import BundleGeometry, Duct, Pin, Wire
 
@@ -29,11 +29,11 @@ def subtractionParts(region: Domain) -> tuple[PrimitiveDomain, tuple[PrimitiveDo
     return outer, solids + _unionLeaves(region.right)
 
 
-def pipeProfile(region: Domain) -> PipeDomain:
+def pipeProfile(region: Domain) -> PrimitiveDomain:
     """Require a centered fluid cylinder with named wall and z=0 inlet."""
     if not isinstance(region, PrimitiveDomain) or region.kind != DomainKind.FLUID or not isinstance(region.shape, Cylinder) or region.shape.center != (0., 0.) or region.z0 != 0 or region.patch != "wall":
         raise ValueError("Radial pipe requires a centered fluid cylinder with patch 'wall'")
-    return PipeDomain(region.shape, region.length)
+    return region
 
 
 def rectangleProfile(region: Domain) -> Rectangle:

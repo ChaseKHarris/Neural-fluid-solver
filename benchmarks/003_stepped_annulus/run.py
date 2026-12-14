@@ -17,7 +17,7 @@ from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
 from numericalResearch.geometry.domainProfiles import annularProfile
 from numericalResearch import Model, DevelopedInlet, ProjectionSettings
 from numericalResearch.geometry import AxisPlane
-from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D
+from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D, SurfaceSeed
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.materials import Water
 from numericalResearch.solvers import Boundary, Laminar, SST
@@ -72,6 +72,8 @@ def run(
         growth=1.25,
         angularPoints=angular,
         symmetricDiagonals=symmetricDiagonals,
+        surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=angular),
+                      SurfaceSeed(envelope, circumferentialPoints=angular)) if dimension == 3 else (),
     )
 
     # 3. Physical inputs. Fixed inlet developed profile, zero outlet modified
@@ -119,8 +121,6 @@ def run(
         maxLinearIterations=150,
     )
     solver = simulation.configureProjection(closure, settings)
-    flowControls = dict(mode=mode, heat=heatFlux, speed=inletMeanVelocity, **settings.common())
-    compactLinearControls = settings.iterative()
     if backend == "graded":
         r, z = (mesh.radialStations, mesh.axialStations) if dimension == 3 else (np.unique(mesh.points[:, 0]), np.unique(mesh.points[:, 1]))
         nodes = solver.e.n

@@ -53,7 +53,7 @@ def _gradedMesher(geometry: Domain, mesher: GradedAnnulusMesher, dimension: int)
                 angular = max(angular, int(np.ceil(2*np.pi*leaf.shape.radius/seed.surfaceSpacing)))
         if seed.axialSpacing is not None:
             axial = min(axial or seed.axialSpacing, seed.axialSpacing)
-    if mesher.symmetricDiagonals and angular % 2:
+    if mesher.symmetricDiagonals and angular % 2 and angular != mesher.angularPoints:
         angular += 1
     return replace(mesher, angularPoints=angular, axialSpacing=axial, surfaceSeeds=())
 
@@ -78,7 +78,9 @@ class Mesh2D:
         if self.radialCells is not None or self.axialCells is not None:
             if mesher is not None or self.plane.axis != "y" or self.plane.coordinate != 0 or self.radialCells is None or self.axialCells is None or self.cellsX is not None or self.cellsY is not None:
                 raise ValueError("Orthogonal annular FV requires radial/axial counts and y=0")
-            return AxisymmetricGrid(annularProfile(geometry), self.radialCells, self.axialCells)
+            mesh = AxisymmetricGrid(annularProfile(geometry), self.radialCells, self.axialCells)
+            mesh.domain = geometry
+            return mesh
         if self.cellsX is not None or self.cellsY is not None:
             if mesher is not None or self.cellsX is None or self.cellsY is None or self.plane != AxisPlane():
                 raise ValueError("Structured rectangle requires two counts and z=0")
@@ -131,7 +133,7 @@ class Mesh3D:
             profile = annularProfile(geometry)
             strategy = _gradedMesher(geometry, mesher, 3)
             if self.periodicStencil:
-                return strategy.periodicStencil(profile, compact=self.compact)
+                return replace(strategy.periodicStencil(profile, compact=self.compact), domain=geometry)
             mesh = strategy.mesh(profile, 3)
             mesh.radialStations = strategy._partition(sorted(set((*profile.innerRadii, profile.outerRadius))), "radial")
             mesh.axialStations = strategy._partition(profile.axialStations, "axial")

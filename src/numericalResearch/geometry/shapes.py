@@ -4,6 +4,19 @@ import numpy as np
 from shapely.geometry import Point, Polygon
 
 
+def circle(center, radius, tol, extra=None):
+    if not np.isfinite(tol) or tol <= 0: raise ValueError('Positive chord tolerance required')
+    a=np.arccos(1-min(tol/radius,.5))
+    n=max(8,int(np.ceil(np.pi/(4*a))))
+    if extra is None: return Point(center).buffer(radius,quad_segs=n)
+    # Insert exact bridge endpoints into arc discretization, avoiding artificial tiny tangent slivers.
+    center=np.asarray(center); extra=np.unique(np.asarray(extra),axis=0)
+    theta=np.arange(4*n)*2*np.pi/(4*n); t=np.mod(np.arctan2((extra-center)[:,1],(extra-center)[:,0]),2*np.pi)
+    keep=np.all(np.abs(np.angle(np.exp(1j*(theta[:,None]-t))))>1e-10,axis=1)
+    angles=np.r_[theta[keep],t]; vertices=np.vstack((center+radius*np.column_stack((np.cos(theta[keep]),np.sin(theta[keep]))),extra))
+    return Polygon(vertices[np.argsort(angles)])
+
+
 @dataclass(frozen=True)
 class Cylinder:
     radius: float
@@ -16,7 +29,6 @@ class Cylinder:
 
     def section(self, tolerance: float = 1e-5) -> Polygon:
         """Circular section with a bounded chord error."""
-        from .components import circle
         return circle(self.center, self.radius, tolerance)
 
     def plot(self, length: float, stations: int = 12):
@@ -109,16 +121,3 @@ class Rectangle:
         ax.set(xlabel="x (mm)", ylabel="y (mm)")
         return fig
 
-
-@dataclass(frozen=True)
-class PipeDomain:
-    """Straight circular fluid domain, composed of a cylindrical shape and length."""
-    cylinder: Cylinder
-    length: float
-
-    def __post_init__(self) -> None:
-        if not np.isfinite(self.length) or self.length <= 0:
-            raise ValueError("Positive pipe length required")
-
-    def plot(self, stations: int = 12):
-        return self.cylinder.plot(self.length, stations)

@@ -4,21 +4,10 @@ import numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 from .lattice import ringPosition
-from .shapes import Cylinder, PolygonSurface, HelicalWire
+from .shapes import Cylinder, PolygonSurface, HelicalWire, circle
 from .secondary import secondaryBridges, bridgeField
 
 
-def circle(center, radius, tol, extra=None):
-    if not np.isfinite(tol) or tol <= 0: raise ValueError('Positive chord tolerance required')
-    a=np.arccos(1-min(tol/radius,.5))
-    n=max(8,int(np.ceil(np.pi/(4*a))))
-    if extra is None: return Point(center).buffer(radius,quad_segs=n)
-    # Insert exact bridge endpoints into arc discretization, avoiding artificial tiny tangent slivers.
-    center=np.asarray(center); extra=np.unique(np.asarray(extra),axis=0)
-    theta=np.arange(4*n)*2*np.pi/(4*n); t=np.mod(np.arctan2((extra-center)[:,1],(extra-center)[:,0]),2*np.pi)
-    keep=np.all(np.abs(np.angle(np.exp(1j*(theta[:,None]-t))))>1e-10,axis=1)
-    angles=np.r_[theta[keep],t]; vertices=np.vstack((center+radius*np.column_stack((np.cos(theta[keep]),np.sin(theta[keep]))),extra))
-    return Polygon(vertices[np.argsort(angles)])
 
 class SurfaceComponent:
     def surface(self, mesh):

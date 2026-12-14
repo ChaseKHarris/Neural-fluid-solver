@@ -1,11 +1,13 @@
 """Uniform axisymmetric annular control volumes, per radian and unit length."""
 from dataclasses import dataclass
+from numericalResearch.geometry.domains import Domain
 import numpy as np
 
 @dataclass(frozen=True)
 class RadialGrid:
     radius: float
     cells: int
+    domain: Domain | None = None
 
     def __post_init__(self):
         if not np.isfinite(self.radius) or self.radius <= 0 or not isinstance(self.cells, int) or self.cells < 4:
@@ -57,4 +59,4 @@ class RadialMesh:
         if mesher is not None:
             raise TypeError('Radial mesh uses its own cell count')
         profile = pipeProfile(geometry)
-        return RadialGrid(profile.cylinder.radius, self.cells)
+        return RadialGrid(profile.shape.radius, self.cells, geometry)

@@ -5,10 +5,12 @@ The step changes active ring topology; it is not a fixed-connectivity helical sw
 from dataclasses import dataclass, replace
 import numpy as np
 from .inflation import InflationZone
+from .seeds import SurfaceSeed
 from .mesh import SectionMesh, PrismMesh
 from .quality import qualityDiagnostics
 from numericalResearch.geometry.planes import AxisPlane
 from numericalResearch.geometry.annularDomain import AnnularDomain
+from numericalResearch.geometry.domains import Domain
 
 @dataclass(frozen=True)
 class GradedAnnulusMesher:
@@ -20,7 +22,12 @@ class GradedAnnulusMesher:
     angularPoints: int=16
     symmetricDiagonals: bool=True
     axialSpacing: float | None = None
-    surfaceSeeds: tuple = ()
+    surfaceSeeds: tuple[SurfaceSeed, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, 'surfaceSeeds', tuple(self.surfaceSeeds))
+        if len({seed.surface for seed in self.surfaceSeeds}) != len(self.surfaceSeeds):
+            raise ValueError('Duplicate surface seed')
     def _partition(self, ends: list[float] | tuple[float, ...], axis: str) -> np.ndarray:
         """Apply the common inflation spacing to each geometric interval."""
         # Graded layer coordinates from the common InflationZone API; mirrored at
@@ -163,6 +170,14 @@ class PeriodicPrismStencil:
     radialStations: np.ndarray
     axialStations: np.ndarray
     compact: bool = True
+    domain: Domain | None = None
+
+    @property
+    def geometryFingerprint(self) -> str:
+        from numericalResearch.geometry.geometryIO import geometryFingerprint
+        if self.domain is None:
+            raise ValueError('No original CSG domain attached to stencil')
+        return geometryFingerprint(self.domain)
 
     @property
     def angularPoints(self) -> int:
