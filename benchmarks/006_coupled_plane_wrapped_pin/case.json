@@ -21,12 +21,13 @@
       33,
       49,
       65,
-      129
+      129,
+      257
     ],
     "transverseTriangles": 236,
     "transverseNodes": 159,
     "axialQuadrature": 4,
-    "reference": "129 mapped planes and 65-plane Cartesian chordal results",
+    "reference": "finest converged mapped planes, 65-plane Cartesian chordal results; check successive refinement",
     "targets": {
       "pressureRelative": 0.02,
       "outletVelocityRelative": 0.05,

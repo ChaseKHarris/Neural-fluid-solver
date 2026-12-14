@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         case: [laminar, prescribed_sst, k_omega_sst]
-        planes: [49,129]
+        planes: [257]
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'

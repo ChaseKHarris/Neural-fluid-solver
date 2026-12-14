@@ -22,7 +22,7 @@ HERE=Path(__file__).resolve().parent
 BASE=HERE.parent/"004_heated_wrapped_pin"
 OUTPUT=HERE/"results"
 CASES=("laminar","prescribed_sst","k_omega_sst")
-PLANES=(5,9,17,33,49,65,129)
+PLANES=(5,9,17,33,49,65,129,257)
 PITCH=.0508
 TARGETS=dict(pressureRelative=.02,outletVelocityRelative=.05,temperatureRiseRelative=.05,wallPeakRelative=.05)
 BASELINE=json.loads((BASE/"resultsSummary.json").read_text())

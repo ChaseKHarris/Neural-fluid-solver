@@ -39,7 +39,7 @@ polygonal approximation is still the measured 004 reference section.
 ![Common 3D reference mesh](../004_heated_wrapped_pin/figures/common3Dmesh.svg)
 
 Each candidate uses the same 236 triangles and 159 reference vertices.
-The axial basis is continuous piecewise linear, with 5, 9, 17, 33, 49, 65 or 129
+The axial basis is continuous piecewise linear, with 5, 9, 17, 33, 49, 65, 129 or 257
 planes, not a collection of independent 2D solves. Pressure, momentum,
 temperature and turbulence transport are coupled over the entire pitch.
 Four Gauss points along each axial interval integrate the curved map.
@@ -61,6 +61,7 @@ distance approximation. No wall-resolved turbulence validation is claimed.
 | 49 (targeted) | 11,328 | 7,791 | 1.33 |
 | 65 | 15,104 | 10,335 | 1.0 |
 | 129 | 30,208 | 20,511 | 0.50 |
+| 257 | 60,416 | 40,863 | 0.25 |
 
 ## Comparison and acceptance
 
@@ -73,7 +74,7 @@ and compare that solution with the existing Cartesian 004 results separately.
 
 The provisional axial-accuracy targets are 2% pressure drop, 5% outlet
 velocity weighted L2 error, 5% bulk-temperature rise and 5% peak pin
-temperature rise. A 129-plane reference is not automatically mesh-converged;
+temperature rise. The finest reference is not automatically mesh-converged;
 a finer axial run is required if the last independent refinement has not
 stabilized. Transverse discretization is fixed for this stage. Local
 continuity and numerical diffusion are reported separately from nonlinear
