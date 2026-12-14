@@ -11,7 +11,8 @@ from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 from .projectedFlow import Elements,ProjectedFlow
 from .turbulence import SST
-from .incompressible import Liquid
+from numericalResearch.materials import Liquid
+from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.geometry.annularDomain import AnnularDomain
 from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher
 from numericalResearch.meshing.quality import prismQuality
@@ -22,8 +23,10 @@ class PeriodicPrismFlow:
                  mode: str, dt: float = .02, heat: float = 20000., speed: float = .05,
                  *, liquid: Liquid = Liquid(), turbulenceIntensity: float = .05,
                  turbulenceLengthScaleFraction: float = .07,
-                 turbulentPrandtl: float = .9, pressureStabilization: float = .02) -> None:
+                 turbulentPrandtl: float = .9, pressureStabilization: float = .02,
+                 progress: SolverProgress | None = None) -> None:
         """Configure the rotationally periodic 3D annular projection problem."""
+        self.progress = progress
         if min(turbulenceIntensity, turbulenceLengthScaleFraction, turbulentPrandtl, pressureStabilization) <= 0:
             raise ValueError('Positive turbulence and stabilization inputs required')
         if mode not in ('laminar','sst') or dt<=0 or heat<0 or speed<=0:
@@ -134,7 +137,8 @@ class PeriodicPrismFlow:
         for B in self.B:
             b=B[:,self.free]
             S=S+b@M@b.T
-        self.pressure=splu(S[self.pfree][:,self.pfree].tocsc())
+        self.pressureMatrix = S[self.pfree][:,self.pfree].tocsc()
+        self.pressure = splu(self.pressureMatrix)
         self.massMatrix=diags(E.mass/dt)
         self.heatload=heat*w['heated']/(liquid.density*liquid.specificHeat)
         self.energyOut=0.
@@ -158,9 +162,15 @@ class PeriodicPrismFlow:
         return bmat([[C,-S,None],[S,C,None],[None,None,Z]],format='csr')
     def monotone(self,A):
         return ProjectedFlow.monotone(self,A)
-    def solve(self,A,b,fixed,free,bc):
-        x=bc.copy()
-        x[free]=splu(A[free][:,free].tocsc()).solve(b[free]-A[free][:,fixed]@bc[fixed])
+    def solve(self, A, b: np.ndarray, fixed: np.ndarray, free: np.ndarray, bc: np.ndarray, stage: str) -> np.ndarray:
+        """Solve one constrained equation and report its true linear residual."""
+        x = bc.copy()
+        matrix = A[free][:, free].tocsc()
+        rhs = b[free] - A[free][:, fixed] @ bc[fixed]
+        x[free] = splu(matrix).solve(rhs)
+        if self.progress is not None:
+            residual = np.linalg.norm(matrix @ x[free] - rhs) / max(np.linalg.norm(rhs), 1e-300)
+            self.progress.emit(stage, 'relative algebraic residual', residual, method='LU')
         return x
     def closure(self) -> dict:
         """Evaluate the shared SST closure at integration points."""
@@ -174,6 +184,8 @@ class PeriodicPrismFlow:
         """Advance one physical timestep: momentum, pressure, closure and energy."""
         E=self.e
         dt=self.dt
+        if self.progress is not None:
+            self.progress.begin(self.time + dt, dt)
         M=self.mass/dt
         ad=E.advection(self.expandU())
         diff=E.diffusion(self.nu+self.nut)
@@ -181,10 +193,14 @@ class PeriodicPrismFlow:
         rhs=np.concatenate([M*self.u[:,i]+B.T@self.p for i,B in enumerate(self.B)])
         fixed=np.concatenate([self.fixed+i*self.n for i in range(3)])
         free=np.concatenate([self.free+i*self.n for i in range(3)])
-        us=self.solve(A,rhs,fixed,free,self.bc.T.ravel()).reshape(3,-1).T.copy()
+        us=self.solve(A,rhs,fixed,free,self.bc.T.ravel(),'momentum').reshape(3,-1).T.copy()
         div=sum(B@us[:,i] for i,B in enumerate(self.B))
         dp=np.zeros(self.n)
-        dp[self.pfree]=self.pressure.solve((-(div+self.C@self.p)/dt)[self.pfree])
+        pressureRhs = (-(div+self.C@self.p)/dt)[self.pfree]
+        dp[self.pfree] = self.pressure.solve(pressureRhs)
+        if self.progress is not None:
+            residual = np.linalg.norm(self.pressureMatrix @ dp[self.pfree] - pressureRhs) / max(np.linalg.norm(pressureRhs), 1e-300)
+            self.progress.emit('pressure', 'relative algebraic residual', residual, method='LU')
         self.p+=dp
         for i,B in enumerate(self.B):
             us[self.free,i]+=dt*(B.T@dp)[self.free]/self.mass[self.free]
@@ -195,11 +211,11 @@ class PeriodicPrismFlow:
             c=self.closure()
             W=np.maximum(E.at(self.omega[self.map]),self.model.omegaFloor)
             nut=c['nut']
-            def scalar(old,diff,source,sink,bc):
+            def scalar(old,diff,source,sink,bc,stage):
                 A=self.reduce(self.massMatrix+self.monotone(ad+E.diffusion(diff))+diags(E.load(sink)))
-                return self.solve(A,M*old+E.load(source)[self.mid],self.fixed,self.free,bc)
-            k=scalar(self.k,self.nu+c['sigmaK']*nut,c['production'],.09*W,self.kbc)
-            w=scalar(self.omega,self.nu+c['sigmaOmega']*nut,c['omegaProduction']+np.maximum(c['cross'],0),c['beta']*W+np.maximum(-c['cross'],0)/W,self.wbc)
+                return self.solve(A,M*old+E.load(source)[self.mid],self.fixed,self.free,bc,stage)
+            k=scalar(self.k,self.nu+c['sigmaK']*nut,c['production'],.09*W,self.kbc,'k')
+            w=scalar(self.omega,self.nu+c['sigmaOmega']*nut,c['omegaProduction']+np.maximum(c['cross'],0),c['beta']*W+np.maximum(-c['cross'],0)/W,self.wbc,'omega')
             self.clips+=int(np.count_nonzero(k[self.free]<1e-14)+np.count_nonzero(w[self.free]<1e-10))
             self.k[self.free]=np.maximum(k[self.free],1e-14)
             self.omega[self.free]=np.maximum(w[self.free],1e-10)
@@ -208,7 +224,7 @@ class PeriodicPrismFlow:
         out=self.weights['outlet']*np.maximum(us[:,2],0)
         A=self.reduce(self.massMatrix+self.monotone(-ad.T+E.diffusion(self.alpha+self.nut/self.turbulentPrandtl)))+diags(out)
         b=M*self.T+self.heatload
-        self.T=self.solve(A,b,self.inlet,self.thermalFree,np.zeros(self.n))
+        self.T=self.solve(A,b,self.inlet,self.thermalFree,np.zeros(self.n),'temperature')
         self.time+=dt
         residual=A@self.T-b
         self.energyInlet+=dt*residual[self.inlet].sum()
@@ -216,6 +232,11 @@ class PeriodicPrismFlow:
         self.energyError=(self.mass@self.T+self.energyOut-self.energyInlet-self.time*self.heatload.sum())/(self.time*self.heatload.sum())
         if not np.isfinite(self.u).all() or not np.isfinite(self.T).all() or np.max(abs(self.u))>5:
             raise RuntimeError('Unstable')
+        if self.progress is not None:
+            metrics = self.metrics()
+            self.progress.emit('continuity', 'RMS divergence (1/s)', metrics['divRMS'])
+            self.progress.emit('continuity', 'absolute volume flux imbalance', abs(metrics['massError']))
+
     def metrics(self) -> dict:
         """Compute current integrated flow, wall and numerical diagnostics."""
         E=self.e

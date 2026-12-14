@@ -8,7 +8,8 @@ import numpy as np
 from scipy.sparse import spmatrix
 from scipy.sparse.linalg import spilu, bicgstab, LinearOperator, splu
 from .periodicPrismFlow import PeriodicPrismFlow
-from .incompressible import Liquid
+from numericalResearch.materials import Liquid
+from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.geometry.annularDomain import AnnularDomain
 from numericalResearch.meshing.steppedMesh import PeriodicPrismStencil
 from numericalResearch.meshing.quality import prismQuality
@@ -22,7 +23,8 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
                  turbulentPrandtl: float = .9, pressureStabilization: float = .02,
                  linearTolerance: float = 1e-10, residualTolerance: float = 1e-9,
                  iluDropTolerance: float = 1e-3, iluFillFactor: float = 8,
-                 maxLinearIterations: int = 150) -> None:
+                 maxLinearIterations: int = 150,
+                 progress: SolverProgress | None = None) -> None:
         """Assemble a prebuilt stencil and configure checked iterative linear solves.
 
         The caller explicitly constructs the stencil before initializing the solver.
@@ -47,6 +49,7 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
             turbulenceLengthScaleFraction=turbulenceLengthScaleFraction,
             turbulentPrandtl=turbulentPrandtl,
             pressureStabilization=pressureStabilization,
+            progress=progress,
         )
         p=self.e.p
         c=self.e.c
@@ -62,7 +65,7 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         self.linearResidual=0.
         self.fallbacks=0
         self.solveCalls=0
-    def solve(self, A: spmatrix, b: np.ndarray, fixed: np.ndarray, free: np.ndarray, bc: np.ndarray) -> np.ndarray:
+    def solve(self, A: spmatrix, b: np.ndarray, fixed: np.ndarray, free: np.ndarray, bc: np.ndarray, stage: str) -> np.ndarray:
         """Solve the constrained sparse system and check its algebraic residual."""
         x=bc.copy()
         mat=A[free][:,free].tocsc()
@@ -76,22 +79,34 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
                 self._pre[key]=None
         pre=self._pre[key]
         norm=np.linalg.norm(rhs)
+        iterations = 0
+        method = 'BiCGSTAB'
         if norm==0:
+            method = 'zero RHS'
             v=np.zeros_like(rhs)
             info=0
         elif pre is None:
             v=np.zeros_like(rhs)
             info=1
         else:
-            v,info=bicgstab(mat,rhs,M=LinearOperator(mat.shape,matvec=pre.solve),rtol=self.linearTolerance,atol=0.,maxiter=self.maxLinearIterations)
+            def report(xk: np.ndarray) -> None:
+                nonlocal iterations
+                iterations += 1
+                if self.progress is not None:
+                    residual = np.linalg.norm(mat @ xk - rhs) / max(norm, 1e-300)
+                    self.progress.emit(stage, 'relative algebraic residual', residual, iterations, method)
+            v,info=bicgstab(mat,rhs,M=LinearOperator(mat.shape,matvec=pre.solve),rtol=self.linearTolerance,atol=0.,maxiter=self.maxLinearIterations,callback=report)
         err=np.linalg.norm(mat@v-rhs)/max(norm,1e-300)
         if info!=0 or not np.isfinite(err) or err>self.residualTolerance:
             v=splu(mat).solve(rhs)
             self.fallbacks+=1
+            method = 'LU fallback'
             err=np.linalg.norm(mat@v-rhs)/max(norm,1e-300)
         if not np.isfinite(err) or err>self.residualTolerance:
             raise RuntimeError('Sparse linear residual exceeds tolerance')
         self.linearResidual=max(self.linearResidual,err)
+        if self.progress is not None:
+            self.progress.emit(stage, 'relative algebraic residual', err, iterations if method == 'BiCGSTAB' else None, method)
         x[free]=v
         return x
     def fullMesh(self) -> tuple[np.ndarray, np.ndarray]:

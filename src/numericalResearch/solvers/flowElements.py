@@ -72,9 +72,12 @@ class FlowElements:
                     yield ids,n,n@xyz,A
 
 
-def constrainedSolve(A,b,fixed,values,rtol=1e-9):
+def constrainedSolve(A,b,fixed,values,rtol=1e-9, *, progress=None, stage='linear'):
     fixed=np.asarray(fixed,int); values=np.asarray(values,float); free=np.ones(len(b),bool); free[fixed]=False; x=np.zeros(len(b)); x[fixed]=values
     if free.any():
         rhs=b[free]-A[free][:,fixed]@values
-        x[free]=solveLinear(A[free][:,free],rhs,method='lu',rtol=rtol,atol=1e-11).solution
+        result = solveLinear(A[free][:,free],rhs,method='lu',rtol=rtol,atol=1e-11)
+        x[free] = result.solution
+        if progress is not None:
+            progress.emit(stage, 'relative algebraic residual', result.relativeResidual, method='LU')
     return x

@@ -10,6 +10,7 @@ from .turbulence import Laminar, SST
 
 
 from numericalResearch.materials import Liquid
+from numericalResearch.diagnostics.progress import SolverProgress
 
 
 @dataclass(frozen=True)
@@ -54,7 +55,8 @@ class IncompressibleSolver:
     No LES, compressibility, buoyancy, periodic BC or transition model.
     The pressure outlet is a prescribed normal traction, not a nodal pressure BC.
     """
-    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None):
+    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None):
+        self.progress = progress
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         self.fe=FlowElements(mesh); self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
         self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
@@ -71,7 +73,7 @@ class IncompressibleSolver:
         A=f.bilinear(test,(rate+reaction)[...,None]*N+adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
         b=f.load(test,rate*f.at(old)+source)
         if extra is not None: b+=extra
-        return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance)
+        return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage='temperature')
 
     def _positiveScalar(self,w,diff,rate,old,source,reaction,fixed,values):
         """Low-order monotone graph transport for positive closure variables.
@@ -84,7 +86,7 @@ class IncompressibleSolver:
         off=A-diags(A.diagonal()); edge=off.maximum(off.T).maximum(0.); edge.eliminate_zeros()
         A=A+diags(np.asarray(edge.sum(axis=1)).ravel())-edge
         mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
-        return constrainedSolve(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,self.settings.linearTolerance)
+        return constrainedSolve(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,self.settings.linearTolerance,progress=self.progress,stage='SST transport')
 
     def _momentum(self,u,nut,rate,old,time,force):
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
@@ -102,7 +104,7 @@ class IncompressibleSolver:
             prescribed=np.zeros((n,d)); prescribed[ids]=v; flux=self.bc.flux(prescribed); scale=sum(np.linalg.norm(A) for _,_,rules in self.bc.patches for _,_,_,A in rules)*max(np.linalg.norm(prescribed,axis=1).max(),1e-15)
             if abs(flux)>1e-9*scale: raise ValueError('Closed velocity boundary has nonzero net flux')
             fixed=np.r_[fixed,d*n]; vals=np.r_[vals,0.]
-        x=constrainedSolve(A,b,fixed,vals,self.settings.linearTolerance); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
+        x=constrainedSolve(A,b,fixed,vals,self.settings.linearTolerance,progress=self.progress,stage='momentum/pressure'); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
 
     def _closure(self,u,k,omega):
         f=self.fe; shape=f.W.shape
@@ -122,6 +124,8 @@ class IncompressibleSolver:
         clipped=int(np.count_nonzero(knew[freeK]<m.kFloor)+np.count_nonzero(onew[freeW]<m.omegaFloor)); knew[freeK]=np.maximum(knew[freeK],m.kFloor); onew[freeW]=np.maximum(onew[freeW],m.omegaFloor); return knew,onew,clipped
 
     def _solve(self,old,dt):
+        if self.progress is not None:
+            self.progress.begin(old.time if dt is None else old.time + dt, 0. if dt is None else dt)
         if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
         if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
         f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
@@ -134,11 +138,15 @@ class IncompressibleSolver:
                 error=max(error,float(np.linalg.norm(b-a)/max(np.linalg.norm(b),np.linalg.norm(a),np.sqrt(a.size)*{'velocity':1e-3,None:1.,'k':1e-8,'omega':1.}[name]))); a[:]=(1-s.relaxation)*a+s.relaxation*b
                 if name is not None:
                     ids,v=self.bc.fixed(name,time,self.wallOmega); a[ids]=v
+            if self.progress is not None:
+                self.progress.emit('Picard', 'relative field update', error, it, 'nonlinear')
             if error<=s.tolerance: break
         c=self._closure(u,k,omega); diff=self.liquid.alpha+c['nut']/self.model.turbulentPrandtl; i,v=self.bc.fixed('temperature',time); _,q=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         if dt is None and not len(i): raise ValueError('Steady thermal problem requires a temperature datum')
         T=self._scalar(f.at(u),diff,rate,old.temperature,np.zeros_like(diff),np.zeros_like(diff),i,v,q)
         div=np.trace(f.grad(u),axis1=-2,axis2=-1); rms=np.sqrt(np.sum(f.W*div**2)/f.W.sum()); state=FlowState(u,p,T,k,omega,time,self.meshId)
+        if self.progress is not None:
+            self.progress.emit('continuity', 'RMS divergence (1/s)', rms)
         return FlowResult(state,it,error<=s.tolerance,error,float(rms),self.bc.flux(u),clipped)
 
     def steady(self,initial=None,raiseOnFailure=True):

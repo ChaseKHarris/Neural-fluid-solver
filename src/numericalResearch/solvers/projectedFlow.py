@@ -10,7 +10,8 @@ from scipy.sparse.linalg import splu,bicgstab,spilu,LinearOperator
 from scipy.spatial import cKDTree
 from .flowElements import rule
 from .turbulence import SST
-from .incompressible import Liquid
+from numericalResearch.materials import Liquid
+from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.geometry.annularDomain import AnnularDomain
 from numericalResearch.meshing.mesh import SectionMesh, PrismMesh
 
@@ -96,8 +97,10 @@ class ProjectedFlow:
                  mode: str = 'laminar', speed: float = .05, heat: float = 20000.,
                  dt: float = .01, *, liquid: Liquid = Liquid(),
                  turbulenceIntensity: float = .05, turbulenceLengthScaleFraction: float = .07,
-                 turbulentPrandtl: float = .9, pressureStabilization: float = .02) -> None:
+                 turbulentPrandtl: float = .9, pressureStabilization: float = .02,
+                 progress: SolverProgress | None = None) -> None:
         """Configure the annular projection problem. Temperature is stored as a rise."""
+        self.progress = progress
         if min(turbulenceIntensity, turbulenceLengthScaleFraction, turbulentPrandtl, pressureStabilization) <= 0:
             raise ValueError('Positive turbulence and stabilization inputs required')
         if mode not in ('laminar','sst') or dt<=0 or speed<=0 or heat<0:
@@ -164,7 +167,8 @@ class ProjectedFlow:
         for B in E.B:
             b=B[:,self.free]
             S=S+b@M@b.T
-        self.pressure=splu(S[self.pfree][:,self.pfree].tocsc())
+        self.pressureMatrix = S[self.pfree][:,self.pfree].tocsc()
+        self.pressure = splu(self.pressureMatrix)
         self.mass=diags(E.mass/dt)
         self.base=self.mass+self.nu*E.K
         self.tbase=self.mass+self.alpha*E.K
@@ -178,16 +182,29 @@ class ProjectedFlow:
         x=bc.copy()
         mat=A[free][:,free].tocsc()
         rhs=b[free]-A[free][:,fixed]@bc[fixed]
+        iterations = 0
+        method = 'LU'
         if len(free)<3500:
             x[free]=splu(mat).solve(rhs)
         else:
             if key not in self.lu:
                 self.lu[key]=spilu(mat,drop_tol=.003,fill_factor=5)
             pre=LinearOperator(mat.shape,matvec=self.lu[key].solve)
-            v,info=bicgstab(mat,rhs,M=pre,rtol=2e-8,atol=1e-13,maxiter=200)
+            method = 'BiCGSTAB'
+            def report(xk):
+                nonlocal iterations
+                iterations += 1
+                if self.progress is not None:
+                    residual = np.linalg.norm(mat @ xk - rhs) / max(np.linalg.norm(rhs), 1e-300)
+                    self.progress.emit(key, 'relative algebraic residual', residual, iterations, method)
+            v,info=bicgstab(mat,rhs,M=pre,rtol=2e-8,atol=1e-13,maxiter=200,callback=report)
             if info!=0 or not np.isfinite(v).all():
                 v=splu(mat).solve(rhs)
+                method = 'LU fallback'
             x[free]=v
+        if self.progress is not None:
+            residual = np.linalg.norm(mat @ x[free] - rhs) / max(np.linalg.norm(rhs), 1e-300)
+            self.progress.emit(key, 'relative algebraic residual', residual, iterations if method == 'BiCGSTAB' else None, method)
         return x
     def closure(self) -> dict:
         """Evaluate the shared SST closure at integration points."""
@@ -206,6 +223,8 @@ class ProjectedFlow:
         """Advance one physical timestep: momentum, pressure, closure and energy."""
         E=self.e
         dt=self.dt
+        if self.progress is not None:
+            self.progress.begin(self.time + dt, dt)
         M=E.mass/dt
         ad=E.advection(self.u)
         diff=E.diffusion(self.nu+self.nut)
@@ -220,6 +239,10 @@ class ProjectedFlow:
         rhs=-(div+self.C@self.p)/dt
         dp=np.zeros(E.n)
         dp[self.pfree]=self.pressure.solve(rhs[self.pfree])
+        if self.progress is not None:
+            pressureRhs = rhs[self.pfree]
+            residual = np.linalg.norm(self.pressureMatrix @ dp[self.pfree] - pressureRhs) / max(np.linalg.norm(pressureRhs), 1e-300)
+            self.progress.emit('pressure', 'relative algebraic residual', residual, method='LU')
         self.p+=dp
         for i,B in enumerate(E.B):
             us[self.free,i]+=dt*(B.T@dp)[self.free]/E.mass[self.free]
@@ -247,6 +270,11 @@ class ProjectedFlow:
         self.time+=dt
         if not np.isfinite(self.u).all() or np.max(abs(self.u))>5 or not np.isfinite(self.T).all():
             raise RuntimeError('Unstable solution')
+        if self.progress is not None:
+            metrics = self.metrics()
+            self.progress.emit('continuity', 'RMS divergence (1/s)', metrics['divRMS'])
+            self.progress.emit('continuity', 'absolute volume flux imbalance', abs(metrics['massError']))
+
     def metrics(self) -> dict:
         """Compute current integrated flow, wall and numerical diagnostics."""
         E=self.e
