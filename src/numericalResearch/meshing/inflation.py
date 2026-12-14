@@ -178,30 +178,73 @@ def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,mi
     return result
 
 
-def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
+def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron",maxSweepSubdivisions=8):
     """Generate matching axial layers before connecting any volume elements.
     Choose linear prisms or conforming tetrahedral subdivision. Preserves
     layers and component tags. Large helical rotations may invert core elements;
     reject rather than silently repairing. No full-turn guarantee.
     """
+    if not isinstance(maxSweepSubdivisions,int) or maxSweepSubdivisions<0: raise ValueError('Invalid sweep subdivision budget')
     if not isinstance(gapCheckStations,int) or isinstance(gapCheckStations,bool) or gapCheckStations<1: raise ValueError('gapCheckStations must be a positive integer')
     z0,z1=zRange
     if not 0<=z0<z1<=geometry.length or axialSpacing<=0 or not 0<=minQuality<=1: raise ValueError('Invalid sweep controls')
     s=meshInflatedSection(geometry,z0,transverseSpacing,zones,chordTolerance,seeds=seeds,coreRefinementIterations=coreRefinementIterations,coreRefinementOptions=coreRefinementOptions); p=s.points; n=len(p); z=np.linspace(z0,z1,seeds.axialPlanes if seeds else int(np.ceil((z1-z0)/axialSpacing))+1); nz=len(z)-1
     if elementType not in ("prism","tetrahedron"): raise ValueError("Invalid sweep element type")
     if len(s.triangles)*nz*(1 if elementType=="prism" else 3)>maxElements: raise MemoryError('Inflated sweep element budget exceeded')
-    # Dirichlet harmonic extension of all moving contour and layer nodes.
-    edges=np.unique(np.sort(np.vstack([s.triangles[:,[0,1]],s.triangles[:,[1,2]],s.triangles[:,[2,0]]]),axis=1),axis=0); a,b=edges.T; weight=1/np.linalg.norm(p[a]-p[b],axis=1); A=coo_matrix((np.r_[weight,weight],(np.r_[a,b],np.r_[b,a])),shape=(n,n)).tocsr(); from scipy.sparse import diags
-    L=diags(np.asarray(A.sum(axis=1)).ravel())-A; fixed=np.unique(np.concatenate([np.asarray(v,int) for v in s.metrics['contourNodes'].values()])); free=np.setdiff1d(np.arange(n),fixed); from scipy.sparse.linalg import factorized
-    solve=factorized(L[free][:,free].tocsc()) if len(free) else None; link=L[free][:,fixed]; sections=[]
-    for zz in z:
-        q=p.copy()
+    # Incremental harmonic deformation; preserve boundary and accepted offset
+    # seed columns exactly. A failed interval is bisected, never accepted.
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import factorized
+    from .quality import prismQuality
+    tri=s.triangles
+    edges=np.unique(np.sort(np.vstack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]]),axis=1),axis=0)
+    a,b=edges.T
+    fixed=np.unique(np.concatenate([np.asarray(v,int) for v in s.metrics['contourNodes'].values()]))
+    free=np.setdiff1d(np.arange(n),fixed)
+    protected=np.asarray(s.metrics.get("protectedNodeIds",[]),int)
+    wedge=np.column_stack((tri,tri+n))
+    sections=[np.column_stack((p,np.full(n,z0)))]
+    stations=[float(z0)]
+    requested=len(z)
+    def advance(zz,depth):
+        previous=sections[-1][:,:2]
+        last=stations[-1]
+        q=previous.copy()
         for pin in geometry.pins:
             if not pin.wire: continue
-            ids=np.asarray(s.metrics['contourNodes'][pin.name],int); theta=pin.wire.angle(zz)-pin.wire.angle(z0); c,d=np.cos(theta),np.sin(theta); q[ids]=(p[ids]-pin.center)@np.array([[c,d],[-d,c]])+pin.center
-        if len(free): q[free]=p[free]+np.column_stack([solve(-link@(q[fixed]-p[fixed])[:,i]) for i in range(2)])
-        if np.any(elementQuality(q,s.triangles)['measure']<=0): raise RuntimeError('Helical sweep inverted a section; shorten axial span or use cut mesh')
-        sections.append(np.column_stack((q,np.full(n,zz))))
+            ids=np.asarray(s.metrics['contourNodes'][pin.name],int)
+            theta=pin.wire.angle(zz)-pin.wire.angle(z0); c,d=np.cos(theta),np.sin(theta)
+            q[ids]=(p[ids]-pin.center)@np.array([[c,d],[-d,c]])+pin.center
+        if len(free):
+            weights=1/np.maximum(np.linalg.norm(previous[a]-previous[b],axis=1),1e-14)
+            A=coo_matrix((np.r_[weights,weights],(np.r_[a,b],np.r_[b,a])),shape=(n,n)).tocsr()
+            L=diags(np.asarray(A.sum(axis=1)).ravel())-A
+            solve=factorized(L[free][:,free].tocsc())
+            delta=q[fixed]-previous[fixed]; link=L[free][:,fixed]
+            q[free]=previous[free]+np.column_stack([solve(-link@delta[:,i]) for i in range(2)])
+        if len(protected):
+            region=geometry.section(float(zz),chordTolerance)
+            if not np.all(sh.contains_xy(region,q[protected,0],q[protected,1])):
+                raise ValueError("Inflation seed intersects a solid during sweep; reduce thickness")
+        upper=np.column_stack((q,np.full(n,zz)))
+        valid=np.all(elementQuality(q,tri)['measure']>0)
+        if valid and elementType=="prism":
+            valid=np.all(prismQuality(np.vstack((sections[-1],upper)),wedge)['minimumDeterminant']>0)
+        if not valid:
+            if depth>=maxSweepSubdivisions:
+                raise RuntimeError("Sweep cannot maintain positive Jacobians after axial subdivision; shorten span or change sweep algorithm")
+            middle=(last+zz)/2
+            advance(middle,depth+1)
+            advance(zz,depth+1)
+            return
+        if len(tri)*len(sections)*(1 if elementType=="prism" else 3)>maxElements:
+            raise MemoryError("Adaptive axial sweep exceeds element budget")
+        sections.append(upper); stations.append(float(zz))
+    for zz in z[1:]:
+        advance(float(zz),0)
+    z=np.asarray(stations)
+    s.metrics.update(requestedAxialStations=requested,insertedAxialStations=len(z)-requested,
+                     sweepMethod="incremental_harmonic_with_jacobian_subdivision")
     return s, sections, z
 
 
@@ -210,7 +253,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     s, sections, z = meshInflatedLayers(
         geometry, transverseSpacing, axialSpacing, zRange, zones, chordTolerance,
         minQuality, maxElements, seeds, coreRefinementIterations,
-        coreRefinementOptions, gapCheckStations, elementType)
+        coreRefinementOptions, gapCheckStations, elementType, maxSweepSubdivisions)
     p=s.points; n=len(p); nz=len(z)-1; z0,z1=zRange
     points=np.vstack(sections)
     if elementType=="prism":
@@ -249,4 +292,5 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
             for gap in gaps: gap.pop('eligibleCoreSites',None)
             checks.append(dict(station=int(i),z=zz,probeCount=len(gaps),targetsMet=sum(d['resolvedIntervals']>=d['targetCells'] for d in gaps),minimumResolvedIntervals=min((d['resolvedIntervals'] for d in gaps),default=None),maximumResolvedIntervals=max((d['resolvedIntervals'] for d in gaps),default=None),gaps=gaps))
         metrics['gapStationChecks']=checks
+    m.metrics.update(requestedAxialStations=s.metrics['requestedAxialStations'],insertedAxialStations=s.metrics['insertedAxialStations'],sweepMethod=s.metrics['sweepMethod'])
     m.geometryFingerprint=geometryFingerprint(geometry); return m

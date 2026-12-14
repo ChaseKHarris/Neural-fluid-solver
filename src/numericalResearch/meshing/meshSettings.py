@@ -144,6 +144,7 @@ class MeshLayerSettings(MeshSizing):
     axialPlanes: int = 5
     axialSpacing: float | None = None
     algorithm: str = "fitted"
+    maxSweepSubdivisions: int = 8
 
     def generate(self, geometry):
         if self.algorithm != "fitted":
@@ -164,6 +165,7 @@ class MeshLayerSettings(MeshSizing):
             minQuality=self.minQuality, maxElements=self.maxElements, seeds=seeds,
             coreRefinementIterations=self.refinement.iterations,
             coreRefinementOptions=self.refinement.options(), elementType="prism",
+            maxSweepSubdivisions=self.maxSweepSubdivisions,
         )
         return matchingLayers(geometry, profile, s, sections, z)
 

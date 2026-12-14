@@ -37,6 +37,8 @@ class MeshLayerStack:
         xyz = np.vstack([layer.nodeCoordinates(np.arange(layer.nodeCount)) for layer in self.layers])
         mesh = buildPrismMesh(self.profile, self.template, xyz, self.elevations, 0.)
         mesh.metrics.update(requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(mesh.metrics['minimumPrismQuality']>=minQuality))
+        for key in ('requestedAxialStations','insertedAxialStations','sweepMethod','inflationMethod'):
+            if key in self.template.metrics: mesh.metrics[key]=self.template.metrics[key]
         mesh.bindDomain(self.geometry)
         return mesh
 
