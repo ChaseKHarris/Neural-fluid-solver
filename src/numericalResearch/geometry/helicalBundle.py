@@ -3,6 +3,7 @@ from dataclasses import dataclass,replace
 from functools import cached_property
 import numpy as np
 from .components import BundleGeometry,Duct,Pin,Wire
+from .lattice import RingPositionGrid
 
 @dataclass(frozen=True)
 class HelicalBundle:
@@ -29,9 +30,15 @@ class HelicalBundle:
         self.assembly  # validate actual components and clearance
 
     @cached_property
+    def grid(self):
+        return RingPositionGrid(self.pinPitch,self.rings,self.latticeClockingDeg)
+
+    @cached_property
     def assembly(self):
-        n=self.rings; qr=[(q,r) for q in range(-n,n+1) for r in range(-n,n+1) if max(abs(q),abs(r),abs(q+r))<=n]; qr.sort(key=lambda a:(max(abs(a[0]),abs(a[1]),abs(sum(a))),a))
-        p=self.pinPitch*np.array([(q+r/2,np.sqrt(3)*r/2) for q,r in qr]); a=np.deg2rad(self.latticeClockingDeg); centers=p@np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]])
+        qr=[self.grid.axial(*address) for address in self.grid.addresses()]
+        # Keep deterministic component names independent of enumeration order.
+        qr.sort(key=lambda a:(max(abs(a[0]),abs(a[1]),abs(sum(a))),a))
+        centers=[self.grid.xyFromAxial(address) for address in qr]
         pins=[]
         for i,c in enumerate(centers):
             name=f'pin-{i:03d}'; w=Wire(name+'/wire',self.wireDiameter,self.wrapPitch,self.wireClockingDeg,self.wireOverlap,self.handedness,self.junctionFill,self.secondaryGapTolerance,self.secondaryJunctionFill) if self.wireDiameter else None
