@@ -159,8 +159,8 @@ class Model:
         self.results = ModelResults(self.progress)
 
     def generateMesh(self, settings: Mesh2D | Mesh3D | RadialMesh, mesher=None):
-        """Generate the mesh from the selected geometry and dimension-specific controls."""
-        mesh = settings.generate(self.geometry, mesher)
+        """Generate from a mesh settings object (sizing, seeds, algorithm and topology).\n\n        MeshLayerSettings returns matching axial layers for review. Pass those\n        layers in PrismMeshSettings to assemble the actual volume.\n        """
+        mesh = settings.generate(self.geometry) if mesher is None else settings.generate(self.geometry, mesher)
         self.mesh = mesh
         self.mesher = mesher
         self.meshSettings = settings
@@ -230,7 +230,7 @@ class Model:
             raise ValueError("Projection requires a developed inlet and heated no-slip wall")
         if outlet != Boundary.outlet(0.):
             raise ValueError("Projection requires zero modified outlet pressure")
-        dimension = 2 if isinstance(self.meshSettings, Mesh2D) else 3
+        dimension = 2 if isinstance(self.mesh, AxisymmetricGrid) or getattr(self.mesh, 'cellType', None) == 'triangle' else 3
         if outer != Boundary.noSlip(dimension):
             raise ValueError("Projection requires adiabatic no-slip duct")
         if not isinstance(inner.heatFlux, (int, float)) or inner.heatFlux <= 0 or inner != Boundary.noSlip(dimension, heatFlux=inner.heatFlux):

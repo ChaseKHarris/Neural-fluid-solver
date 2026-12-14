@@ -41,3 +41,7 @@ from .radialGrid import RadialGrid, RadialMesh
 from .axisymmetricGrid import AxisymmetricGrid
 
 from .csgMesh import CSGMesher
+
+from .meshLayers import MeshLayerStack
+from .modelMeshSettings import (MeshSizing, PlanarMeshSettings, AxisymmetricMeshSettings,
+                                MeshLayerSettings, PrismMeshSettings, VolumeMeshSettings)
