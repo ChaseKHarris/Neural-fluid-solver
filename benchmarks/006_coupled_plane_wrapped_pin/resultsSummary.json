@@ -1,0 +1,544 @@
+{
+  "status": "24 numerically converged solutions; hot-spot and local temperature convergence not established",
+  "workflowRuns": [
+    49330396424,
+    49331168920,
+    49331909299
+  ],
+  "source": "Downloaded workflow field and summary artifacts; values rounded",
+  "referencePlanes": 257,
+  "referenceIsGridConverged": false,
+  "cases": [
+    {
+      "closure": "laminar",
+      "planes": 5,
+      "nodes": 795,
+      "basisCells": 944,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 2017.0946,
+      "maxPinTemperatureC": 26.52752,
+      "bulkRiseK": 0.179735584,
+      "elapsedSeconds": 3.5928,
+      "peakMemoryMiB": 159.98,
+      "errorVersus257Percent": {
+        "pressure": 51.795,
+        "bulkRise": 44.573,
+        "peakTemperatureRise": 63.783,
+        "outletVelocity": 15.023,
+        "velocityField": 21.285,
+        "temperatureRiseField": 88.706
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 9,
+      "nodes": 1431,
+      "basisCells": 1888,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1512.9295,
+      "maxPinTemperatureC": 29.41372,
+      "bulkRiseK": 0.276185785,
+      "elapsedSeconds": 5.8685,
+      "peakMemoryMiB": 198.72,
+      "errorVersus257Percent": {
+        "pressure": 13.854,
+        "bulkRise": 14.829,
+        "peakTemperatureRise": 136.201,
+        "outletVelocity": 5.821,
+        "velocityField": 12.067,
+        "temperatureRiseField": 139.22
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 17,
+      "nodes": 2703,
+      "basisCells": 3776,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1399.2142,
+      "maxPinTemperatureC": 29.48373,
+      "bulkRiseK": 0.308172579,
+      "elapsedSeconds": 15.37,
+      "peakMemoryMiB": 281.4,
+      "errorVersus257Percent": {
+        "pressure": 5.297,
+        "bulkRise": 4.965,
+        "peakTemperatureRise": 137.958,
+        "outletVelocity": 5.454,
+        "velocityField": 9.182,
+        "temperatureRiseField": 160.981
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 33,
+      "nodes": 5247,
+      "basisCells": 7552,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1361.516,
+      "maxPinTemperatureC": 28.4781,
+      "bulkRiseK": 0.319103798,
+      "elapsedSeconds": 36.4562,
+      "peakMemoryMiB": 472.01,
+      "errorVersus257Percent": {
+        "pressure": 2.46,
+        "bulkRise": 1.594,
+        "peakTemperatureRise": 112.726,
+        "outletVelocity": 4.67,
+        "velocityField": 7.079,
+        "temperatureRiseField": 104.928
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 49,
+      "nodes": 7791,
+      "basisCells": 11328,
+      "axialDistribution": "targeted",
+      "converged": true,
+      "pressureDropPa": 1348.0718,
+      "maxPinTemperatureC": 26.22222,
+      "bulkRiseK": 0.322248293,
+      "elapsedSeconds": 44.5595,
+      "peakMemoryMiB": 648.3,
+      "errorVersus257Percent": {
+        "pressure": 1.448,
+        "bulkRise": 0.624,
+        "peakTemperatureRise": 56.123,
+        "outletVelocity": 4.119,
+        "velocityField": 5.441,
+        "temperatureRiseField": 69.361
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 65,
+      "nodes": 10335,
+      "basisCells": 15104,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1343.9578,
+      "maxPinTemperatureC": 26.3282,
+      "bulkRiseK": 0.322314095,
+      "elapsedSeconds": 74.6233,
+      "peakMemoryMiB": 838.65,
+      "errorVersus257Percent": {
+        "pressure": 1.138,
+        "bulkRise": 0.604,
+        "peakTemperatureRise": 58.782,
+        "outletVelocity": 3.427,
+        "velocityField": 4.934,
+        "temperatureRiseField": 45.451
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 129,
+      "nodes": 20511,
+      "basisCells": 30208,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1332.8806,
+      "maxPinTemperatureC": 24.99303,
+      "bulkRiseK": 0.32361843,
+      "elapsedSeconds": 118.3072,
+      "peakMemoryMiB": 1562.43,
+      "errorVersus257Percent": {
+        "pressure": 0.305,
+        "bulkRise": 0.201,
+        "peakTemperatureRise": 25.281,
+        "outletVelocity": 1.871,
+        "velocityField": 2.617,
+        "temperatureRiseField": 17.176
+      }
+    },
+    {
+      "closure": "laminar",
+      "planes": 257,
+      "nodes": 40863,
+      "basisCells": 60416,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1328.83,
+      "maxPinTemperatureC": 23.98546,
+      "bulkRiseK": 0.324271598,
+      "elapsedSeconds": 251.9814,
+      "peakMemoryMiB": 2958.05,
+      "errorVersus257Percent": {
+        "pressure": 0,
+        "bulkRise": 0,
+        "peakTemperatureRise": 0,
+        "outletVelocity": 0,
+        "velocityField": 0,
+        "temperatureRiseField": 0
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 5,
+      "nodes": 795,
+      "basisCells": 944,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 2061.2457,
+      "maxPinTemperatureC": 23.78802,
+      "bulkRiseK": 0.179580682,
+      "elapsedSeconds": 3.29,
+      "peakMemoryMiB": 201.74,
+      "errorVersus257Percent": {
+        "pressure": 49.698,
+        "bulkRise": 44.62,
+        "peakTemperatureRise": 44.476,
+        "outletVelocity": 14.877,
+        "velocityField": 21.109,
+        "temperatureRiseField": 62.738
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 9,
+      "nodes": 1431,
+      "basisCells": 1888,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1557.042,
+      "maxPinTemperatureC": 24.60297,
+      "bulkRiseK": 0.276220183,
+      "elapsedSeconds": 5.8215,
+      "peakMemoryMiB": 241.31,
+      "errorVersus257Percent": {
+        "pressure": 13.08,
+        "bulkRise": 14.818,
+        "peakTemperatureRise": 75.559,
+        "outletVelocity": 5.707,
+        "velocityField": 11.892,
+        "temperatureRiseField": 75.992
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 17,
+      "nodes": 2703,
+      "basisCells": 3776,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1446.7137,
+      "maxPinTemperatureC": 25.77547,
+      "bulkRiseK": 0.308198808,
+      "elapsedSeconds": 17.4505,
+      "peakMemoryMiB": 324.41,
+      "errorVersus257Percent": {
+        "pressure": 5.067,
+        "bulkRise": 4.956,
+        "peakTemperatureRise": 120.278,
+        "outletVelocity": 5.331,
+        "velocityField": 9.024,
+        "temperatureRiseField": 91.023
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 33,
+      "nodes": 5247,
+      "basisCells": 7552,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1409.6635,
+      "maxPinTemperatureC": 24.73436,
+      "bulkRiseK": 0.319086652,
+      "elapsedSeconds": 38.8305,
+      "peakMemoryMiB": 514.13,
+      "errorVersus257Percent": {
+        "pressure": 2.377,
+        "bulkRise": 1.598,
+        "peakTemperatureRise": 80.57,
+        "outletVelocity": 4.528,
+        "velocityField": 6.945,
+        "temperatureRiseField": 66.237
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 49,
+      "nodes": 7791,
+      "basisCells": 11328,
+      "axialDistribution": "targeted",
+      "converged": true,
+      "pressureDropPa": 1396.0958,
+      "maxPinTemperatureC": 24.13328,
+      "bulkRiseK": 0.322245544,
+      "elapsedSeconds": 59.6393,
+      "peakMemoryMiB": 712.61,
+      "errorVersus257Percent": {
+        "pressure": 1.391,
+        "bulkRise": 0.624,
+        "peakTemperatureRise": 57.645,
+        "outletVelocity": 3.988,
+        "velocityField": 5.322,
+        "temperatureRiseField": 58
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 65,
+      "nodes": 10335,
+      "basisCells": 15104,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1392.3171,
+      "maxPinTemperatureC": 23.78251,
+      "bulkRiseK": 0.32230977,
+      "elapsedSeconds": 48.9646,
+      "peakMemoryMiB": 888.23,
+      "errorVersus257Percent": {
+        "pressure": 1.117,
+        "bulkRise": 0.604,
+        "peakTemperatureRise": 44.266,
+        "outletVelocity": 3.315,
+        "velocityField": 4.836,
+        "temperatureRiseField": 41.997
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 129,
+      "nodes": 20511,
+      "basisCells": 30208,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1381.1353,
+      "maxPinTemperatureC": 23.09389,
+      "bulkRiseK": 0.323616337,
+      "elapsedSeconds": 122.6649,
+      "peakMemoryMiB": 1640.22,
+      "errorVersus257Percent": {
+        "pressure": 0.305,
+        "bulkRise": 0.201,
+        "peakTemperatureRise": 18.002,
+        "outletVelocity": 1.805,
+        "velocityField": 2.56,
+        "temperatureRiseField": 13.06
+      }
+    },
+    {
+      "closure": "prescribed_sst",
+      "planes": 257,
+      "nodes": 40863,
+      "basisCells": 60416,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1376.9398,
+      "maxPinTemperatureC": 22.6219,
+      "bulkRiseK": 0.324269044,
+      "elapsedSeconds": 193.2385,
+      "peakMemoryMiB": 3058.31,
+      "errorVersus257Percent": {
+        "pressure": 0,
+        "bulkRise": 0,
+        "peakTemperatureRise": 0,
+        "outletVelocity": 0,
+        "velocityField": 0,
+        "temperatureRiseField": 0
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 5,
+      "nodes": 795,
+      "basisCells": 944,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 2025.509,
+      "maxPinTemperatureC": 26.31068,
+      "bulkRiseK": 0.179513731,
+      "elapsedSeconds": 4.6499,
+      "peakMemoryMiB": 201.86,
+      "errorVersus257Percent": {
+        "pressure": 52.395,
+        "bulkRise": 44.64,
+        "peakTemperatureRise": 58.746,
+        "outletVelocity": 15.12,
+        "velocityField": 21.329,
+        "temperatureRiseField": 86.192
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 9,
+      "nodes": 1431,
+      "basisCells": 1888,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1516.4935,
+      "maxPinTemperatureC": 31.71604,
+      "bulkRiseK": 0.276093074,
+      "elapsedSeconds": 13.2721,
+      "peakMemoryMiB": 241.91,
+      "errorVersus257Percent": {
+        "pressure": 14.098,
+        "bulkRise": 14.856,
+        "peakTemperatureRise": 194.718,
+        "outletVelocity": 5.824,
+        "velocityField": 12.068,
+        "temperatureRiseField": 139.781
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 17,
+      "nodes": 2703,
+      "basisCells": 3776,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1401.5126,
+      "maxPinTemperatureC": 30.06442,
+      "bulkRiseK": 0.308138906,
+      "elapsedSeconds": 40.3069,
+      "peakMemoryMiB": 325.94,
+      "errorVersus257Percent": {
+        "pressure": 5.447,
+        "bulkRise": 4.974,
+        "peakTemperatureRise": 153.172,
+        "outletVelocity": 5.503,
+        "velocityField": 9.199,
+        "temperatureRiseField": 162.757
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 33,
+      "nodes": 5247,
+      "basisCells": 7552,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1363.5012,
+      "maxPinTemperatureC": 29.14131,
+      "bulkRiseK": 0.319086233,
+      "elapsedSeconds": 76.9447,
+      "peakMemoryMiB": 518.11,
+      "errorVersus257Percent": {
+        "pressure": 2.587,
+        "bulkRise": 1.598,
+        "peakTemperatureRise": 129.951,
+        "outletVelocity": 4.715,
+        "velocityField": 7.126,
+        "temperatureRiseField": 104.693
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 49,
+      "nodes": 7791,
+      "basisCells": 11328,
+      "axialDistribution": "targeted",
+      "converged": true,
+      "pressureDropPa": 1349.2033,
+      "maxPinTemperatureC": 26.48396,
+      "bulkRiseK": 0.322242519,
+      "elapsedSeconds": 147.0496,
+      "peakMemoryMiB": 713.93,
+      "errorVersus257Percent": {
+        "pressure": 1.511,
+        "bulkRise": 0.625,
+        "peakTemperatureRise": 63.105,
+        "outletVelocity": 4.136,
+        "velocityField": 5.497,
+        "temperatureRiseField": 77.009
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 65,
+      "nodes": 10335,
+      "basisCells": 15104,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1345.4921,
+      "maxPinTemperatureC": 26.58297,
+      "bulkRiseK": 0.322307906,
+      "elapsedSeconds": 119.0485,
+      "peakMemoryMiB": 900,
+      "errorVersus257Percent": {
+        "pressure": 1.232,
+        "bulkRise": 0.604,
+        "peakTemperatureRise": 65.595,
+        "outletVelocity": 3.429,
+        "velocityField": 4.997,
+        "temperatureRiseField": 56.601
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 129,
+      "nodes": 20511,
+      "basisCells": 30208,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1333.9078,
+      "maxPinTemperatureC": 25.03381,
+      "bulkRiseK": 0.323614186,
+      "elapsedSeconds": 221.7457,
+      "peakMemoryMiB": 1640.88,
+      "errorVersus257Percent": {
+        "pressure": 0.36,
+        "bulkRise": 0.202,
+        "peakTemperatureRise": 26.626,
+        "outletVelocity": 1.862,
+        "velocityField": 2.644,
+        "temperatureRiseField": 18.356
+      }
+    },
+    {
+      "closure": "k_omega_sst",
+      "planes": 257,
+      "nodes": 40863,
+      "basisCells": 60416,
+      "axialDistribution": "uniform",
+      "converged": true,
+      "pressureDropPa": 1329.1195,
+      "maxPinTemperatureC": 23.97534,
+      "bulkRiseK": 0.32426778,
+      "elapsedSeconds": 310.5075,
+      "peakMemoryMiB": 3071.33,
+      "errorVersus257Percent": {
+        "pressure": 0,
+        "bulkRise": 0,
+        "peakTemperatureRise": 0,
+        "outletVelocity": 0,
+        "velocityField": 0,
+        "temperatureRiseField": 0
+      }
+    }
+  ],
+  "referenceComparison": {
+    "planes65VelocityFieldErrorsPercent": [
+      0.297,
+      0.286,
+      0.303
+    ],
+    "planes65TemperatureRiseFieldErrorsPercent": [
+      2.033,
+      1.057,
+      5.925
+    ],
+    "planes65OutletVelocityErrorsPercent": [
+      0.648,
+      0.644,
+      0.649
+    ],
+    "planes257VelocityFieldErrorsPercent": [
+      4.929,
+      4.832,
+      4.998
+    ],
+    "planes257TemperatureRiseFieldErrorsPercent": [
+      38.867,
+      36.56,
+      47.614
+    ]
+  }
+}

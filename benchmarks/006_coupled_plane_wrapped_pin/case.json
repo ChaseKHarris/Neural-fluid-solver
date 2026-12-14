@@ -1,5 +1,5 @@
 {
-  "status": "implemented_axial_verification_pending",
+  "status": "24_numerically_converged_axial_thermal_convergence_not_established",
   "baseCase": "../004_heated_wrapped_pin/case.json",
   "referenceCase": "../004_heated_wrapped_pin/resultsSummary.json",
   "physics": {
@@ -27,7 +27,7 @@
     "transverseTriangles": 236,
     "transverseNodes": 159,
     "axialQuadrature": 4,
-    "reference": "finest converged mapped planes, 65-plane Cartesian chordal results; check successive refinement",
+    "reference": "257-plane finest comparator; not proven grid converged",
     "targets": {
       "pressureRelative": 0.02,
       "outletVelocityRelative": 0.05,
@@ -36,5 +36,6 @@
     },
     "POD": "separate snapshot compression diagnostic",
     "targeted49": "33-plane grid plus 16 additional stations at original 65-grid odd indices 1..15 and 41..55"
-  }
+  },
+  "results": "resultsSummary.json"
 }
