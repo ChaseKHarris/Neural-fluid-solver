@@ -22,6 +22,7 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
     if iterations<0 or not 0<=targetQuality<=1 or maxSplits<0 or maxSmooth<0 or maxFlips<0 or minEdge<=0 or maxAspectRatio<1 or maxSizeRatio<1 or not 0<=maxSplitFraction<=1: raise ValueError('Invalid refinement settings')
     p=mesh.points.copy(); e=(mesh.triangles if isinstance(mesh,SectionMesh) else mesh.tetrahedra).copy(); tags={n:mesh.surface(n).facets.copy() for n in mesh.surfaceNames}; dim=p.shape[1]; hist=[]
     original=elementQuality(p,e)['measure'].sum()
+    protected=set(mesh.metrics.get('protectedNodeIds',[]))
     for it in range(iterations):
         flips=0
         if dim==2 and maxFlips:
@@ -42,7 +43,7 @@ def refineMesh(mesh,geometry,iterations=2,targetQuality=.12,maxAspectRatio=8.,ma
         bad=np.flatnonzero(severity>1.)
         bad=bad[np.argsort(-severity[bad],kind='stable')]
         incidence=coo_matrix((np.ones(e.size),(e.ravel(),np.repeat(np.arange(len(e)),dim+1))),shape=(len(p),len(e))).tocsr()
-        boundary=set(bd.ravel()); smooth=0
+        boundary=set(bd.ravel())|protected; smooth=0
         # Prioritize vertices of the most severe cells. Backtracking searches
         # several displacements and accepts only improvement of the entire star.
         if len(bad):

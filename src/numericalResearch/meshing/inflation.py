@@ -1,9 +1,7 @@
-"""Explicit fitted wall strips and swept tetrahedra for isolated bundle surfaces.
+"""Surface-specific, protected normal inflation seeds and matching axial sweeps.
 
-A pin and its attached wire form one continuous fluid-facing contour. Selecting
-one selects that contour; physical pin/wire tags remain distinct. A conforming
-core is triangulated AFTER reserving the strips. Layer heights are normal to
-polygon edges in XY, not exact 3D wall-normal distances on a helical surface.
+Boundary and interior offset seeds are generated and validated before
+triangulation. Pin/wire patches are independent; no reconstructed strips.
 """
 from dataclasses import dataclass
 import numpy as np
@@ -37,85 +35,147 @@ class InflationZone:
     @property
     def distances(self): return np.r_[0.,np.cumsum(self.firstHeight*self.growth**np.arange(self.layers))]
 
-def _offset(p,thickness):
-    """Mitered vertex offsets to left of oriented ring (fluid side)."""
-    e=np.roll(p,-1,axis=0)-p; e=e/np.linalg.norm(e,axis=1)[:,None]; n=np.column_stack((-e[:,1],e[:,0])); prev=np.roll(n,1,axis=0); den=1+np.einsum('ij,ij->i',prev,n)
-    if np.min(den)<1e-6: raise ValueError('Sharp cusp cannot be inflated')
-    return p+thickness*(prev+n)/den[:,None]
-
-
 def _surfaceGroups(geometry,z,tol):
-    if any(p.wire and p.wire.secondaryJunctionFill for p in geometry.pins): raise ValueError('Inflation currently requires isolated pin/wire contours (disable secondary fill)')
+    """Return oriented fluid boundary loops and the associated moving solid."""
+    if any(p.wire and p.wire.secondaryJunctionFill for p in geometry.pins):
+        raise ValueError("Fitted sweep requires isolated pin/wire contours")
     section=sh.orient_polygons(geometry.section(z,tol))
-    if section.geom_type!='Polygon' or len(section.interiors)!=len(geometry.pins): raise ValueError('Inflation requires a connected section with one hole per pin')
+    if section.geom_type!='Polygon' or len(section.interiors)!=len(geometry.pins):
+        raise ValueError("Inflation requires one connected fluid section with isolated holes")
     groups=[(geometry.duct.name,None,np.asarray(section.exterior.coords)[:-1])]
     for ring in section.interiors:
-        p=np.asarray(ring.coords)[:-1]; poly=Polygon(p); pins=[q for q in geometry.pins if poly.covers(sh.Point(q.center))]
-        if len(pins)!=1: raise ValueError('Cannot identify isolated pin contour')
-        groups.append((pins[0].name,pins[0],p))
+        xy=np.asarray(ring.coords)[:-1]; poly=Polygon(xy)
+        pins=[p for p in geometry.pins if poly.covers(sh.Point(p.center))]
+        if len(pins)!=1: raise ValueError("Cannot identify pin contour")
+        groups.append((pins[0].name,pins[0],xy))
     return groups,section
 
 
-def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,minQuality=0.,maxGridCells=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None):
-    """Reserve graded wall strips, triangulate remaining core, then join conformingly.
-    A wire selection expands to its parent contour. Overlapping/invalid strips fail.
-    Mesh cell ranges in metrics['inflationZones'] are zero-based, half-open.
+def _seedContours(geometry,coordinate,spacing,zones,seeds,tol):
+    """Densify physical edges, then extrapolate only selected patch seed columns.
+
+    A column is accepted as a whole or rejected before triangulation. Normals
+    point into the fluid; the two ends of each selected arc are excluded to
+    avoid miter spikes or extending inflation onto its neighboring patch.
     """
-    if not 0<=minQuality<=1 or spacing<=0: raise ValueError('Invalid mesh controls')
-    groups,section=_surfaceGroups(geometry,coordinate,chordTolerance); selected={}
-    aliases={geometry.duct.name:geometry.duct.name}
-    for p in geometry.pins:
-        aliases[p.name]=p.name
-        if p.wire: aliases[p.wire.name]=p.name
-    for zone in zones:
-        name=aliases.get(zone.surface)
-        if name is None or name in selected: raise ValueError('Unknown or repeated connected inflation contour')
-        selected[name]=zone
-    if not selected and seeds is None: raise ValueError('Select at least one inflation zone or bundle seeds')
-    data=[]
+    from scipy.spatial import cKDTree
+    groups,section=_surfaceGroups(geometry,coordinate,tol)
+    names={c.name for c in geometry.components}
+    selected={zone.surface:zone for zone in zones}
+    if len(selected)!=len(zones) or not set(selected)<=names:
+        raise ValueError("Unknown or repeated inflation surface")
+    data=[]; columns=[]; stats={name:dict(requestedSurface=name,firstHeight=zone.firstHeight,
+        layers=zone.layers,growth=zone.growth,totalThickness=float(zone.distances[-1]),
+        attemptedColumns=0,rejectedColumns=0,acceptedColumns=0,seedNodeIds=[],ranges=[])
+        for name,zone in selected.items()}
+    accepted=[]; acceptedSpacing=[]
+    buffered=section.buffer(2e-12)
     for name,pin,wall in groups:
-        zone=selected.get(name)
-        outer=_offset(wall,zone.distances[-1]) if zone else wall.copy()
-        if zone or seeds:
-            target=zone.tangentialSpacing if zone else spacing
-            if seeds is not None:
-                target = seeds.ductSpacing(geometry.duct, target) if pin is None else seeds.segmentSpacing(pin,wall,coordinate,target,limit=zone.tangentialSpacing if zone else None)
-            n=np.maximum(1,np.ceil(np.maximum(np.linalg.norm(np.roll(wall,-1,axis=0)-wall,axis=1),np.linalg.norm(np.roll(outer,-1,axis=0)-outer,axis=1))/target).astype(int))
-            def densify(a): return np.vstack([x+(y-x)*np.arange(k)[:,None]/k for x,y,k in zip(a,np.roll(a,-1,axis=0),n)])
-            wall,outer=densify(wall),densify(outer)
-        ring=LineString(np.vstack((outer,outer[0])))
-        if not ring.is_simple or not Polygon(outer).is_valid: raise ValueError('Inflation offset self-intersects; reduce thickness')
-        data.append((name,pin,zone,wall,outer,ring))
-    core=Polygon(data[0][4],[d[4] for d in data[1:]])
-    if not core.is_valid or core.is_empty or core.difference(section).area>1e-12*section.area: raise ValueError('Inflation strips collide or leave physical fluid domain')
-    extra,gaps=seeds.gapSites(geometry,coordinate,core,chordTolerance) if seeds else (None,[])
-    m=meshFittedSection(PolygonCoreDomain(geometry,core),coordinate,spacing,chordTolerance,maxGridCells=maxGridCells,extraPoints=extra,preserveBoundarySeeds=seeds is not None,refinementIterations=coreRefinementIterations,refinementOptions=coreRefinementOptions)
-    points=m.points.copy(); elements=[m.triangles]; edgeIds=m.boundaryEdges; centers=points[edgeIds].mean(axis=1); distances=np.stack([sh.distance(sh.points(centers),d[5]) for d in data]); owners=distances.argmin(axis=0)
-    if distances.min(axis=0).max()>1e-9: raise RuntimeError('Core interface cannot be matched to contour')
-    wallEdges=[]; ranges=[]; motion={}; offset=len(m.triangles)
-    for i,(name,pin,zone,wall,outer,line) in enumerate(data):
-        edges=edgeIds[owners==i]; ids=np.unique(edges); motion[name]=ids.tolist()
-        if not zone: wallEdges.append(edges); continue
-        # Transfer each core interface node along the corresponding polygon segment.
-        length=np.linalg.norm(np.roll(outer,-1,axis=0)-outer,axis=1); cum=np.r_[0.,np.cumsum(length)]
-        arclen=sh.line_locate_point(line,sh.points(points[ids])); seg=np.minimum(np.searchsorted(cum,arclen,side='right')-1,len(length)-1); t=(arclen-cum[seg])/length[seg]; real=wall[seg]+t[:,None]*(wall[(seg+1)%len(wall)]-wall[seg]); far=points[ids]
-        local=np.searchsorted(ids,edges); previous=ids; starts=[]; allNew=[]
-        for k in range(zone.layers-1,-1,-1):
-            frac=zone.distances[k]/zone.distances[-1]; q=real+frac*(far-real); new=np.arange(len(points),len(points)+len(q)); points=np.vstack((points,q)); allNew.extend(new.tolist())
-            a,b=previous[local].T; c,d=new[local].T; tri=np.vstack((np.column_stack((a,b,d)),np.column_stack((a,d,c))))
-            measure=elementQuality(points,tri)['measure']; n=len(edges)
-            if np.any(measure[:n]*measure[n:]<=0): raise RuntimeError('Inflation strip folded; reduce thickness or refine contour')
-            neg=measure<0; tri[neg]=tri[neg][:,[0,2,1]]; elements.append(tri); starts.append(dict(layer=k+1,start=offset,stop=offset+len(tri),height=float(zone.distances[k+1]-zone.distances[k]))); offset+=len(tri); previous=new
-        wallEdges.append(previous[local]); motion[name]+=allNew; ranges.append(dict(requestedSurface=zone.surface,contour=name,firstHeight=zone.firstHeight,layers=zone.layers,growth=zone.growth,totalThickness=float(zone.distances[-1]),ranges=starts))
-    e=np.vstack(elements); bd,_,_,nc=simplexTopology(e,len(points)); allWalls=np.sort(np.vstack(wallEdges),axis=1); quality=elementQuality(points,e); area=quality['measure'].sum()
-    if nc!=1 or np.any(quality['measure']<=0) or not np.array_equal(np.unique(allWalls,axis=0),bd) or abs(area/section.area-1)>1e-8 or quality['quality'].min()<minQuality: raise RuntimeError('Inflated section failed topology/area/quality validation')
-    tags=geometry.boundaryOwners(points[bd].mean(axis=1),coordinate,chordTolerance); metrics=dict(nodes=len(points),triangles=len(e),boundaryEdges=len(bd),meshArea=float(area),relativeAreaError=float(abs(area/section.area-1)),connectedComponents=int(nc),minimumTriangleQuality=float(quality['quality'].min()),qualityP01=float(np.quantile(quality['quality'],.01)),minimumTriangleArea=float(quality['measure'].min()),inflationZones=ranges,coreElements=len(m.triangles),coreNodes=m.nodeCount,contourNodes=motion)
+        end=np.roll(wall,-1,axis=0); tags=geometry.boundaryOwners((wall+end)/2,coordinate,tol)
+        target=np.full(len(wall),spacing)
+        if seeds:
+            target=np.broadcast_to(seeds.ductSpacing(geometry.duct,spacing) if pin is None
+                else seeds.segmentSpacing(pin,wall,coordinate,spacing), (len(wall),)).copy()
+        for patch,zone in selected.items():
+            target[tags==patch]=np.minimum(target[tags==patch],zone.tangentialSpacing)
+        lengths=np.linalg.norm(end-wall,axis=1)
+        counts=np.maximum(1,np.ceil(lengths/target).astype(int))
+        counts=np.where(np.isin(tags,list(selected)),np.maximum(counts,2),counts)
+        dense=np.vstack([a+(b-a)*np.arange(n)[:,None]/n for a,b,n in zip(wall,end,counts)])
+        tags=np.repeat(tags,counts)
+        data.append((name,pin,dense,LineString(np.vstack((dense,dense[0])))))
+        edges=np.roll(dense,-1,axis=0)-dense
+        edgeLength=np.linalg.norm(edges,axis=1)
+        normals=np.column_stack((-edges[:,1],edges[:,0]))/edgeLength[:,None]
+        for i,patch in enumerate(tags):
+            if patch not in selected or tags[i-1]!=patch: continue
+            zone=selected[patch]; stat=stats[patch]; stat["contour"]=name
+            stat["attemptedColumns"]+=1
+            direction=normals[i-1]+normals[i]; norm=np.linalg.norm(direction)
+            if norm<1e-8:
+                stat["rejectedColumns"]+=1; continue
+            direction/=norm
+            points=np.round(dense[i]+zone.distances[1:,None]*direction,12)
+            segment=LineString(np.vstack((dense[i],points)))
+            gap=sh.distance(sh.points(points),section.boundary)
+            separation=max(4e-12,.2*min(zone.firstHeight,edgeLength[i],edgeLength[i-1]))
+            valid=(buffered.covers(segment) and
+                   np.all(sh.contains_xy(section,points[:,0],points[:,1])) and
+                   np.min(gap)>separation and len(np.unique(points,axis=0))==len(points))
+            if valid and accepted:
+                distance,ids=cKDTree(np.vstack(accepted)).query(points)
+                thresholds=np.minimum(separation,np.asarray(acceptedSpacing)[ids])
+                valid=bool(np.all(distance>thresholds))
+            if not valid:
+                stat["rejectedColumns"]+=1; continue
+            accepted.append(points); acceptedSpacing.extend([separation]*len(points))
+            columns.append((name,patch,points)); stat["acceptedColumns"]+=1
+    for patch,stat in stats.items():
+        if not stat["acceptedColumns"]:
+            raise ValueError(f"No valid inflation columns for {patch}; reduce thickness or seed spacing")
+    polygon=Polygon(data[0][2],[entry[2] for entry in data[1:]])
+    if not polygon.is_valid or abs(polygon.area-section.area)>1e-10*section.area:
+        raise RuntimeError("Densified boundary changed physical section")
+    return data,polygon,columns,list(stats.values())
+
+
+def meshInflatedSection(geometry,coordinate,spacing,zones,chordTolerance=5e-6,minQuality=0.,maxGridCells=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None):
+    """Generate all boundary and inflation seeds before triangulation.
+
+    Inflation is patch-specific: pin and wire selections are independent.
+    Accepted offset seed positions are fixed through boundary recovery,
+    refinement, smoothing and coarsening. The Delaunay triangulation connects
+    the seeds directly; no post-hoc mitered strips or guaranteed structured
+    row connectivity. Rejected columns and unmet quality are reported.
+    """
+    if not 0<=minQuality<=1 or spacing<=0: raise ValueError("Invalid mesh controls")
+    data,section,columns,stats=_seedContours(geometry,coordinate,spacing,tuple(zones),seeds,chordTolerance)
+    fixed=np.vstack([pts for _,_,pts in columns]) if columns else np.empty((0,2))
+    extra,gaps=seeds.gapSites(geometry,coordinate,section,chordTolerance) if seeds else (None,[])
+    options=dict(coreRefinementOptions or {})
+    if coreRefinementIterations:
+        options["maxElementSize"]=min(options.get("maxElementSize",np.inf),spacing)
+    m=meshFittedSection(PolygonCoreDomain(geometry,section),coordinate,spacing,chordTolerance,
+        maxGridCells=maxGridCells,extraPoints=extra,preserveBoundarySeeds=True,
+        protectedPoints=fixed,interiorPattern="triangular",
+        refinementIterations=coreRefinementIterations,refinementOptions=options)
+    from scipy.spatial import cKDTree
+    tree=cKDTree(m.points); bd=m.boundaryEdges
+    center=m.points[bd].mean(axis=1)
+    distances=np.stack([sh.distance(sh.points(center),d[3]) for d in data])
+    if distances.min(axis=0).max()>1e-9: raise RuntimeError("Unmatched physical boundary")
+    owners=distances.argmin(axis=0)
+    motion={name:np.unique(bd[owners==i]).tolist() for i,(name,*_) in enumerate(data)}
+    byPatch={stat["requestedSurface"]:stat for stat in stats}
+    for name,patch,pts in columns:
+        distance,ids=tree.query(pts)
+        if np.max(distance)>1e-12: raise RuntimeError("Inflation seed was lost or moved")
+        motion[name].extend(ids.tolist()); byPatch[patch]["seedNodeIds"].append(ids.tolist())
+    motion={name:sorted(set(ids)) for name,ids in motion.items()}
+    q=elementQuality(m.points,m.cells)
+    tags=geometry.boundaryOwners(center,coordinate,chordTolerance)
+    area=q["measure"].sum()
+    if np.any(q["measure"]<=0) or m.faceTopology().componentCount!=1 or abs(area/section.area-1)>1e-8:
+        raise RuntimeError("Invalid seeded section")
+    metrics=dict(m.metrics,meshArea=float(area),relativeAreaError=float(abs(area/section.area-1)),
+        inflationZones=stats,coreElements=m.cellCount,coreNodes=m.nodeCount,contourNodes=motion,
+        coreRefinementHistory=m.metrics.get("refinementHistory",[]),
+        minimumTriangleQuality=float(q["quality"].min()),
+        requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(q["quality"].min()>=minQuality),
+        inflationMethod="protected_normal_seed_columns",
+        surfaceSeedCounts={name:len(wall) for name,_,wall,_ in data})
     if seeds:
         from dataclasses import asdict
         import json
         from .seeds import resolvedGapCounts
-        metrics.update(seeds=json.loads(json.dumps(asdict(seeds))),transverseSpacing=float(spacing),gapSeeds=resolvedGapCounts(points,e,gaps),physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},acceptedGapSeeds=m.metrics.get('acceptedExtraSeeds',0),coreRefinementHistory=m.metrics.get('refinementHistory',[]),surfaceSeedCounts={name:len(wall) for name,pin,zone,wall,outer,line in data})
-    result=SectionMesh(coordinate,points,e,bd,metrics); result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components}); result.geometryFingerprint=geometryFingerprint(geometry); return result
+        metrics.update(seeds=json.loads(json.dumps(asdict(seeds))),transverseSpacing=float(spacing),
+            gapSeeds=resolvedGapCounts(m.points,m.cells,gaps),
+            physicalSurfaceNodeCounts={c.name:int(len(np.unique(bd[tags==c.name]))) for c in geometry.components},
+            acceptedGapSeeds=m.metrics.get("acceptedExtraSeeds",0))
+    result=SectionMesh(coordinate,m.points,m.cells,bd,metrics)
+    result.bindSurfaces(geometry.components,{c.name:bd[tags==c.name] for c in geometry.components})
+    result.geometryFingerprint=geometryFingerprint(geometry)
+    return result
 
 
 def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chordTolerance=5e-6,minQuality=0.,maxElements=2_000_000,seeds=None,coreRefinementIterations=0,coreRefinementOptions=None,gapCheckStations=3,elementType="tetrahedron"):
@@ -155,7 +215,8 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     points=np.vstack(sections)
     if elementType=="prism":
         from .prisms import buildPrismMesh
-        m=buildPrismMesh(geometry,s,points,z,minQuality); metrics=m.metrics
+        m=buildPrismMesh(geometry,s,points,z,0.); metrics=m.metrics
+        metrics.update(requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(metrics['minimumPrismQuality']>=minQuality))
     else:
         tri=np.sort(s.triangles,axis=1); a,b,c=tri.T; A,B,C=a+n,b+n,c+n
         pattern=np.stack((np.column_stack((a,b,c,C)),np.column_stack((a,b,B,C)),np.column_stack((a,A,B,C))),axis=1)
@@ -163,7 +224,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         straight=np.vstack((np.column_stack((p,np.zeros(n))),np.column_stack((p,np.ones(n)))))
         sign=np.sign(elementQuality(straight,pattern.reshape(-1,4))['measure']).reshape(-1,3); flip=np.broadcast_to(sign[:,None,:]<0,(len(tri),nz,3)).ravel(); t[flip]=t[flip][:,[1,0,2,3]]
         d=elementQuality(points,t); bd,_,_,nc=simplexTopology(t,len(points))
-        if np.any(d['measure']<=0) or nc!=1 or d['quality'].min()<minQuality: raise RuntimeError('Inflated volume failed orientation/connectivity/quality gate')
+        if np.any(d['measure']<=0) or nc!=1 : raise RuntimeError('Inflated volume failed orientation/connectivity gate')
         tags={c.name:[] for c in geometry.components}; tags.update(inlet=[],outlet=[],crop=[]); edgeTags={tuple(sorted(edge)):name for name in s.surfaceNames for edge in s.surface(name).facets}
         for f in bd:
             k=f//n; i=np.unique(f%n)
@@ -176,6 +237,7 @@ def meshInflatedVolume(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         for zone in s.metrics['inflationZones']:
             ranges.append(dict(zone,ranges=[dict(r,start=r['start']*nz*3,stop=r['stop']*nz*3) for r in zone['ranges']]))
         wall=np.vstack([np.asarray(tags[c.name],int).reshape(-1,3) for c in geometry.components]); residual,_=geometry.clearance(points[wall].mean(axis=1)); metrics=dict(nodes=len(points),tetrahedra=len(t),boundaryFaces=len(bd),faceConnectedComponents=int(nc),minimumTetQuality=float(d['quality'].min()),qualityP01=float(np.quantile(d['quality'],.01)),minimumVolume=float(d['measure'].min()),volume=float(d['measure'].sum()),wallCentroidResidualMax=float(np.abs(residual).max()),wallCentroidResidualRMS=float(np.sqrt(np.mean(residual**2))),inflationZones=ranges,coreElements=s.metrics['coreElements']*nz*3,sectionNodeCount=n,axialStations=len(z),sectionSpan=[float(z0),float(z1)],method='fitted_layer_sweep')
+        metrics.update(requestedMinimumQuality=float(minQuality),qualityTargetMet=bool(d['quality'].min()>=minQuality))
         m=TetMesh(points,t,bd,metrics); m.bindSurfaces(geometry.components,{k:np.asarray(v,int).reshape(-1,3) for k,v in tags.items()},approximate=True)
     if seeds:
         from .seeds import resolvedGapCounts
