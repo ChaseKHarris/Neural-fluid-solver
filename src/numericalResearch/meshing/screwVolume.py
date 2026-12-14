@@ -98,6 +98,8 @@ class ScrewCutMeshSettings:
     sectors: int = 6
     snapFraction: float = .3
     cutMethod: str = "pulling"
+    snapMinVolumeRatio: float = .3
+    pairSeamSnaps: bool = True
     maxBackgroundTetrahedra: int = 2_000_000
     maxElements: int = 8_000_000
     minQuality: float = .3
@@ -118,11 +120,14 @@ class ScrewCutMeshSettings:
         field[-n:]=field[perm]
         def rank(x):
             return rotateXY(x,-phi) if abs(x[2]-span)<1e-12 else x
+        pair={int(len(p)-n+i):int(j) for i,j in enumerate(perm)}
+        pair.update({v:k for k,v in list(pair.items())})
         m=meshCutVolume(geometry,self.transverseSpacing,self.axialSpacing,zRange=(0.,span),
             background=(p,t,field),rankTransform=rank,
-            lockedNodes=np.r_[np.arange(n),np.arange(len(p)-n,len(p))],
+            lockedNodes=None if self.pairSeamSnaps else np.r_[np.arange(n),np.arange(len(p)-n,len(p))],
+            pairedNodes=pair if self.pairSeamSnaps else None,
             maxBackgroundTetrahedra=self.maxBackgroundTetrahedra,
-            snapFraction=self.snapFraction,cutMethod=self.cutMethod,requireConnected=True)
+            snapFraction=self.snapFraction,snapMinVolumeRatio=self.snapMinVolumeRatio,cutMethod=self.cutMethod,requireConnected=True)
         m.metrics.update(symmetry=symmetry,seamFieldMismatch=float(mismatch),
             requestedMinimumQuality=self.minQuality,
             qualityTargetMet=bool(m.metrics["minimumTetQuality"]>=self.minQuality))

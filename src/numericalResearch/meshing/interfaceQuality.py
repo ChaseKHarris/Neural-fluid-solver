@@ -10,7 +10,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 
 
-def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,lockedNodes=None):
+def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,lockedNodes=None,pairedNodes=None):
     if not 0<=fraction<.5 or not 0<minVolumeRatio<=1:
         raise ValueError('Invalid interface snapping controls')
     p=points.copy(); f=field.copy()
@@ -26,15 +26,27 @@ def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,locked
         return np.einsum('ij,ij->i',q[:,1]-q[:,0],np.cross(q[:,2]-q[:,0],q[:,3]-q[:,0]))
     ref=determinant(p[tets]); fixed=np.isclose(p,np.asarray(bounds[:3]),rtol=0,atol=1e-13)|np.isclose(p,np.asarray(bounds[3:]),rtol=0,atol=1e-13)
     if lockedNodes is not None: fixed[np.asarray(lockedNodes,int)]=True
+    pairsMap={} if pairedNodes is None else dict(pairedNodes)
     count=0; maxMove=0.; moved=set()
     for j in np.argsort(frac,kind='stable'):
         i,k=int(v[j]),int(u[j])
         if i in moved or k in moved: continue
-        old=p[i].copy(); target=old+frac[j]*(p[k]-old)
-        if np.any(fixed[i] & (np.abs(target-old)>1e-13)): continue
-        star=incidence.indices[incidence.indptr[i]:incidence.indptr[i+1]]
-        p[i]=target; ratio=determinant(p[tets[star]])/ref[star]
+        if i in pairsMap:
+            if k not in pairsMap or not np.isclose(p[i,2],p[k,2],rtol=0,atol=1e-13):
+                continue
+            partner,other=pairsMap[i],pairsMap[k]
+            if partner in moved or other in moved: continue
+            if not np.isclose(f[i],f[partner],rtol=1e-8,atol=1e-12) or not np.isclose(f[k],f[other],rtol=1e-8,atol=1e-12):
+                continue
+            ids=np.array([i,partner]); neighbors=np.array([k,other])
+        else:
+            ids=np.array([i]); neighbors=np.array([k])
+        old=p[ids].copy(); target=old+frac[j]*(p[neighbors]-old)
+        if np.any(fixed[ids] & (np.abs(target-old)>1e-13)): continue
+        star=np.unique(np.concatenate([incidence.indices[incidence.indptr[v]:incidence.indptr[v+1]] for v in ids]))
+        p[ids]=target; ratio=determinant(p[tets[star]])/ref[star]
         if np.min(ratio)<minVolumeRatio:
-            p[i]=old; continue
-        f[i]=0.; moved.add(i); count+=1; maxMove=max(maxMove,float(np.linalg.norm(target-old)))
+            p[ids]=old; continue
+        f[ids]=0.; moved.update(ids.tolist()); count+=len(ids)
+        maxMove=max(maxMove,float(np.linalg.norm(target-old,axis=1).max()))
     return p,f,dict(snappedNodes=count,maximumSnapDistance=maxMove)

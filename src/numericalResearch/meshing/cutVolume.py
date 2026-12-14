@@ -12,12 +12,12 @@ from .sectionMesh import _edges
 from .mesh import TetMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.,background=None,rankTransform=None,lockedNodes=None):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.,background=None,rankTransform=None,lockedNodes=None,pairedNodes=None):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
     """
-    if not 0<=minQuality<=1 or cutMethod not in ('centroid','pulling'): raise ValueError('Invalid mesh quality controls')
+    if not 0<=minQuality<=1 or cutMethod not in ('centroid','pulling','quality'): raise ValueError('Invalid mesh quality controls')
     x0,y0,z0,x1,y1,z1=geometry.bounds; domain=geometry.bounds
     if outerPadding<0: raise ValueError('Invalid outer padding')
     if xyBounds is None:
@@ -53,7 +53,7 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     else: f,_=geometry.clearance(p) if background is None else (np.asarray(backgroundField,float),None)
     f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
     from .interfaceQuality import snapInterface
-    p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio,lockedNodes=lockedNodes)
+    p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio,lockedNodes=lockedNodes,pairedNodes=pairedNodes)
     positive=(f[t]>0).any(axis=1); negative=(f[t]<0).any(axis=1)
     inside=t[positive&~negative]; mixed=t[positive&negative]
     new=[]; cache={}; cutNodes=set(np.flatnonzero(f==0)); out=[]; n0=len(p)
@@ -67,9 +67,40 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
     def rank(i):
         x=point(i)
         return tuple(np.round(x if rankTransform is None else rankTransform(x),12))+(i,)
+    def triShape(tri):
+        x,y,z=np.array([point(i) for i in tri]); u=y-x; v=z-x
+        return 2*np.sqrt(3)*np.linalg.norm(np.cross(u,v))/max(np.dot(u,u)+np.dot(v,v)+np.dot(u-v,u-v),1e-300)
     def triangulate(poly):
         j=min(range(len(poly)),key=lambda i:rank(poly[i])); poly=poly[j:]+poly[:j]
-        return [[poly[0],poly[i],poly[i+1]] for i in range(1,len(poly)-1)]
+        fan=[[poly[0],poly[i],poly[i+1]] for i in range(1,len(poly)-1)]
+        if cutMethod=='quality' and len(poly)==4:
+            alt=[[poly[1],poly[2],poly[3]],[poly[1],poly[3],poly[0]]]
+            if min(map(triShape,alt))>min(map(triShape,fan))+1e-12: return alt
+        return fan
+    def tetShapes(xyz):
+        x,y,z,w=xyz.transpose(1,0,2)
+        vol=np.abs(np.einsum('ij,ij->i',y-x,np.cross(z-x,w-x)))/6
+        lengths=sum(np.sum((xyz[:,i]-xyz[:,j])**2,axis=1) for i in range(4) for j in range(i))
+        return 12*(3*vol)**(2/3)/np.maximum(lengths,1e-300)
+    def qualitySplit(polys,allIds):
+        # Adjacent cut cells agree on their face diagonals. Find a compatible
+        # vertex cone with the best worst quality, or use a central star.
+        faces=[triangulate(poly) for poly in polys]
+        best=None
+        for anchor in allIds:
+            if any(anchor in poly and any(anchor not in tr for tr in face) for poly,face in zip(polys,faces)): continue
+            candidate=[[anchor,*tr] for poly,face in zip(polys,faces) if anchor not in poly for tr in face]
+            if not candidate: continue
+            q=tetShapes(np.array([[point(i) for i in tet] for tet in candidate]))
+            score=float(q.min())
+            if best is None or score>best[0]: best=(score,candidate)
+        surface=np.array([[point(i) for i in tr] for face in faces for tr in face])
+        verts=np.array([point(i) for i in allIds]); center=verts.mean(axis=0)
+        xyz=np.concatenate((np.broadcast_to(center,(len(surface),1,3)),surface),axis=1)
+        score=float(tetShapes(xyz).min())
+        if best is not None and best[0]>=score: return best[1]
+        idx=add(center)
+        return [[idx,*tr] for face in faces for tr in face]
     faces=((0,1,2),(0,1,3),(0,2,3),(1,2,3))
     for tet in mixed:
         polys=[]; interface=set(int(i) for i in tet if f[i]==0)
@@ -83,7 +114,9 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
         u=pts[0]-c; u/=np.linalg.norm(u); normal=np.cross(pts[1]-pts[0],pts[2]-pts[0]); normal/=np.linalg.norm(normal); v=np.cross(normal,u)
         order=np.argsort(np.arctan2((pts-c)@v,(pts-c)@u)); polys.append([ids[i] for i in order])
         allIds=sorted(set(i for poly in polys for i in poly))
-        if cutMethod=='pulling':
+        if cutMethod=='quality':
+            out.extend(qualitySplit(polys,allIds))
+        elif cutMethod=='pulling':
             # A global vertex ordering gives a consistent triangulation of shared faces.
             anchor=min(allIds,key=rank)
             for poly in polys:
