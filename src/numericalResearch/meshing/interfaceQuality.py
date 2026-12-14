@@ -10,7 +10,7 @@ import numpy as np
 from scipy.sparse import coo_matrix
 
 
-def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3):
+def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3,lockedNodes=None):
     if not 0<=fraction<.5 or not 0<minVolumeRatio<=1:
         raise ValueError('Invalid interface snapping controls')
     p=points.copy(); f=field.copy()
@@ -25,6 +25,7 @@ def snapInterface(points,tets,field,bounds,fraction=.15,minVolumeRatio=.3):
     def determinant(q):
         return np.einsum('ij,ij->i',q[:,1]-q[:,0],np.cross(q[:,2]-q[:,0],q[:,3]-q[:,0]))
     ref=determinant(p[tets]); fixed=np.isclose(p,np.asarray(bounds[:3]),rtol=0,atol=1e-13)|np.isclose(p,np.asarray(bounds[3:]),rtol=0,atol=1e-13)
+    if lockedNodes is not None: fixed[np.asarray(lockedNodes,int)]=True
     count=0; maxMove=0.; moved=set()
     for j in np.argsort(frac,kind='stable'):
         i,k=int(v[j]),int(u[j])

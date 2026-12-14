@@ -12,7 +12,7 @@ from .sectionMesh import _edges
 from .mesh import TetMesh
 from numericalResearch.geometry.geometryIO import geometryFingerprint
 
-def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.):
+def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=None,maxGridCells=200_000,minQuality=0.,refinementIterations=0,refinementOptions=None,geometryRefinementIterations=0,wallSpacing=None,wallBand=1.,maxBackgroundTetrahedra=2_000_000,requireConnected=False,snapFraction=0.,snapMinVolumeRatio=.3,cutMethod="centroid",outerPadding=0.,backgroundSplitFraction=1.,background=None,rankTransform=None,lockedNodes=None):
     """Conforming tetrahedra of sampled fluid implicit field, including named wall patches.
     spacing controls the background grid, not exact wall error. Crop for verification;
     reject poor quality using minQuality (0 disables). Must independently refine.
@@ -31,21 +31,29 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
         a,b=zRange
         if not z0<=a<b<=z1: raise ValueError('Invalid axial range')
         z0,z1=a,b
-    x,y,z=_edges(x0,x1,transverseSpacing),_edges(y0,y1,transverseSpacing),_edges(z0,z1,axialSpacing)
-    nx,ny,nz=len(x),len(y),len(z); nc=(nx-1)*(ny-1)*(nz-1)
-    if nc>maxGridCells: raise MemoryError('3D background cell budget exceeded')
-    Z,Y,X=np.meshgrid(z,y,x,indexing='ij'); p=np.column_stack((X.ravel(),Y.ravel(),Z.ravel()))
-    eps=min(np.diff(x).min(),np.diff(y).min(),np.diff(z).min())*1e-8
-    k,j,i=np.meshgrid(np.arange(nz-1),np.arange(ny-1),np.arange(nx-1),indexing='ij'); base=(k*nx*ny+j*nx+i).ravel()
-    offsets=(1,nx,nx*ny); patterns=np.array([[0,offsets[a],offsets[a]+offsets[b],sum(offsets)] for a,b,c in permutations(range(3))]); t=(base[:,None,None]+patterns).reshape(-1,4)
+    if background is None:
+        x,y,z=_edges(x0,x1,transverseSpacing),_edges(y0,y1,transverseSpacing),_edges(z0,z1,axialSpacing)
+        nx,ny,nz=len(x),len(y),len(z); nc=(nx-1)*(ny-1)*(nz-1)
+        if nc>maxGridCells: raise MemoryError('3D background cell budget exceeded')
+        Z,Y,X=np.meshgrid(z,y,x,indexing='ij'); p=np.column_stack((X.ravel(),Y.ravel(),Z.ravel()))
+        eps=min(np.diff(x).min(),np.diff(y).min(),np.diff(z).min())*1e-8
+        k,j,i=np.meshgrid(np.arange(nz-1),np.arange(ny-1),np.arange(nx-1),indexing='ij'); base=(k*nx*ny+j*nx+i).ravel()
+        offsets=(1,nx,nx*ny); patterns=np.array([[0,offsets[a],offsets[a]+offsets[b],sum(offsets)] for a,b,c in permutations(range(3))]); t=(base[:,None,None]+patterns).reshape(-1,4)
+    else:
+        p,t,backgroundField=background
+        p=np.asarray(p,float); t=np.asarray(t,int)
+        nc=len(t)//3
+        eps=min(transverseSpacing,axialSpacing)*1e-8
+        if len(t)>maxBackgroundTetrahedra: raise MemoryError("Custom background budget exceeded")
+        if geometryRefinementIterations: raise ValueError("Custom background refinement must preserve screw seams")
     backgroundHistory=[]
     if geometryRefinementIterations:
         from .backgroundRefinement import refineBackground
         p,t,f,backgroundHistory=refineBackground(p,t,lambda points:geometry.clearance(points)[0],geometryRefinementIterations,wallSpacing if wallSpacing is not None else transverseSpacing/2,wallBand,maxBackgroundTetrahedra,backgroundSplitFraction)
-    else: f,_=geometry.clearance(p)
+    else: f,_=geometry.clearance(p) if background is None else (np.asarray(backgroundField,float),None)
     f=np.where(np.abs(f)<eps,np.where(f>=0,eps,-eps),f)
     from .interfaceQuality import snapInterface
-    p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio)
+    p,f,snapMetrics=snapInterface(p,t,f,(x0,y0,z0,x1,y1,z1),snapFraction,snapMinVolumeRatio,lockedNodes=lockedNodes)
     positive=(f[t]>0).any(axis=1); negative=(f[t]<0).any(axis=1)
     inside=t[positive&~negative]; mixed=t[positive&negative]
     new=[]; cache={}; cutNodes=set(np.flatnonzero(f==0)); out=[]; n0=len(p)
@@ -56,7 +64,9 @@ def meshCutVolume(geometry,transverseSpacing,axialSpacing,zRange=None,xyBounds=N
         if key not in cache:
             a,b=key; cache[key]=add(p[a]+f[a]/(f[a]-f[b])*(p[b]-p[a])); cutNodes.add(cache[key])
         return cache[key]
-    def rank(i): return tuple(np.round(point(i),12))+(i,)
+    def rank(i):
+        x=point(i)
+        return tuple(np.round(x if rankTransform is None else rankTransform(x),12))+(i,)
     def triangulate(poly):
         j=min(range(len(poly)),key=lambda i:rank(poly[i])); poly=poly[j:]+poly[:j]
         return [[poly[0],poly[i],poly[i+1]] for i in range(1,len(poly)-1)]
