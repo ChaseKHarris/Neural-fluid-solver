@@ -238,8 +238,8 @@ def run(
         "meshSettings": {
             "coreSpacing": coreSpacing,
             "inflationLayers": inflationLayers,
-            "totalThickness": mesher.totalThickness,
-            "growth": mesher.growth,
+            "totalThickness": meshSettings.totalThickness,
+            "growth": meshSettings.growth,
         },
         "fluid": {
             "density": liquid.density,
@@ -261,7 +261,7 @@ def run(
     elif backend == "graded":
         summary.update(
             points=nodes, radial=len(r)-1, axial=len(z)-1,
-            firstHeight=mesher.totalThickness/np.sum(mesher.growth**np.arange(inflationLayers)),
+            firstHeight=meshSettings.totalThickness/np.sum(meshSettings.growth**np.arange(inflationLayers)),
             layers=inflationLayers, volume=solver.e.mass.sum(),
             heatedArea=solver.weights["heated"].sum(), heat=heatFlux,
         )
