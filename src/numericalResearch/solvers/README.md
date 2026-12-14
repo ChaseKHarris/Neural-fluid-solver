@@ -47,7 +47,7 @@ The nonlinear stopping criterion is a maximum normalized nodal update, not an in
 
 ~~~python
 from numericalResearch.solvers import (
-    Liquid, Boundary, Laminar, SST, FlowSettings, IncompressibleSolver
+    Boundary, Laminar, SST, FlowSettings, IncompressibleSolver
 )
 
 # mesh is an existing 3D mesh with the named patches below.
@@ -63,7 +63,8 @@ bc = {
 }
 # Adapt the names to mesh.surfaceNames, and prescribe a wall-compatible
 # inlet profile when appropriate. All exposed faces must be assigned.
-solver = IncompressibleSolver(mesh, bc, Liquid(), model,
+from numericalResearch.materials import Water
+solver = IncompressibleSolver(mesh, bc, Water(), model,
                               FlowSettings(relaxation=.35))
 rans = solver.steady()
 for result in solver.transient(rans.state, dt=.001, steps=20):
@@ -112,7 +113,7 @@ The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow
 
 ## Axisymmetric finite-volume backend
 
-`axisymmetric.py` provides `SteppedAnnulus` and `AxisymmetricSolver` for sharp concentric annular steps with exact ring volumes and no swirl. The solver reuses SST coefficients and uses conservative face-flux pressure projection with implicit first-order upwind transport. See [Benchmark 003](../../../benchmarks/003_stepped_annulus/README.md) for executed results and limitations; it is not a general 3D or validated turbulence solver. Three focused tests passed locally.
+`meshing/axisymmetricGrid.py` provides `AxisymmetricGrid`; `axisymmetric.py` provides `AxisymmetricSolver` for sharp concentric annular steps with exact ring volumes and no swirl. The solver reuses SST coefficients and uses conservative face-flux pressure projection with implicit first-order upwind transport. See [Benchmark 003](../../../benchmarks/003_stepped_annulus/README.md) for executed results and limitations; it is not a general 3D or validated turbulence solver. Three focused tests passed locally.
 
 ## Experimental 2D/3D projection backend
 
@@ -123,3 +124,7 @@ The SST channel is a smoke test, not a comparison to measured/DNS turbulent flow
 `compactPeriodicPrismFlow.py`: `CompactPeriodicPrismFlow` assembles only the repeating prism stencil and uses checked ILU-preconditioned BiCGSTAB/direct fallback. Same periodic physical equations and all three velocity components. See [the latest refinement study](../../../benchmarks/003_stepped_annulus/graded/refined/next/README.md).
 
 The projected and periodic annular solvers now accept `Liquid`, turbulence intensity, turbulence length-scale fraction, turbulent Prandtl number and pressure stabilization. Compact periodic flow also accepts linear residual and ILU controls. Their default boundary convention remains the annular developed inlet, no-slip walls, heated inner wall/shoulders, adiabatic duct and zero modified outlet pressure. Temperature is represented as rise; the benchmark specifies the absolute reference. No numerical method changes intended.
+
+## Progress reporting
+
+`diagnostics/progress.py` provides `SolverProgress(console=True, livePlot=False, every=1, plotInterval=.5)`. The model passes it to the configured solver. Events record physical step, target physical time, dt, stage, method, iteration (null for LU), measured metric, value and wall-clock elapsed time. Picard relative field updates, algebraic residuals, GMRES preconditioned residuals, and divergence/flux metrics have distinct labels. A projection method has no nonlinear convergence loop; the monitor does not invent iteration counts. Live plotting needs a Matplotlib GUI backend; headless runs retain CSV and static SVG evidence. Use `model.results.saveProgress(output)`.

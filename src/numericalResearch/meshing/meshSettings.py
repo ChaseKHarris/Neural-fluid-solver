@@ -35,6 +35,9 @@ class Mesh2D:
             if self.plane.axis != "y" or self.plane.coordinate != 0:
                 raise ValueError("Graded meridional mesh requires y=0")
             return mesher.mesh(geometry, 2)
+        if isinstance(geometry, BundleGeometry) and isinstance(mesher, (SeededMesher, RadialPrismMesher)):
+            if any(seed.axialSpacing is not None for seed in mesher.seeds.surfaceSeeds):
+                raise ValueError('Axial surface spacing requires a 3D mesh request')
         if isinstance(geometry, BundleGeometry) and isinstance(mesher, SeededMesher):
             return mesher.section(geometry, self.plane)
         if isinstance(geometry, BundleGeometry) and isinstance(mesher, RadialPrismMesher):

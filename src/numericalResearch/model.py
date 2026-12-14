@@ -1,12 +1,13 @@
 """Model lifecycle: geometry, material, generated mesh, conditions and solution."""
 from dataclasses import dataclass, field
 from typing import Any
+from types import MappingProxyType
 from pathlib import Path
 
 import numpy as np
 
 from .materials import Material, Liquid, Water
-from .geometry import AnnularDomain, PipeDomain
+from .geometry import AnnularDomain, PipeDomain, Rectangle, BundleGeometry
 from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil, AxisymmetricGrid
 from .solvers.axisymmetric import AxisymmetricSolver
 from .meshing.radialGrid import RadialMesh, RadialGrid
@@ -68,6 +69,14 @@ class ModelResults:
     latest: Any = None
     history: list[dict] = field(default_factory=list)
 
+    def field(self, name: str) -> np.ndarray:
+        """Return a field of the latest solution; pressure in Pa, temperature in K."""
+        if self.latest is None:
+            raise RuntimeError("No solved fields available")
+        if isinstance(self.latest, FlowResult):
+            return np.asarray(getattr(self.latest.state, name))
+        return np.asarray(self.latest[name])
+
     def saveProgress(self, directory: Path, *, prefix: str = '') -> None:
         """Save the recorded diagnostics and a static residual history."""
         import matplotlib.pyplot as plt
@@ -86,19 +95,48 @@ class Model:
     changing a condition invalidates the previous solver and results.
     """
 
-    def __init__(self, geometry, material: Material = Water(), *,
+    def __init__(self, geometry: AnnularDomain | PipeDomain | Rectangle | BundleGeometry, material: Material = Water(), *,
                  progress: SolverProgress | None = None) -> None:
-        self.geometry = geometry
-        self.material = material
+        self._geometry = geometry
+        self._material = material
         self.mesh = None
         self.mesher = None
         self.meshSettings = None
-        self.boundaries: dict[str, Boundary | DevelopedInlet] = {}
+        self._boundaries: dict[str, Boundary | DevelopedInlet] = {}
         self.solver = None
         self.solverSettings = None
         self._state = None
         self.progress = progress if progress is not None else SolverProgress()
         self.results = ModelResults(self.progress)
+
+    @property
+    def geometry(self) -> AnnularDomain | PipeDomain | Rectangle | BundleGeometry:
+        return self._geometry
+
+    @property
+    def material(self) -> Material:
+        return self._material
+
+    @property
+    def boundaries(self):
+        """Read-only boundary assignments; use setBoundary or setBoundaries."""
+        return MappingProxyType(self._boundaries)
+
+    def setGeometry(self, geometry: AnnularDomain | PipeDomain | Rectangle | BundleGeometry) -> None:
+        """Replace geometry and invalidate the mesh, boundary assignments and results."""
+        self._geometry = geometry
+        self.mesh = None
+        self.mesher = None
+        self.meshSettings = None
+        self._boundaries.clear()
+        self._invalidate()
+
+    def setMaterial(self, material: Material) -> None:
+        """Replace material without remeshing; invalidate the assembled solver."""
+        if not isinstance(material, Material):
+            raise TypeError("Expected material")
+        self._material = material
+        self._invalidate()
 
     def _invalidate(self) -> None:
         self.solver = None
@@ -114,7 +152,7 @@ class Model:
         self.mesh = mesh
         self.mesher = mesher
         self.meshSettings = settings
-        self.boundaries.clear()
+        self._boundaries.clear()
         self._invalidate()
         return mesh
 
@@ -126,7 +164,7 @@ class Model:
             raise KeyError(f"Unknown mesh patch {name}")
         if not isinstance(condition, (Boundary, DevelopedInlet)):
             raise TypeError("Expected a physical boundary condition")
-        self.boundaries[name] = condition
+        self._boundaries[name] = condition
         self._invalidate()
 
     def setBoundaries(self, conditions: dict[str, Boundary | DevelopedInlet]) -> None:
@@ -165,6 +203,8 @@ class Model:
             raise TypeError("Projection requires concentric annular geometry and laminar/SST closure")
         if isinstance(closure, SST) and closure != SST():
             raise ValueError("Projection uses the fixed SST closure constants")
+        if set(self.boundaries) != {'inlet', 'outlet', 'heated', 'outer'}:
+            raise ValueError('Projection requires inlet/outlet/heated/outer mesh patches')
         inlet = self.boundaries["inlet"]
         outlet = self.boundaries["outlet"]
         inner = self.boundaries["heated"]
@@ -242,8 +282,10 @@ class Model:
         metrics = self.solver.metrics()
         self.results.history.append(metrics)
         # Projection solver arrays are updated in place; store a latest snapshot.
+        inlet = self.boundaries['inlet']
         self.results.latest = dict(velocity=self.solver.u.copy(), temperatureRise=self.solver.T.copy(),
-                                   pressure=self.solver.p.copy(), k=self.solver.k.copy(),
+                                   temperature=self.solver.T + inlet.temperature,
+                                   pressure=self.material.density * self.solver.p, k=self.solver.k.copy(),
                                    omega=(self.solver.w if isinstance(self.solver, AxisymmetricSolver) else self.solver.omega).copy(), metrics=metrics)
         return metrics
 

@@ -1,6 +1,6 @@
 # Numerical research toolkit
 
-Reusable geometry, meshing and numerical operators for incompressible liquid flow and heat transfer.
+Reusable geometry, meshing and numerical operators for incompressible liquid flow and heat transfer. Start with the [model API](src/numericalResearch/MODEL.md) for the common geometry → mesh → conditions → solver → results workflow.
 
 | Start here | Contents |
 |---|---|
@@ -20,3 +20,5 @@ python benchmarks/000_single_cylindrical_channel/run.py --output pipe-reference-
 ```
 
 Physical inputs use SI units; angles are degrees where named. Reusable implementations belong under `src/numericalResearch/`; benchmark folders contain readable implementation scripts, explicit inputs, reports and evidence. Run files call geometry, meshing and solver APIs directly; they own case setup, execution, sampling and postprocessing. Case JSON is retained as evidence. Use repository history for prior documentation snapshots.
+
+The parent `Model` is the public implementation interface. No benchmark-specific wrappers or compatibility aliases for the removed stepped geometry/mesher are retained.

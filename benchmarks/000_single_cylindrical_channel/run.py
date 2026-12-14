@@ -43,7 +43,7 @@ def solvePipe(inputs: dict, cells: int, method: str = "lu", tolerance: float = 1
     return model.steady()
 
 
-def generateReference(config: dict) -> dict:
+def generateReference(config: dict, *, progress: SolverProgress | None = None) -> dict:
     """Run at least three systematically refined meshes; fail acceptance on bad evidence."""
     # Geometry and discretization.
     inputs = dict(config['inputs'])
@@ -53,7 +53,7 @@ def generateReference(config: dict) -> dict:
     # Solver and physical conditions.
     exact = pipeExact(**inputs)
     # Integrate the model or solve each refinement level.
-    runs = [solvePipe(inputs, n, **REFERENCE_SETTINGS) for n in ns]
+    runs = [solvePipe(inputs, n, **REFERENCE_SETTINGS, progress=progress) for n in ns]
     fine = runs[-1]
     coarse = runs[-2]
     # Postprocess and persist numerical evidence.
@@ -170,19 +170,25 @@ def runPipeBenchmark(caseDirectory: Path, outputDirectory: Path, *, regenerate: 
     return reference,experiment
 
 
-def runReference(config: dict, outputDirectory: Path) -> dict:
+def runReference(config: dict, outputDirectory: Path, *, progress: SolverProgress | None = None) -> dict:
     """Generate only a verified reference and its plots; refuse to overwrite an accepted file."""
     out = Path(outputDirectory)
     out.mkdir(parents=True,exist_ok=True)
     target=out/'reference.json'
     if target.exists():
         raise FileExistsError(f'Reference already exists: {target}')
-    ref=generateReference(config)
+    ref=generateReference(config, progress=progress)
     if ref['status']!='verified_radial_against_exact':
         (out/'failed_reference.json').write_text(json.dumps(ref,indent=2)+'\n')
         raise RuntimeError('Reference acceptance failed')
     target.write_text(json.dumps(ref,indent=2)+'\n')
     plotStudy(ref,out)
+    if progress is not None:
+        progress.save(out / 'progress.csv')
+        figure = progress.plot()
+        figure.savefig(out / 'progress.svg')
+        import matplotlib.pyplot as plt
+        plt.close(figure)
     return ref
 
 
@@ -190,4 +196,4 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('pipe-reference-new'))
     args = parser.parse_args()
-    print(runReference(CASE, args.output)['status'])
+    print(runReference(CASE, args.output, progress=SolverProgress(console=not args.quiet, livePlot=args.live))['status'])

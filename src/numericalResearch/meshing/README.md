@@ -139,7 +139,7 @@ The example is a workflow, not a qualified mesh recommendation. The [mesh resear
 
 ## Sharp stepped annulus strategy
 
-`GradedStepMesher` in `steppedMesh.py` uses the common `InflationZone` height convention, `SectionMesh` (physical local r,z axes in y=0), `PrismMesh`, `CellTopology`, named patches and quality metrics. It explicitly handles changing active rings at exact shoulder planes, unlike fixed-topology helical sweeps. Angular resolution and reflection-symmetric diagonals are critical. See [the executed comparison](../../../benchmarks/003_stepped_annulus/graded/README.md).
+`GradedAnnulusMesher` in `steppedMesh.py` uses the common `InflationZone` height convention, `SectionMesh` (physical local r,z axes in y=0), `PrismMesh`, `CellTopology`, named patches and quality metrics. It explicitly handles changing active rings at exact shoulder planes, unlike fixed-topology helical sweeps. Angular resolution and reflection-symmetric diagonals are critical. See [the executed comparison](../../../benchmarks/003_stepped_annulus/graded/README.md).
 
 | Reusable structured builder | Purpose |
 |---|---|
@@ -150,3 +150,15 @@ The example is a workflow, not a qualified mesh recommendation. The [mesh resear
 See [Benchmark 003 run.py](../../../benchmarks/003_stepped_annulus/run.py) for an explicit implementation example.
 
 For rotationally periodic calculations, call `stencil = mesher.periodicStencil(geometry)` to explicitly build a local mesh. Pass that prebuilt stencil to `CompactPeriodicPrismFlow`; call `stencil.fullMesh()` only when full-domain geometry is needed. This keeps meshing and numerical assembly separate without changing the element discretization.
+
+## Dimension-specific model mesh requests
+
+| Request | Available controls |
+|---|---|
+| `Mesh2D` | Cartesian counts, physical section plane, graded meridional triangles, orthogonal annulus radial/axial counts |
+| `Mesh3D` | Straight annulus radial/angular/axial counts; selected bundle/graded strategy; prism/tet where supported; optional compact periodic stencil |
+| `RadialMesh` | Reduced pipe radial finite-volume cell count |
+| `SurfaceSeed` | Named component circumferential count, polygon duct points per face, surface spacing, maximum axial interval |
+| `BundleSeeds` | Fluid size or minimum-gap-derived sizing; gap counts; global axial planes; named surface seed overrides |
+
+A common conforming sweep uses the smallest requested maximum axial spacing; individual components do not receive unrelated axial planes. Named surface seeds refine actual boundary segments/radial support rays in the transverse algorithms. Independent longitudinal cuts reject transverse seed controls. Existing inflation and refinement restrictions still apply. `mesh.plot()` displays actual mesh edges/facets, with a finite plotting budget for large 3D meshes. `PeriodicPrismStencil.plot()` displays the local stencil, including its artificial cuts.

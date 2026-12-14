@@ -46,3 +46,21 @@ def test_additional_step_backends(backend: str, dimension: int, tmp_path: Path) 
     assert result["history"][-1]["t"] == pytest.approx(.02)
     assert np.isfinite(result["history"][-1]["wallMean"])
     assert len(list(tmp_path.glob("*.npz"))) == 1
+
+
+
+def test_cavity_and_annulus_smoke(tmp_path: Path) -> None:
+    """Execute the model-based general solver in both active benchmark scripts."""
+    from copy import deepcopy
+    cavity = runpy.run_path(str(BENCHMARKS / "001_heated_lid_cavity" / "run.py"))
+    cfg = deepcopy(cavity["CASE"])
+    cfg["study"]["endTime"] = .25
+    cfg["study"]["fieldComparisonTimes"] = [.25]
+    result = cavity["runCavityCase"](cfg, "laminar", 4, .25, tmp_path / "cavity", console=False)
+    assert result["history"][-1]["t"] == pytest.approx(.25)
+    annulus = runpy.run_path(str(BENCHMARKS / "002_heated_annulus" / "run.py"))
+    cfg = deepcopy(annulus["CASE"])
+    cfg["endTime"] = .25
+    result = annulus["runAnnulusCase"](cfg, "laminar_coarse_0.25", tmp_path / "annulus", console=False)
+    assert result["history"][-1]["time"] == pytest.approx(.25)
+    assert len(list(tmp_path.rglob("*progress.csv"))) == 2
