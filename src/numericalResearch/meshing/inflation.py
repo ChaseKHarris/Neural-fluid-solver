@@ -196,6 +196,7 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     from scipy.sparse import diags
     from scipy.sparse.linalg import factorized
     from .quality import prismQuality
+    from .meshMotion import untangleTriangles, radialTwist
     tri=s.triangles
     edges=np.unique(np.sort(np.vstack([tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]]]),axis=1),axis=0)
     a,b=edges.T
@@ -206,7 +207,9 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
     sections=[np.column_stack((p,np.full(n,z0)))]
     stations=[float(z0)]
     requested=len(z)
+    repairs=0
     def advance(zz,depth):
+        nonlocal repairs
         previous=sections[-1][:,:2]
         last=stations[-1]
         q=previous.copy()
@@ -226,13 +229,32 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
             region=geometry.section(float(zz),chordTolerance)
             if not np.all(sh.contains_xy(region,q[protected,0],q[protected,1])):
                 raise ValueError("Inflation seed intersects a solid during sweep; reduce thickness")
+        def validLayer(candidate):
+            if np.any(elementQuality(candidate,tri)['measure']<=0): return False
+            upper=np.column_stack((candidate,np.full(n,zz)))
+            return elementType!="prism" or np.all(prismQuality(np.vstack((sections[-1],upper)),wedge)['minimumDeterminant']>0)
+        valid=validLayer(q)
+        if not valid:
+            # Retain prescribed coordinates; try a different smooth predictor
+            # and then repair only free vertex stars. Subdivision remains the
+            # final fallback for positive layers with an invalid prism interval.
+            candidate=radialTwist(p,geometry,s.metrics['contourNodes'],z0,zz)
+            if candidate is not None:
+                candidate[fixed]=q[fixed]
+                if validLayer(candidate):
+                    q=candidate; valid=True; repairs+=1
+            if not valid:
+                q=untangleTriangles(q,tri,free)
+                valid=validLayer(q)
+                if valid: repairs+=1
+            if not valid and candidate is not None:
+                candidate=untangleTriangles(candidate,tri,free)
+                if validLayer(candidate):
+                    q=candidate; valid=True; repairs+=1
         upper=np.column_stack((q,np.full(n,zz)))
-        valid=np.all(elementQuality(q,tri)['measure']>0)
-        if valid and elementType=="prism":
-            valid=np.all(prismQuality(np.vstack((sections[-1],upper)),wedge)['minimumDeterminant']>0)
         if not valid:
             if depth>=maxSweepSubdivisions:
-                raise RuntimeError("Sweep cannot maintain positive Jacobians after axial subdivision; shorten span or change sweep algorithm")
+                raise RuntimeError(f"Sweep cannot maintain positive Jacobians at z={zz:.9g}; inverted triangles={np.count_nonzero(elementQuality(q,tri)['measure']<=0)}, fixed-only inversions={np.count_nonzero((elementQuality(q,tri)['measure']<=0)&np.all(np.isin(tri,fixed),axis=1))}")
             middle=(last+zz)/2
             advance(middle,depth+1)
             advance(zz,depth+1)
@@ -244,7 +266,7 @@ def meshInflatedLayers(geometry,transverseSpacing,axialSpacing,zRange,zones,chor
         advance(float(zz),0)
     z=np.asarray(stations)
     s.metrics.update(requestedAxialStations=requested,insertedAxialStations=len(z)-requested,
-                     sweepMethod="incremental_harmonic_with_jacobian_subdivision")
+                     sweepMethod="incremental_harmonic_with_jacobian_subdivision", repairedAxialStations=repairs)
     return s, sections, z
 
 
