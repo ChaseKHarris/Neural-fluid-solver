@@ -1,25 +1,36 @@
 {
-  "status": "planned",
-  "baseCase": "../shared/wrappedPin.json",
-  "referenceCase": "../005_transient_turbulent_wrapped_pin/case.json",
+  "status": "implemented_axial_verification_pending",
+  "baseCase": "../004_heated_wrapped_pin/case.json",
+  "referenceCase": "../004_heated_wrapped_pin/resultsSummary.json",
   "physics": {
     "incompressible": true,
-    "turbulence": true,
-    "transient": true,
-    "dimension": "coupled 2D-3C sections"
+    "steady": true,
+    "closures": [
+      "laminar",
+      "prescribed_sst",
+      "k_omega_sst"
+    ],
+    "dimension": "two transverse coordinates plus independent axial coordinate; three Cartesian velocity components",
+    "inlet": "same asymmetric inlet as 004"
   },
   "study": {
     "axialPlaneCandidates": [
+      5,
+      9,
+      17,
       33,
-      65,
-      129
+      65
     ],
-    "timeStepCandidates": [
-      0.001,
-      0.0005,
-      0.00025
-    ],
-    "reference": "frozen 005 fields and wall statistics",
-    "conservativeExchangeRequired": true
+    "transverseTriangles": 236,
+    "transverseNodes": 159,
+    "axialQuadrature": 4,
+    "reference": "65 mapped planes and existing 65-plane Cartesian chordal results",
+    "targets": {
+      "pressureRelative": 0.02,
+      "outletVelocityRelative": 0.05,
+      "temperatureRiseRelative": 0.05,
+      "wallPeakRelative": 0.05
+    },
+    "POD": "separate snapshot compression diagnostic"
   }
 }

@@ -1,0 +1,38 @@
+name: developing helical plane convergence
+on:
+  push:
+    paths:
+      - 'benchmarks/006_coupled_plane_wrapped_pin/**'
+      - 'src/numericalResearch/solvers/helicalPlanes.py'
+      - '.github/workflows/helicalPlanes.yml'
+  workflow_dispatch:
+jobs:
+  flow:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [laminar, prescribed_sst, k_omega_sst]
+        planes: [5,9,17,33,65]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - name: Run transformed derivative regression
+        run: python -m pytest -q tests/testHelicalPlanes.py
+      - name: Solve coupled helical planes
+        run: |
+          python -c "import runpy; m=runpy.run_path('benchmarks/006_coupled_plane_wrapped_pin/run.py'); r=m['run']('${{ matrix.case }}',${{ matrix.planes }}); assert r['accepted'], r"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: helical-${{ matrix.case }}-${{ matrix.planes }}
+          path: benchmarks/006_coupled_plane_wrapped_pin/results/
