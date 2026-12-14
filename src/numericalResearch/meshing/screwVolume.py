@@ -62,7 +62,7 @@ def verifyScrewSymmetry(geometry,sectors=6,tolerance=1e-9):
 
 def _triangularBackground(geometry,span,h,dz,maxBackgroundTetrahedra):
     """Rotation-invariant triangular-lattice end faces, extruded into tets."""
-    xyRadius=geometry.duct.size
+    xyRadius=float(np.linalg.norm(np.asarray(geometry.duct.section().exterior.coords),axis=1).max())
     # The triangular grid's hexagon apothem is sqrt(3)/2 times its radius.
     rings=int(np.ceil((xyRadius+2*h)/(np.sqrt(3)/2*h)))
     coords=[(q,r) for q in range(-rings,rings+1) for r in range(-rings,rings+1) if max(abs(q),abs(r),abs(q+r))<=rings]
