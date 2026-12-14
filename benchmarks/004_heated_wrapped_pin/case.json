@@ -1,11 +1,16 @@
 {
-  "status": "planned",
+  "status": "three_steady_cases_converged_initial_coarse_mesh",
   "baseCase": "../shared/wrappedPin.json",
   "physics": {
     "incompressible": true,
-    "turbulence": false,
     "transient": false,
-    "dimension": 3
+    "dimension": 3,
+    "closures": [
+      "laminar",
+      "prescribed_sst",
+      "k_omega_sst"
+    ]
   },
-  "reference": "mesh-converged steady numerical solution if steady convergence exists"
+  "reference": "Initial numerical comparison only; no mesh convergence or physical validation",
+  "results": "resultsSummary.json"
 }
