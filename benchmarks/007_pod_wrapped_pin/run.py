@@ -45,7 +45,9 @@ def prepare():
     return model,velocity,kField,omega0,physical,refs,weights,wall
 
 
-def fit(prepared,fraction,case):
+def fit(prepared,fraction,case,thermalFraction=None,turbulenceFraction=None):
+    thermalFraction=fraction if thermalFraction is None else thermalFraction
+    turbulenceFraction=fraction if turbulenceFraction is None else turbulenceFraction
     model,_,_,_,_,refs,w,wall=prepared
     n=len(w);nz=model.mesh.metrics["axialStations"]
     v=np.concatenate([f["velocity"].reshape(nz,n,3).transpose(0,2,1).reshape(nz,3*n) for f in refs.values()])
@@ -53,11 +55,11 @@ def fit(prepared,fraction,case):
     t=np.concatenate([f["temperature"].reshape(nz,n)-REFERENCE_T for f in refs.values()])
     bases={"velocity":fitPlaneBasis(v,np.tile(w,3),fraction,np.tile(wall,3),np.r_[np.zeros(2*n),np.ones(n)]),
         "pressure":fitPlaneBasis(p,w,fraction,constant=np.ones(n)),
-        "temperature":fitPlaneBasis(t,w,fraction,constant=np.ones(n))}
+        "temperature":fitPlaneBasis(t,w,thermalFraction,constant=np.ones(n))}
     if case=="k_omega_sst":
         for key in ("k","omega"):
             x=np.concatenate([refs[c][key].reshape(nz,n) for c in CASES[1:]])
-            bases[key]=fitPlaneBasis(x,w,fraction,wall,np.ones(n))
+            bases[key]=fitPlaneBasis(x,w,turbulenceFraction,wall,np.ones(n))
     return PlaneGalerkin(nz,n,bases)
 
 
@@ -79,11 +81,15 @@ def memory():
     return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)/(1024**2 if sys.platform=="darwin" else 1024)
 
 
-def run(case,fraction,prepared=None):
+def run(case,fraction,prepared=None,*,thermalFraction=None,turbulenceFraction=None):
+    thermalFraction=fraction if thermalFraction is None else thermalFraction
+    turbulenceFraction=fraction if turbulenceFraction is None else turbulenceFraction
+    if not 0<thermalFraction<=1 or not 0<turbulenceFraction<=1:raise ValueError('Invalid field-specific fraction')
     if case not in CASES or fraction not in FRACTIONS:raise ValueError("Unknown study case")
     prepared=prepare() if prepared is None else prepared
     model,velocity,kField,omega0,physical,refs,w,wall=prepared;mesh=model.mesh
-    path=OUTPUT/case/f"fraction{fraction:g}";path.mkdir(parents=True,exist_ok=True)
+    label=f"fraction{fraction:g}" if thermalFraction==fraction and turbulenceFraction==fraction else f"momentum{fraction:g}_thermal{thermalFraction:g}_turbulence{turbulenceFraction:g}"
+    path=OUTPUT/case/label;path.mkdir(parents=True,exist_ok=True)
     kwargs={} if case=="laminar" else dict(k=kField,omega=omega0)
     bc={"inlet":Boundary.inlet(velocity,temperature=REFERENCE_T,**kwargs),
         "outlet":Boundary.outlet(0.),"pin":Boundary.noSlip(heatFlux=FOUR["PIN_HEAT_FLUX"]),
@@ -93,7 +99,7 @@ def run(case,fraction,prepared=None):
     model.setBoundaries(bc)
     initial=dict(velocity=velocity,temperature=REFERENCE_T,k=kField,omega=omega0)
     closure={"laminar":Laminar,"prescribed_sst":PrescribedSST,"k_omega_sst":SST}[case]()
-    start=perf_counter();reducer=fit(prepared,fraction,case);offline=perf_counter()-start
+    start=perf_counter();reducer=fit(prepared,fraction,case,thermalFraction,turbulenceFraction);offline=perf_counter()-start
     start=perf_counter();solver=model.configureFlow(closure,FOUR["FLOW_SETTINGS"],initial=initial,linearReducer=reducer)
     setup=perf_counter()-start
     start=perf_counter();result=solver.steady(solver.initial(**initial),raiseOnFailure=False);elapsed=perf_counter()-start
@@ -101,7 +107,7 @@ def run(case,fraction,prepared=None):
     state=result.state;n=len(w);nz=mesh.metrics["axialStations"]
     ref=next(x for x in REF["cases"] if x["case"]==case)
     d=reducer.diagnostics()
-    row.update(fraction=fraction,offlineBasisSeconds=offline,setupSeconds=setup,peakMemoryMiB=memory(),
+    row.update(fraction=fraction,thermalFraction=thermalFraction,turbulenceFraction=turbulenceFraction,offlineBasisSeconds=offline,setupSeconds=setup,peakMemoryMiB=memory(),
         **d,**compare(state,pressure,refs[case],w,nz))
     row["pressureDropRelativeError"]=abs(row["meanStaticPressureDropPa"]-ref["meanStaticPressureDropPa"])/abs(ref["meanStaticPressureDropPa"])
     row["bulkRiseRelativeError"]=abs(row["bulkRiseK"]-ref["bulkRiseK"])/abs(ref["bulkRiseK"])

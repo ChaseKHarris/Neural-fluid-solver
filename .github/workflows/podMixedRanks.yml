@@ -1,0 +1,47 @@
+name: wrapped pin mixed-rank POD study
+on:
+  push:
+    paths:
+      - 'benchmarks/007_pod_wrapped_pin/run.py'
+      - '.github/workflows/podMixedRanks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  flow:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [laminar,prescribed_sst,k_omega_sst]
+        fraction: [0.0625,0.125]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: '49319171793'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: 'wrapped-pin-*'
+          merge-multiple: true
+          path: benchmarks/004_heated_wrapped_pin/results
+      - name: Verify projected equations
+        run: python -m pytest -q tests/testPlaneGalerkin.py
+      - name: Solve modal amplitudes
+        run: |
+          python -c "import runpy; m=runpy.run_path('benchmarks/007_pod_wrapped_pin/run.py'); m['run']('${{ matrix.case }}',${{ matrix.fraction }},thermalFraction=0.5,turbulenceFraction=0.25)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mixed-pod-${{ matrix.case }}-${{ matrix.fraction }}
+          path: benchmarks/007_pod_wrapped_pin/results/

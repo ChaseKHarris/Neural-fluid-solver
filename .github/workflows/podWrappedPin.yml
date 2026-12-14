@@ -1,10 +1,5 @@
 name: wrapped pin POD Galerkin study
 on:
-  push:
-    paths:
-      - 'benchmarks/007_pod_wrapped_pin/**'
-      - 'src/numericalResearch/reduction/planeGalerkin.py'
-      - '.github/workflows/podWrappedPin.yml'
   workflow_dispatch:
 permissions:
   contents: read
