@@ -100,6 +100,7 @@ class ScrewCutMeshSettings:
     cutMethod: str = "pulling"
     snapMinVolumeRatio: float = .3
     pairSeamSnaps: bool = True
+    qualityRepairPasses: int = 0
     maxBackgroundTetrahedra: int = 2_000_000
     maxElements: int = 8_000_000
     minQuality: float = .3
@@ -131,6 +132,9 @@ class ScrewCutMeshSettings:
         m.metrics.update(symmetry=symmetry,seamFieldMismatch=float(mismatch),
             requestedMinimumQuality=self.minQuality,
             qualityTargetMet=bool(m.metrics["minimumTetQuality"]>=self.minQuality))
+        if self.qualityRepairPasses:
+            from .tetQualityRepair import optimizeTetQuality
+            m=optimizeTetQuality(m,geometry,self.minQuality,self.qualityRepairPasses)
         return m
 
     def assemble(self,geometry,sector):
@@ -142,12 +146,12 @@ class ScrewCutMeshSettings:
         span=geometry.length/self.sectors; phi=2*np.pi/self.sectors
         p=sector.points; e=sector.cells; n=len(p)
         if len(e)*self.sectors>self.maxElements: raise MemoryError("Full screw mesh budget exceeded")
-        bottom=sector.boundaryFaces[np.all(np.abs(p[sector.boundaryFaces,2])<1e-12,axis=1)]
-        top=sector.boundaryFaces[np.all(np.abs(p[sector.boundaryFaces,2]-span)<1e-12,axis=1)]
+        bottom=sector.boundaryFaces[np.all(p[sector.boundaryFaces,2]==0.,axis=1)]
+        top=sector.boundaryFaces[np.all(p[sector.boundaryFaces,2]==span,axis=1)]
         lo,hi=np.unique(bottom),np.unique(top)
         dist,ix=cKDTree(p[lo,:2]).query(rotateXY(p[hi,:2],-phi))
         if len(lo)!=len(hi) or dist.max()>1e-10 or len(set(ix))!=len(lo):
-            raise RuntimeError("Screw seam node mismatch")
+            raise RuntimeError(f"Screw seam node mismatch: lower={len(lo)}, upper={len(hi)}, max distance={dist.max():.6g}, unique matches={len(set(ix))}")
         mapped=lo[ix]
         faces=mapped[np.searchsorted(hi,top)]
         if not np.array_equal(np.unique(canonicalFaces(faces),axis=0),np.unique(canonicalFaces(bottom),axis=0)):
@@ -169,7 +173,7 @@ class ScrewCutMeshSettings:
         if np.any(q["measure"]<=0) or not np.all(np.isfinite(q["quality"])):
             raise RuntimeError("Full screw mesh contains invalid elements")
         endXYZ=xyz[bd]; z=endXYZ[:,:,2]
-        inlet=np.all(np.abs(z)<1e-12,axis=1); outlet=np.all(np.abs(z-geometry.length)<1e-12,axis=1)
+        inlet=np.all(np.abs(z)<1e-15,axis=1); outlet=np.all(np.abs(z-geometry.length)<1e-15,axis=1)
         tags=np.full(len(bd),"",dtype=f"U{max(6,max(len(c.name) for c in geometry.components))}")
         tags[inlet]="inlet"; tags[outlet]="outlet"
         wall=~(inlet|outlet); residual,tags[wall]=geometry.clearance(endXYZ[wall].mean(axis=1))
