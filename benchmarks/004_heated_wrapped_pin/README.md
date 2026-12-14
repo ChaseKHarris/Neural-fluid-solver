@@ -1,38 +1,28 @@
-# 004 — Steady heated wrapped pin
+# 004 — Heated single wrapped pin, three-closure comparison
 
-**Status:** planned 3D steady laminar-equation benchmark; no CFD result.
+One full axial wire lead, 50.8 mm, in a concentric circular duct. One 7.62 mm pin,
+1.5 mm wire, 0.10 mm overlap, 0.7 primary tangent infill and 0.40 mm minimum
+unfilled wire-to-duct clearance. Water with constant room-temperature properties.
+The same asymmetric axial velocity profile is normalized to 0.8 m/s mean
+throughflow, inlet 293.15 K, pin inward heat flux 50 kW/m², duct and wire
+adiabatic, no slip on all solid walls and zero outlet traction.
 
-![Wrapped pin](../shared/wrappedPin.svg)
+`python benchmarks/004_heated_wrapped_pin/run.py` runs all three cases. The
+benchmark uses the full Cartesian 3D equations, not a 2D helical reduction.
+The mesh search uses a rotating reference section, gap-aware boundary seeding,
+protected radial offset sites and a quality/element-count search. Offset sites
+are not certified wall-normal inflation layers; no mesh-convergence or y-plus
+qualification is claimed.
 
-| Input | Value |
-|---|---|
-| Pin / wire diameter | 7.62 / 1.5 mm |
-| Duct ID / length / wire lead | 16 / 101.6 / 101.6 mm |
-| Junction | 0.15 mm overlap, 50% primary fill |
-| Inlet | Mean axial speed 0.6 m/s, T=293.15 K |
-| Outlet | Gauge pressure 0 |
-| Pin | No slip, inward heat flux 500 W/m² |
-| Wire / duct | No slip, adiabatic |
-| Fluid | Same constant-property incompressible water |
+Cases: Laminar; PrescribedSST (SST viscosity limiter evaluated with prescribed
+k/omega, no turbulence transport); SST (transported SST-2003m k-omega).
+The latter two have the same 5% inlet turbulence intensity and 0.07 hydraulic
+diameter length scale. PrescribedSST is an explicitly nonstandard comparison,
+not a second independent standard SST model. The steady laminar equations
+are a numerical comparison, not a claim of a physically laminar regime.
 
-The higher common speed is selected for the later turbulent comparison: bare-annulus Re≈5028; actual wired hydraulic diameter differs. Steady laminar equations are a numerical comparison at this forcing, not proof that physical flow remains laminar or steady. If no steady solution converges, record the failure rather than force acceptance; any lower-speed auxiliary run must be labeled separately. Geometry is periodic but inlet/outlet flow is not assumed periodic.
-
-## Approximate hand checks
-
-| Quantity | Comparison basis |
-|---|---|
-| Pressure drop | Bare-annulus fully developed relation from 002, evaluated at the actual wired volume flow; ignores wire resistance and entrance effects |
-| Bulk heat rise | Qheat/(ṁcp) for negligible diffusive inlet/outlet heat flux; use actual exposed pin area, not nominal full circumference |
-| Wall temperature | Bare-annulus radial temperature profile as a scale, not exact local wire-junction prediction |
-| Conservation | Net mass and complete energy fluxes including axial diffusion |
-
-## Mesh / results plan
-
-| Item | Required evidence |
-|---|---|
-| Mesh | Fixed-ray prisms; at least three related circumferential, gap and axial resolutions; verify wall and gap geometry |
-| Quality | qmin, q01, bad fraction, Jacobian, 2D hotspot maps; inflation anisotropy assessed separately |
-| Convergence | Pressure drop, velocity profiles, pin wall temperature and thermal balance |
-| Results | Sections at several wire phases, axial velocity/crossflow, pin temperature map and approximate comparisons |
-
-[Common physical inputs and proposed mesh levels](../shared/wrappedPin.json) · [Case controls](case.json). No mesh accepted for this single-pin case yet.
+The output records convergence, mass flux, pressure, temperature, wall
+temperature, eddy viscosity, an advective-only heat balance (not including
+conductive end flux), and actual field arrays and plots. Modified pressure
+is converted to static pressure by subtracting 2 rho k / 3 for both SST
+viscosity cases. Failed iterations are labeled and rejected.

@@ -1,0 +1,37 @@
+name: single wrapped pin comparison
+on:
+  push:
+    paths:
+      - 'benchmarks/004_heated_wrapped_pin/**'
+      - 'src/numericalResearch/meshing/singleHelix.py'
+      - 'src/numericalResearch/solvers/incompressible.py'
+      - 'src/numericalResearch/solvers/turbulence.py'
+      - '.github/workflows/singleWrappedPin.yml'
+  workflow_dispatch:
+jobs:
+  flow:
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [laminar, prescribed_sst, k_omega_sst]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - name: Solve common single-pin mesh
+        run: |
+          python -c "import runpy; m=runpy.run_path('benchmarks/004_heated_wrapped_pin/run.py'); m['run']('${{ matrix.case }}')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wrapped-pin-${{ matrix.case }}
+          path: benchmarks/004_heated_wrapped_pin/results/
