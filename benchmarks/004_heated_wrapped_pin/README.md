@@ -27,6 +27,16 @@ conductive end flux), and actual field arrays and plots. Modified pressure
 is converted to static pressure by subtracting 2 rho k / 3 for both SST
 viscosity cases. Failed iterations are labeled and rejected.
 
+## Geometry and boundary conditions
+
+![Full-pitch geometry and boundary conditions, including the helical reduction](figures/setup.svg)
+
+## Common 3D discretization
+
+The three developing-flow cases use **one** mesh. The following figure is reconstructed from the verified first-layer coordinates, boundary connectivity, and all 65 rotating stations, not a substitute mesh.
+
+![Actual common 3D prism mesh and its first layer](figures/common3Dmesh.svg)
+
 ## Verified initial comparison
 
 All three cases converged in [workflow 49319171793](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49319171793), using the same connectivity and coordinates within 3.47e-18 m. The first unsuccessful steady run was rejected; the accepted numerical iteration uses skew convection, grad-div stabilization, pseudo-continuation, adaptive relaxation, and conservative graph temperature transport. The inlet clearance taper is 0.20 mm. The latter scheme introduces first-order numerical diffusion. Full model and mesh qualification remain outstanding.
@@ -40,3 +50,9 @@ Mesh: 15,104 prisms, 10,335 nodes, 65 axial stations, minimum prism quality 0.30
 | k_omega_sst | 44 | 1377.20 | 0.322076 | 299.7528 | 0.02242 |
 
 [Machine-readable measured results](resultsSummary.json). The workflow artifacts contain full NPZ fields, figures and solver progress. The local velocity divergence RMS is approximately 184 1/s even though global mass flux balances; do not interpret numerical convergence as validated flow physics. Thermal graph correction is about 2.2% in edge-flux norm, and discrete thermal energy balances to numerical precision. The direct advective-only energy mismatch is about 0.82% (not the full energy balance).
+
+## Fully developed helical 2D3C discretization
+
+![Actual nested helical section meshes](figures/helicalMeshes.svg)
+
+The reduced meshes are based on the extracted first layer of the common 3D mesh. They are independently refined for the helical solver. The section polygon is fixed; the mesh refinement study therefore measures solution-discretization error, not CAD/chord-approximation convergence.
