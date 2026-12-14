@@ -1,0 +1,19 @@
+{
+  "status": "projected_equation_verification_pending",
+  "reference": "../004_heated_wrapped_pin/resultsSummary.json",
+  "geometry": "identical full Cartesian 65-station mesh",
+  "fractions": [
+    0.5,
+    0.25,
+    0.125,
+    0.0625,
+    0.03125
+  ],
+  "closures": [
+    "laminar",
+    "prescribed_sst",
+    "k_omega_sst"
+  ],
+  "basis": "uncentered section-mass weighted snapshots; homogeneous wall modes plus exact constant/conservation enrichment",
+  "online": "Galerkin projection of every primary assembled system; full order quadrature and auxiliary conservative flux correction"
+}
