@@ -5,3 +5,5 @@ from .incompressible import IncompressibleSolver, FlowSettings, FlowState, FlowR
 from .flowBoundary import Boundary
 from .turbulence import Laminar, SST, PrescribedSST
 
+
+from .helical import HelicalSection, solveHelical
