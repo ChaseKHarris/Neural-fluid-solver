@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 from numericalResearch import Model, Water, Liquid, Steel, Solid, LiquidSodium, DevelopedInlet, ProjectionSettings
 from numericalResearch.geometry import Rectangle, Cylinder, PolygonSurface, HelicalWire, FluidDomain, StructuralDomain, AxisPlane, BundleGeometry, Pin, Duct
-from numericalResearch.meshing import Mesh2D, Mesh3D, RadialMesh, BundleSeeds, SurfaceSeed, SeededMesher, RefinementSettings, GradedAnnulusMesher
+from numericalResearch.meshing import StructuredPlanarMeshSettings, PlanarMeshSettings, RadialMesh, BundleSeeds, SurfaceSeed, RefinementSettings, GradedMeshSettings
 from numericalResearch.solvers import Boundary, Laminar, FlowSettings
 from numericalResearch.solvers.fullyDevelopedPipe import PipeSettings
 from numericalResearch.diagnostics.progress import SolverProgress
@@ -25,7 +25,7 @@ def test_materials_and_shapes() -> None:
 def test_model_flow_and_invalidation(tmp_path) -> None:
     progress = SolverProgress(console=False)
     model = Model(FluidDomain('cavity', Rectangle(.01, .02)), Water(), progress=progress)
-    mesh = model.generateMesh(Mesh2D(cellsX=4, cellsY=4))
+    mesh = model.generateMesh(StructuredPlanarMeshSettings(cellsX=4, cellsY=4))
     with pytest.raises(KeyError):
         model.setBoundary("missing", Boundary.noSlip(2))
     model.setBoundaries({name: Boundary.noSlip(2, temperature=300.) for name in mesh.surfaceNames})
@@ -42,7 +42,7 @@ def test_model_flow_and_invalidation(tmp_path) -> None:
     plt.close(model.geometry.plot())
     model.setMaterial(Water(viscosity=.002))
     assert model.solver is None and model.results.latest is None
-    model.generateMesh(Mesh2D(cellsX=5, cellsY=5))
+    model.generateMesh(StructuredPlanarMeshSettings(cellsX=5, cellsY=5))
     assert not model.boundaries
     model.setGeometry(FluidDomain('cavity', Rectangle(.02, .02)))
     assert model.mesh is None
@@ -72,11 +72,11 @@ def test_named_surface_seeds() -> None:
     assert seeds.ductSpacing(g.duct, .1) == pytest.approx(2 * .01 * np.tan(np.pi / 6) / 20)
     domain = FluidDomain('duct', PolygonSurface(.01, 6), .02) - StructuralDomain('pin', Cylinder(.002), .02)
     model = Model(domain, Water(), progress=SolverProgress(console=False))
-    mesher = SeededMesher(seeds=BundleSeeds(fluidSize=.0015, surfaceSeeds=(
+    settings = PlanarMeshSettings(size=.0015, algorithm="fitted", surfaceSeeds=(
         SurfaceSeed("pin", circumferentialPoints=48),
         SurfaceSeed("duct", pointsPerFace=20),
-    )), refinement=RefinementSettings(iterations=0))
-    mesh = model.generateMesh(Mesh2D(), mesher)
+    ), refinement=RefinementSettings(iterations=0))
+    mesh = model.generateMesh(settings)
     assert mesh.metrics["surfaceSeedCounts"]["duct"] >= 120
     assert mesh.metrics["surfaceSeedCounts"]["pin"] >= 48
     plt.close(g.plot(z=0.))
@@ -87,7 +87,7 @@ def test_periodic_model_plot() -> None:
         StructuralDomain('pin', Cylinder(.003), .01, surfaceName='heated') +
         StructuralDomain('collar', Cylinder(.004), .002, z0=.004, surfaceName='heated'))
     model = Model(g, Water(), progress=SolverProgress(console=False))
-    mesh = model.generateMesh(Mesh3D(periodicStencil=True), GradedAnnulusMesher(
+    mesh = model.generateMesh(GradedMeshSettings(periodicStencil=True,
         coreSpacing=.002, layers=1, totalThickness=.0001, angularPoints=12,
     ))
     plt.close(mesh.plot())

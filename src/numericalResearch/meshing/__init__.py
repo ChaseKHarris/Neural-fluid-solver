@@ -34,7 +34,6 @@ from .annularPrisms import annularPrisms
 from .steppedMesh import GradedAnnulusMesher, PeriodicPrismStencil
 
 from .seeds import SurfaceSeed
-from .meshSettings import Mesh2D, Mesh3D
 
 from .radialGrid import RadialGrid, RadialMesh
 
@@ -43,5 +42,6 @@ from .axisymmetricGrid import AxisymmetricGrid
 from .csgMesh import CSGMesher
 
 from .meshLayers import MeshLayerStack
-from .modelMeshSettings import (MeshSizing, PlanarMeshSettings, AxisymmetricMeshSettings,
-                                MeshLayerSettings, PrismMeshSettings, VolumeMeshSettings)
+from .meshSettings import (MeshSizing, PlanarMeshSettings, AxisymmetricMeshSettings,
+                           MeshLayerSettings, PrismMeshSettings, VolumeMeshSettings,
+                           StructuredPlanarMeshSettings, AnnularPrismMeshSettings, GradedMeshSettings)

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from numericalResearch import Model, DevelopedInlet, ProjectionSettings, Water
 from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain, AxisPlane
-from numericalResearch.meshing import Mesh2D
+from numericalResearch.meshing import AxisymmetricMeshSettings
 from numericalResearch.solvers import Boundary, Laminar, SST
 from numericalResearch.diagnostics.progress import SolverProgress
 
@@ -43,7 +43,7 @@ def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path, *, live: 
     props = cfg['liquid']
     liquid = Water(props['rho'], props['mu'], props['conductivity'], props['cp'])
     model = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live))
-    m = model.generateMesh(Mesh2D(plane=AxisPlane('y', 0.), radialCells=n, axialCells=cfg['study']['axialCellsPerRadialCell']*n))
+    m = model.generateMesh(AxisymmetricMeshSettings(radialCells=n, axialCells=cfg['study']['axialCellsPerRadialCell']*n))
 
     # Physical conditions and the orthogonal finite-volume projection solver.
     model.setBoundaries({

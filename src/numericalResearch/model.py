@@ -9,7 +9,7 @@ import numpy as np
 from .materials import Material, Liquid, Water
 from .geometry import Domain, DomainKind
 from .geometry.domainProfiles import annularProfile, pipeProfile
-from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil, AxisymmetricGrid
+from .meshing import Mesh, MeshLayerStack, PeriodicPrismStencil, AxisymmetricGrid
 from .solvers.axisymmetric import AxisymmetricSolver
 from .meshing.radialGrid import RadialMesh, RadialGrid
 from .solvers.fullyDevelopedPipe import FullyDevelopedPipeSolver, PipeSettings
@@ -102,7 +102,7 @@ class Model:
         self._geometry = geometry
         self._material = material
         self.mesh = None
-        self.mesher = None
+        self.meshLayers = None
         self.meshSettings = None
         self._boundaries: dict[str, Boundary | DevelopedInlet] = {}
         self.solver = None
@@ -139,7 +139,7 @@ class Model:
         self._validateMaterial(geometry, self.material)
         self._geometry = geometry
         self.mesh = None
-        self.mesher = None
+        self.meshLayers = None
         self.meshSettings = None
         self._boundaries.clear()
         self._invalidate()
@@ -158,11 +158,16 @@ class Model:
             self.progress.reset()
         self.results = ModelResults(self.progress)
 
-    def generateMesh(self, settings: Mesh2D | Mesh3D | RadialMesh, mesher=None):
+    def generateMesh(self, settings):
         """Generate from a mesh settings object (sizing, seeds, algorithm and topology).\n\n        MeshLayerSettings returns matching axial layers for review. Pass those\n        layers in PrismMeshSettings to assemble the actual volume.\n        """
-        mesh = settings.generate(self.geometry) if mesher is None else settings.generate(self.geometry, mesher)
-        self.mesh = mesh
-        self.mesher = mesher
+        mesh = settings.generate(self.geometry)
+        if isinstance(mesh, MeshLayerStack):
+            self.meshLayers = mesh
+            self.mesh = None
+        else:
+            self.mesh = mesh
+            candidate = getattr(settings, "layers", None)
+            self.meshLayers = candidate if isinstance(candidate, MeshLayerStack) else None
         self.meshSettings = settings
         self._boundaries.clear()
         self._invalidate()

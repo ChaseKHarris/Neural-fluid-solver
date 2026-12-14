@@ -12,8 +12,8 @@ from numericalResearch.geometry import (
 )
 from numericalResearch.geometry.domainProfiles import annularProfile
 from numericalResearch.meshing import (
-    CSGMesher, Mesh2D, Mesh3D, SurfaceSeed, BundleSeeds, SeededMesher,
-    GradedAnnulusMesher, RefinementSettings, exportMesh, importMesh,
+    PlanarMeshSettings, VolumeMeshSettings, SurfaceSeed,
+    GradedMeshSettings, RefinementSettings, exportMesh, importMesh,
 )
 from numericalResearch.diagnostics.progress import SolverProgress
 
@@ -51,13 +51,13 @@ def test_csg_seeded_section_and_extrusion(tmp_path: Path) -> None:
     pin = StructuralDomain("pin", Cylinder(.002), .004)
     geometry = envelope - pin
     model = Model(geometry, Water(), progress=SolverProgress(console=False))
-    base = CSGMesher(.0015, chordTolerance=.00005, refinement=RefinementSettings(iterations=0))
-    coarse = model.generateMesh(Mesh2D(), base)
-    strategy = CSGMesher(.0015, chordTolerance=.00005,
+    base = PlanarMeshSettings(.0015, chordTolerance=.00005, refinement=RefinementSettings(iterations=0))
+    coarse = model.generateMesh(base)
+    strategy = PlanarMeshSettings(.0015, chordTolerance=.00005,
                          refinement=RefinementSettings(iterations=0),
                          surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=96),
                                        SurfaceSeed(envelope, pointsPerFace=30)))
-    mesh = model.generateMesh(Mesh2D(), strategy)
+    mesh = model.generateMesh(strategy)
     assert len(mesh.surface(pin).nodeIds) > len(coarse.surface(pin).nodeIds)
     assert len(mesh.surface(envelope).nodeIds) >= 180
     assert mesh.metrics["meshArea"] == pytest.approx(geometry.section(0., .00005).area, rel=1e-8)
@@ -66,10 +66,10 @@ def test_csg_seeded_section_and_extrusion(tmp_path: Path) -> None:
     restored = importMesh(path, geometry)
     assert np.array_equal(restored.surface(pin).facets, mesh.surface(pin).facets)
     plt.close(mesh.plot())
-    strategy3d = CSGMesher(.0015, chordTolerance=.00005,
+    strategy3d = VolumeMeshSettings(.0015, algorithm="boolean", chordTolerance=.00005,
                            surfaceSeeds=(SurfaceSeed(pin, axialSpacing=.001),),
                            refinement=RefinementSettings(iterations=0))
-    mesh3d = model.generateMesh(Mesh3D(), strategy3d)
+    mesh3d = model.generateMesh(strategy3d)
     assert set(mesh3d.surfaceNames) == {"duct", "pin", "inlet", "outlet"}
     assert mesh3d.metrics["volume"] == pytest.approx(geometry.section(0., .00005).area * .004, rel=1e-8)
     assert np.max(np.diff(mesh3d.metrics["axialPlaneCoordinates"])) <= .001 + 1e-14
@@ -82,19 +82,18 @@ def test_wrapped_pin_named_mesh() -> None:
     wire = StructuralDomain("wire", HelicalWire(.0023, .0008, .04), .001)
     fluid = envelope - (pin + wire)
     model = Model(fluid, Water(), progress=SolverProgress(console=False))
-    strategy = SeededMesher(
-        seeds=BundleSeeds(fluidSize=.001, axialPlanes=5,
-                          surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=48),
-                                        SurfaceSeed(wire, circumferentialPoints=24),
-                                        SurfaceSeed(envelope, pointsPerFace=20))),
-        refinement=RefinementSettings(iterations=0),
-    )
-    mesh = model.generateMesh(Mesh2D(), strategy)
+    controls = dict(size=.001, algorithm="fitted",
+                    surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=48),
+                                  SurfaceSeed(wire, circumferentialPoints=24),
+                                  SurfaceSeed(envelope, pointsPerFace=20)),
+                    refinement=RefinementSettings(iterations=0))
+    strategy = PlanarMeshSettings(**controls)
+    mesh = model.generateMesh(strategy)
     assert set(mesh.surfaceNames) == {"duct", "pin", "wire"}
     assert len(mesh.surface(wire).nodeIds) > 0
     assert len(mesh.surface(envelope).nodeIds) >= 120
     assert mesh.geometryFingerprint == geometryFingerprint(fluid)
-    mesh3d = model.generateMesh(Mesh3D(), strategy)
+    mesh3d = model.generateMesh(VolumeMeshSettings(**controls, axialPlanes=5))
     assert mesh3d.faceTopology().componentCount == 1
     assert len(mesh3d.surface(wire).nodeIds) > 0
     assert mesh3d.geometryFingerprint == geometryFingerprint(fluid)
@@ -110,7 +109,7 @@ def test_shoulder_profile_and_seed_resolution() -> None:
     assert np.allclose(profile.axialStations, [0., .004, .006, .01])
     assert profile.heatedArea == pytest.approx(2*np.pi*(.003*.008+.004*.002+.004**2-.003**2))
     model = Model(fluid, Water(), progress=SolverProgress(console=False))
-    mesh = model.generateMesh(Mesh3D(periodicStencil=True), GradedAnnulusMesher(
+    mesh = model.generateMesh(GradedMeshSettings(periodicStencil=True,
         coreSpacing=.002, layers=1, totalThickness=.0001, angularPoints=12,
         surfaceSeeds=(SurfaceSeed(pin, circumferentialPoints=24, axialSpacing=.0005),),
     ))
@@ -119,7 +118,7 @@ def test_shoulder_profile_and_seed_resolution() -> None:
     assert mesh.domain == fluid
     assert mesh.geometryFingerprint == geometryFingerprint(fluid)
     with pytest.raises(ValueError):
-        model.generateMesh(Mesh3D(), CSGMesher(.001))
+        model.generateMesh(VolumeMeshSettings(.001, algorithm="boolean"))
 
 
 def test_structural_mesh_and_boundary_transaction() -> None:
@@ -128,7 +127,7 @@ def test_structural_mesh_and_boundary_transaction() -> None:
     wire = StructuralDomain("wire", HelicalWire(.0023, .0008, .04), .004)
     structure = core + wire
     solid = Model(structure, Steel(), progress=SolverProgress(console=False))
-    mesh = solid.generateMesh(Mesh2D(), CSGMesher(
+    mesh = solid.generateMesh(PlanarMeshSettings(
         .0005, chordTolerance=.00001,
         surfaceSeeds=(SurfaceSeed(core, circumferentialPoints=48),
                       SurfaceSeed(wire, circumferentialPoints=24)),
@@ -165,17 +164,17 @@ def test_csg_tangent_fill(overlap, tmp_path):
     assert np.all(np.diff(areas) < 0)
     assert importGeometry(exportGeometry(fluid, tmp_path/"filled.json")) == fluid
     model = Model(fluid, Water(), progress=SolverProgress(console=False))
-    mesh = model.generateMesh(Mesh2D(), CSGMesher(
+    mesh = model.generateMesh(PlanarMeshSettings(
         .001, chordTolerance=1e-5, refinement=RefinementSettings(iterations=0),
         surfaceSeeds=(SurfaceSeed(wire, circumferentialPoints=24),),
     ))
     assert len(mesh.surface(wire).nodeIds) > 0
     assert mesh.metrics["meshArea"] == pytest.approx(fluid.section(0., 1e-5).area)
-    sweep = SeededMesher(
-        seeds=BundleSeeds(fluidSize=.001, axialPlanes=4, wireBias=1.,
-                          surfaceSeeds=(SurfaceSeed(wire, circumferentialPoints=24),)),
+    sweep = VolumeMeshSettings(
+        size=.001, axialPlanes=4, wireBias=1.,
+        surfaceSeeds=(SurfaceSeed(wire, circumferentialPoints=24),),
         chordTolerance=1e-5, refinement=RefinementSettings(iterations=0),
     )
-    volume = model.generateMesh(Mesh3D(), sweep)
+    volume = model.generateMesh(sweep)
     assert volume.metrics["minimumJacobian"] > 0
     assert len(volume.surface(wire).nodeIds) > 0

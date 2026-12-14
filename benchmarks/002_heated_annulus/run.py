@@ -8,7 +8,7 @@ from time import perf_counter
 import numpy as np
 from numericalResearch import Model
 from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
-from numericalResearch.meshing import Mesh3D
+from numericalResearch.meshing import AnnularPrismMeshSettings
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.meshing.quality import elementQuality, prismQuality
 from numericalResearch.materials import Water
@@ -72,7 +72,7 @@ def runAnnulusCase(cfg: dict, name: str, out: Path, *, live: bool = False, conso
     liquid = Water(density=cfg['density'], viscosity=cfg['viscosity'],
                    conductivity=cfg['conductivity'], specificHeat=cfg['specificHeat'])
     simulation = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live, every=10))
-    m = simulation.generateMesh(Mesh3D(radialCells=spec['nr'], angularCells=spec['nt'], axialCells=spec['nz']))
+    m = simulation.generateMesh(AnnularPrismMeshSettings(radialCells=spec['nr'], angularCells=spec['nt'], axialCells=spec['nz']))
     sec, z = m.sectionMesh, m.axialStations
     log=np.log(b/a)
     G=8*liquid.viscosity*U/(a*a+b*b-(b*b-a*a)/log)

@@ -17,7 +17,7 @@ from numericalResearch.geometry import Cylinder, FluidDomain, StructuralDomain
 from numericalResearch.geometry.domainProfiles import annularProfile
 from numericalResearch import Model, DevelopedInlet, ProjectionSettings
 from numericalResearch.geometry import AxisPlane
-from numericalResearch.meshing import GradedAnnulusMesher, Mesh2D, Mesh3D, SurfaceSeed
+from numericalResearch.meshing import GradedMeshSettings, SurfaceSeed
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.materials import Water
 from numericalResearch.solvers import Boundary, Laminar, SST
@@ -80,7 +80,10 @@ def run(
         5: (0.0001, 6),
     }
     coreSpacing, inflationLayers = meshLevels[level]
-    mesher = GradedAnnulusMesher(
+    meshSettings = GradedMeshSettings(
+        dimension=dimension,
+        periodicStencil=dimension == 3 and backend != "graded",
+        compact=backend == "compact",
         coreSpacing=coreSpacing,
         layers=inflationLayers,
         totalThickness=0.00035,
@@ -107,13 +110,7 @@ def run(
     # 4. Generate the actual mesh and bind its physical boundary conditions.
     start = perf_counter()
     simulation = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live))
-    if dimension == 2:
-        mesh = simulation.generateMesh(Mesh2D(plane=AxisPlane("y", 0.)), mesher)
-    else:
-        mesh = simulation.generateMesh(
-            Mesh3D(periodicStencil=backend != "graded", compact=backend == "compact"),
-            mesher,
-        )
+    mesh = simulation.generateMesh(meshSettings)
     simulation.setBoundaries({
         "inlet": DevelopedInlet(inletMeanVelocity, initialTemperature),
         "outlet": Boundary.outlet(0.),

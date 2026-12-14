@@ -1,38 +1,26 @@
-"""Public dimension-specific requests for typed physical domains.
-
-The request chooses an existing numerical meshing strategy. Specialized
-profiles are recognized exactly; arbitrary Boolean expressions are never
-silently replaced by a simpler shape.
-"""
-from dataclasses import dataclass, replace
+"""Model-facing mesh settings: all sizing, inflation and topology controls."""
+from dataclasses import dataclass, field, replace
 import numpy as np
-
-from numericalResearch.geometry import AxisPlane, Domain
-from numericalResearch.geometry.domainProfiles import annularProfile, rectangleProfile, bundleProfile
+from numericalResearch.geometry import AxisPlane
+from numericalResearch.geometry.domainProfiles import bundleProfile, annularProfile
+from .settings import RefinementSettings
+from .seeds import SurfaceSeed, BundleSeeds
+from .inflation import InflationZone, meshInflatedLayers
+from .seededMesh import meshSeededSection
+from .csgMesh import CSGMesher
+from .meshLayers import MeshLayerStack, matchingLayers
+from .axisymmetricGrid import AxisymmetricGrid
+from numericalResearch.geometry.domainProfiles import rectangleProfile
 from numericalResearch.geometry.shapes import Cylinder
+from .mesh import Mesh
 from .structuredTriangles import rectangleTriangles
 from .annularPrisms import annularPrisms
 from .steppedMesh import GradedAnnulusMesher
-from .settings import SeededMesher
-from .radialPrisms import RadialPrismMesher
-from .csgMesh import CSGMesher
-from .mesh import Mesh
-from .axisymmetricGrid import AxisymmetricGrid
-
 
 def _bind(mesh, geometry: Domain):
     if isinstance(mesh, Mesh):
         mesh.bindDomain(geometry)
     return mesh
-
-
-def _bundleMesher(geometry: Domain, mesher):
-    """Translate explicit primitive identities to the specialized bundle patches."""
-    profile = bundleProfile(geometry)
-    seeds = mesher.seeds
-    named = tuple(replace(seed, surface=geometry.component(seed.surface).patch)
-                  for seed in seeds.surfaceSeeds)
-    return profile, replace(mesher, seeds=replace(seeds, surfaceSeeds=named))
 
 
 def _gradedMesher(geometry: Domain, mesher: GradedAnnulusMesher, dimension: int) -> GradedAnnulusMesher:
@@ -58,97 +46,218 @@ def _gradedMesher(geometry: Domain, mesher: GradedAnnulusMesher, dimension: int)
     return replace(mesher, angularPoints=angular, axialSpacing=axial, surfaceSeeds=())
 
 
+
 @dataclass(frozen=True)
-class Mesh2D:
-    """A physical transverse section, rectangle or meridional annular mesh."""
+class MeshSizing:
+    """Common SI sizing and refinement controls.
+
+    surfaceSeeds identify named geometry primitives. Inflation on a wire
+    covers its connected pin/wire contour; distinct wall tags are retained.
+    """
+    size: float
+    surfaceSeeds: tuple[SurfaceSeed, ...] = ()
+    inflation: tuple[InflationZone, ...] = ()
+    refinement: RefinementSettings = field(default_factory=RefinementSettings)
+    chordTolerance: float = 5e-6
+    minQuality: float = 0.
+    maxElements: int = 2_000_000
+    minimumGapCells: int = 3
+    maximumGapCells: int = 6
+    wireBias: float = 1.
+
+    def __post_init__(self):
+        object.__setattr__(self, "surfaceSeeds", tuple(self.surfaceSeeds))
+        object.__setattr__(self, "inflation", tuple(self.inflation))
+        if not np.isfinite([self.size, self.chordTolerance]).all() or min(self.size, self.chordTolerance) <= 0:
+            raise ValueError("Positive finite size and chord tolerance required")
+        if not 0 <= self.minQuality <= 1 or self.maxElements < 1:
+            raise ValueError("Invalid mesh quality or element budget")
+
+    def bundleControls(self, geometry, *, axialPlanes=2):
+        profile = bundleProfile(geometry)
+        seeds = tuple(replace(seed, surface=geometry.component(seed.surface).patch)
+                      for seed in self.surfaceSeeds)
+        zones = tuple(replace(zone, surface=geometry.component(zone.surface).patch)
+                      for zone in self.inflation)
+        return profile, BundleSeeds(
+            fluidSize=self.size, axialPlanes=axialPlanes,
+            pinCircumferentialPoints=16, wireCircumferentialPoints=8,
+            wireBias=self.wireBias, minimumGapCells=self.minimumGapCells,
+            maximumGapCells=self.maximumGapCells, surfaceSeeds=seeds,
+        ), zones
+
+
+@dataclass(frozen=True)
+class PlanarMeshSettings(MeshSizing):
+    """Independent 2D triangles on a specified physical plane.
+
+    algorithm='boolean' meshes arbitrary transverse CSG without inflation;
+    'fitted' reserves conforming wall strips around supported pin/wire contours.
+    """
     plane: AxisPlane = AxisPlane()
-    cellsX: int | None = None
-    cellsY: int | None = None
-    radialCells: int | None = None
-    axialCells: int | None = None
+    algorithm: str = "boolean"
 
-    def generate(self, geometry: Domain, mesher=None) -> Mesh | AxisymmetricGrid:
-        if not isinstance(geometry, Domain):
-            raise TypeError("Mesh requests require a named physical Domain")
-        counts = (self.cellsX, self.cellsY, self.radialCells, self.axialCells)
-        if isinstance(mesher, CSGMesher):
-            if any(n is not None for n in counts):
-                raise ValueError("Set sizing on CSGMesher")
-            return _bind(mesher.section(geometry, self.plane), geometry)
-        if self.radialCells is not None or self.axialCells is not None:
-            if mesher is not None or self.plane.axis != "y" or self.plane.coordinate != 0 or self.radialCells is None or self.axialCells is None or self.cellsX is not None or self.cellsY is not None:
-                raise ValueError("Orthogonal annular FV requires radial/axial counts and y=0")
-            mesh = AxisymmetricGrid(annularProfile(geometry), self.radialCells, self.axialCells)
-            mesh.domain = geometry
-            return mesh
-        if self.cellsX is not None or self.cellsY is not None:
-            if mesher is not None or self.cellsX is None or self.cellsY is None or self.plane != AxisPlane():
-                raise ValueError("Structured rectangle requires two counts and z=0")
-            shape = rectangleProfile(geometry)
-            return _bind(rectangleTriangles(shape.width, shape.height, self.cellsX, self.cellsY), geometry)
-        if isinstance(mesher, GradedAnnulusMesher):
-            if self.plane.axis != "y" or self.plane.coordinate != 0:
-                raise ValueError("Graded meridional mesh requires y=0")
-            profile = annularProfile(geometry)
-            return _bind(_gradedMesher(geometry, mesher, 2).mesh(profile, 2), geometry)
-        if isinstance(mesher, (SeededMesher, RadialPrismMesher)):
-            profile, strategy = _bundleMesher(geometry, mesher)
-            if any(seed.axialSpacing is not None for seed in strategy.seeds.surfaceSeeds):
-                raise ValueError("Axial surface spacing requires a 3D mesh request")
-            if isinstance(strategy, RadialPrismMesher):
-                if self.plane.axis != "z":
-                    raise ValueError("Radial meshing is transverse only")
-                return _bind(strategy.section(profile, self.plane.coordinate), geometry)
-            return _bind(strategy.section(profile, self.plane), geometry)
-        raise TypeError("Unsupported 2D meshing request; choose a mesher")
+    def generate(self, geometry):
+        if self.algorithm == "boolean":
+            if self.inflation:
+                raise ValueError("Select fitted algorithm for contour inflation")
+            mesh = CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
+                             refinement=self.refinement, chordTolerance=self.chordTolerance,
+                             minQuality=self.minQuality, maxElements=self.maxElements).section(geometry, self.plane)
+        elif self.algorithm == "fitted":
+            profile, seeds, zones = self.bundleControls(geometry)
+            if self.plane.axis != "z" or any(seed.axialSpacing is not None for seed in seeds.surfaceSeeds):
+                raise ValueError("Fitted planar settings require z plane and transverse seeds")
+            mesh = meshSeededSection(profile, self.plane.coordinate, seeds, zones,
+                chordTolerance=self.chordTolerance,
+                coreRefinementIterations=self.refinement.iterations,
+                coreRefinementOptions=self.refinement.options(), minQuality=self.minQuality)
+        else:
+            raise ValueError("Unknown planar algorithm")
+        if mesh.cellCount > self.maxElements:
+            raise MemoryError("Planar mesh element budget exceeded")
+        return _bind(mesh, geometry)
 
 
 @dataclass(frozen=True)
-class Mesh3D:
-    """Volume request with explicit element and periodicity choices."""
-    radialCells: int | None = None
-    angularCells: int | None = None
-    axialCells: int | None = None
-    periodicStencil: bool = False
-    compact: bool = True
+class AxisymmetricMeshSettings:
+    """Orthogonal axisymmetric finite volumes; shoulders must align with faces."""
+    radialCells: int
+    axialCells: int
+
+    def generate(self, geometry):
+        mesh = AxisymmetricGrid(annularProfile(geometry), self.radialCells, self.axialCells)
+        mesh.domain = geometry
+        return mesh
+
+
+@dataclass(frozen=True)
+class MeshLayerSettings(MeshSizing):
+    """Generate an axial stack of matching triangular mesh layers.
+
+    axialPlanes includes both endpoints; axialSpacing and axial surface seeds
+    can increase the uniform station count. Fitted harmonic mapping preserves
+    wall strips and rejects inverted triangles; it is not a full-turn guarantee.
+    """
+    axialPlanes: int = 5
+    axialSpacing: float | None = None
+    algorithm: str = "fitted"
+
+    def generate(self, geometry):
+        if self.algorithm != "fitted":
+            raise ValueError("Matching layer algorithm currently supports fitted sweep")
+        if self.axialPlanes < 2 or (self.axialSpacing is not None and self.axialSpacing <= 0):
+            raise ValueError("Invalid axial layer settings")
+        if self.axialSpacing is not None and not np.isfinite(self.axialSpacing):
+            raise ValueError("Finite axial spacing required")
+        if geometry.bounds[2] != 0:
+            raise ValueError("Fitted sweep requires zero-origin geometry")
+        count = max(self.axialPlanes, 1+int(np.ceil(geometry.length/self.axialSpacing))
+                    if self.axialSpacing is not None else 2)
+        profile, seeds, zones = self.bundleControls(geometry, axialPlanes=count)
+        seeds = seeds.forSpan(profile, geometry.length)
+        s, sections, z = meshInflatedLayers(
+            profile, self.size, geometry.length/(seeds.axialPlanes-1),
+            (0., geometry.length), zones, chordTolerance=self.chordTolerance,
+            minQuality=self.minQuality, maxElements=self.maxElements, seeds=seeds,
+            coreRefinementIterations=self.refinement.iterations,
+            coreRefinementOptions=self.refinement.options(), elementType="prism",
+        )
+        return matchingLayers(geometry, profile, s, sections, z)
+
+
+@dataclass(frozen=True)
+class PrismMeshSettings:
+    """Connect previously generated, matching axial triangle layers."""
+    layers: MeshLayerStack
+    minQuality: float = 0.
+    maxElements: int = 2_000_000
+
+    def generate(self, geometry):
+        if self.layers.geometry != geometry:
+            raise ValueError("Layer stack belongs to a different model geometry")
+        return self.layers.connect(minQuality=self.minQuality, maxElements=self.maxElements)
+
+
+@dataclass(frozen=True)
+class VolumeMeshSettings(MeshLayerSettings):
+    """3D volume settings: fitted prisms or constant-section Boolean prisms.
+
+    For explicit review of every axial layer, use MeshLayerSettings followed by
+    PrismMeshSettings instead. No arbitrary nonconforming layer connection.
+    """
     elementType: str = "prism"
 
-    def generate(self, geometry: Domain, mesher=None):
-        if not isinstance(geometry, Domain):
-            raise TypeError("Mesh requests require a named physical Domain")
-        counts = (self.radialCells, self.angularCells, self.axialCells)
-        if mesher is None:
-            if self.periodicStencil or self.elementType != "prism" or any(n is None for n in counts):
-                raise ValueError("Straight annulus requires three prism subdivision counts")
-            profile = annularProfile(geometry, innerPatch="inner")
-            if len(set(profile.innerRadii)) != 1:
-                raise ValueError("Use a graded annulus mesher for changing radii")
-            mesh = annularPrisms(profile.a, profile.b, profile.length, *counts)[0]
-            return _bind(mesh, geometry)
-        if any(n is not None for n in counts):
-            raise ValueError("Set counts on the selected mesher, not the volume request")
-        if isinstance(mesher, GradedAnnulusMesher):
-            if self.elementType != "prism":
-                raise ValueError("Graded annulus supports prisms")
-            profile = annularProfile(geometry)
-            strategy = _gradedMesher(geometry, mesher, 3)
-            if self.periodicStencil:
-                return replace(strategy.periodicStencil(profile, compact=self.compact), domain=geometry)
-            mesh = strategy.mesh(profile, 3)
+    def generate(self, geometry):
+        if self.elementType != "prism":
+            raise ValueError("This settings object currently supports prisms")
+        if self.algorithm == "boolean":
+            if self.inflation:
+                raise ValueError("Boolean extrusion does not support inflation")
+            dz = min(self.axialSpacing or self.size, geometry.length/(self.axialPlanes-1))
+            return _bind(CSGMesher(size=self.size, surfaceSeeds=self.surfaceSeeds,
+                axialSpacing=dz, refinement=self.refinement, chordTolerance=self.chordTolerance,
+                minQuality=self.minQuality, maxElements=self.maxElements).volume(geometry), geometry)
+        layers = super().generate(geometry)
+        return layers.connect(minQuality=self.minQuality, maxElements=self.maxElements)
+
+
+@dataclass(frozen=True)
+class StructuredPlanarMeshSettings:
+    """Cartesian triangles with explicit subdivisions on a rectangular domain."""
+    cellsX: int
+    cellsY: int
+
+    def generate(self, geometry):
+        shape = rectangleProfile(geometry)
+        return _bind(rectangleTriangles(shape.width, shape.height, self.cellsX, self.cellsY), geometry)
+
+
+@dataclass(frozen=True)
+class AnnularPrismMeshSettings:
+    """Straight concentric annulus, uniform radial, angular and axial counts."""
+    radialCells: int
+    angularCells: int
+    axialCells: int
+
+    def generate(self, geometry):
+        profile = annularProfile(geometry, innerPatch="inner")
+        if len(set(profile.innerRadii)) != 1:
+            raise ValueError("Changing annulus radii require graded mesh settings")
+        mesh = annularPrisms(profile.a, profile.b, profile.length,
+                             self.radialCells, self.angularCells, self.axialCells)[0]
+        return _bind(mesh, geometry)
+
+
+@dataclass(frozen=True)
+class GradedMeshSettings:
+    """Graded concentric meridional triangles or 3D prisms including shoulders."""
+    coreSpacing: float = .001
+    layers: int = 2
+    totalThickness: float = .0004
+    growth: float = 1.25
+    angularPoints: int = 16
+    symmetricDiagonals: bool = True
+    axialSpacing: float | None = None
+    surfaceSeeds: tuple[SurfaceSeed, ...] = ()
+    dimension: int = 3
+    periodicStencil: bool = False
+    compact: bool = True
+
+    def generate(self, geometry):
+        if self.dimension not in (2,3) or self.dimension == 2 and self.periodicStencil:
+            raise ValueError("Invalid graded mesh dimension or periodicity")
+        profile = annularProfile(geometry)
+        strategy = _gradedMesher(geometry, GradedAnnulusMesher(
+            coreSpacing=self.coreSpacing, layers=self.layers,
+            totalThickness=self.totalThickness, growth=self.growth,
+            angularPoints=self.angularPoints, symmetricDiagonals=self.symmetricDiagonals,
+            axialSpacing=self.axialSpacing, surfaceSeeds=self.surfaceSeeds,
+        ), self.dimension)
+        if self.periodicStencil:
+            return replace(strategy.periodicStencil(profile, compact=self.compact), domain=geometry)
+        mesh = strategy.mesh(profile, self.dimension)
+        if self.dimension == 3:
             mesh.radialStations = strategy._partition(sorted(set((*profile.innerRadii, profile.outerRadius))), "radial")
             mesh.axialStations = strategy._partition(profile.axialStations, "axial")
-            return _bind(mesh, geometry)
-        if self.periodicStencil:
-            raise ValueError("Compact stencil requires a graded concentric annulus")
-        if isinstance(mesher, CSGMesher):
-            if self.elementType != "prism":
-                raise ValueError("General CSG extrusion supports prisms")
-            return _bind(mesher.volume(geometry), geometry)
-        if isinstance(mesher, (SeededMesher, RadialPrismMesher)):
-            profile, strategy = _bundleMesher(geometry, mesher)
-            if isinstance(strategy, RadialPrismMesher):
-                if self.elementType != "prism":
-                    raise ValueError("Radial sweep supports prisms")
-                return _bind(strategy.volume(profile), geometry)
-            return _bind(strategy.volume(profile, elementType=self.elementType), geometry)
-        raise TypeError("Unsupported 3D meshing request; choose a mesher")
+        return _bind(mesh, geometry)

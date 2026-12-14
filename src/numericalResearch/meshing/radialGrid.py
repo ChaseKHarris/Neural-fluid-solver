@@ -54,9 +54,7 @@ class RadialMesh:
     """Reduced one-dimensional radial finite-volume mesh request."""
     cells: int
 
-    def generate(self, geometry, mesher=None) -> RadialGrid:
+    def generate(self, geometry) -> RadialGrid:
         from numericalResearch.geometry.domainProfiles import pipeProfile
-        if mesher is not None:
-            raise TypeError('Radial mesh uses its own cell count')
         profile = pipeProfile(geometry)
         return RadialGrid(profile.shape.radius, self.cells, geometry)

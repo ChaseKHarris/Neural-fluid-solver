@@ -6,7 +6,7 @@ import numpy as np
 from scipy.special import erfc
 from numericalResearch import Model
 from numericalResearch.geometry import Rectangle, FluidDomain
-from numericalResearch.meshing import Mesh2D
+from numericalResearch.meshing import StructuredPlanarMeshSettings
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.meshing.quality import elementQuality
 from numericalResearch.materials import Water
@@ -54,7 +54,7 @@ def runCavityCase(config: dict, mode: str, n: int, dt: float, out: Path, *, live
     start=perf_counter()
     liquid = Water(**config['fluid'])
     simulation = Model(FluidDomain('cavity', Rectangle(L, L)), liquid, progress=SolverProgress(console=console, livePlot=live, every=10))
-    m = simulation.generateMesh(Mesh2D(cellsX=n, cellsY=n))
+    m = simulation.generateMesh(StructuredPlanarMeshSettings(cellsX=n, cellsY=n))
     model=SST() if mode=='sst' else Laminar()
     lid=0. if mode=='conduction' else U
     def top(x,t):
