@@ -51,6 +51,7 @@ print(f'CHECK prism: nodes={mesh.nodeCount}, cells={mesh.cellCount}, '
       f'q_p01={np.quantile(quality["quality"], .01):.8g}, '
       f'min_jacobian={quality["minimumDeterminant"].min():.8g}, '
       f'target_met={mesh.metrics["qualityTargetMet"]}')
+assert min(layer.metrics['minimumTriangleQuality'] for layer in layers.layers) > 0.3
 print('SEVEN_PIN_NOTEBOOK_MESHING_PASS')
 """))
     try:
