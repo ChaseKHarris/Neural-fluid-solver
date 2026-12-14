@@ -10,6 +10,7 @@ class Cylinder:
     center: tuple[float, float] = (0., 0.)
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, 'center', tuple(self.center))
         if not np.isfinite([self.radius, *self.center]).all() or self.radius <= 0 or len(self.center) != 2:
             raise ValueError('Invalid cylindrical dimensions')
 
@@ -59,6 +60,7 @@ class HelicalWire:
     axisCenter: tuple[float, float] = (0., 0.)
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, 'axisCenter', tuple(self.axisCenter))
         if not np.isfinite([self.orbitRadius, self.diameter, self.pitchLength, self.clockingDeg, *self.axisCenter]).all() or min(self.diameter, self.pitchLength) <= 0 or self.orbitRadius < 0 or self.handedness not in (-1, 1):
             raise ValueError('Invalid helical shape')
 
