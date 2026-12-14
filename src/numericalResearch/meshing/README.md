@@ -125,7 +125,7 @@ g = HelicalBundle(.00762, .010944, 0, .1016, .008,
 seeds = BundleSeeds(pinCircumferentialPoints=96, wireCircumferentialPoints=8,
                     wireBias=1, fluidGapDivisor=6, axialPlanes=65)
 strategy = RadialPrismMesher(seeds=seeds, radialCells=2,
-    refinement=RefinementSettings(iterations=2, maxFlips=300))
+    refinement=RefinementSettings(iterations=2, maxFlips=300, maxCollapses=100))
 mesh = strategy.volume(g, period=.1016)
 pair = PeriodicPair.fromMesh(mesh, "inlet", "outlet", (0,0,g.length))
 plotPrismLayer(mesh, metric="prism")
@@ -169,7 +169,7 @@ Call `model.generateMesh(settings)`. The settings describe the requested output 
 | GradedMeshSettings | Concentric step mesh, meridional or 3D, optional periodic stencil |
 | RadialMesh | Reduced radial pipe control volumes |
 
-The fitted algorithm inflates the entire connected pin/wire contour when a wire is selected; separate boundary tags remain. Independent 2D meshes cannot be connected automatically as prisms. Axial layer generation preserves topology across elevations.
+The fitted algorithm generates normal offset seed columns independently on each selected exposed pin, wire or duct patch. Accepted columns are protected through triangulation and adaptation; rejected columns are recorded. It does not impose structured strip connectivity. Independent 2D meshes cannot be connected automatically as prisms. Axial layer generation preserves topology across elevations using incremental harmonic deformation and Jacobian-checked subdivision.
 
 ```python
 from numericalResearch import Model, Water
@@ -197,4 +197,4 @@ mesh = model.generateMesh(PrismMeshSettings(layers))
 mesh.plot(mode="quality", transparentAbove=.3, vmin=0., vmax=1.)
 ```
 
-`mesh.plot` documents its options: mesh or quality mode, metric, colormap, color limits, colorbar, high-quality cell transparency threshold, alpha, outlines, plotting face budget and axial layer selection. Quality transparency displays the exposed faces of the selected low-quality cell complex, including internal interfaces against omitted cells. A fitted sweep rejects inverted triangles or prisms; no full-turn or general changing-topology 3D CSG guarantee. Mesh sizing targets are not exact final counts.
+`mesh.plot` documents its options: mesh or quality mode, metric, colormap, color limits, colorbar, high-quality cell transparency threshold, alpha, outlines, plotting face budget and axial layer selection. Quality transparency displays the exposed faces of the selected low-quality cell complex, including internal interfaces against omitted cells. A fitted sweep rejects inverted triangles or prisms; low but positive quality is reported against the requested target. no full-turn or general changing-topology 3D CSG guarantee. Mesh sizing targets are not exact final counts.
