@@ -64,8 +64,9 @@ class IncompressibleSolver:
     No LES, compressibility, buoyancy, periodic BC or transition model.
     The pressure outlet is a prescribed normal traction, not a nodal pressure BC.
     """
-    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None):
+    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None, linearReducer=None):
         self.progress = progress
+        self.linearReducer = linearReducer
         self.thermalDiagnostics = {}
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         if mesh.metrics.get('method')=='helical_mapped_planes':
@@ -83,14 +84,19 @@ class IncompressibleSolver:
             i,v=self.bc.fixed(name,time,self.wallOmega); a[i]=v
         return FlowState(u,p,T,K,W,float(time),self.meshId)
 
+    def solveLinearSystem(self,A,b,fixed,values,*,stage,field):
+        if self.linearReducer is not None:
+            return self.linearReducer.solve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage=stage,field=field)
+        return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage=stage)
+
     def _scalar(self,w,diff,rate,old,source,reaction,fixed,values,extra=None):
         f=self.fe; N=f.shape; G=f.G; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,diff,rate,self.settings.stabilization); test=N+tau[...,None]*adv
         A=f.bilinear(test,(rate+reaction)[...,None]*N+adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
         b=f.load(test,rate*f.at(old)+source)
         if extra is not None: b+=extra
-        return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage='temperature')
+        return self.solveLinearSystem(A,b,fixed,values,stage='temperature',field='temperature')
 
-    def _positiveScalar(self,w,diff,rate,old,source,reaction,fixed,values):
+    def _positiveScalar(self,w,diff,rate,old,source,reaction,fixed,values,field):
         """Low-order monotone graph transport for positive closure variables.
 
         Lump mass/reaction and add symmetric edge diffusion to remove positive
@@ -101,7 +107,7 @@ class IncompressibleSolver:
         off=A-diags(A.diagonal()); edge=off.maximum(off.T).maximum(0.); edge.eliminate_zeros()
         A=A+diags(np.asarray(edge.sum(axis=1)).ravel())-edge
         mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
-        return constrainedSolve(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,self.settings.linearTolerance,progress=self.progress,stage='SST transport')
+        return self.solveLinearSystem(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,stage='SST transport',field=field)
 
     def _momentum(self,u,nut,rate,old,time,force):
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
@@ -138,7 +144,7 @@ class IncompressibleSolver:
             prescribed=np.zeros((n,d)); prescribed[ids]=v; flux=self.bc.flux(prescribed); scale=sum(np.linalg.norm(A) for _,_,rules in self.bc.patches for _,_,_,A in rules)*max(np.linalg.norm(prescribed,axis=1).max(),1e-15)
             if abs(flux)>1e-9*scale: raise ValueError('Closed velocity boundary has nonzero net flux')
             fixed=np.r_[fixed,d*n]; vals=np.r_[vals,0.]
-        x=constrainedSolve(A,b,fixed,vals,self.settings.linearTolerance,progress=self.progress,stage='momentum/pressure'); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
+        x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum'); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
 
     def _closure(self,u,k,omega):
         f=self.fe; shape=f.W.shape
@@ -151,9 +157,9 @@ class IncompressibleSolver:
         f=self.fe; m=self.model; c=self._closure(u,k,omega); w=f.at(u); z=np.zeros_like(c['nut']); nu=self.liquid.nu; K=np.maximum(f.at(k),m.kFloor); W=np.maximum(f.at(omega),m.omegaFloor)
         ik,vk=self.bc.fixed('k',time,self.wallOmega); iw,vw=self.bc.fixed('omega',time,self.wallOmega)
         if np.any(vk<0) or np.any(vw<=0): raise ValueError('Invalid turbulence boundary values')
-        knew=self._positiveScalar(w,nu+c['sigmaK']*c['nut'],rate,old.k,c['production'],m.betaStar*W,ik,vk)
+        knew=self._positiveScalar(w,nu+c['sigmaK']*c['nut'],rate,old.k,c['production'],m.betaStar*W,ik,vk,'k')
         # Negative cross diffusion is lagged as a positive diagonal sink.
-        onew=self._positiveScalar(w,nu+c['sigmaOmega']*c['nut'],rate,old.omega,c['omegaProduction']+np.maximum(c['cross'],0),c['beta']*W+np.maximum(-c['cross'],0)/W,iw,vw)
+        onew=self._positiveScalar(w,nu+c['sigmaOmega']*c['nut'],rate,old.omega,c['omegaProduction']+np.maximum(c['cross'],0),c['beta']*W+np.maximum(-c['cross'],0)/W,iw,vw,'omega')
         freeK=np.ones(f.n,bool); freeK[ik]=False; freeW=np.ones(f.n,bool); freeW[iw]=False
         clipped=int(np.count_nonzero(knew[freeK]<m.kFloor)+np.count_nonzero(onew[freeW]<m.omegaFloor)); knew[freeK]=np.maximum(knew[freeK],m.kFloor); onew[freeW]=np.maximum(onew[freeW],m.omegaFloor); return knew,onew,clipped
 
@@ -163,6 +169,13 @@ class IncompressibleSolver:
         if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
         if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
         f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
+        if self.linearReducer is not None:
+            ids,values=self.bc.fixed('velocity',time)
+            fixed=np.concatenate([ids+i*f.n for i in range(f.dim)])
+            uv=self.linearReducer.projectInitial('momentum',np.r_[u.T.ravel(),p/self.liquid.density],fixed,values.T.ravel())
+            u=uv[:f.dim*f.n].reshape(f.dim,f.n).T;p=uv[f.dim*f.n:]*self.liquid.density
+            # Turbulence starts from the prescribed physical fields; the
+            # reduced transport solves project them on the first iteration.
         relaxation=s.relaxation; previousError=np.inf
         for it in range(1,s.maxIterations+1):
             pseudo=dt is None and it<=s.pseudoIterations

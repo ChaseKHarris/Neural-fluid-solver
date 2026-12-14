@@ -52,8 +52,7 @@ def conservativeTemperature(solver,u,diff,rate,old,source,fixed,values):
     thetaBoundary=np.zeros(f.n); thetaBoundary[fixed]=values-reference
     rhs=mass*(old-reference)+source-np.minimum(boundary,0.)*thetaBoundary
     A=convection+diffusion+diags(mass)
-    theta=constrainedSolve(A,rhs,fixed,values-reference,solver.settings.linearTolerance,
-        progress=solver.progress,stage="bounded conservative temperature")
+    theta=solver.solveLinearSystem(A,rhs,fixed,values-reference,stage="bounded conservative temperature",field="temperature")
     reaction=(A@theta-rhs)[fixed].sum()
     transported=float(np.dot(np.maximum(boundary,0.),theta)+np.dot(np.minimum(boundary,0.),thetaBoundary))
     stored=float(np.dot(mass,theta-(old-reference)))
