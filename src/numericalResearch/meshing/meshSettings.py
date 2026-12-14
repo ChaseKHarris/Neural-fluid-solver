@@ -44,6 +44,7 @@ class Mesh3D:
     angularCells: int | None = None
     axialCells: int | None = None
     periodicStencil: bool = False
+    compact: bool = True
     elementType: str = "prism"
 
     def generate(self, geometry, mesher=None):
@@ -60,7 +61,7 @@ class Mesh3D:
         if isinstance(geometry, AnnularDomain) and isinstance(mesher, GradedAnnulusMesher):
             if self.elementType != "prism":
                 raise ValueError("Graded annulus supports prisms")
-            return mesher.periodicStencil(geometry) if self.periodicStencil else mesher.mesh(geometry, 3)
+            return mesher.periodicStencil(geometry, compact=self.compact) if self.periodicStencil else mesher.mesh(geometry, 3)
         if self.periodicStencil:
             raise ValueError("Compact stencil requires a graded concentric annulus")
         if isinstance(geometry, BundleGeometry) and isinstance(mesher, RadialPrismMesher):

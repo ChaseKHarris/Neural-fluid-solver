@@ -1,0 +1,226 @@
+"""Model lifecycle: geometry, material, generated mesh, conditions and solution."""
+from dataclasses import dataclass, field
+from typing import Any
+from pathlib import Path
+
+import numpy as np
+
+from .materials import Material, Liquid, Water
+from .geometry import AnnularDomain
+from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil
+from .diagnostics.progress import SolverProgress
+from .solvers.incompressible import IncompressibleSolver, FlowSettings, FlowResult
+from .solvers.flowBoundary import Boundary
+from .solvers.turbulence import Laminar, SST
+from .solvers.projectedFlow import ProjectedFlow
+from .solvers.periodicPrismFlow import PeriodicPrismFlow
+from .solvers.compactPeriodicPrismFlow import CompactPeriodicPrismFlow
+
+
+@dataclass(frozen=True)
+class DevelopedInlet:
+    """Specialized concentric annulus inlet: mean velocity and temperature."""
+    meanVelocity: float
+    temperature: float = 293.15
+
+    def __post_init__(self) -> None:
+        if not np.isfinite([self.meanVelocity, self.temperature]).all() or min(self.meanVelocity, self.temperature) <= 0:
+            raise ValueError("Positive finite inlet velocity and temperature required")
+
+
+@dataclass(frozen=True)
+class ProjectionSettings:
+    """Controls for the restricted annular projection solvers."""
+    dt: float = .02
+    turbulenceIntensity: float = .05
+    turbulenceLengthScaleFraction: float = .07
+    turbulentPrandtl: float = .9
+    pressureStabilization: float = .02
+    linearTolerance: float = 1e-10
+    residualTolerance: float = 1e-9
+    iluDropTolerance: float = 1e-3
+    iluFillFactor: float = 8.
+    maxLinearIterations: int = 150
+
+    def common(self) -> dict:
+        return dict(dt=self.dt, turbulenceIntensity=self.turbulenceIntensity,
+                    turbulenceLengthScaleFraction=self.turbulenceLengthScaleFraction,
+                    turbulentPrandtl=self.turbulentPrandtl,
+                    pressureStabilization=self.pressureStabilization)
+
+    def iterative(self) -> dict:
+        return dict(linearTolerance=self.linearTolerance, residualTolerance=self.residualTolerance,
+                    iluDropTolerance=self.iluDropTolerance, iluFillFactor=self.iluFillFactor,
+                    maxLinearIterations=self.maxLinearIterations)
+
+
+@dataclass
+class ModelResults:
+    """Latest accepted result plus scalar step records and solver diagnostics.
+
+    Full field history is deliberately not retained automatically. A caller
+    may sample the latest solution without storing every large timestep.
+    """
+    progress: SolverProgress
+    latest: Any = None
+    history: list[dict] = field(default_factory=list)
+
+    def saveProgress(self, directory: Path) -> None:
+        """Save the recorded diagnostics and a static residual history."""
+        import matplotlib.pyplot as plt
+        directory = Path(directory)
+        self.progress.save(directory / "progress.csv")
+        figure = self.progress.plot()
+        figure.savefig(directory / "progress.svg")
+        plt.close(figure)
+
+
+class Model:
+    """Main user-facing model; numerical backends remain independent of it.
+
+    Build a mesh, assign conditions to its physical patches, configure a
+    compatible solver, then advance the solution. Regenerating a mesh or
+    changing a condition invalidates the previous solver and results.
+    """
+
+    def __init__(self, geometry, material: Material = Water(), *,
+                 progress: SolverProgress | None = None) -> None:
+        self.geometry = geometry
+        self.material = material
+        self.mesh = None
+        self.mesher = None
+        self.meshSettings = None
+        self.boundaries: dict[str, Boundary | DevelopedInlet] = {}
+        self.solver = None
+        self.solverSettings = None
+        self._state = None
+        self.progress = progress if progress is not None else SolverProgress()
+        self.results = ModelResults(self.progress)
+
+    def _invalidate(self) -> None:
+        self.solver = None
+        self.solverSettings = None
+        self._state = None
+        self.results = ModelResults(self.progress)
+
+    def generateMesh(self, settings: Mesh2D | Mesh3D, mesher=None):
+        """Generate the mesh from the selected geometry and dimension-specific controls."""
+        mesh = settings.generate(self.geometry, mesher)
+        self.mesh = mesh
+        self.mesher = mesher
+        self.meshSettings = settings
+        self.boundaries.clear()
+        self._invalidate()
+        return mesh
+
+    def setBoundary(self, name: str, condition: Boundary | DevelopedInlet) -> None:
+        """Assign a condition to an existing named physical mesh patch."""
+        if self.mesh is None:
+            raise RuntimeError("Generate the mesh before assigning boundaries")
+        if name not in self.mesh.surfaceNames:
+            raise KeyError(f"Unknown mesh patch {name}")
+        if not isinstance(condition, (Boundary, DevelopedInlet)):
+            raise TypeError("Expected a physical boundary condition")
+        self.boundaries[name] = condition
+        self._invalidate()
+
+    def setBoundaries(self, conditions: dict[str, Boundary | DevelopedInlet]) -> None:
+        """Assign all specified conditions after validating the patch names."""
+        for name, condition in conditions.items():
+            self.setBoundary(name, condition)
+
+    def _checkFlow(self) -> None:
+        if not isinstance(self.material, Liquid):
+            raise TypeError("Flow solver requires a liquid material")
+        if self.mesh is None or set(self.boundaries) != set(self.mesh.surfaceNames):
+            raise ValueError("Every physical mesh patch requires a boundary condition")
+
+    def configureFlow(self, closure: Laminar | SST, settings: FlowSettings,
+                      *, initial: dict | None = None, bodyForce=None) -> IncompressibleSolver:
+        """Set up the general mesh-based incompressible solver."""
+        self._checkFlow()
+        if not isinstance(self.mesh, Mesh) or any(not isinstance(b, Boundary) for b in self.boundaries.values()):
+            raise TypeError("General solver requires a full mesh and general Boundary conditions")
+        self._invalidate()
+        self.solverSettings = settings
+        self.solver = IncompressibleSolver(self.mesh, self.boundaries, self.material,
+                                           closure, settings, bodyForce, progress=self.progress)
+        self._state = self.solver.initial(**(initial or {}))
+        return self.solver
+
+    def configureProjection(self, closure: Laminar | SST,
+                            settings: ProjectionSettings) -> ProjectedFlow | PeriodicPrismFlow:
+        """Set up the annular projection solver using only its supported BCs.
+
+        Reject unsupported pressure, wall velocity, thermal or turbulence
+        inputs instead of silently substituting a backend default.
+        """
+        self._checkFlow()
+        if not isinstance(self.geometry, AnnularDomain) or not isinstance(closure, (Laminar, SST)):
+            raise TypeError("Projection requires concentric annular geometry and laminar/SST closure")
+        if isinstance(closure, SST) and closure != SST():
+            raise ValueError("Projection uses the fixed SST closure constants")
+        inlet = self.boundaries["inlet"]
+        outlet = self.boundaries["outlet"]
+        inner = self.boundaries["heated"]
+        outer = self.boundaries["outer"]
+        if not isinstance(inlet, DevelopedInlet) or not isinstance(inner, Boundary):
+            raise ValueError("Projection requires a developed inlet and heated no-slip wall")
+        if outlet != Boundary.outlet(0.):
+            raise ValueError("Projection requires zero modified outlet pressure")
+        dimension = 2 if isinstance(self.meshSettings, Mesh2D) else 3
+        if outer != Boundary.noSlip(dimension):
+            raise ValueError("Projection requires adiabatic no-slip duct")
+        if not isinstance(inner.heatFlux, (int, float)) or inner.heatFlux <= 0 or inner != Boundary.noSlip(dimension, heatFlux=inner.heatFlux):
+            raise ValueError("Projection requires positive uniform inner-wall heat flux")
+        self._invalidate()
+        self.solverSettings = settings
+        controls = dict(mode="sst" if isinstance(closure, SST) else "laminar",
+                        heat=inner.heatFlux, speed=inlet.meanVelocity, liquid=self.material,
+                        progress=self.progress, **settings.common())
+        if isinstance(self.mesh, PeriodicPrismStencil):
+            if self.mesh.compact:
+                self.solver = CompactPeriodicPrismFlow(self.geometry, self.mesh, **controls, **settings.iterative())
+            else:
+                self.solver = PeriodicPrismFlow(self.geometry, self.mesh, **controls)
+        else:
+            self.solver = ProjectedFlow(self.geometry, self.mesh, **controls)
+        return self.solver
+
+    def step(self, dt: float | None = None):
+        """Advance one timestep, retain the latest accepted state and diagnostics."""
+        if self.solver is None:
+            raise RuntimeError("Configure a solver first")
+        if isinstance(self.solver, IncompressibleSolver):
+            if dt is None:
+                raise ValueError("General transient solver requires a timestep")
+            result = self.solver.step(self._state, dt)
+            self._state = result.state
+            self.results.latest = result
+            self.results.history.append(dict(time=result.state.time, iterations=result.iterations,
+                                             relativeUpdate=result.relativeUpdate,
+                                             divergenceRMS=result.divergenceRMS,
+                                             netVolumeFlux=result.netVolumeFlux))
+            return result
+        if dt is not None and not np.isclose(dt, self.solver.dt):
+            raise ValueError("Projection timestep is fixed at initialization")
+        self.solver.step()
+        metrics = self.solver.metrics()
+        self.results.history.append(metrics)
+        # Projection solver arrays are updated in place; store a latest snapshot.
+        self.results.latest = dict(velocity=self.solver.u.copy(), temperatureRise=self.solver.T.copy(),
+                                   pressure=self.solver.p.copy(), k=self.solver.k.copy(),
+                                   omega=self.solver.omega.copy(), metrics=metrics)
+        return metrics
+
+    def steady(self) -> FlowResult:
+        """Solve steady general flow and heat transfer with the current initial state."""
+        if not isinstance(self.solver, IncompressibleSolver):
+            raise TypeError("Steady flow requires the general incompressible solver")
+        result = self.solver.steady(self._state)
+        self._state = result.state
+        self.results.latest = result
+        self.results.history.append(dict(time=result.state.time, iterations=result.iterations,
+                                         relativeUpdate=result.relativeUpdate,
+                                         divergenceRMS=result.divergenceRMS))
+        return result

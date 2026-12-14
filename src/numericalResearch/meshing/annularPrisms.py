@@ -28,5 +28,7 @@ def annularPrisms(innerRadius: float, outerRadius: float, length: float, radialC
         return np.array([(a+k*n,b+k*n,b+(k+1)*n,a+(k+1)*n) for k in range(nz) for a,b in edges])
     inlet=np.column_stack((tri,tri[:,2]))
     m.bindSurfaces((),{'inner':sides(inner),'outer':sides(outer),'inlet':inlet,'outlet':inlet+nz*n})
+    m.sectionMesh = sec
+    m.axialStations = z
     return m,sec,z
 

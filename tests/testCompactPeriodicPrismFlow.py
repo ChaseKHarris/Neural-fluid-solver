@@ -10,7 +10,7 @@ def test_compact_matches_original(mode: str) -> None:
     """A prebuilt mesh stencil must reproduce the existing full periodic operator."""
     g=annularDomain(.00762, .0127, .0254, ((.01016, .01016), (.01524, .00762)))
     m=GradedAnnulusMesher(.002,1,.00035,1.25,16,True)
-    a=PeriodicPrismFlow(g,m,mode,dt=.02)
+    a=PeriodicPrismFlow(g,m.periodicStencil(g, compact=False),mode,dt=.02)
     stencil = m.periodicStencil(g)
     b = CompactPeriodicPrismFlow(g, stencil, mode, dt=.02)
     assert b.fullCount==len(a.fullCells) and b.fullNodeCount==len(a.fullPoints)

@@ -115,7 +115,7 @@ class GradedAnnulusMesher:
         return m
 
 
-    def periodicStencil(self, geometry: AnnularDomain) -> "PeriodicPrismStencil":
+    def periodicStencil(self, geometry: AnnularDomain, *, compact: bool = True) -> "PeriodicPrismStencil":
         """Build a six-angular-cell stencil for a two-cell periodic repeat.
 
         Generate only the local mesh needed by the periodic flow operators.
@@ -123,6 +123,10 @@ class GradedAnnulusMesher:
         """
         if self.angularPoints < 8 or self.angularPoints % 2 or not self.symmetricDiagonals:
             raise ValueError("Periodic stencil requires even angular count and symmetric diagonals")
+
+        if not compact:
+            points, cells, _, r, z = self.arrays(geometry, 3)
+            return PeriodicPrismStencil(geometry, self, points, cells, r, z, compact=False)
 
         # Use the eight-sector topology as a template for the local stencil.
         points, cells, kind, r, z = replace(self, angularPoints=8).arrays(geometry, 3)
@@ -151,6 +155,7 @@ class PeriodicPrismStencil:
     cells: np.ndarray
     radialStations: np.ndarray
     axialStations: np.ndarray
+    compact: bool = True
 
     @property
     def angularPoints(self) -> int:

@@ -39,7 +39,7 @@ class CompactPeriodicPrismFlow(PeriodicPrismFlow):
         self.iluFillFactor = iluFillFactor
         self.maxLinearIterations = maxLinearIterations
         # The preferred input is a prebuilt mesh stencil, not a meshing strategy.
-        if not isinstance(stencil, PeriodicPrismStencil):
+        if not isinstance(stencil, PeriodicPrismStencil) or not stencil.compact:
             raise TypeError('Expected a prebuilt PeriodicPrismStencil')
         self.stencil = stencil
         super().__init__(

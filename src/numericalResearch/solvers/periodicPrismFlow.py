@@ -14,12 +14,12 @@ from .turbulence import SST
 from numericalResearch.materials import Liquid
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.geometry.annularDomain import AnnularDomain
-from numericalResearch.meshing.steppedMesh import GradedAnnulusMesher
+from numericalResearch.meshing.steppedMesh import PeriodicPrismStencil
 from numericalResearch.meshing.quality import prismQuality
 from numericalResearch.meshing.topology import CellTopology
 
 class PeriodicPrismFlow:
-    def __init__(self, g: AnnularDomain, mesher: GradedAnnulusMesher,
+    def __init__(self, g: AnnularDomain, stencil: PeriodicPrismStencil,
                  mode: str, dt: float = .02, heat: float = 20000., speed: float = .05,
                  *, liquid: Liquid = Liquid(), turbulenceIntensity: float = .05,
                  turbulenceLengthScaleFraction: float = .07,
@@ -43,10 +43,13 @@ class PeriodicPrismFlow:
         self.model=SST()
         self.time=0.
         self.clips=0
-        nt=mesher.angularPoints
-        if nt<8 or nt%2 or not mesher.symmetricDiagonals:
+        if not isinstance(stencil, PeriodicPrismStencil):
+            raise TypeError('Expected prebuilt periodic prism mesh')
+        self.stencil = stencil
+        nt=stencil.angularPoints
+        if nt<8 or nt%2 or not stencil.symmetricDiagonals:
             raise ValueError('Even angular count and symmetric diagonals required')
-        p,c,kind,r,z=mesher.arrays(g,3)
+        p,c,kind,r,z=stencil.arrays(g,3)
         self.fullPoints=p
         self.fullCells=c
         self.r=r

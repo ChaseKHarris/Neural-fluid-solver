@@ -10,7 +10,7 @@ def test_rotational_restriction_matches_full(mode):
     g=annularDomain(.00762, .0127, .0254, ((.01016, .01016), (.01524, .00762)))
     m=GradedAnnulusMesher(.002,1,.00035,1.25,12,True)
     full=ProjectedFlow(g,m.mesh(g,3),mode,dt=.02)
-    reduced=PeriodicPrismFlow(g,m,mode,dt=.02)
+    reduced=PeriodicPrismFlow(g,m.periodicStencil(g, compact=False),mode,dt=.02)
     for j in range(5):
         full.step()
         reduced.step()
