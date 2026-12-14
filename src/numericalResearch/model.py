@@ -7,7 +7,8 @@ import numpy as np
 
 from .materials import Material, Liquid, Water
 from .geometry import AnnularDomain, PipeDomain
-from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil
+from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil, AxisymmetricGrid
+from .solvers.axisymmetric import AxisymmetricSolver
 from .meshing.radialGrid import RadialMesh, RadialGrid
 from .solvers.fullyDevelopedPipe import FullyDevelopedPipeSolver, PipeSettings
 from .diagnostics.progress import SolverProgress
@@ -153,7 +154,7 @@ class Model:
         return self.solver
 
     def configureProjection(self, closure: Laminar | SST,
-                            settings: ProjectionSettings) -> ProjectedFlow | PeriodicPrismFlow:
+                            settings: ProjectionSettings) -> ProjectedFlow | PeriodicPrismFlow | AxisymmetricSolver:
         """Set up the annular projection solver using only its supported BCs.
 
         Reject unsupported pressure, wall velocity, thermal or turbulence
@@ -182,7 +183,13 @@ class Model:
         controls = dict(mode="sst" if isinstance(closure, SST) else "laminar",
                         heat=inner.heatFlux, speed=inlet.meanVelocity, liquid=self.material,
                         progress=self.progress, **settings.common())
-        if isinstance(self.mesh, PeriodicPrismStencil):
+        if isinstance(self.mesh, AxisymmetricGrid):
+            self.solver = AxisymmetricSolver(self.mesh, controls['mode'], inlet.meanVelocity,
+                inner.heatFlux, self.material, inlet.temperature, settings.dt,
+                turbulenceIntensity=settings.turbulenceIntensity,
+                turbulenceLengthScaleFraction=settings.turbulenceLengthScaleFraction,
+                turbulentPrandtl=settings.turbulentPrandtl, progress=self.progress)
+        elif isinstance(self.mesh, PeriodicPrismStencil):
             if self.mesh.compact:
                 self.solver = CompactPeriodicPrismFlow(self.geometry, self.mesh, **controls, **settings.iterative())
             else:
@@ -237,7 +244,7 @@ class Model:
         # Projection solver arrays are updated in place; store a latest snapshot.
         self.results.latest = dict(velocity=self.solver.u.copy(), temperatureRise=self.solver.T.copy(),
                                    pressure=self.solver.p.copy(), k=self.solver.k.copy(),
-                                   omega=self.solver.omega.copy(), metrics=metrics)
+                                   omega=(self.solver.w if isinstance(self.solver, AxisymmetricSolver) else self.solver.omega).copy(), metrics=metrics)
         return metrics
 
     def steady(self) -> FlowResult | dict:

@@ -2,7 +2,11 @@
 import json,time
 from pathlib import Path
 import numpy as np
-from numericalResearch.solvers.axisymmetric import SteppedAnnulus,AxisymmetricSolver
+from numericalResearch import Model, DevelopedInlet, ProjectionSettings, Water
+from numericalResearch.geometry import annularDomain, AxisPlane
+from numericalResearch.meshing import Mesh2D
+from numericalResearch.solvers import Boundary, Laminar, SST
+from numericalResearch.diagnostics.progress import SolverProgress
 
 import argparse
 
@@ -18,15 +22,27 @@ CASE = {
 }
 
 
-def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path) -> dict:
+def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path, *, live: bool = False, console: bool = True) -> dict:
     """Execute the historical orthogonal finite-volume case."""
     out=Path(out)
     out.mkdir(parents=True,exist_ok=True)
     end=cfg['study']['endTime']
     # Geometry and discretization.
-    m=SteppedAnnulus(**cfg['geometry'],nr=n,nz=cfg['study']['axialCellsPerRadialCell']*n)
-    # Solver and physical conditions.
-    s=AxisymmetricSolver(m,mode,**cfg['liquid'])
+    g = cfg['geometry']
+    geometry = annularDomain(g['a'], g['b'], g['length'], ((g['z0'], g['step']), (g['z1'], g['a'])))
+    props = cfg['liquid']
+    liquid = Water(props['rho'], props['mu'], props['conductivity'], props['cp'])
+    model = Model(geometry, liquid, progress=SolverProgress(console=console, livePlot=live))
+    m = model.generateMesh(Mesh2D(plane=AxisPlane('y', 0.), radialCells=n, axialCells=cfg['study']['axialCellsPerRadialCell']*n))
+
+    # Physical conditions and the orthogonal finite-volume projection solver.
+    model.setBoundaries({
+        'inlet': DevelopedInlet(props['speed'], props['T0']),
+        'outlet': Boundary.outlet(0.),
+        'heated': Boundary.noSlip(2, heatFlux=props['heat']),
+        'outer': Boundary.noSlip(2),
+    })
+    s = model.configureProjection(SST() if mode == 'sst' else Laminar(), ProjectionSettings(dt=dt))
     hist=[]
     snap=[]
     begin=time.time()
@@ -34,7 +50,7 @@ def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path) -> dict:
         raise ValueError('Time step must divide duration')
     # Integrate the model or solve each refinement level.
     for j in range(round(end/dt)):
-        s.step(dt)
+        model.step()
         if not np.isfinite(s.u).all() or np.max(abs(s.u))>10:
             raise RuntimeError('Unstable')
         if abs(s.t*4-round(s.t*4))<1e-8 or j==round(end/dt)-1:
@@ -45,6 +61,7 @@ def runSteppedCase(cfg: dict, mode: str, n: int, dt: float, out: Path) -> dict:
     # Postprocess and persist numerical evidence.
     (out/(name+'.json')).write_text(json.dumps(data,indent=2))
     np.savez_compressed(out/(name+'.npz'),r=m.r,z=m.z,mask=m.mask,rf=m.rf,zf=m.zf,V=m.V,times=[h['t'] for h in hist],u=[x[0] for x in snap],T=[x[1] for x in snap],p=[x[2] for x in snap],k=[x[3] for x in snap],omega=[x[4] for x in snap],nut=[x[5] for x in snap])
+    model.results.saveProgress(out, prefix=name + '-')
     return data
 
 def plotSteppedDifferences(out: Path, n: int = 64, dt: float = .01) -> None:
@@ -75,10 +92,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('stepped-results'))
     parser.add_argument('--case', action='append')
+    parser.add_argument('--live', action='store_true')
+    parser.add_argument('--quiet', action='store_true')
     args = parser.parse_args()
     for mode in CASE['models']:
         for n, dt in [(8, .01), (16, .01), (32, .01), (64, .01), (16, .02), (16, .005), (32, .005)]:
             if args.case is None or f'{mode}_{n}_{dt:g}' in args.case:
-                print(runSteppedCase(CASE, mode, n, dt, args.output)['history'][-1], flush=True)
+                print(runSteppedCase(CASE, mode, n, dt, args.output, live=args.live, console=not args.quiet)['history'][-1], flush=True)
     if all((args.output / f'{m}_64_0.01.npz').exists() for m in ('laminar', 'sst')):
         plotSteppedDifferences(args.output)

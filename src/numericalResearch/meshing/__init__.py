@@ -37,3 +37,5 @@ from .seeds import SurfaceSeed
 from .meshSettings import Mesh2D, Mesh3D
 
 from .radialGrid import RadialGrid, RadialMesh
+
+from .axisymmetricGrid import AxisymmetricGrid

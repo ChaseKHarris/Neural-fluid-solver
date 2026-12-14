@@ -7,6 +7,7 @@ from .steppedMesh import GradedAnnulusMesher
 from .settings import SeededMesher
 from .radialPrisms import RadialPrismMesher
 from .mesh import Mesh
+from .axisymmetricGrid import AxisymmetricGrid
 
 
 @dataclass(frozen=True)
@@ -15,9 +16,15 @@ class Mesh2D:
     plane: AxisPlane = AxisPlane()
     cellsX: int | None = None
     cellsY: int | None = None
+    radialCells: int | None = None
+    axialCells: int | None = None
 
-    def generate(self, geometry, mesher=None) -> Mesh:
+    def generate(self, geometry, mesher=None) -> Mesh | AxisymmetricGrid:
         """Dispatch to the selected 2D meshing algorithm."""
+        if self.radialCells is not None or self.axialCells is not None:
+            if not isinstance(geometry, AnnularDomain) or mesher is not None or self.plane.axis != 'y' or self.plane.coordinate != 0 or self.radialCells is None or self.axialCells is None or self.cellsX is not None or self.cellsY is not None:
+                raise ValueError('Orthogonal annular FV requires radial/axial counts and y=0')
+            return AxisymmetricGrid(geometry, self.radialCells, self.axialCells)
         if isinstance(geometry, Rectangle):
             if mesher is not None or self.cellsX is None or self.cellsY is None:
                 raise ValueError("Rectangle requires cellsX and cellsY")

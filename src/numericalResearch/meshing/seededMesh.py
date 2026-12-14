@@ -14,7 +14,8 @@ def meshSeededSection(geometry, coordinate, seeds=BundleSeeds(), zones=(), axis=
     h=seeds.fluidSpacing(geometry)
     if axis=='z':
         return meshInflatedSection(geometry,coordinate,h,zones,seeds=seeds,**options)
-    if zones: raise ValueError('Inflation currently requires a transverse plane')
+    if zones or seeds.surfaceSeeds:
+        raise ValueError('Inflation and named transverse surface seeds require a transverse plane')
     return meshFittedSection(geometry,coordinate,h,axis=axis,**options)
 
 
