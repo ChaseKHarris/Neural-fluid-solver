@@ -1,16 +1,15 @@
 {
-  "status": "proposed_common_inputs",
+  "status": "single_helix_comparison_inputs",
   "geometry": {
     "pinDiameter": 0.00762,
-    "pinPitch": 0.010944,
     "rings": 0,
-    "length": 0.1016,
-    "outerSize": 0.008,
+    "length": 0.0508,
+    "outerSize": 0.00561,
     "outerShape": "circle",
     "wireDiameter": 0.0015,
-    "wireOverlap": 0.00015,
-    "wrapPitch": 0.1016,
-    "junctionFill": 0.5
+    "wireOverlap": 0.0001,
+    "wrapPitch": 0.0508,
+    "junctionFill": 0.7
   },
   "fluid": {
     "density": 1000,
@@ -19,43 +18,46 @@
     "specificHeat": 4180
   },
   "boundaryConditions": {
-    "inletMeanAxialVelocity": 0.6,
-    "inletProfile": "uniform axial interior, zero transverse; wall no-slip at intersections",
+    "inletMeanAxialVelocity": 0.8,
+    "inletProfile": "axial with 0.5 x/R skew and 0.55 mm clearance taper; area-normalized on common mesh",
     "inletTemperature": 293.15,
     "outletGaugePressure": 0,
-    "pinHeatFluxIntoFluid": 500,
+    "pinHeatFluxIntoFluid": 50000,
     "wireHeatFlux": 0,
     "ductHeatFlux": 0,
     "noSlip": true
   },
   "meshPlan": {
-    "strategy": "RadialPrismMesher",
-    "wireBias": 1,
-    "radialCells": 2,
-    "period": 0.1016,
-    "levels": [
-      {
-        "pinCircumferentialPoints": 96,
-        "wireCircumferentialPoints": 12,
-        "fluidGapDivisor": 6,
-        "axialPlanes": 65,
-        "chordTolerance": 0.000005
-      },
-      {
-        "pinCircumferentialPoints": 144,
-        "wireCircumferentialPoints": 18,
-        "fluidGapDivisor": 9,
-        "axialPlanes": 97,
-        "chordTolerance": 0.000003
-      },
-      {
-        "pinCircumferentialPoints": 216,
-        "wireCircumferentialPoints": 27,
-        "fluidGapDivisor": 13.5,
-        "axialPlanes": 145,
-        "chordTolerance": 0.000002
-      }
+    "strategy": "SingleHelixMeshSettings",
+    "chordTolerance": 0.000035,
+    "minimumPrismQuality": 0.3,
+    "minimumTriangleQuality": 0.3,
+    "maxWallResidual": 0.000075,
+    "meshSizeCandidates": [
+      0.0012,
+      0.001,
+      0.0008
     ],
-    "inflation": "select by wall treatment and convergence; same frozen geometry, common base mesh targets; no mesh yet accepted"
+    "radialOffsetCandidates": [
+      0.0002,
+      0.00022,
+      0.00024
+    ],
+    "axialIntervals": [
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112
+    ],
+    "note": "Protected transverse offset sites, not qualified wall-normal layers. Minimize cell count subject to geometry and shape gates."
+  },
+  "turbulence": {
+    "intensity": 0.05,
+    "lengthScaleFractionHydraulicDiameter": 0.07
   }
 }

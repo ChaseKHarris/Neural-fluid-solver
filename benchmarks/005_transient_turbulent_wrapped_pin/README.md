@@ -1,6 +1,6 @@
 # 005 — Transient turbulent heated wrapped pin
 
-**Status:** planned full 3D numerical reference; initial SST RANS/URANS solver implemented and smoke-tested; physical validation and this benchmark pending.
+**Status:** the initial steady three-closure comparison uses the common revised circular-duct geometry and is implemented in [004](../004_heated_wrapped_pin/README.md). The transient reference and spatial/time convergence studies remain pending.
 
 ![Same wrapped-pin geometry](../shared/wrappedPin.svg)
 
