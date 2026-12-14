@@ -41,3 +41,13 @@ class SST:
         return dict(nut=nut,F1=f1,F2=f2,production=P,omegaProduction=blend(5/9,.44)*P/nut,beta=blend(.075,.0828),sigmaK=blend(.85,1.),sigmaOmega=blend(.5,.856),cross=2*(1-f1)*.856*dot/w)
 
     def viscosity(self,*args): return self.coefficients(*args)['nut']
+
+
+@dataclass(frozen=True)
+class PrescribedSST(SST):
+    """Algebraic SST eddy-viscosity comparison with prescribed k and omega.
+
+    Uses the SST viscosity limiter on the supplied initialized fields but
+    does not solve either turbulence transport equation. It is not a distinct
+    standard RANS SST model; SST() is the transported k-omega formulation.
+    """

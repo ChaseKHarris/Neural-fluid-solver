@@ -47,3 +47,5 @@ from .meshSettings import (MeshSizing, PlanarMeshSettings, AxisymmetricMeshSetti
                            StructuredPlanarMeshSettings, AnnularPrismMeshSettings, GradedMeshSettings)
 
 from .screwVolume import ScrewCutMeshSettings, verifyScrewSymmetry
+
+from .singleHelix import SingleHelixMeshSettings

@@ -6,7 +6,7 @@ import numpy as np
 from scipy.sparse import bmat, diags
 from .flowElements import FlowElements, constrainedSolve
 from .flowBoundary import FlowBoundaries, valueAt
-from .turbulence import Laminar, SST
+from .turbulence import Laminar, SST, PrescribedSST
 
 
 from numericalResearch.materials import Liquid
@@ -131,7 +131,7 @@ class IncompressibleSolver:
         f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
         for it in range(1,s.maxIterations+1):
             c=self._closure(u,k,omega); un,pn=self._momentum(u,c['nut'],rate,old.velocity,time,force); fields=[(u,un,'velocity'),(p,pn,None)]
-            if isinstance(self.model,SST):
+            if isinstance(self.model,SST) and not isinstance(self.model,PrescribedSST):
                 kn,wn,nclip=self._turbulence(un,k,omega,old,rate,time); clipped=max(clipped,nclip); fields.extend([(k,kn,'k'),(omega,wn,'omega')])
             error=0.
             for a,b,name in fields:
