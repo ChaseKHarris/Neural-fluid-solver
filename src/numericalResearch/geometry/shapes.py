@@ -9,6 +9,10 @@ class Cylinder:
     radius: float
     center: tuple[float, float] = (0., 0.)
 
+    def __post_init__(self) -> None:
+        if not np.isfinite([self.radius, *self.center]).all() or self.radius <= 0 or len(self.center) != 2:
+            raise ValueError('Invalid cylindrical dimensions')
+
     def section(self, tolerance: float = 1e-5) -> Polygon:
         """Circular section with a bounded chord error."""
         from .components import circle
@@ -24,6 +28,10 @@ class PolygonSurface:
     apothem: float
     sides: int
     clockingDeg: float = 0.
+
+    def __post_init__(self) -> None:
+        if not np.isfinite([self.apothem, self.clockingDeg]).all() or self.apothem <= 0 or not isinstance(self.sides, int) or self.sides < 3:
+            raise ValueError('Invalid regular polygon')
 
     @property
     def normals(self) -> np.ndarray:
@@ -49,6 +57,10 @@ class HelicalWire:
     clockingDeg: float = 0.
     handedness: int = 1
     axisCenter: tuple[float, float] = (0., 0.)
+
+    def __post_init__(self) -> None:
+        if not np.isfinite([self.orbitRadius, self.diameter, self.pitchLength, self.clockingDeg, *self.axisCenter]).all() or min(self.diameter, self.pitchLength) <= 0 or self.orbitRadius < 0 or self.handedness not in (-1, 1):
+            raise ValueError('Invalid helical shape')
 
     def angle(self, z: float) -> float:
         return np.deg2rad(self.clockingDeg) + self.handedness * 2 * np.pi * z / self.pitchLength
@@ -81,6 +93,10 @@ class Rectangle:
     width: float
     height: float
 
+    def __post_init__(self) -> None:
+        if not np.isfinite([self.width, self.height]).all() or min(self.width, self.height) <= 0:
+            raise ValueError('Invalid rectangle dimensions')
+
     def plot(self):
         """Plot the physical rectangular domain."""
         import matplotlib.pyplot as plt
@@ -90,3 +106,17 @@ class Rectangle:
         ax.set_aspect("equal")
         ax.set(xlabel="x (mm)", ylabel="y (mm)")
         return fig
+
+
+@dataclass(frozen=True)
+class PipeDomain:
+    """Straight circular fluid domain, composed of a cylindrical shape and length."""
+    cylinder: Cylinder
+    length: float
+
+    def __post_init__(self) -> None:
+        if not np.isfinite(self.length) or self.length <= 0:
+            raise ValueError("Positive pipe length required")
+
+    def plot(self, stations: int = 12):
+        return self.cylinder.plot(self.length, stations)

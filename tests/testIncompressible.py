@@ -1,7 +1,8 @@
 import numpy as np
 import pytest
 from numericalResearch.meshing import SectionMesh, PrismMesh, TetMesh
-from numericalResearch.solvers.incompressible import IncompressibleSolver, Liquid, FlowSettings
+from numericalResearch.solvers.incompressible import IncompressibleSolver, FlowSettings
+from numericalResearch.materials import Liquid
 from numericalResearch.solvers.flowBoundary import Boundary
 from numericalResearch.solvers.turbulence import SST
 from numericalResearch.solvers.flowElements import FlowElements

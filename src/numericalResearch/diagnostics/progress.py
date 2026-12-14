@@ -44,6 +44,15 @@ class SolverProgress:
         self._lastPlot = -np.inf
         self._figure = None
 
+    def reset(self) -> None:
+        """Clear progress for a new model configuration."""
+        self.events.clear()
+        self.step = 0
+        self.time = 0.
+        self.dt = 0.
+        self._start = perf_counter()
+        self._lastPlot = -np.inf
+
     def begin(self, time: float, dt: float) -> None:
         """Start a new physical step or steady solve (dt=0)."""
         self.step += 1

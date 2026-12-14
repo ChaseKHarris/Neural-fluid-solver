@@ -6,8 +6,10 @@ from pathlib import Path
 import numpy as np
 
 from .materials import Material, Liquid, Water
-from .geometry import AnnularDomain
+from .geometry import AnnularDomain, PipeDomain
 from .meshing import Mesh, Mesh2D, Mesh3D, PeriodicPrismStencil
+from .meshing.radialGrid import RadialMesh, RadialGrid
+from .solvers.fullyDevelopedPipe import FullyDevelopedPipeSolver, PipeSettings
 from .diagnostics.progress import SolverProgress
 from .solvers.incompressible import IncompressibleSolver, FlowSettings, FlowResult
 from .solvers.flowBoundary import Boundary
@@ -101,9 +103,11 @@ class Model:
         self.solver = None
         self.solverSettings = None
         self._state = None
+        if self.progress.events:
+            self.progress.reset()
         self.results = ModelResults(self.progress)
 
-    def generateMesh(self, settings: Mesh2D | Mesh3D, mesher=None):
+    def generateMesh(self, settings: Mesh2D | Mesh3D | RadialMesh, mesher=None):
         """Generate the mesh from the selected geometry and dimension-specific controls."""
         mesh = settings.generate(self.geometry, mesher)
         self.mesh = mesh
@@ -187,10 +191,33 @@ class Model:
             self.solver = ProjectedFlow(self.geometry, self.mesh, **controls)
         return self.solver
 
+    def configurePipe(self, settings: PipeSettings) -> FullyDevelopedPipeSolver:
+        """Configure the reduced fully-developed circular pipe problem."""
+        self._checkFlow()
+        if not isinstance(self.geometry, PipeDomain) or not isinstance(self.mesh, RadialGrid):
+            raise TypeError("Reduced pipe solver requires a radial pipe mesh")
+        inlet = self.boundaries["inlet"]
+        wall = self.boundaries["wall"]
+        if not isinstance(inlet, DevelopedInlet) or not isinstance(wall, Boundary):
+            raise ValueError("Pipe solver requires mean inlet velocity and heated wall")
+        if self.boundaries["outlet"] != Boundary.outlet(0.):
+            raise ValueError("Pipe outlet pressure must be zero")
+        if not isinstance(wall.heatFlux, (int, float)) or wall.heatFlux <= 0 or wall != Boundary.noSlip(3, heatFlux=wall.heatFlux):
+            raise ValueError("Pipe requires positive uniform heat flux on a stationary wall")
+        self._invalidate()
+        self.solverSettings = settings
+        self.solver = FullyDevelopedPipeSolver(
+            self.mesh, self.geometry.length, self.material, inlet.meanVelocity,
+            wall.heatFlux, inlet.temperature, settings, self.progress,
+        )
+        return self.solver
+
     def step(self, dt: float | None = None):
         """Advance one timestep, retain the latest accepted state and diagnostics."""
         if self.solver is None:
             raise RuntimeError("Configure a solver first")
+        if isinstance(self.solver, FullyDevelopedPipeSolver):
+            raise TypeError('Reduced pipe solver is steady only')
         if isinstance(self.solver, IncompressibleSolver):
             if dt is None:
                 raise ValueError("General transient solver requires a timestep")
@@ -213,8 +240,13 @@ class Model:
                                    omega=self.solver.omega.copy(), metrics=metrics)
         return metrics
 
-    def steady(self) -> FlowResult:
-        """Solve steady general flow and heat transfer with the current initial state."""
+    def steady(self) -> FlowResult | dict:
+        """Solve a configured steady flow model."""
+        if isinstance(self.solver, FullyDevelopedPipeSolver):
+            result = self.solver.steady()
+            self.results.latest = result
+            self.results.history.append({key: value for key, value in result.items() if np.isscalar(value)})
+            return result
         if not isinstance(self.solver, IncompressibleSolver):
             raise TypeError("Steady flow requires the general incompressible solver")
         result = self.solver.steady(self._state)

@@ -3,7 +3,10 @@ Radial finite volumes; axial reconstruction is exact for this reduced PDE.
 """
 import numpy as np
 from scipy.sparse import diags
-from numericalResearch.geometry.radial import RadialGrid
+from numericalResearch.meshing.radialGrid import RadialGrid
+from numericalResearch.materials import Liquid
+from numericalResearch.diagnostics.progress import SolverProgress
+from dataclasses import dataclass
 from numericalResearch.solvers.linear import solveLinear, jacobiPreconditioner
 from numericalResearch.diagnostics.convergence import relativeError
 
@@ -24,31 +27,35 @@ def pipeExactProfiles(r, inputs):
             inputs['heatFlux']*R/inputs['conductivity']*(s**2-s**4/4-7/24))
 
 
-def pipeRadialSolve(n, diameter, length, meanVelocity, density, viscosity, conductivity, specificHeat, heatFlux, inletBulkTemperature, *, method='lu', tolerance=1e-9, maxIterations=None):
+def pipeRadialSolve(grid: RadialGrid, diameter: float, length: float, meanVelocity: float, density: float, viscosity: float, conductivity: float, specificHeat: float, heatFlux: float, inletBulkTemperature: float, *, method: str = 'lu', tolerance: float = 1e-9, maxIterations: int | None = None, progress: SolverProgress | None = None) -> dict:
     """Predict pressure gradient at specified bulk velocity. Same equations for LU/CG/GMRES."""
     inputs = dict(diameter=diameter, length=length, meanVelocity=meanVelocity, density=density,
                   viscosity=viscosity, conductivity=conductivity, specificHeat=specificHeat,
                   heatFlux=heatFlux, inletBulkTemperature=inletBulkTemperature)
     if not all(np.isfinite(x) and x > 0 for x in inputs.values()):
         raise ValueError('Positive finite SI inputs required (heated flow only)')
-    grid = RadialGrid(diameter/2, n)
+    if not np.isclose(grid.radius, diameter / 2, rtol=1e-12, atol=0):
+        raise ValueError('Radial mesh and pipe diameter mismatch')
+    n = grid.cells
+    if progress is not None:
+        progress.begin(0., 0.)
     R, dr, r, a = grid.radius, grid.spacing, grid.centers, grid.weights
     g = grid.faces[1:-1]/dr
     K = diags([-g, np.r_[0,g]+np.r_[g,0], -g], [-1,0,1], format='csr')
     wall = np.zeros(n)
     wall[-1] = 2*R/dr
     M = K + diags(wall)
-    def solve(A,b):
+    def solve(A, b, stage: str):
         pre = None if method == 'lu' else jacobiPreconditioner(A)
-        return solveLinear(A,b,method=method,preconditioner=pre,rtol=tolerance,maxIterations=maxIterations)
+        return solveLinear(A,b,method=method,preconditioner=pre,rtol=tolerance,maxIterations=maxIterations, progress=progress, stage=stage)
     # Unit forcing solution; scale to the prescribed integrated flow, not analytical gradient.
-    momentum = solve(M, a)
+    momentum = solve(M, a, 'momentum')
     forcing = meanVelocity/(np.dot(momentum.solution,a)/a.sum())
     u = forcing*momentum.solution
     G = 2*heatFlux/(density*specificHeat*meanVelocity*R)
     rhs = -density*specificHeat*G/conductivity*u*a
     rhs[-1] += R*heatFlux/conductivity
-    energy = solve(K[1:,1:],rhs[1:])
+    energy = solve(K[1:,1:], rhs[1:], 'temperature')
     T = np.r_[0.,energy.solution]
     thermalResidual = np.linalg.norm(K@T-rhs)/np.linalg.norm(rhs)
     T -= np.dot(u*a,T)/np.dot(u,a)
@@ -77,3 +84,36 @@ def reconstructPipeFields(solution, inputs, z):
                 wallTemperature=bulk+solution['wallToBulkTemperature'],
                 temperature=bulk[:,None]+np.asarray(solution['temperatureRelativeBulk'])[None,:])
 
+
+
+@dataclass(frozen=True)
+class PipeSettings:
+    """Linear solution options for the reduced steady pipe equations."""
+    method: str = "lu"
+    tolerance: float = 1e-9
+    maxIterations: int | None = None
+
+
+class FullyDevelopedPipeSolver:
+    """Steady radial finite-volume momentum and heat, with axial reconstruction."""
+    def __init__(self, mesh: RadialGrid, length: float, liquid: Liquid,
+                 speed: float, heatFlux: float, inletTemperature: float,
+                 settings: PipeSettings, progress: SolverProgress) -> None:
+        self.mesh = mesh
+        self.length = length
+        self.liquid = liquid
+        self.speed = speed
+        self.heatFlux = heatFlux
+        self.inletTemperature = inletTemperature
+        self.settings = settings
+        self.progress = progress
+
+    def steady(self) -> dict:
+        """Solve on the provided radial mesh, without creating another mesh."""
+        return pipeRadialSolve(
+            self.mesh, 2 * self.mesh.radius, self.length, self.speed,
+            self.liquid.density, self.liquid.viscosity, self.liquid.conductivity,
+            self.liquid.specificHeat, self.heatFlux, self.inletTemperature,
+            method=self.settings.method, tolerance=self.settings.tolerance,
+            maxIterations=self.settings.maxIterations, progress=self.progress,
+        )

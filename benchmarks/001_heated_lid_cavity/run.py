@@ -161,7 +161,7 @@ def summarizeCavityStudy(config: dict, out: Path) -> dict:
     U=config['boundaryConditions']['lidVelocity']
     Q=config['boundaryConditions']['bottomHeatFluxIntoFluid']
     end=config['study']['endTime']
-    liquid=Liquid(**config['fluid'])
+    liquid=Water(**config['fluid'])
     y=np.linspace(0,L,10000)
     analytical=dict(wallRise=float(2*Q/liquid.conductivity*np.sqrt(liquid.alpha*end/np.pi)),meanRise=Q*end/(liquid.density*liquid.specificHeat*L),stokesRMS=float(U*np.sqrt(3/8*np.trapezoid(erfc(y/(2*np.sqrt(liquid.nu*end)))**2,y)/L)))
     pairs=[]

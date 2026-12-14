@@ -4,9 +4,13 @@ from pathlib import Path
 from time import perf_counter
 import numpy as np
 from scipy import __version__ as scipyVersion
-from numericalResearch.solvers.fullyDevelopedPipe import pipeExact, pipeExactProfiles, pipeRadialSolve, reconstructPipeFields
+from numericalResearch.solvers.fullyDevelopedPipe import pipeExact, pipeExactProfiles, PipeSettings, reconstructPipeFields
 from numericalResearch.diagnostics.convergence import observedOrder, relativeError
-from numericalResearch.geometry.radial import RadialGrid
+from numericalResearch import Model, DevelopedInlet, Water
+from numericalResearch.geometry import Cylinder, PipeDomain
+from numericalResearch.meshing.radialGrid import RadialGrid, RadialMesh
+from numericalResearch.solvers import Boundary
+from numericalResearch.diagnostics.progress import SolverProgress
 
 import argparse
 
@@ -22,6 +26,23 @@ FIELDS = ('r','velocity','temperatureRelativeBulk')
 REFERENCE_SETTINGS = dict(method='lu',tolerance=1e-9)
 
 
+def solvePipe(inputs: dict, cells: int, method: str = "lu", tolerance: float = 1e-9,
+              *, progress: SolverProgress | None = None) -> dict:
+    """Construct the reduced pipe model using explicit geometry, mesh and BCs."""
+    geometry = PipeDomain(Cylinder(inputs["diameter"] / 2), inputs["length"])
+    liquid = Water(density=inputs["density"], viscosity=inputs["viscosity"],
+                   conductivity=inputs["conductivity"], specificHeat=inputs["specificHeat"])
+    model = Model(geometry, liquid, progress=progress or SolverProgress(console=False))
+    model.generateMesh(RadialMesh(cells))
+    model.setBoundaries({
+        "inlet": DevelopedInlet(inputs["meanVelocity"], inputs["inletBulkTemperature"]),
+        "outlet": Boundary.outlet(0.),
+        "wall": Boundary.noSlip(3, heatFlux=inputs["heatFlux"]),
+    })
+    model.configurePipe(PipeSettings(method=method, tolerance=tolerance))
+    return model.steady()
+
+
 def generateReference(config: dict) -> dict:
     """Run at least three systematically refined meshes; fail acceptance on bad evidence."""
     # Geometry and discretization.
@@ -32,7 +53,7 @@ def generateReference(config: dict) -> dict:
     # Solver and physical conditions.
     exact = pipeExact(**inputs)
     # Integrate the model or solve each refinement level.
-    runs = [pipeRadialSolve(n,**inputs,**REFERENCE_SETTINGS) for n in ns]
+    runs = [solvePipe(inputs, n, **REFERENCE_SETTINGS) for n in ns]
     fine = runs[-1]
     coarse = runs[-2]
     # Postprocess and persist numerical evidence.
@@ -67,7 +88,7 @@ def compareExperiment(config: dict, reference: dict, *, cells: int = 16, method:
     times=[]
     for _ in range(repeats):
         start=perf_counter()
-        candidate=pipeRadialSolve(cells,**inputs,method=method,tolerance=tolerance)
+        candidate=solvePipe(inputs, cells, method=method, tolerance=tolerance)
         times.append(perf_counter()-start)
     fine=reference['finestRadialField']
     r=np.asarray(candidate['r'])

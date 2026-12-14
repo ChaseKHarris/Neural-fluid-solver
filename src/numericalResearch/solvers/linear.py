@@ -78,7 +78,7 @@ def jacobiPreconditioner(matrix, *, requirePositive=True):
 
 def solveLinear(matrix, rhs, *, method="cg", preconditioner=None, initialGuess=None,
                 rtol=1e-9, atol=0.0, maxIterations=None, restart=None,
-                raiseOnFailure=True):
+                raiseOnFailure=True, progress=None, stage: str = 'linear'):
     """Solve a real square A [B/X] x [X] = b [B], with consistent units.
     matrix: dense/sparse array or LinearOperator; rhs and initialGuess: vectors.
     CG requires SPD A and compatible SPD preconditioner; GMRES allows general
@@ -99,14 +99,23 @@ def solveLinear(matrix, rhs, *, method="cg", preconditioner=None, initialGuess=N
     if method == "lu":
         if preconditioner is not None or initialGuess is not None:
             raise ValueError("LU does not accept an initial guess or preconditioner")
-        return SparseFactorization(matrix).solve(b, rtol=rtol, atol=atol, raiseOnFailure=raiseOnFailure)
+        result = SparseFactorization(matrix).solve(b, rtol=rtol, atol=atol, raiseOnFailure=raiseOnFailure)
+        if progress is not None:
+            progress.emit(stage, 'relative algebraic residual', result.relativeResidual, method='LU')
+        return result
     pre = None if preconditioner is None else _operator(preconditioner)
     if pre is not None and pre.shape != op.shape:
         raise ValueError("Preconditioner shape mismatch")
     count = 0
-    def callback(_):
+    def callback(value):
         nonlocal count
         count += 1
+        if progress is not None:
+            if method == 'cg':
+                residual = np.linalg.norm(op @ value - b) / max(np.linalg.norm(b), 1e-300)
+                progress.emit(stage, 'relative algebraic residual', residual, count, 'CG')
+            else:
+                progress.emit(stage, 'relative preconditioned residual', float(value), count, 'GMRES')
     start = perf_counter()
     if method == "cg":
         if restart is not None:
@@ -118,6 +127,8 @@ def solveLinear(matrix, rhs, *, method="cg", preconditioner=None, initialGuess=N
                         maxiter=maxIterations, restart=restart, callback=callback,
                         callback_type="pr_norm")
     result = _result(op, b, x, count, perf_counter()-start, info, rtol, atol)
+    if progress is not None:
+        progress.emit(stage, 'relative algebraic residual', result.relativeResidual, count, method.upper())
     if raiseOnFailure and not result.converged:
         raise RuntimeError(f"{method} failed: info={info}, residual={result.relativeResidual:.3e}")
     return result
