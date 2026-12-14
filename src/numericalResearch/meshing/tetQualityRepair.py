@@ -184,14 +184,17 @@ def repairWallVertices(mesh,geometry,target=.3,passes=3):
         if not moves: break
     d=elementQuality(p,t)
     if np.any(d["measure"]<=0): raise RuntimeError("Wall repair inverted a cell")
-    residual,_=geometry.clearance(p[bd].mean(axis=1))
+    z=p[bd,2]
+    physicalWall=~(np.all(np.abs(z-zlo)<1e-13,axis=1)|np.all(np.abs(z-zhi)<1e-13,axis=1))
+    residual,_=geometry.clearance(p[bd[physicalWall]].mean(axis=1))
     bad=np.flatnonzero(d["quality"]<=target)
+    fixed=set(bd.ravel())
     metrics=dict(mesh.metrics,wallRepairHistory=history,
         minimumTetQuality=float(d["quality"].min()),qualityP01=float(np.quantile(d["quality"],.01)),
         minimumVolume=float(d["measure"].min()),volume=float(d["measure"].sum()),
         wallRepairRelativeVolumeChange=float(abs(d["measure"].sum()-original)/original),
-        wallCentroidResidualMax=float(np.max(np.abs(residual))),
-        cellsBelowTarget=len(bad),qualityTargetMet=bool(d["quality"].min()>target),
+        wallCentroidResidualMax=float(np.max(np.abs(residual))) if len(residual) else 0.,
+        cellsBelowTarget=len(bad),badCellsAllBoundaryNodes=sum(all(v in fixed for v in t[i]) for i in bad),qualityTargetMet=bool(d["quality"].min()>target),
         remainingBadCellCenters=p[t[bad]].mean(axis=1).tolist())
     result=TetMesh(p,t,bd,metrics)
     result.bindSurfaces(geometry.components,{name:mesh.surface(name).facets for name in mesh.surfaceNames},approximate=True)
