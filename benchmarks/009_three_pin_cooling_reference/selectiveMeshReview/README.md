@@ -84,3 +84,22 @@ python -u benchmarks/009_three_pin_cooling_reference/runProtectedStripStudy.py -
 ```
 
 The output includes raw geometry, per-trial JSON, matched transverse planes at three elevations and pin-wire junction detail plots. Metric plots use a common 0–0.25 colorbar with upper saturation and red outlines for q < 0.08; physical scaled Jacobian uses 0–1. The local protected-annulus regression passed. No additional CFD calculations were executed.
+
+
+## Radial-first helical strips and regenerated stationary core
+
+Locally measured on the same 27-plane L0 archive. Experimental functions: [radial rows](../../../src/numericalResearch/meshing/helicalRadialMesh.py), [helical column search](../../../src/numericalResearch/meshing/helicalStripSearch.py), [core generation](../../../src/numericalResearch/meshing/coarseCore.py). Direct radial generation inverted cells and is rejected. Staged generation uses Protected B angular correspondence and a 25% displacement toward the new first-two-row target; the transition interface remains fixed. Six-interval case uses nominal pin/wire first distances 110/60 µm and growth 1.4. These are geometric targets, not validated physical wall-normal or y+ spacing.
+
+| Candidate | Nodes | Prisms | Failed frozen q < 0.08 | Minimum frozen q | Minimum scaled J |
+|---|---:|---:|---:|---:|---:|
+| Original | 63342 | 108836 | 825 | 0.02835 | 0.40605 |
+| Protected B | 63342 | 108836 | 249 | 0.03470 | 0.38947 |
+| Staged 6 interval target | 63342 | 108836 | 207 | 0.03620 | 0.35846 |
+| Helical column search | 63342 | 108836 | 192 | 0.03620 | 0.35521 |
+| Rebuilt core 1.2 mm | 58482 | 99476 | 192 | 0.03620 | 0.32778 |
+
+All 192 failures remain in inflation row 1. Search uses 30, 15 and 7.5 µm steps; sampled local scaled-J floor 0.35, reference wall-distance bounds 0.7–1.5. The complete linear strip sweep has positive exact quadratic determinant minimum 3.05174e-12 m³ in the equilateral reference convention. The regenerated stationary core has positive planar areas and relative area error 1.18e-15, with no missing interface edges. The new core inherits the nearest original core metric (not re-fitted); 1.2, 0.9, 0.65 and 0.45 mm lattice seeds all produced zero core metric failures. The 1.2 mm candidate is the lowest-node trial.
+
+Gap audit: six shortest polygon-to-polygon clearance lines on each of 27 planes (162 lines), minimum clearance 1.20115 mm, 14 intersected cell intervals across that minimum gap, minimum count over all sampled lines 9, maximum interval length 1.099 mm. These are transverse line intersections, not a full orthogonal gap-resolution or wall-normal grid requirement. Composite pin/wire contact has no internal fluid gap. No positive clearance/contact topology changes have yet been benchmarked.
+
+All trials are geometry/mesh research, not production CFD or mesh qualification. The direct generator is not robust to arbitrary concave contours; the accepted geometric candidate depends on the archived seed and original stationary support. The complete local benchmark scripts, numerical JSON and generated plots were provided separately in the development session. GitHub module versions have not yet been CI-verified.
