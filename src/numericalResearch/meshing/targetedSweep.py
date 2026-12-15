@@ -20,7 +20,7 @@ from .inflation import InflationZone
 from .radialPrisms import _radialProfile
 from .targetedSizing import AngularDistribution, GapGrading, WakeSizing, CoreGuideField
 from .targetedRing import TargetedRing
-from .metricQuality import metricPrismQuality, metricSummary
+from .metricQuality import metricPrismQuality, metricSummary, sweptMetricBasis
 
 
 @dataclass(frozen=True)
@@ -91,7 +91,7 @@ class TargetedSweepMesher:
         rows+=rows%2  # wire-tip direction is present in the reference wall row
         reach=pin.radius+(pin.wire.protrusion if pin.wire else 0.)
         if limit<=reach:raise ValueError("No isolated support neighborhood")
-        phases=np.zeros(1) if rigid else self._phases(pin,np.linspace(0.,g.length,17))
+        phases=np.zeros(1) if rigid else self._phases(pin,np.linspace(0.,g.length,65))
         best=None; audit=[]
         # Candidate generation does not enforce the isotropic 0.30 criterion
         # inside a thin, deliberately anisotropic wall layer.
@@ -101,6 +101,17 @@ class TargetedSweepMesher:
             for nr in (rows,rows+2):
                 plan=TargetedRing(pin,profile,radius,N,nr,zones,s.angular,s.grading,s.chordTolerance,rigid=rigid)
                 base,target,_=plan.geometry(phases)
+                # Resolve the actual curved wall before spending cells on
+                # the gap. Check the wall chord midpoints at every design phase.
+                solid=pin.solidSection(0.,s.chordTolerance)
+                wall=base[:,0]
+                mid=(wall+np.roll(wall,-1,axis=1))/2-np.asarray(pin.center)
+                cp,ss=np.cos(phases)[:,None],np.sin(phases)[:,None]
+                local=np.stack((cp*mid[...,0]+ss*mid[...,1],-ss*mid[...,0]+cp*mid[...,1]),axis=-1)+pin.center
+                chordError=float(sh.distance(sh.points(local.reshape(-1,2)),solid.boundary).max())
+                if chordError>.8*s.quality.maxWallResidual:
+                    audit.append(dict(angularPoints=N,radialRows=nr,normalBlend=None,minTriangleQuality=None,wallChordError=chordError,valid=False))
+                    continue
                 tri=plan.triangles(np.arange((nr+1)*N).reshape(nr+1,N))
                 for blend in (1.,.75,.5,.25):
                     xy=base+blend*(target-base)
@@ -114,9 +125,9 @@ class TargetedSweepMesher:
                             c,ss=np.cos(phase),np.sin(phase)
                             interior=(p[1:].reshape(-1,2)-pin.center)@np.array([[c,-ss],[ss,c]])+pin.center
                             if np.any(sh.contains_xy(solid,*interior.T)):positive=False;break
-                    audit.append(dict(angularPoints=N,radialRows=nr,normalBlend=blend,minTriangleQuality=qmin,valid=bool(positive)))
+                    audit.append(dict(angularPoints=N,radialRows=nr,normalBlend=blend,minTriangleQuality=qmin,wallChordError=chordError,valid=bool(positive)))
                     if not positive or qmin<.025:continue
-                    score=N*nr*(1+1.5*(1-blend))*(1+.02/max(qmin,.025))
+                    score=N*nr*(1+3*(1-blend))*(1+.02/max(qmin,.025))
                     if best is None or score<best[0]:
                         plan.blend=blend;best=(score,plan)
                     break
@@ -146,21 +157,49 @@ class TargetedSweepMesher:
             phase=self._phases(plan.pin,zmid)[np.arange(len(ids))%nz]
             # _wall accepts arbitrary broadcast-compatible coordinate arrays.
             r,_,normal,tags=plan._wall(theta,phase)
-            axes[ids,:2,0]=normal
-            axes[ids,:2,1]=np.column_stack((-normal[:,1],normal[:,0]))
             strip=np.repeat(np.arange(plan.rows),2*plan.count*nz)
             gap=plan.radius-r
+            L=plan.inflationLayers
+            near=strip<L
+            er=np.column_stack((np.cos(theta),np.sin(theta)))
+            et=np.column_stack((-np.sin(theta),np.cos(theta)))
+            radialPosition=np.linalg.norm(p,axis=1)
             normalSize=gap/plan.rows
+            H=np.full(len(ids),0.)
             for zone in plan.zones:
                 selected=tags==zone.surface
                 j=np.minimum(strip,zone.layers-1)
                 target=zone.firstHeight*zone.growth**j
-                normalSize=np.where(selected&(strip<zone.layers),target,normalSize)
-            spacing[ids,0]=np.maximum(normalSize,1e-8)
+                normalSize=np.where(selected&near,target,normalSize)
+                H=np.where(selected,zone.distances[-1],H)
+            # Gap rows have their own radial length scale and a less
+            # aggressive metric than the wall-normal blocks.
+            offsets=plan.grading.fractions(plan.rows-L,plan.rigid)
+            k=np.clip(strip-L,0,len(offsets)-2)
+            normalSize=np.where(near,normalSize,np.maximum(gap-H,.05*gap)*(offsets[k+1]-offsets[k]))
             origin=plan.pin.wire.angle(0.) if plan.pin.wire else 0.
             hand=plan.pin.wire.handedness if plan.pin.wire else 1
-            tang=2*np.pi/plan.count*np.maximum(r,plan.pin.radius)*plan.angular.derivative(theta,phase+origin,hand)
+            kappa=hand*2*np.pi/plan.pin.wire.pitchLength if plan.pin.wire else 0.
+            # Wall-normal basis must follow the 3D screw surface, not just
+            # the XY polygon normal. A thin layer may legitimately translate
+            # by many layer heights between axial stations.
+            n2=np.where(near[:,None],normal,er)
+            derivative=plan.angular.derivative(theta,phase+origin,hand)
+            taper=np.clip((strip-L+.5)/(plan.rows-L),0.,1.)
+            thetaRate=np.full(len(ids),kappa) if plan.rigid else kappa*(1-derivative)*(1-taper)
+            # At constant local ray: r_theta=-r*n·e_theta/(n·e_r).
+            dotR=np.maximum(np.sum(normal*er,axis=1),.12)
+            rTheta=-r*np.sum(normal*et,axis=1)/dotR
+            radialRate=rTheta*(thetaRate-kappa)*(1-taper)
+            sweepRate=radialRate[:,None]*er+(radialPosition*thetaRate)[:,None]*et
+            basis,nscale,zscale=sweptMetricBasis(n2,sweepRate)
+            axes[ids]=basis
+            spacing[ids,0]=np.maximum(normalSize/nscale,1e-8)
+            angularScale=np.where(plan.rigid,derivative,derivative+(1-derivative)*taper)
+            arcFactor=np.where(near,1/dotR,1.)
+            tang=2*np.pi/plan.count*radialPosition*angularScale*arcFactor
             spacing[ids,1]=np.maximum(tang,1e-8)
+            spacing[ids,2]=s.axialSpacing*zscale
         return axes,spacing
 
     def generate(self,geometry: Domain) -> PrismMesh:
@@ -247,7 +286,7 @@ class TargetedSweepMesher:
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
                 normalBlend=p.blend,wireBias=s.angular.wireBias,wakeBias=s.angular.wakeBias) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
-            geometryRefinement="targeted contour normal patch blocks; rigid screw sweep" if rigid else "phase-dependent patch blocks; stationary guided core",
+            geometryRefinement="nested patch-specific offset contours and aligned columns; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,
             gapGuidePaths=[] if guides is None else guides.gapPaths)
         return mesh

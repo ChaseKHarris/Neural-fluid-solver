@@ -27,10 +27,34 @@ class TargetedRing:
             self._patchShapes.append(self.pin.wire.section(self.pin,0.,self.chordTolerance))
             self._names.append(self.pin.wire.name)
         self._zones={z.surface:z for z in self.zones}
+        self.inflationLayers=max(z.layers for z in self.zones)
+        self._offsetProfiles=[self.profile]
+        # Nested, independently offset pin and exposed wire contours. Their
+        # union supplies a continuous transition at the physical junction;
+        # adjacent patches cannot create intersecting inflation columns.
+        for j in range(1,self.inflationLayers+1):
+            polys=[sh.buffer(p,self._zones[name].distances[min(j,self._zones[name].layers)],quad_segs=16)
+                   for name,p in zip(self._names,self._patchShapes)]
+            poly=sh.orient_polygons(sh.union_all(polys))
+            if poly.geom_type!="Polygon":
+                raise ValueError("Inflation offsets must form a connected contour")
+            p=np.asarray(poly.exterior.coords)[:-1]-self.pin.center
+            angle=np.mod(np.arctan2(p[:,1],p[:,0]),2*np.pi)
+            order=np.argsort(angle);angle=angle[order];p=p[order]
+            # Remove duplicate angular rays only when their points coincide
+            # numerically; a genuinely non-star-shaped offset is unsupported.
+            keep=np.r_[True,np.diff(angle)>1e-12]
+            if not np.all(keep) and np.max(np.linalg.norm(p[1:][~keep[1:]]-p[:-1][~keep[1:]],axis=1))>1e-10:
+                raise ValueError("Offset contour is not strictly star-shaped")
+            angle,p=angle[keep],p[keep]
+            b=np.roll(p,-1,axis=0)
+            if np.any(p[:,0]*b[:,1]-p[:,1]*b[:,0]<=0):
+                raise ValueError("Offset contour is not strictly star-shaped")
+            self._offsetProfiles.append((angle,p))
 
     @property
     def angles(self):
-        return (np.arange(self.count)[None,:]+.5*((np.arange(self.rows+1)-self.rows)%2)[:,None])*2*np.pi/self.count
+        return np.broadcast_to(np.arange(self.count)[None,:]*2*np.pi/self.count,(self.rows+1,self.count))
 
     def _wall(self,theta,phase):
         local=theta-phase
@@ -63,28 +87,28 @@ class TargetedRing:
         hand=self.pin.wire.handedness if self.pin.wire else 1
         biased=self.angular.map(theta,phase+origin,hand) if self.pin.wire else theta
         f=self.grading.fractions(self.rows,twoSided=self.rigid)[None,:,None]
-        # Do not rotate the stationary support boundary of a multi-pin core.
-        outer=biased if self.rigid else theta
-        ray=biased+(outer-biased)*f
-        r,d,_,_=self._wall(ray,phase)
-        base=np.asarray(self.pin.center)+(r+f*(self.radius-r))[...,None]*d
-        r,d,normal,tags=self._wall(biased,phase)
-        wall=np.asarray(self.pin.center)+r[...,None]*d
-        outerXY=np.asarray(self.pin.center)+self.radius*np.stack((np.cos(outer),np.sin(outer)),axis=-1)
+        L=self.inflationLayers
+        # Aligned angular columns through every wall-normal offset layer.
+        # Only the gap/core transition needs to taper to the stationary ring.
+        taper=np.clip((np.arange(self.rows+1)-L)/(self.rows-L),0.,1.)[None,:,None]
+        ray=biased if self.rigid else biased+(theta-biased)*taper
+        r,d,_,tags=self._wall(ray,phase)
+        center=np.asarray(self.pin.center)
+        base=center+(r+f*(self.radius-r))[...,None]*d
         requested=base.copy()
-        for name,zone in self._zones.items():
-            # Each staggered row has its own ray; normal columns are evaluated
-            # at that row's wall ray, not falsely treated as coincident nodes.
-            H=zone.distances[-1]
-            scale=np.minimum(1.,.70*(self.radius-r)/H)
-            for j in range(1,self.rows):
-                if j<=zone.layers:
-                    target=wall[:,j]+(zone.distances[j]*scale[:,j])[...,None]*normal[:,j]
-                else:
-                    end=wall[:,j]+(H*scale[:,j])[...,None]*normal[:,j]
-                    fraction=self.grading.fractions(self.rows-zone.layers,self.rigid)[j-zone.layers]
-                    target=end+fraction*(outerXY[:,j]-end)
-                requested[:,j]=np.where((tags[:,j]==name)[...,None],target,requested[:,j])
+        for j in range(1,self.rows):
+            local=ray[:,j]-phase[:,0]
+            layer=min(j,L)
+            rOffset=_rayRadius(local.ravel(),self._offsetProfiles[layer]).reshape(local.shape)
+            if j<=L:
+                radius=rOffset
+            else:
+                fraction=self.grading.fractions(self.rows-L,self.rigid)[j-L]
+                radius=rOffset+fraction*(self.radius-rOffset)
+            # Never enter a support ring or duct. The achieved thickness is
+            # measured separately; clipping is not claimed as exact inflation.
+            radius=np.minimum(radius,r[:,j]+.96*(self.radius-r[:,j]))
+            requested[:,j]=center+radius[...,None]*d[:,j]
         requested[:,0]=base[:,0];requested[:,-1]=base[:,-1]
         return base,requested,tags
 
@@ -121,6 +145,8 @@ class TargetedRing:
         strips=[]
         for j,(a,b) in enumerate(zip(ids[:-1],ids[1:])):
             aa,bb=np.roll(a,-1),np.roll(b,-1)
-            strips.append(np.vstack((np.column_stack((a,b,bb)),np.column_stack((a,bb,aa)))) if (j-self.rows)%2 else
-                          np.vstack((np.column_stack((a,b,aa)),np.column_stack((b,bb,aa)))))
+            # Both triangles start with a wall-normal edge. The cyclic
+            # permutation preserves positive orientation and connectivity.
+            strips.append(np.vstack((np.column_stack((a,b,bb)),np.column_stack((bb,aa,a)))) if (j-self.rows)%2 else
+                          np.vstack((np.column_stack((a,b,aa)),np.column_stack((bb,aa,b)))))
         return np.vstack(strips)

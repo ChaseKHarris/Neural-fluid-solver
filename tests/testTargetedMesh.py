@@ -53,3 +53,14 @@ def testTargetedGeometry(addresses):
     assert all(len(mesh.surface(p.name).facets)>0 for p in (*case.geometry()[1],*case.geometry()[2]))
     assert np.all(mesh.targetQualityValues["minimumDeterminant"]>0)
     print("TARGETED_GEOMETRY_TEST",len(addresses),mesh.cellCount,mesh.metrics["qualityTargetMet"],flush=True)
+
+
+def testSweptMetricBasis():
+    from numericalResearch.meshing.metricQuality import sweptMetricBasis
+    normal=np.array([[1.,0.],[0.,1.]])
+    sweep=np.array([[.6,.4],[-.3,.5]])
+    axes,nscale,zscale=sweptMetricBasis(normal,sweep)
+    np.testing.assert_allclose(np.einsum("nji,njk->nik",axes,axes),np.broadcast_to(np.eye(3),axes.shape),atol=1e-14)
+    np.testing.assert_allclose(np.linalg.det(axes),1.)
+    np.testing.assert_allclose(axes[:,2,0],-np.sum(normal*sweep,axis=1)/nscale)
+    np.testing.assert_allclose(axes[:,:,2],np.column_stack((sweep,np.ones(2)))/zscale[:,None])

@@ -44,3 +44,22 @@ def metricSummary(q: dict) -> dict:
     return {k:dict(min=float(v.min()),p01=float(np.quantile(v,.01)),
                    median=float(np.median(v)),p99=float(np.quantile(v,.99)),max=float(v.max()))
             for k,v in q.items()}
+
+
+def sweptMetricBasis(normal: Array,sweep: Array) -> tuple[Array,Array,Array]:
+    """3D orthonormal normal/tangent/sweep basis of a swept transverse contour.
+
+    normal is a unit transverse normal. sweep=dx_perp/dz is prescribed by
+    the geometric map, never fitted to actual element edges. The physical
+    surface normal has axial component -normal.dot(sweep). Returns basis
+    and projection factors for converting transverse and axial target sizes.
+    """
+    slope=np.sum(normal*sweep,axis=-1)
+    n=np.column_stack((normal,-slope))
+    nscale=np.linalg.norm(n,axis=1)
+    n/=nscale[:,None]
+    z=np.column_stack((sweep,np.ones(len(sweep))))
+    zscale=np.linalg.norm(z,axis=1)
+    z/=zscale[:,None]
+    tangent=np.cross(z,n)
+    return np.stack((n,tangent,z),axis=-1),nscale,zscale
