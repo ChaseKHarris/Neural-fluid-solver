@@ -17,6 +17,10 @@ Start with the geometry and boundary-condition figure, then inspect the actual m
 
 The active IDs are stable because they appear in run scripts, saved checkpoints, CI jobs and historical cross-references. The retired ID is not reused. Earlier independent experiments remain under [archive](../archive/README.md) and [research](../research/README.md).
 
+## Current experimental mesh development
+
+[Selective swept refinement and P3 verification — draft PR #2](https://github.com/ChaseKHarris/Neural-fluid-solver/pull/2) · [Measured research report](https://github.com/ChaseKHarris/Neural-fluid-solver/blob/mesh/selective-sweep-refinement/benchmarks/009_three_pin_cooling_reference/selectiveMeshReview/README.md) · [Benchmark execution and artifacts](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49624874958). Research branch only; no production mesh or CFD qualification implied.
+
 ## Figure conventions
 
 - Setup figures are geometry/BC diagrams, clearly distinguished from computed meshes and fields.
