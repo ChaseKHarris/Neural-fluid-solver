@@ -7,6 +7,12 @@ the computed mean/URANS field, not the full turbulent vorticity.
 import numpy as np
 
 
+def wireRelativeAngle(xyz,center,phase,pitch):
+    """Counterclockwise azimuth from the wire centerline at each elevation, rad."""
+    x=np.asarray(xyz)
+    return (np.arctan2(x[...,1]-center[1],x[...,0]-center[0])-phase-2*np.pi*x[...,2]/pitch)%(2*np.pi)
+
+
 def sectionTransport(mesh,state,referenceTemperature):
     n=int(mesh.metrics["sectionNodeCount"])
     z=np.asarray(mesh.metrics["axialPlaneCoordinates"])
@@ -48,7 +54,12 @@ def coolingDiagnostics(solver,result,pins,*,pitch,length,heatFlux,referenceTempe
                         xyz[...,1]-cy-orbit*np.sin(angle))
         local=weight*(radius<=2*diameter)
         if local.sum()<=0: raise RuntimeError("No near-wire quadrature points")
-        near[name]=dict(crossflowRMS=rms(cross,local),axialVorticityRMS=rms(curl[...,2],local),
+        tangent=np.stack((-2*np.pi*orbit/pitch*np.sin(angle),
+                          2*np.pi*orbit/pitch*np.cos(angle),np.ones_like(angle)),axis=-1)
+        tangent/=np.linalg.norm(tangent,axis=-1)[...,None]
+        normalSpeed=np.linalg.norm(u-np.sum(u*tangent,axis=-1)[...,None]*tangent,axis=-1)
+        near[name]=dict(maxWireNormalSpeed=float(normalSpeed[local>0].max()),
+                        crossflowRMS=rms(cross,local),axialVorticityRMS=rms(curl[...,2],local),
                         vorticityRMS=rms(np.linalg.norm(curl,axis=-1),local),
                         volume=float(local.sum()))
         shape=(axialBins,azimuthBins)
@@ -56,7 +67,7 @@ def coolingDiagnostics(solver,result,pins,*,pitch,length,heatFlux,referenceTempe
         faces=f.topology.faceIds(mesh.surface(name).facets,boundaryOnly=True)
         for face in faces:
             for ids,N,pos,A in f.faceRule(face):
-                ang=(np.arctan2(pos[1]-cy,pos[0]-cx)-phase-2*np.pi*pos[2]/pitch)%(2*np.pi)
+                ang=wireRelativeAngle(pos,(cx,cy),phase,pitch)
                 i=min(axialBins-1,max(0,int(pos[2]/length*axialBins)))
                 j=min(azimuthBins-1,int(ang/(2*np.pi)*azimuthBins))
                 w=float(np.linalg.norm(A)); value=float(N@s.temperature[ids])-referenceTemperature
@@ -71,7 +82,9 @@ def coolingDiagnostics(solver,result,pins,*,pitch,length,heatFlux,referenceTempe
         # h is derived from the bin-averaged wall-to-bulk temperature difference.
         h=[[heatFlux/v if v is not None and v>1e-8 else None for v in row]
            for row in averages(delta)]
-        wallMaps[name]=dict(area=area.tolist(),wallRise=averages(tw),
+        wallMaps[name]=dict(azimuthEdgesDeg=np.linspace(0.,360.,azimuthBins+1).tolist(),
+                            axialEdgesM=np.linspace(0.,length,axialBins+1).tolist(),
+                            area=area.tolist(),wallRise=averages(tw),
                             wallToBulk=averages(delta),heatTransferCoefficient=h)
     mass=solver.massFlux.measure(s.velocity,solver.settings.conservation)
     rho=solver.liquid.density

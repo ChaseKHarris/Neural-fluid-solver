@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numericalResearch.geometry import (Cylinder, HelicalWire, PolygonSurface,
     FluidDomain, StructuralDomain, RingPositionGrid)
+from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
 from numericalResearch.meshing import (SingleHelixMeshSettings, VolumeMeshSettings,
     SurfaceSeed, InflationZone, RefinementSettings)
 
@@ -19,7 +20,7 @@ class CoolingCase:
     pinPitch: float=.0127
     ductClearance: float=.0012
     meanSpeed: float=.8
-    heatFlux: float=50_000.
+    heatFlux: float=250_000.
     inletTemperature: float=293.15
     inletRamp: float=.0002
     inletSkew: float=.5
@@ -74,17 +75,20 @@ def meshCandidates(case):
     """
     _,pins,wires,_=case.geometry()
     if len(pins)==1:
-        # Half-pitch counts; each level independently re-samples curved walls.
+        # The first independently re-seeded fine meshes failed the triangle
+        # quality gate. Start with the demonstrated valid section and refine
+        # conformingly, projecting analytic circular boundary midpoints.
         scale=case.spanFraction/.5
-        levels=((.0012,.00020,35e-6,24),(.00085,.00015,22e-6,36),
-                (.00060,.00010,12e-6,52),(.00043,.000075,7e-6,76))
-        return tuple((f"L{i}",SingleHelixMeshSettings(
-            sizeCandidates=(h,h*.9),offsetCandidates=(first,first*1.1,first*1.2),
-            gapRatios=(.8,1.),axialIntervalCandidates=tuple(sorted(set(
-                int(np.ceil(n*scale*f)) for f in (1,1.25,1.5,1.75,2,2.5,3)))),
-            chordTolerance=chord,minQuality=.30,minTriangleQuality=.30,
-            maxWallResidual=75e-6,maxElements=900_000))
-            for i,(h,first,chord,n) in enumerate(levels))
+        base=SingleHelixMeshSettings(sizeCandidates=(.0012,.00108),
+            offsetCandidates=(.00020,.00022,.00024),gapRatios=(.8,1.),
+            axialIntervalCandidates=tuple(sorted(set(int(np.ceil(24*scale*f))
+                for f in (1,1.25,1.5,1.75,2,2.5,3)))),
+            chordTolerance=35e-6,minQuality=.30,minTriangleQuality=.30,
+            maxWallResidual=75e-6,maxElements=900_000)
+        return tuple((f"L{i}",RefinedSingleHelixSettings(base=base,
+            transverseLevels=i,axialFactor=2**i,minimumQuality=.30,
+            maxElements=900_000,projectBoundary=True,optimizeAxial=True))
+            for i in range(4))
     levels=((.0012,32,12,16,96,3,1.e-3,20e-6),
             (.00085,44,16,22,120,4,.7e-3,14e-6),
             (.00060,64,24,32,160,5,.5e-3,9e-6),
