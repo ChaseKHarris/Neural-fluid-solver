@@ -1,0 +1,63 @@
+name: publish archived wrapped-pin field figures
+on:
+  push:
+    paths:
+      - 'benchmarks/shared/archivedFieldGallery.py'
+      - '.github/workflows/publishArchivedFieldGallery.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: archived-field-gallery
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy matplotlib
+      - name: Download measured NPZ archives
+        run: |
+          set -eu
+          mkdir -p .benchmark-artifacts
+          python - <<'PY'
+          import runpy, subprocess
+          from pathlib import Path
+          m=runpy.run_path('benchmarks/shared/archivedFieldGallery.py')
+          root=Path('.benchmark-artifacts')
+          for name,(run,artifact) in m['RUNS'].items():
+              with (root/(name+'.zip')).open('wb') as f:
+                  subprocess.run(['gh','api',f'repos/{__import__("os").environ["GITHUB_REPOSITORY"]}/actions/artifacts/{artifact}/zip'],stdout=f,check=True)
+              subprocess.run(['unzip','-tq',str(root/(name+'.zip'))],check=True)
+          PY
+      - name: Render common-scale measured fields and matched errors
+        run: python benchmarks/shared/archivedFieldGallery.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: measured-field-galleries
+          path: |
+            benchmarks/004_heated_wrapped_pin/fieldGallery/
+            benchmarks/006_coupled_plane_wrapped_pin/fieldGallery/
+            benchmarks/007_pod_wrapped_pin/fieldGallery/
+      - name: Commit actual plots and embed in benchmark READMEs
+        run: |
+          set -eu
+          for d in 004_heated_wrapped_pin 006_coupled_plane_wrapped_pin 007_pod_wrapped_pin; do
+            git add "benchmarks/$d/fieldGallery" "benchmarks/$d/README.md"
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish measured wrapped-pin field plots from retained numerical archives [skip ci]'
+          git push origin HEAD:main
