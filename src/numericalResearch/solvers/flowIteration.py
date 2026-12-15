@@ -237,7 +237,7 @@ class FlowIteration:
                 # In nested mode accept exactly the evaluated input, not an
                 # unevaluated extrapolation or a relaxed nested candidate.
                 fields=fields if nested else plain
-                self.diagnostics['coupledVerification']=True
+                self.diagnostics['coupledVerification']=nested
                 converged=True
                 break
             strictNext = not pseudo and error<=s.inexactLinear.strictWithin*s.tolerance

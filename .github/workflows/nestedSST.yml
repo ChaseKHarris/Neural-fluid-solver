@@ -1,0 +1,69 @@
+name: nested SST verification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/solvers/turbulenceIteration.py'
+      - 'src/numericalResearch/solvers/flowIteration.py'
+      - 'src/numericalResearch/solvers/nonlinear.py'
+      - 'tests/testNestedTurbulence.py'
+      - 'benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py'
+      - 'benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py'
+      - '.github/workflows/nestedSST.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg,compiled]"
+      - name: Verify original coupled gate and regression
+        run: python -m pytest -q -s tests/testNestedTurbulence.py tests/testNonlinear.py tests/testIncompressible.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testAssembly.py tests/testLocalTransientLinear.py
+      - name: Compare nested wrapped-pin trajectories
+        run: |
+          python - <<'PY'
+          import json,runpy
+          m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py')
+          report=m['run']()
+          for name,case in report['cases'].items():
+              print('NESTED_SUMMARY',name,case['accepted'],case['totalIterations'],case['turbulenceEvaluations'],case['turbulenceAndersonAccepted'],case['totalSeconds'],flush=True)
+              assert case['accepted'],name
+              for row in case['history']:
+                  if name=='baseline': continue
+                  assert row['nonlinear']['coupledVerification']
+                  assert max(row['nonlinear']['fieldUpdates'].values())<=m['FLOW'].tolerance
+                  print('NESTED_ERRORS',name,json.dumps(row['fieldErrors']),flush=True)
+                  for field in ('velocity','pressure','temperature','k','omega','nut'):
+                      assert row['fieldErrors'][field+'RelativeL2']<.02,(name,field,row['fieldErrors'])
+                  for key in ('meanStaticPressureDropPa','bulkRiseK','maxPinTemperatureK'):
+                      assert row[key+'RelativeError']<.02,(name,key,row[key+'RelativeError'])
+          PY
+      - name: Compare GMRES restart and pressure preconditioner
+        if: success()
+        run: |
+          python - <<'PY'
+          from dataclasses import replace
+          import runpy
+          m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py')
+          report=m['run'](meshSettings=replace(m['MESH'],transverseLevels=0,axialFactor=1))
+          for name,row in report['methods'].items():
+              assert row['converged'],(name,row)
+              assert row['trueResidual']<1e-8
+              assert row['velocityRelativeDifference']<1e-6
+              assert row['pressureRelativeDifference']<1e-6
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nested-and-momentum-comparison
+          path: |
+            benchmarks/007_pod_wrapped_pin/nestedTurbulenceComparison.json
+            benchmarks/007_pod_wrapped_pin/momentumSensitivity.json
