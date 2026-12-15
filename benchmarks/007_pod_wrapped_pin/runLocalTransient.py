@@ -28,6 +28,8 @@ from numericalResearch.solvers import (ReusedLinearSystems, ReuseSettings, Schur
     AndersonSettings, InexactLinearSettings, TemporalPredictorSettings,
     TurbulenceIterationSettings)
 from numericalResearch.reduction.globalGalerkin import trainGlobal
+from numericalResearch.solvers.stepRetry import StepRetrySettings, StepRetryError, solveAcceptedStep
+from numericalResearch.diagnostics.checkpointRecovery import seedAcceptedPrefix
 
 HERE=Path(__file__).resolve().parent
 B=runpy.run_path(str(HERE/"runTransient.py"))
@@ -54,9 +56,8 @@ REUSE=ReuseSettings(
     schur=SchurSettings(pressureMethod="ilu"),
 )
 # Preserve the existing ILU reference checkpoints and independent timings.
-OUTPUT=HERE/"localNestedTransientResults"
-# Set to True only if you want to continue past a physically rejected step.
-CONTINUE_REJECTED=False
+OUTPUT=HERE/"localConservativeTransientResults"
+RETRY=StepRetrySettings(enabled=True,iterationMultiplier=2)
 # Export summary/plots by default, and optionally all raw checkpoint files.
 EXPORT_RAW=False
 LIVE_PROGRESS=True
@@ -87,7 +88,7 @@ def export(output,raw=EXPORT_RAW):
     print(f"Export: {path}",flush=True)
     return path
 
-def evolve(solver,initial,physical,folder,time=TIME):
+def evolve(solver,initial,physical,folder,time=TIME,retry=RETRY):
     folder.mkdir(parents=True,exist_ok=True)
     progress=SolverProgress(console=LIVE_PROGRESS,every=PROGRESS_EVERY)
     solver.progress=progress
@@ -104,7 +105,7 @@ def evolve(solver,initial,physical,folder,time=TIME):
             raise RuntimeError("Checkpoint mesh or time mismatch")
         if i:
             history.append(row)
-            if not row["accepted"] and not CONTINUE_REJECTED:
+            if not row["accepted"]:
                 raise RuntimeError(f"Existing step {i} failed acceptance. Inspect its diagnostics before continuing.")
     progress.step=len(history)
     print(f"{folder.name}: resuming after {len(history)} / {time.steps} steps",flush=True)
@@ -112,20 +113,24 @@ def evolve(solver,initial,physical,folder,time=TIME):
         t=perf_counter()
         print(f"{folder.name}: solving step {i}/{time.steps}, t={i*time.dt:.6f} s",flush=True)
         try:
-            res=solver.step(state,time.dt,raiseOnFailure=False,previousState=previousState)
-            row=B["metrics"](solver,res,physical,perf_counter()-t);row["step"]=i
+            try:
+                res,row=solveAcceptedStep(solver,state,time.dt,previousState,
+                    lambda result,elapsed:B["metrics"](solver,result,physical,elapsed),retry)
+            except StepRetryError as exc:
+                atomicJson(folder/"failedStep.json",dict(step=i,attempts=exc.attempts))
+                raise
+            row["step"]=i
             row["time"]=float(res.state.time)
-            # Keep nonconverged diagnostic fields separate from restartable checkpoints.
-            if not res.converged:
+            if not row["accepted"]:
                 snapshot(folder/"failedStep.npz",res.state,row)
                 atomicJson(folder/"failedStep.json",row)
-                raise RuntimeError(f"Step {i} failed nonlinear convergence: {res.relativeUpdate:g}")
+                raise RuntimeError(f"Step {i} failed nonlinear or physical acceptance after bounded retry")
+            (folder/"failedStep.npz").unlink(missing_ok=True)
+            (folder/"failedStep.json").unlink(missing_ok=True)
             previousState,state=state,res.state
             snapshot(folder/f"step{i:06d}.npz",state,row)
             history.append(row);atomicJson(folder/"history.json",history)
             print("LOCAL_STEP",json.dumps({k:row[k] for k in ("step","time","elapsedSeconds","iterations","accepted","meanK","meanOmega","meanNut","maxPinTemperatureK")}),flush=True)
-            if not row["accepted"] and not CONTINUE_REJECTED:
-                raise RuntimeError(f"Step {i} failed physical/conservation gate; checkpoint retained")
         finally:
             # Persist partial linear timing and iteration counts even on failure.
             atomicJson(folder/"nonlinearDiagnostics.json",solver.nonlinearDiagnostics)
@@ -161,16 +166,16 @@ def compatibleFields(folder,mesh,time=TIME):
         data[key]=np.stack(vals);del vals
     atomicNPZ(folder/"fields.npz",**data,steps=steps,times=np.asarray(steps)*time.dt,points=mesh.points,cells=mesh.cells)
 
-def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE,execution=EXECUTION):
+def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE,execution=EXECUTION,*,retry=RETRY,recoverySource=None):
     with execution.activate():
-        return _run(output,meshSettings,time,flow,pod,reuse,execution)
+        return _run(output,meshSettings,time,flow,pod,reuse,execution,retry,recoverySource)
 
 
-def _run(output,meshSettings,time,flow,pod,reuse,execution):
+def _run(output,meshSettings,time,flow,pod,reuse,execution,retry,recoverySource):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     if time.steps<2 or len(set([0,*range(time.outputEvery,time.steps+1,time.outputEvery),time.steps]))<3:
         raise ValueError("At least three saved time states required for training and holdout")
-    config=dict(mesh=asdict(meshSettings),time=asdict(time),flow=asdict(flow),pod=asdict(pod),linear=asdict(reuse),execution=asdict(execution))
+    config=dict(mesh=asdict(meshSettings),time=asdict(time),flow=asdict(flow),pod=asdict(pod),linear=asdict(reuse),execution=asdict(execution),retry=asdict(retry),recoverySource=str(Path(recoverySource).resolve()) if recoverySource is not None else None)
     # Normalize tuples to JSON lists before checking restart compatibility.
     config=json.loads(json.dumps(config))
     manifest=output/"settings.json"
@@ -187,7 +192,9 @@ def _run(output,meshSettings,time,flow,pod,reuse,execution):
         meshInfo={k:mesh.metrics[k] for k in ("nodes","prisms","axialStations","minimumPrismQuality","minimumJacobian","triangleMinimum","wallCentroidResidualMax")}
         atomicJson(output/"meshSummary.json",meshInfo);print("MESH",meshInfo,flush=True)
         if not (output/"mesh.npz").exists():atomicNPZ(output/"mesh.npz",points=mesh.points,cells=mesh.cells,pinNodes=mesh.surface("pin").nodeIds)
-        a=evolve(solver,initial,physical,output/"cartesian",time)
+        if recoverySource is not None:
+            seedAcceptedPrefix(recoverySource,output,config,solver,time,loadState,atomicJson)
+        a=evolve(solver,initial,physical,output/"cartesian",time,retry)
         if len(a)!=time.steps:raise RuntimeError("Incomplete full-order reference")
         if not all(x["accepted"] for x in a):raise RuntimeError("Reference is not accepted; refusing to train POD")
         # Use only earlier snapshots, never later held-out states.
@@ -200,7 +207,7 @@ def _run(output,meshSettings,time,flow,pod,reuse,execution):
         atomicJson(output/"referenceAssembly.json",solver.fe.assembly.diagnostics())
         # Release large sparse factors before solving POD.
         full.clear();solver.linearReducer=reducer
-        b=evolve(solver,initial,physical,output/"pod",time)
+        b=evolve(solver,initial,physical,output/"pod",time,retry)
         pfiles=dict(sampled(output/"pod",time))
         errors=[]
         for i,p in files:
