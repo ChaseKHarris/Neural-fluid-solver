@@ -19,7 +19,30 @@ Nonuniform wire-following angular placement; independent pin/wire normal-offset 
 [New mesh-only galleries](targetedMeshReview/README.md)
 
 <!-- targeted-mesh-review:start -->
-Actual generated figures are published from the mesh-only workflow.
+
+**Measured mesh-only results (no CFD solve).**
+
+| Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
+|---|---:|---:|---:|---:|---|
+| L0 | 55640 | 0.10287 | 0.00937 | 0.10628 | False |
+| L1 | 117312 | 0.04649 | 0.00246 | 0.0439 | False |
+| L2 | — | — | — | — | False |
+| L3 | — | — | — | — | False |
+
+![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
+
+### Measured candidate L1 (shape gate: False)
+
+![Actual transverse layers](targetedMeshReview/L1/gapPlanes.png)
+
+![Near-wall nodes](targetedMeshReview/L1/inflationDetail.png)
+
+![Spatial quality metrics](targetedMeshReview/L1/metricPlanes.png)
+
+![3D quality hotspots](targetedMeshReview/L1/hotspots3D.png)
+
+[All levels and measured gap/inflation details](targetedMeshReview/README.md).
+
 <!-- targeted-mesh-review:end -->
 
 ## 3. Mesh controls and spatial quality

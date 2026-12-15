@@ -1,0 +1,3971 @@
+{
+  "case": {
+    "addresses": [
+      [
+        1,
+        1
+      ]
+    ],
+    "pitch": 0.0508,
+    "spanFraction": 0.5,
+    "pinDiameter": 0.00762,
+    "wireDiameter": 0.0015,
+    "overlap": 0.0001,
+    "wireFill": 0.7,
+    "pinPitch": 0.0127,
+    "ductClearance": 0.0012,
+    "meanSpeed": 0.8,
+    "heatFlux": 250000.0,
+    "inletTemperature": 293.15,
+    "inletRamp": 0.0002,
+    "inletSkew": 0.5,
+    "inletIntensity": 0.05,
+    "inletPulse": 0.1
+  },
+  "mode": "meshOnly",
+  "levels": [
+    {
+      "level": "L0",
+      "settings": {
+        "gapTarget": 4,
+        "angularPoints": 64,
+        "axialSpacing": 0.001,
+        "coreSpacing": 0.0012,
+        "coreSizeFactor": 2.5,
+        "pinInflationThickness": 0.00012,
+        "wireInflationThickness": 5e-05,
+        "inflationLayers": 2,
+        "chordTolerance": 3.5e-05,
+        "angular": {
+          "wireBias": 0.42,
+          "wakeBias": 0.16,
+          "wakeOffset": 0.65
+        },
+        "grading": {
+          "growth": 1.35
+        },
+        "wake": {
+          "lengthDiameters": 3.0,
+          "widthDiameters": 1.25,
+          "spacingFactor": 0.65,
+          "phaseSamples": 9
+        },
+        "quality": {
+          "minimumMetricQuality": 0.08,
+          "minimumScaledJacobian": 0.08,
+          "maximumSkewness": 0.985,
+          "maxWallResidual": 7.5e-05
+        },
+        "maxElements": 900000
+      },
+      "meshAccepted": false,
+      "cells": 16640,
+      "nodes": 10800,
+      "stations": 27,
+      "wallResidualUm": 52.227449177074476,
+      "quality": {
+        "measure": {
+          "min": 2.939302838675406e-12,
+          "p01": 3.6420411374333844e-12,
+          "median": 3.947713395070678e-11,
+          "p99": 2.3775217123244595e-10,
+          "max": 2.4120806420434614e-10
+        },
+        "minimumDeterminant": {
+          "min": 5.871444664381521e-12,
+          "p01": 7.2752091830993325e-12,
+          "median": 7.885808990148386e-11,
+          "p99": 4.74925107702393e-10,
+          "max": 4.818284740665341e-10
+        },
+        "quality": {
+          "min": 0.07695992613880093,
+          "p01": 0.08899686473010761,
+          "median": 0.40058495483407197,
+          "p99": 0.7871768694437093,
+          "max": 0.7907086176673915
+        },
+        "scaledJacobian": {
+          "min": 0.15651235861196283,
+          "p01": 0.27434765396022764,
+          "median": 0.7693111447928007,
+          "p99": 0.8993233803111674,
+          "max": 0.8995111773250414
+        },
+        "aspect": {
+          "min": 1.735552018978951,
+          "p01": 1.7559690913795323,
+          "median": 4.299209441007476,
+          "p99": 11.163056727259171,
+          "max": 12.058651659327698
+        },
+        "size": {
+          "min": 0.001085918993172965,
+          "p01": 0.0010859323517388995,
+          "median": 0.0011407732763860287,
+          "p99": 0.001188828324537285,
+          "max": 0.0011888283245372864
+        },
+        "metricQuality": {
+          "min": 0.008273488419785629,
+          "p01": 0.016680131963294043,
+          "median": 0.4149270657301598,
+          "p99": 0.675774054128839,
+          "max": 0.6828338911892124
+        },
+        "skewness": {
+          "min": 0.3506635741621791,
+          "p01": 0.37031999215662176,
+          "median": 0.5165910700502929,
+          "p99": 0.9486260266027776,
+          "max": 0.9829846607689572
+        },
+        "metricCondition": {
+          "min": 3.0954302184733438,
+          "p01": 3.1500587819325685,
+          "median": 6.897691497905536,
+          "p99": 252.92863421722151,
+          "max": 625.7766925622179
+        }
+      },
+      "rings": [
+        {
+          "pin": "pin",
+          "angularPoints": 80,
+          "radialRows": 4,
+          "supportRadius": 0.00561,
+          "normalBlend": 0.75,
+          "wireBias": 0.42,
+          "wakeBias": 0.16
+        }
+      ],
+      "inflation": [
+        {
+          "requestedSurface": "pin",
+          "layers": 2,
+          "firstHeight": 5.1063829787234044e-05,
+          "totalThickness": 0.00012000000000000002,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 67,
+          "retainedNormalBlend": 0.75,
+          "actualFirstHeightMin": 8.887139312796983e-05,
+          "actualFirstHeightMax": 0.00013501753613792287,
+          "actualThicknessMin": 0.00024184069562071736,
+          "actualThicknessMax": 0.0003172926396844675
+        },
+        {
+          "requestedSurface": "wire",
+          "layers": 2,
+          "firstHeight": 2.1276595744680852e-05,
+          "totalThickness": 5.000000000000001e-05,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 13,
+          "retainedNormalBlend": 0.75,
+          "actualFirstHeightMin": 3.57156062202633e-05,
+          "actualFirstHeightMax": 5.054108628285545e-05,
+          "actualThicknessMin": 8.502969369590797e-05,
+          "actualThicknessMax": 0.00012998867867557515
+        }
+      ],
+      "coreQuality": {
+        "targetMet": true,
+        "minimumQuality": null
+      },
+      "axialQualitySearch": [
+        {
+          "intervals": 26,
+          "minimumJacobian": 5.871444664381521e-12,
+          "minimumScaledJacobian": 0.15651235861196283,
+          "minimumQuality": 0.07695992613880093,
+          "positive": true
+        }
+      ],
+      "ringSearch": {
+        "pin": [
+          {
+            "angularPoints": 64,
+            "radialRows": 4,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 4,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0068207354723829544,
+            "valid": true
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 4,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.09543401484103829,
+            "valid": true
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 6,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 64,
+            "radialRows": 6,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.03659657646594347,
+            "valid": true
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 4,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 4,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.10749469303364366,
+            "valid": true
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.041006822576908505,
+            "valid": true
+          }
+        ]
+      },
+      "gapAudit": {
+        "targetCells": 4,
+        "stationChecks": [
+          {
+            "station": 0,
+            "z": 0.0,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    0.003760038067088502,
+                    -0.0009086039836775296
+                  ],
+                  [
+                    0.005445233845138058,
+                    -0.0013477027352860173
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155664,
+                "minInterval": 4.8825280760816005e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705512,
+                  0.13576159060870369,
+                  0.16379852716967144,
+                  0.2545911872070124,
+                  0.5961346969405249,
+                  0.8736976989830593,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    0.005202987584223254,
+                    7.119825221004722e-05
+                  ],
+                  [
+                    0.00560920928723473,
+                    8.473129113491922e-05
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0001575232542247791,
+                "minInterval": 6.103827629591782e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241399,
+                  0.21536660230873844,
+                  0.2168683544883077,
+                  0.22214209440949334,
+                  0.6097036454894137,
+                  0.972372545481027,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.10749469303364366
+          },
+          {
+            "station": 4,
+            "z": 0.003907692307692307,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294646,
+                "endpoints": [
+                  [
+                    0.0037515976886151885,
+                    0.0009428479452629094
+                  ],
+                  [
+                    0.0054478238093824734,
+                    0.0013371948372843225
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155766,
+                "minInterval": 4.88252807608144e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705512,
+                  0.1357615906087037,
+                  0.16379852716967055,
+                  0.254591187207006,
+                  0.5961346969405245,
+                  0.8736976989830396,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460951,
+                "endpoints": [
+                  [
+                    0.004573929230238293,
+                    0.002480991815679938
+                  ],
+                  [
+                    0.0049273315681443546,
+                    0.0026817553649178803
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0001575232542247787,
+                "minInterval": 6.103827629594145e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241475,
+                  0.2153666023087389,
+                  0.21686835448830877,
+                  0.22214209440949542,
+                  0.6097036454894151,
+                  0.9723725454810269,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.1074946930336424
+          },
+          {
+            "station": 9,
+            "z": 0.008792307692307691,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    0.002551905689822469,
+                    0.0029070990377627363
+                  ],
+                  [
+                    0.0037238578527809666,
+                    0.004195206429154106
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155776,
+                "minInterval": 4.882528076081397e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705482,
+                  0.13576159060870374,
+                  0.16379852716967033,
+                  0.25459118720700524,
+                  0.5961346969405241,
+                  0.8736976989830398,
+                  0.9999999999999999
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609533,
+                "endpoints": [
+                  [
+                    0.0023549059728092117,
+                    0.004640104185460344
+                  ],
+                  [
+                    0.0025317037003242987,
+                    0.005006084756919523
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.00015752325422478027,
+                "minInterval": 6.103827629588733e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241405,
+                  0.21536660230873772,
+                  0.21686835448830624,
+                  0.22214209440949104,
+                  0.6097036454894145,
+                  0.9723725454810235,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.10749469303364312
+          },
+          {
+            "station": 13,
+            "z": 0.0127,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    0.0009086039836775299,
+                    0.003760038067088502
+                  ],
+                  [
+                    0.0013477027352860175,
+                    0.005445233845138058
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155664,
+                "minInterval": 4.8825280760816005e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705513,
+                  0.13576159060870369,
+                  0.16379852716967144,
+                  0.2545911872070124,
+                  0.5961346969405249,
+                  0.8736976989830598,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    -7.119825221004689e-05,
+                    0.005202987584223254
+                  ],
+                  [
+                    -8.473129113491889e-05,
+                    0.00560920928723473
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.00015752325422477908,
+                "minInterval": 6.103827629591894e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241399,
+                  0.21536660230873841,
+                  0.2168683544883077,
+                  0.2221420944094934,
+                  0.6097036454894137,
+                  0.972372545481027,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.10749469303364366
+          },
+          {
+            "station": 17,
+            "z": 0.016607692307692306,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294646,
+                "endpoints": [
+                  [
+                    -0.0009428479452629094,
+                    0.0037515976886151885
+                  ],
+                  [
+                    -0.0013371948372843225,
+                    0.0054478238093824734
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155766,
+                "minInterval": 4.88252807608143e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705512,
+                  0.1357615906087037,
+                  0.1637985271696705,
+                  0.254591187207006,
+                  0.5961346969405245,
+                  0.8736976989830396,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460951,
+                "endpoints": [
+                  [
+                    -0.002480991815679938,
+                    0.004573929230238293
+                  ],
+                  [
+                    -0.0026817553649178803,
+                    0.0049273315681443546
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0001575232542247787,
+                "minInterval": 6.103827629594145e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241474,
+                  0.2153666023087389,
+                  0.21686835448830877,
+                  0.2221420944094954,
+                  0.6097036454894151,
+                  0.9723725454810269,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.1074946930336424
+          },
+          {
+            "station": 22,
+            "z": 0.02149230769230769,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294649,
+                "endpoints": [
+                  [
+                    -0.0029070990377627346,
+                    0.00255190568982247
+                  ],
+                  [
+                    -0.00419520642915411,
+                    0.003723857852780962
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155638,
+                "minInterval": 4.882528076081643e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.09357068147705537,
+                  0.13576159060870374,
+                  0.16379852716967175,
+                  0.2545911872070143,
+                  0.5961346969405253,
+                  0.8736976989830714,
+                  0.9999999999999997
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609533,
+                "endpoints": [
+                  [
+                    -0.004640104185460342,
+                    0.0023549059728092143
+                  ],
+                  [
+                    -0.005006084756919521,
+                    0.0025317037003243013
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.00015752325422478027,
+                "minInterval": 6.103827629588733e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241406,
+                  0.21536660230873772,
+                  0.21686835448830624,
+                  0.22214209440949104,
+                  0.6097036454894145,
+                  0.9723725454810254,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.10749469303364634
+          },
+          {
+            "station": 26,
+            "z": 0.0254,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    -0.003760038067088502,
+                    0.0009086039836775301
+                  ],
+                  [
+                    -0.005445233845138058,
+                    0.0013477027352860177
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0005947853011155664,
+                "minInterval": 4.8825280760816005e-05,
+                "intersectionFractions": [
+                  0.0,
+                  0.0935706814770556,
+                  0.13576159060870369,
+                  0.16379852716967144,
+                  0.2545911872070124,
+                  0.5961346969405249,
+                  0.8736976989830602,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    -0.005202987584223254,
+                    -7.119825221004658e-05
+                  ],
+                  [
+                    -0.00560920928723473,
+                    -8.473129113491858e-05
+                  ]
+                ],
+                "resolvedIntervals": 7,
+                "nodesOnProbe": 1,
+                "targetCells": 4,
+                "targetMet": true,
+                "maxInterval": 0.0001575232542247791,
+                "minInterval": 6.103827629591782e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.07904379555241399,
+                  0.21536660230873844,
+                  0.2168683544883077,
+                  0.22214209440949334,
+                  0.6097036454894137,
+                  0.9723725454810249,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.10749469303364334
+          }
+        ],
+        "probeCount": 14,
+        "targetsMet": 14,
+        "minimumIntervals": 7,
+        "smallestGap": {
+          "surfaceA": "wire",
+          "surfaceB": "duct",
+          "gap": 0.0004064470631460951,
+          "endpoints": [
+            [
+              0.004573929230238293,
+              0.002480991815679938
+            ],
+            [
+              0.0049273315681443546,
+              0.0026817553649178803
+            ]
+          ],
+          "resolvedIntervals": 7,
+          "nodesOnProbe": 1,
+          "targetCells": 4,
+          "targetMet": true,
+          "maxInterval": 0.0001575232542247787,
+          "minInterval": 6.103827629594145e-07,
+          "intersectionFractions": [
+            0.0,
+            0.07904379555241475,
+            0.2153666023087389,
+            0.21686835448830877,
+            0.22214209440949542,
+            0.6097036454894151,
+            0.9723725454810269,
+            1.0
+          ]
+        },
+        "inflationZones": [
+          {
+            "requestedSurface": "pin",
+            "layers": 2,
+            "firstHeight": 5.1063829787234044e-05,
+            "totalThickness": 0.00012000000000000002,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 67,
+            "retainedNormalBlend": 0.75,
+            "actualFirstHeightMin": 8.887139312796983e-05,
+            "actualFirstHeightMax": 0.00013501753613792287,
+            "actualThicknessMin": 0.00024184069562071736,
+            "actualThicknessMax": 0.0003172926396844675
+          },
+          {
+            "requestedSurface": "wire",
+            "layers": 2,
+            "firstHeight": 2.1276595744680852e-05,
+            "totalThickness": 5.000000000000001e-05,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 13,
+            "retainedNormalBlend": 0.75,
+            "actualFirstHeightMin": 3.57156062202633e-05,
+            "actualFirstHeightMax": 5.054108628285545e-05,
+            "actualThicknessMin": 8.502969369590797e-05,
+            "actualThicknessMax": 0.00012998867867557515
+          }
+        ],
+        "ringDesign": [
+          {
+            "pin": "pin",
+            "angularPoints": 80,
+            "radialRows": 4,
+            "supportRadius": 0.00561,
+            "normalBlend": 0.75,
+            "wireBias": 0.42,
+            "wakeBias": 0.16
+          }
+        ],
+        "coreQuality": {
+          "targetMet": true,
+          "minimumQuality": null
+        },
+        "radialRows": null,
+        "angularPoints": null,
+        "coreSizeFactor": 2.5,
+        "boundaryLayerQualified": false
+      },
+      "hotspots": {
+        "quality": {
+          "displayThreshold": 0.3,
+          "visibleCells": 4160,
+          "totalCells": 16640,
+          "requestedThreshold": 0.3
+        },
+        "metricQuality": {
+          "displayThreshold": 0.15,
+          "visibleCells": 1222,
+          "totalCells": 16640,
+          "requestedThreshold": 0.15
+        },
+        "scaledJacobian": {
+          "displayThreshold": 0.2,
+          "visibleCells": 26,
+          "totalCells": 16640,
+          "requestedThreshold": 0.2
+        },
+        "skewness": {
+          "displayThreshold": 0.9,
+          "visibleCells": 494,
+          "totalCells": 16640,
+          "requestedThreshold": 0.9
+        }
+      },
+      "seconds": 6.729989601999996
+    },
+    {
+      "level": "L1",
+      "settings": {
+        "gapTarget": 6,
+        "angularPoints": 80,
+        "axialSpacing": 0.0008,
+        "coreSpacing": 0.001,
+        "coreSizeFactor": 2.5,
+        "pinInflationThickness": 0.00012,
+        "wireInflationThickness": 5e-05,
+        "inflationLayers": 3,
+        "chordTolerance": 2.2e-05,
+        "angular": {
+          "wireBias": 0.42,
+          "wakeBias": 0.16,
+          "wakeOffset": 0.65
+        },
+        "grading": {
+          "growth": 1.35
+        },
+        "wake": {
+          "lengthDiameters": 3.0,
+          "widthDiameters": 1.25,
+          "spacingFactor": 0.65,
+          "phaseSamples": 9
+        },
+        "quality": {
+          "minimumMetricQuality": 0.08,
+          "minimumScaledJacobian": 0.08,
+          "maximumSkewness": 0.985,
+          "maxWallResidual": 7.5e-05
+        },
+        "maxElements": 900000
+      },
+      "meshAccepted": false,
+      "cells": 30720,
+      "nodes": 18480,
+      "stations": 33,
+      "wallResidualUm": 53.280418423527905,
+      "quality": {
+        "measure": {
+          "min": 1.5724181471763322e-12,
+          "p01": 2.804788299036459e-12,
+          "median": 3.1740919219591875e-11,
+          "p99": 1.1837977012352148e-10,
+          "max": 1.2183137144843506e-10
+        },
+        "minimumDeterminant": {
+          "min": 3.1423083624034857e-12,
+          "p01": 5.605067419668589e-12,
+          "median": 6.343080946579289e-11,
+          "p99": 2.365692244563169e-10,
+          "max": 2.4346687806482775e-10
+        },
+        "quality": {
+          "min": 0.07041863952029624,
+          "p01": 0.11181288523604191,
+          "median": 0.4880994627432258,
+          "p99": 0.7948408003715207,
+          "max": 0.7988819829726653
+        },
+        "scaledJacobian": {
+          "min": 0.12044487703594238,
+          "p01": 0.2642748309238759,
+          "median": 0.8131904958177764,
+          "p99": 0.899750410376631,
+          "max": 0.8999860122862248
+        },
+        "aspect": {
+          "min": 1.6358680240855603,
+          "p01": 1.6562261086288166,
+          "median": 3.398257546776855,
+          "p99": 9.604479023835182,
+          "max": 11.320801297608226
+        },
+        "size": {
+          "min": 0.0008818435476913053,
+          "p01": 0.000881862710034135,
+          "median": 0.0009210692285764221,
+          "p99": 0.0009659878828949716,
+          "max": 0.0009659878828949724
+        },
+        "metricQuality": {
+          "min": 0.004295483941732736,
+          "p01": 0.010853970161449301,
+          "median": 0.337412652728941,
+          "p99": 0.7550579714580911,
+          "max": 0.7652270256033863
+        },
+        "skewness": {
+          "min": 0.3343737786012582,
+          "p01": 0.37552924268514565,
+          "median": 0.49109810725962166,
+          "p99": 0.9520321231050742,
+          "max": 0.9899595112773609
+        },
+        "metricCondition": {
+          "min": 2.510254575852099,
+          "p01": 2.617801593276229,
+          "median": 8.04520148838331,
+          "p99": 305.85560497226254,
+          "max": 1140.7592435357533
+        }
+      },
+      "rings": [
+        {
+          "pin": "pin",
+          "angularPoints": 80,
+          "radialRows": 6,
+          "supportRadius": 0.00561,
+          "normalBlend": 0.5,
+          "wireBias": 0.42,
+          "wakeBias": 0.16
+        }
+      ],
+      "inflation": [
+        {
+          "requestedSurface": "pin",
+          "layers": 3,
+          "firstHeight": 2.875973636908328e-05,
+          "totalThickness": 0.00011999999999999999,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 67,
+          "retainedNormalBlend": 0.5,
+          "actualFirstHeightMin": 8.230261976416921e-05,
+          "actualFirstHeightMax": 0.00012332712279166869,
+          "actualThicknessMin": 0.0002553167565805672,
+          "actualThicknessMax": 0.0005145824198482384
+        },
+        {
+          "requestedSurface": "wire",
+          "layers": 3,
+          "firstHeight": 1.1983223487118035e-05,
+          "totalThickness": 5e-05,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 13,
+          "retainedNormalBlend": 0.5,
+          "actualFirstHeightMin": 2.824765709652166e-05,
+          "actualFirstHeightMax": 4.4947418940544374e-05,
+          "actualThicknessMin": 0.00012524135888112553,
+          "actualThicknessMax": 0.0001875431055294209
+        }
+      ],
+      "coreQuality": {
+        "targetMet": true,
+        "minimumQuality": null
+      },
+      "axialQualitySearch": [
+        {
+          "intervals": 32,
+          "minimumJacobian": 3.1423083624034857e-12,
+          "minimumScaledJacobian": 0.12044487703594238,
+          "minimumQuality": 0.07041863952029624,
+          "positive": true
+        }
+      ],
+      "ringSearch": {
+        "pin": [
+          {
+            "angularPoints": 80,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 6,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.06847342334166398,
+            "valid": true
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 8,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0033661007279773996,
+            "valid": true
+          },
+          {
+            "angularPoints": 80,
+            "radialRows": 8,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.04023830263772897,
+            "valid": true
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.03801082540562857,
+            "valid": true
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.00395158544652969,
+            "valid": true
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0415249383535352,
+            "valid": true
+          },
+          {
+            "angularPoints": 120,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 120,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.11291093975471518,
+            "valid": true
+          },
+          {
+            "angularPoints": 120,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 120,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 120,
+            "radialRows": 8,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.1150387867879874,
+            "valid": true
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 6,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 6,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.12740327753076028,
+            "valid": true
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0889604980993008,
+            "valid": true
+          }
+        ]
+      },
+      "gapAudit": {
+        "targetCells": 6,
+        "stationChecks": [
+          {
+            "station": 0,
+            "z": 0.0,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    0.003760038067088502,
+                    -0.0009086039836775296
+                  ],
+                  [
+                    0.005445233845138058,
+                    -0.0013477027352860173
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818609,
+                "minInterval": 9.177778262007636e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299359,
+                  0.14412346088418632,
+                  0.15232261362366453,
+                  0.16422855425463617,
+                  0.29104236977496906,
+                  0.5128378478695411,
+                  0.5128905494173649,
+                  0.5129508467946026,
+                  0.8001041033865518,
+                  0.9365882025093317,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    0.005202987584223254,
+                    7.119825221004722e-05
+                  ],
+                  [
+                    0.00560920928723473,
+                    8.473129113491922e-05
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.980822610383442e-05,
+                "minInterval": 7.219896430347192e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485664,
+                  0.17511025201698155,
+                  0.17528788637788606,
+                  0.1755926423396803,
+                  0.2996022151710233,
+                  0.5445561491803893,
+                  0.5508478998425381,
+                  0.558482121411546,
+                  0.8040447915690587,
+                  0.985955225933063,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166398
+          },
+          {
+            "station": 5,
+            "z": 0.00396875,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294644,
+                "endpoints": [
+                  [
+                    0.0037443704790973264,
+                    0.0009711525010902124
+                  ],
+                  [
+                    0.0054375701890019106,
+                    0.0013782977655833802
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818625,
+                "minInterval": 9.177778261736955e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299369,
+                  0.14412346088418665,
+                  0.15232261362366473,
+                  0.1642285542546367,
+                  0.2910423697749692,
+                  0.5128378478695426,
+                  0.5128905494173648,
+                  0.5129508467946018,
+                  0.800104103386552,
+                  0.9365882025093334,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609506,
+                "endpoints": [
+                  [
+                    0.004555062764907435,
+                    0.0025154626215575003
+                  ],
+                  [
+                    0.004906938892444534,
+                    0.002718889281584108
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.980822610383472e-05,
+                "minInterval": 7.219896430316725e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485696,
+                  0.17511025201698338,
+                  0.17528788637788714,
+                  0.17559264233968203,
+                  0.29960221517102226,
+                  0.5445561491803904,
+                  0.5508478998425397,
+                  0.5584821214115466,
+                  0.8040447915690604,
+                  0.9859552259330637,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166337
+          },
+          {
+            "station": 11,
+            "z": 0.00873125,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294644,
+                "endpoints": [
+                  [
+                    0.002573786849243891,
+                    0.0028877445731519467
+                  ],
+                  [
+                    0.0037554331661217404,
+                    0.004166964845751311
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818669,
+                "minInterval": 9.17777826142761e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299406,
+                  0.14412346088418634,
+                  0.15232261362366467,
+                  0.16422855425463706,
+                  0.29104236977496933,
+                  0.5128378478695444,
+                  0.5128905494173649,
+                  0.5129508467945992,
+                  0.800104103386552,
+                  0.9365882025093356,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609577,
+                "endpoints": [
+                  [
+                    0.0023898801163405453,
+                    0.004622188012426496
+                  ],
+                  [
+                    0.0025694366267689558,
+                    0.004986823000740643
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.98082261038342e-05,
+                "minInterval": 7.219896430299816e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.061742978584856695,
+                  0.17511025201698238,
+                  0.17528788637788573,
+                  0.17559264233968117,
+                  0.2996022151710227,
+                  0.5445561491803886,
+                  0.550847899842537,
+                  0.5584821214115471,
+                  0.8040447915690592,
+                  0.9859552259330631,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166381
+          },
+          {
+            "station": 16,
+            "z": 0.0127,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    0.0009086039836775299,
+                    0.003760038067088502
+                  ],
+                  [
+                    0.0013477027352860175,
+                    0.005445233845138058
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.000500066701081861,
+                "minInterval": 9.177778262007636e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299359,
+                  0.14412346088418634,
+                  0.15232261362366453,
+                  0.16422855425463617,
+                  0.29104236977496906,
+                  0.5128378478695411,
+                  0.5128905494173649,
+                  0.5129508467946026,
+                  0.8001041033865519,
+                  0.9365882025093323,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    -7.119825221004689e-05,
+                    0.005202987584223254
+                  ],
+                  [
+                    -8.473129113491889e-05,
+                    0.00560920928723473
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.980822610383442e-05,
+                "minInterval": 7.219896430347192e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485664,
+                  0.17511025201698155,
+                  0.17528788637788606,
+                  0.1755926423396803,
+                  0.2996022151710233,
+                  0.5445561491803893,
+                  0.550847899842538,
+                  0.558482121411546,
+                  0.8040447915690587,
+                  0.985955225933063,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166398
+          },
+          {
+            "station": 21,
+            "z": 0.01666875,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294653,
+                "endpoints": [
+                  [
+                    -0.0009711525010902126,
+                    0.0037443704790973264
+                  ],
+                  [
+                    -0.0013782977655833733,
+                    0.005437570189001913
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818358,
+                "minInterval": 9.177778263883047e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299329,
+                  0.14412346088418643,
+                  0.15232261362366348,
+                  0.1642285542546339,
+                  0.2910423697749683,
+                  0.5128378478695305,
+                  0.512890549417365,
+                  0.5129508467946159,
+                  0.8001041033865507,
+                  0.9365882025093188,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609485,
+                "endpoints": [
+                  [
+                    -0.0025154626215575008,
+                    0.004555062764907435
+                  ],
+                  [
+                    -0.002718889281584108,
+                    0.004906938892444534
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.980822610383393e-05,
+                "minInterval": 7.219896430391178e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485699,
+                  0.1751102520169835,
+                  0.17528788637788908,
+                  0.17559264233968214,
+                  0.2996022151710243,
+                  0.5445561491803906,
+                  0.5508478998425395,
+                  0.5584821214115483,
+                  0.8040447915690603,
+                  0.9859552259330638,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166337
+          },
+          {
+            "station": 27,
+            "z": 0.02143125,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017414627541294644,
+                "endpoints": [
+                  [
+                    -0.0028877445731519467,
+                    0.002573786849243891
+                  ],
+                  [
+                    -0.004166964845751311,
+                    0.0037554331661217404
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818674,
+                "minInterval": 9.17777826142761e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299406,
+                  0.14412346088418634,
+                  0.15232261362366467,
+                  0.16422855425463725,
+                  0.2910423697749697,
+                  0.5128378478695444,
+                  0.5128905494173649,
+                  0.5129508467945992,
+                  0.8001041033865524,
+                  0.9365882025093365,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040644706314609577,
+                "endpoints": [
+                  [
+                    -0.004622188012426496,
+                    0.0023898801163405457
+                  ],
+                  [
+                    -0.004986823000740643,
+                    0.002569436626768956
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.98082261038352e-05,
+                "minInterval": 7.219896430300944e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485671,
+                  0.17511025201698238,
+                  0.17528788637788575,
+                  0.17559264233968117,
+                  0.29960221517102265,
+                  0.5445561491803886,
+                  0.5508478998425369,
+                  0.5584821214115446,
+                  0.8040447915690592,
+                  0.9859552259330631,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166232
+          },
+          {
+            "station": 32,
+            "z": 0.0254,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001741462754129465,
+                "endpoints": [
+                  [
+                    -0.003760038067088502,
+                    0.0009086039836775301
+                  ],
+                  [
+                    -0.005445233845138058,
+                    0.0013477027352860177
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 0.0005000667010818619,
+                "minInterval": 9.17777826183363e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.08805602841299359,
+                  0.14412346088418632,
+                  0.15232261362366453,
+                  0.16422855425463617,
+                  0.29104236977496906,
+                  0.5128378478695421,
+                  0.5128905494173649,
+                  0.512950846794602,
+                  0.8001041033865518,
+                  0.9365882025093323,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004064470631460955,
+                "endpoints": [
+                  [
+                    -0.005202987584223254,
+                    -7.119825221004658e-05
+                  ],
+                  [
+                    -0.00560920928723473,
+                    -8.473129113491858e-05
+                  ]
+                ],
+                "resolvedIntervals": 11,
+                "nodesOnProbe": 1,
+                "targetCells": 6,
+                "targetMet": true,
+                "maxInterval": 9.980822610383442e-05,
+                "minInterval": 7.219896430347192e-08,
+                "intersectionFractions": [
+                  0.0,
+                  0.06174297858485664,
+                  0.17511025201698155,
+                  0.17528788637788606,
+                  0.1755926423396803,
+                  0.2996022151710233,
+                  0.5445561491803893,
+                  0.5508478998425381,
+                  0.558482121411546,
+                  0.8040447915690587,
+                  0.985955225933063,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.06847342334166366
+          }
+        ],
+        "probeCount": 14,
+        "targetsMet": 14,
+        "minimumIntervals": 11,
+        "smallestGap": {
+          "surfaceA": "wire",
+          "surfaceB": "duct",
+          "gap": 0.00040644706314609485,
+          "endpoints": [
+            [
+              -0.0025154626215575008,
+              0.004555062764907435
+            ],
+            [
+              -0.002718889281584108,
+              0.004906938892444534
+            ]
+          ],
+          "resolvedIntervals": 11,
+          "nodesOnProbe": 1,
+          "targetCells": 6,
+          "targetMet": true,
+          "maxInterval": 9.980822610383393e-05,
+          "minInterval": 7.219896430391178e-08,
+          "intersectionFractions": [
+            0.0,
+            0.06174297858485699,
+            0.1751102520169835,
+            0.17528788637788908,
+            0.17559264233968214,
+            0.2996022151710243,
+            0.5445561491803906,
+            0.5508478998425395,
+            0.5584821214115483,
+            0.8040447915690603,
+            0.9859552259330638,
+            1.0
+          ]
+        },
+        "inflationZones": [
+          {
+            "requestedSurface": "pin",
+            "layers": 3,
+            "firstHeight": 2.875973636908328e-05,
+            "totalThickness": 0.00011999999999999999,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 67,
+            "retainedNormalBlend": 0.5,
+            "actualFirstHeightMin": 8.230261976416921e-05,
+            "actualFirstHeightMax": 0.00012332712279166869,
+            "actualThicknessMin": 0.0002553167565805672,
+            "actualThicknessMax": 0.0005145824198482384
+          },
+          {
+            "requestedSurface": "wire",
+            "layers": 3,
+            "firstHeight": 1.1983223487118035e-05,
+            "totalThickness": 5e-05,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 13,
+            "retainedNormalBlend": 0.5,
+            "actualFirstHeightMin": 2.824765709652166e-05,
+            "actualFirstHeightMax": 4.4947418940544374e-05,
+            "actualThicknessMin": 0.00012524135888112553,
+            "actualThicknessMax": 0.0001875431055294209
+          }
+        ],
+        "ringDesign": [
+          {
+            "pin": "pin",
+            "angularPoints": 80,
+            "radialRows": 6,
+            "supportRadius": 0.00561,
+            "normalBlend": 0.5,
+            "wireBias": 0.42,
+            "wakeBias": 0.16
+          }
+        ],
+        "coreQuality": {
+          "targetMet": true,
+          "minimumQuality": null
+        },
+        "radialRows": null,
+        "angularPoints": null,
+        "coreSizeFactor": 2.5,
+        "boundaryLayerQualified": false
+      },
+      "hotspots": {
+        "quality": {
+          "displayThreshold": 0.3,
+          "visibleCells": 4864,
+          "totalCells": 30720,
+          "requestedThreshold": 0.3
+        },
+        "metricQuality": {
+          "displayThreshold": 0.15,
+          "visibleCells": 2144,
+          "totalCells": 30720,
+          "requestedThreshold": 0.15
+        },
+        "scaledJacobian": {
+          "displayThreshold": 0.2,
+          "visibleCells": 64,
+          "totalCells": 30720,
+          "requestedThreshold": 0.2
+        },
+        "skewness": {
+          "displayThreshold": 0.9,
+          "visibleCells": 576,
+          "totalCells": 30720,
+          "requestedThreshold": 0.9
+        }
+      },
+      "seconds": 5.8732266139999965
+    },
+    {
+      "level": "L2",
+      "settings": {
+        "gapTarget": 8,
+        "angularPoints": 104,
+        "axialSpacing": 0.0006,
+        "coreSpacing": 0.0008,
+        "coreSizeFactor": 2.5,
+        "pinInflationThickness": 0.00012,
+        "wireInflationThickness": 5e-05,
+        "inflationLayers": 4,
+        "chordTolerance": 1.2e-05,
+        "angular": {
+          "wireBias": 0.42,
+          "wakeBias": 0.16,
+          "wakeOffset": 0.65
+        },
+        "grading": {
+          "growth": 1.35
+        },
+        "wake": {
+          "lengthDiameters": 3.0,
+          "widthDiameters": 1.25,
+          "spacingFactor": 0.65,
+          "phaseSamples": 9
+        },
+        "quality": {
+          "minimumMetricQuality": 0.08,
+          "minimumScaledJacobian": 0.08,
+          "maximumSkewness": 0.985,
+          "maxWallResidual": 7.5e-05
+        },
+        "maxElements": 900000
+      },
+      "meshAccepted": false,
+      "cells": 93568,
+      "nodes": 53856,
+      "stations": 44,
+      "wallResidualUm": 14.630822592907704,
+      "quality": {
+        "measure": {
+          "min": 2.9656460502044634e-13,
+          "p01": 5.392752143408192e-13,
+          "median": 7.425601050908074e-12,
+          "p99": 4.403730569018501e-11,
+          "max": 4.593318491839283e-11
+        },
+        "minimumDeterminant": {
+          "min": 5.928652585778076e-13,
+          "p01": 1.0780704574395509e-12,
+          "median": 1.4844593092418217e-11,
+          "p99": 8.803541684713684e-11,
+          "max": 9.182548791373035e-11
+        },
+        "quality": {
+          "min": 0.04599640789646203,
+          "p01": 0.06858422359316527,
+          "median": 0.37297021441252176,
+          "p99": 0.772591838710249,
+          "max": 0.7798577520387889
+        },
+        "scaledJacobian": {
+          "min": 0.06891737035098287,
+          "p01": 0.2006515084320714,
+          "median": 0.7883532868466352,
+          "p99": 0.9028498878042192,
+          "max": 0.9030408613170031
+        },
+        "aspect": {
+          "min": 1.8448434110790233,
+          "p01": 1.9348789398001158,
+          "median": 4.567475159869293,
+          "p99": 11.72758814949651,
+          "max": 14.235539680016686
+        },
+        "size": {
+          "min": 0.0006540967854784446,
+          "p01": 0.0006541112077588418,
+          "median": 0.0006750387760627118,
+          "p99": 0.0007189165550939978,
+          "max": 0.0007189165550939984
+        },
+        "metricQuality": {
+          "min": 0.0029192907459502948,
+          "p01": 0.007162115913353948,
+          "median": 0.4149534602930326,
+          "p99": 0.6802383857422176,
+          "max": 0.7010029489249686
+        },
+        "skewness": {
+          "min": 0.3419540997636044,
+          "p01": 0.3710788707173852,
+          "median": 0.5222611260296979,
+          "p99": 0.9730666696267869,
+          "max": 0.9967381345283389
+        },
+        "metricCondition": {
+          "min": 2.92439472158436,
+          "p01": 3.087317830743302,
+          "median": 6.907954053768766,
+          "p99": 511.0547125599694,
+          "max": 2365.918319335695
+        }
+      },
+      "rings": [
+        {
+          "pin": "pin",
+          "angularPoints": 136,
+          "radialRows": 8,
+          "supportRadius": 0.00561,
+          "normalBlend": 0.75,
+          "wireBias": 0.42,
+          "wakeBias": 0.16
+        }
+      ],
+      "inflation": [
+        {
+          "requestedSurface": "pin",
+          "layers": 4,
+          "firstHeight": 1.8091702316114807e-05,
+          "totalThickness": 0.00012000000000000002,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 114,
+          "retainedNormalBlend": 0.75,
+          "actualFirstHeightMin": 4.611915323348762e-05,
+          "actualFirstHeightMax": 4.771205320161326e-05,
+          "actualThicknessMin": 0.00020273940146417564,
+          "actualThicknessMax": 0.0003164674119694443
+        },
+        {
+          "requestedSurface": "wire",
+          "layers": 4,
+          "firstHeight": 7.53820929838117e-06,
+          "totalThickness": 5.000000000000001e-05,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 22,
+          "retainedNormalBlend": 0.75,
+          "actualFirstHeightMin": 1.2555840202286056e-05,
+          "actualFirstHeightMax": 1.9001187910693113e-05,
+          "actualThicknessMin": 8.797070711861003e-05,
+          "actualThicknessMax": 0.0001326248820209087
+        }
+      ],
+      "coreQuality": {
+        "targetMet": true,
+        "minimumQuality": null
+      },
+      "axialQualitySearch": [
+        {
+          "intervals": 43,
+          "minimumJacobian": 5.928652585778076e-13,
+          "minimumScaledJacobian": 0.06891737035098287,
+          "minimumQuality": 0.04599640789646203,
+          "positive": true
+        },
+        {
+          "intervals": 65,
+          "minimumJacobian": 3.9249770515946145e-13,
+          "minimumScaledJacobian": 0.0689150361125724,
+          "minimumQuality": 0.07693157861776918,
+          "positive": true
+        },
+        {
+          "intervals": 86,
+          "minimumJacobian": 2.9672954165591067e-13,
+          "minimumScaledJacobian": 0.06891425724512497,
+          "minimumQuality": 0.09395475554703273,
+          "positive": true
+        },
+        {
+          "intervals": 129,
+          "minimumJacobian": 1.9785636478307423e-13,
+          "minimumScaledJacobian": 0.06891368069915346,
+          "minimumQuality": 0.10403899441505543,
+          "positive": true
+        },
+        {
+          "intervals": 172,
+          "minimumJacobian": 1.4840190035597874e-13,
+          "minimumScaledJacobian": 0.06891347890475301,
+          "minimumQuality": 0.10197684054048357,
+          "positive": true
+        }
+      ],
+      "ringSearch": {
+        "pin": [
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 8,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.025916966227747532,
+            "valid": true
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 10,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 104,
+            "radialRows": 10,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.012530468956978246,
+            "valid": true
+          },
+          {
+            "angularPoints": 136,
+            "radialRows": 8,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 136,
+            "radialRows": 8,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.03916691696073497,
+            "valid": true
+          },
+          {
+            "angularPoints": 136,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 136,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.007585231377058594,
+            "valid": true
+          },
+          {
+            "angularPoints": 136,
+            "radialRows": 10,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.04388117770847631,
+            "valid": true
+          }
+        ]
+      },
+      "gapAudit": {
+        "targetCells": 8,
+        "stationChecks": [
+          {
+            "station": 0,
+            "z": 0.0,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694673,
+                "endpoints": [
+                  [
+                    0.003737338951746053,
+                    0.0009132443454018981
+                  ],
+                  [
+                    0.005443195902231746,
+                    0.001356530845241057
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.00042397941844886513,
+                "minInterval": 7.811891861224541e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.04659185983896111,
+                  0.054057343912714606,
+                  0.05935768962707696,
+                  0.06830094821615318,
+                  0.12335555627052691,
+                  0.1395826275864651,
+                  0.16390772994735642,
+                  0.23163081576353484,
+                  0.37120072679633703,
+                  0.5775527710544642,
+                  0.5861557904402118,
+                  0.5905880376880833,
+                  0.8311420089868583,
+                  0.9461587339455174,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004052807249726596,
+                "endpoints": [
+                  [
+                    0.005204381236592566,
+                    -5.704826224333101e-05
+                  ],
+                  [
+                    0.005609661950890447,
+                    -5.695524308589337e-05
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050685953e-05,
+                "minInterval": 3.1024489038496653e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.032518442472281445,
+                  0.07613915189463824,
+                  0.07690465805189725,
+                  0.0786743394764332,
+                  0.13637102081982883,
+                  0.21260948409958424,
+                  0.21706566415165224,
+                  0.22986929610914222,
+                  0.4032478582878455,
+                  0.6120950974763598,
+                  0.6267458149510065,
+                  0.6421642403240957,
+                  0.8406685616142373,
+                  0.9888370748667061,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.03916691696073497
+          },
+          {
+            "station": 7,
+            "z": 0.004134883720930233,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694667,
+                "endpoints": [
+                  [
+                    0.002812186138850703,
+                    0.0026255145772024957
+                  ],
+                  [
+                    0.004082825358184765,
+                    0.0038469591444056602
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.0004239794184488546,
+                "minInterval": 7.811891861232952e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.0465918598389614,
+                  0.05405734391271462,
+                  0.0593576896270768,
+                  0.06830094821615308,
+                  0.12335555627052726,
+                  0.13958262758646492,
+                  0.16390772994735722,
+                  0.2316308157635379,
+                  0.3712007267963374,
+                  0.5775527710544561,
+                  0.586155790440213,
+                  0.5905880376880893,
+                  0.8311420089868584,
+                  0.9461587339455266,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004052807249726599,
+                "endpoints": [
+                  [
+                    0.004566398014853778,
+                    0.0024973681606766
+                  ],
+                  [
+                    0.004919777296653506,
+                    0.0026958008929288003
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050685692e-05,
+                "minInterval": 3.102448903855405e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.0325184424722795,
+                  0.07613915189463882,
+                  0.07690465805189925,
+                  0.07867433947643528,
+                  0.13637102081982808,
+                  0.21260948409958216,
+                  0.21706566415165174,
+                  0.2298692961091455,
+                  0.40324785828784576,
+                  0.6120950974763535,
+                  0.626745814951005,
+                  0.6421642403241014,
+                  0.8406685616142356,
+                  0.9888370748666989,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.03916691696073372
+          },
+          {
+            "station": 14,
+            "z": 0.008269767441860466,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694669,
+                "endpoints": [
+                  [
+                    0.0011673915642038976,
+                    0.0036659125208428536
+                  ],
+                  [
+                    0.0016776549720873613,
+                    0.005352946044823677
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.00042397941844885,
+                "minInterval": 7.81189186123628e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.04659185983896097,
+                  0.05405734391271439,
+                  0.059357689627076826,
+                  0.06830094821615339,
+                  0.12335555627052706,
+                  0.1395826275864648,
+                  0.16390772994735722,
+                  0.23163081576353833,
+                  0.37120072679633725,
+                  0.5775527710544518,
+                  0.5861557904402135,
+                  0.5905880376880916,
+                  0.8311420089868581,
+                  0.9461587339455273,
+                  0.9999999999999999
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004052807249726595,
+                "endpoints": [
+                  [
+                    0.0027598681358120243,
+                    0.004412705115113768
+                  ],
+                  [
+                    0.0029709158086016177,
+                    0.004758698389390106
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050685987e-05,
+                "minInterval": 3.10244890384989e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.03251844247228056,
+                  0.07613915189463746,
+                  0.07690465805189653,
+                  0.0786743394764326,
+                  0.13637102081982666,
+                  0.21260948409958338,
+                  0.21706566415165332,
+                  0.22986929610914253,
+                  0.40324785828784626,
+                  0.6120950974763615,
+                  0.6267458149510055,
+                  0.6421642403240952,
+                  0.8406685616142356,
+                  0.9888370748667082,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.039166916960738034
+          },
+          {
+            "station": 22,
+            "z": 0.012995348837209302,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694673,
+                "endpoints": [
+                  [
+                    -0.0010491302523184499,
+                    0.0037014920489333828
+                  ],
+                  [
+                    -0.001554422359725491,
+                    0.005390021214406148
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.0004239794184488495,
+                "minInterval": 7.811891861237457e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.04659185983896118,
+                  0.054057343912714606,
+                  0.05935768962707725,
+                  0.06830094821615379,
+                  0.12335555627052716,
+                  0.13958262758646545,
+                  0.16390772994735767,
+                  0.2316308157635384,
+                  0.3712007267963379,
+                  0.577552771054451,
+                  0.5861557904402135,
+                  0.5905880376880923,
+                  0.8311420089868584,
+                  0.9461587339455284,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040528072497265997,
+                "endpoints": [
+                  [
+                    -0.00013306432912148092,
+                    0.0052029926431177275
+                  ],
+                  [
+                    -0.0001479589578134459,
+                    0.005607999576478742
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050686051e-05,
+                "minInterval": 3.1024489038469686e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.03251844247228211,
+                  0.07613915189464036,
+                  0.07690465805189871,
+                  0.07867433947643426,
+                  0.13637102081982902,
+                  0.2126094840995825,
+                  0.2170656641516519,
+                  0.22986929610914097,
+                  0.4032478582878465,
+                  0.612095097476363,
+                  0.6267458149510055,
+                  0.6421642403240919,
+                  0.8406685616142375,
+                  0.9888370748667097,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.0391669169607349
+          },
+          {
+            "station": 29,
+            "z": 0.017130232558139537,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694673,
+                "endpoints": [
+                  [
+                    -0.0027264696878788897,
+                    0.002714420880358169
+                  ],
+                  [
+                    -0.003993505681214876,
+                    0.00393960276401916
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.0004239794184488855,
+                "minInterval": 7.811891861206147e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.04659185983896113,
+                  0.05405734391271427,
+                  0.05935768962707649,
+                  0.0683009482161524,
+                  0.12335555627052643,
+                  0.13958262758646486,
+                  0.16390772994735583,
+                  0.23163081576352998,
+                  0.3712007267963362,
+                  0.5775527710544818,
+                  0.5861557904402102,
+                  0.5905880376880712,
+                  0.8311420089868577,
+                  0.9461587339455032,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040528072497265975,
+                "endpoints": [
+                  [
+                    -0.002662476131027031,
+                    0.004472142597428338
+                  ],
+                  [
+                    -0.0028736826048364967,
+                    0.004818038956841582
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050686062e-05,
+                "minInterval": 3.102448903852254e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.03251844247228179,
+                  0.07613915189464017,
+                  0.07690465805189982,
+                  0.07867433947643503,
+                  0.13637102081982957,
+                  0.21260948409958513,
+                  0.21706566415165285,
+                  0.2298692961091433,
+                  0.4032478582878462,
+                  0.6120950974763631,
+                  0.6267458149510059,
+                  0.6421642403240932,
+                  0.8406685616142384,
+                  0.9888370748667088,
+                  0.9999999999999999
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.03916691696073484
+          },
+          {
+            "station": 36,
+            "z": 0.021265116279069768,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.001762512654269467,
+                "endpoints": [
+                  [
+                    -0.0037061023029551846,
+                    0.0010327261954056867
+                  ],
+                  [
+                    -0.005410646171719222,
+                    0.0014810353029631065
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.000423979418448841,
+                "minInterval": 7.811891861245282e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.046591859838961434,
+                  0.05405734391271458,
+                  0.059357689627077125,
+                  0.0683009482161538,
+                  0.12335555627052754,
+                  0.13958262758646525,
+                  0.1639077299473581,
+                  0.23163081576354144,
+                  0.3712007267963378,
+                  0.5775527710544435,
+                  0.5861557904402142,
+                  0.5905880376880974,
+                  0.8311420089868587,
+                  0.9461587339455354,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004052807249726596,
+                "endpoints": [
+                  [
+                    -0.004510557139396792,
+                    0.002596865967326459
+                  ],
+                  [
+                    -0.004864027471668197,
+                    0.002795136464976279
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.46417605068609e-05,
+                "minInterval": 3.1024489038460093e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.032518442472279384,
+                  0.07613915189463749,
+                  0.0769046580518956,
+                  0.0786743394764322,
+                  0.13637102081982647,
+                  0.2126094840995836,
+                  0.21706566415165252,
+                  0.2298692961091409,
+                  0.4032478582878452,
+                  0.6120950974763629,
+                  0.6267458149510053,
+                  0.6421642403240921,
+                  0.8406685616142361,
+                  0.9888370748667095,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.03916691696073157
+          },
+          {
+            "station": 43,
+            "z": 0.0254,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017625126542694673,
+                "endpoints": [
+                  [
+                    -0.003737338951746053,
+                    -0.0009132443454018976
+                  ],
+                  [
+                    -0.005443195902231746,
+                    -0.0013565308452410565
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 0.0004239794184488669,
+                "minInterval": 7.81189186122278e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.04659185983896111,
+                  0.054057343912714606,
+                  0.05935768962707696,
+                  0.06830094821615318,
+                  0.12335555627052691,
+                  0.1395826275864651,
+                  0.16390772994735642,
+                  0.23163081576353484,
+                  0.37120072679633703,
+                  0.5775527710544652,
+                  0.5861557904402118,
+                  0.5905880376880823,
+                  0.8311420089868583,
+                  0.946158733945517,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004052807249726596,
+                "endpoints": [
+                  [
+                    -0.005204381236592566,
+                    5.7048262243331644e-05
+                  ],
+                  [
+                    -0.005609661950890447,
+                    5.695524308589401e-05
+                  ]
+                ],
+                "resolvedIntervals": 15,
+                "nodesOnProbe": 1,
+                "targetCells": 8,
+                "targetMet": true,
+                "maxInterval": 8.464176050685953e-05,
+                "minInterval": 3.1024489038496653e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.032518442472281445,
+                  0.07613915189463824,
+                  0.07690465805189725,
+                  0.0786743394764332,
+                  0.13637102081982883,
+                  0.21260948409958424,
+                  0.21706566415165224,
+                  0.22986929610914222,
+                  0.4032478582878455,
+                  0.6120950974763598,
+                  0.6267458149510065,
+                  0.6421642403240957,
+                  0.8406685616142373,
+                  0.9888370748667061,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.03916691696073497
+          }
+        ],
+        "probeCount": 14,
+        "targetsMet": 14,
+        "minimumIntervals": 15,
+        "smallestGap": {
+          "surfaceA": "wire",
+          "surfaceB": "duct",
+          "gap": 0.0004052807249726595,
+          "endpoints": [
+            [
+              0.0027598681358120243,
+              0.004412705115113768
+            ],
+            [
+              0.0029709158086016177,
+              0.004758698389390106
+            ]
+          ],
+          "resolvedIntervals": 15,
+          "nodesOnProbe": 1,
+          "targetCells": 8,
+          "targetMet": true,
+          "maxInterval": 8.464176050685987e-05,
+          "minInterval": 3.10244890384989e-07,
+          "intersectionFractions": [
+            0.0,
+            0.03251844247228056,
+            0.07613915189463746,
+            0.07690465805189653,
+            0.0786743394764326,
+            0.13637102081982666,
+            0.21260948409958338,
+            0.21706566415165332,
+            0.22986929610914253,
+            0.40324785828784626,
+            0.6120950974763615,
+            0.6267458149510055,
+            0.6421642403240952,
+            0.8406685616142356,
+            0.9888370748667082,
+            1.0
+          ]
+        },
+        "inflationZones": [
+          {
+            "requestedSurface": "pin",
+            "layers": 4,
+            "firstHeight": 1.8091702316114807e-05,
+            "totalThickness": 0.00012000000000000002,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 114,
+            "retainedNormalBlend": 0.75,
+            "actualFirstHeightMin": 4.611915323348762e-05,
+            "actualFirstHeightMax": 4.771205320161326e-05,
+            "actualThicknessMin": 0.00020273940146417564,
+            "actualThicknessMax": 0.0003164674119694443
+          },
+          {
+            "requestedSurface": "wire",
+            "layers": 4,
+            "firstHeight": 7.53820929838117e-06,
+            "totalThickness": 5.000000000000001e-05,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 22,
+            "retainedNormalBlend": 0.75,
+            "actualFirstHeightMin": 1.2555840202286056e-05,
+            "actualFirstHeightMax": 1.9001187910693113e-05,
+            "actualThicknessMin": 8.797070711861003e-05,
+            "actualThicknessMax": 0.0001326248820209087
+          }
+        ],
+        "ringDesign": [
+          {
+            "pin": "pin",
+            "angularPoints": 136,
+            "radialRows": 8,
+            "supportRadius": 0.00561,
+            "normalBlend": 0.75,
+            "wireBias": 0.42,
+            "wakeBias": 0.16
+          }
+        ],
+        "coreQuality": {
+          "targetMet": true,
+          "minimumQuality": null
+        },
+        "radialRows": null,
+        "angularPoints": null,
+        "coreSizeFactor": 2.5,
+        "boundaryLayerQualified": false
+      },
+      "hotspots": {
+        "quality": {
+          "displayThreshold": 0.3,
+          "visibleCells": 34615,
+          "totalCells": 93568,
+          "requestedThreshold": 0.3
+        },
+        "metricQuality": {
+          "displayThreshold": 0.15,
+          "visibleCells": 6966,
+          "totalCells": 93568,
+          "requestedThreshold": 0.15
+        },
+        "scaledJacobian": {
+          "displayThreshold": 0.2,
+          "visibleCells": 903,
+          "totalCells": 93568,
+          "requestedThreshold": 0.2
+        },
+        "skewness": {
+          "displayThreshold": 0.9,
+          "visibleCells": 3612,
+          "totalCells": 93568,
+          "requestedThreshold": 0.9
+        }
+      },
+      "seconds": 10.767467158999999
+    },
+    {
+      "level": "L3",
+      "settings": {
+        "gapTarget": 10,
+        "angularPoints": 128,
+        "axialSpacing": 0.00045,
+        "coreSpacing": 0.0006,
+        "coreSizeFactor": 2.5,
+        "pinInflationThickness": 0.00012,
+        "wireInflationThickness": 5e-05,
+        "inflationLayers": 5,
+        "chordTolerance": 7e-06,
+        "angular": {
+          "wireBias": 0.42,
+          "wakeBias": 0.16,
+          "wakeOffset": 0.65
+        },
+        "grading": {
+          "growth": 1.35
+        },
+        "wake": {
+          "lengthDiameters": 3.0,
+          "widthDiameters": 1.25,
+          "spacingFactor": 0.65,
+          "phaseSamples": 9
+        },
+        "quality": {
+          "minimumMetricQuality": 0.08,
+          "minimumScaledJacobian": 0.08,
+          "maximumSkewness": 0.985,
+          "maxWallResidual": 7.5e-05
+        },
+        "maxElements": 900000
+      },
+      "meshAccepted": false,
+      "cells": 182400,
+      "nodes": 102080,
+      "stations": 58,
+      "wallResidualUm": 16.942790922678952,
+      "quality": {
+        "measure": {
+          "min": 2.1912662971937972e-13,
+          "p01": 3.8433288148744586e-13,
+          "median": 5.451449916346441e-12,
+          "p99": 2.1221741094092052e-11,
+          "max": 2.2288230950449433e-11
+        },
+        "minimumDeterminant": {
+          "min": 4.3814228987485583e-13,
+          "p01": 7.684711300710447e-13,
+          "median": 1.0900139122957904e-11,
+          "p99": 4.24327351267361e-11,
+          "max": 4.456517475030507e-11
+        },
+        "quality": {
+          "min": 0.06546019715243973,
+          "p01": 0.0947846724795995,
+          "median": 0.48029245953614386,
+          "p99": 0.7957524092367968,
+          "max": 0.8081748279236269
+        },
+        "scaledJacobian": {
+          "min": 0.10162465273915536,
+          "p01": 0.27546240366957553,
+          "median": 0.815801326415185,
+          "p99": 0.9025269724581589,
+          "max": 0.902662149738541
+        },
+        "aspect": {
+          "min": 1.6615524043780576,
+          "p01": 1.7464861995389143,
+          "median": 3.6953900486169307,
+          "p99": 10.799387208497713,
+          "max": 14.07447705319091
+        },
+        "size": {
+          "min": 0.0004936513222074744,
+          "p01": 0.0004936577881383581,
+          "median": 0.0005125940433251151,
+          "p99": 0.0005423574481697637,
+          "max": 0.0005423574481697658
+        },
+        "metricQuality": {
+          "min": 0.0031525106344107057,
+          "p01": 0.008837665902008435,
+          "median": 0.3351646695894732,
+          "p99": 0.7185413013443568,
+          "max": 0.7341940050951803
+        },
+        "skewness": {
+          "min": 0.34173239393883137,
+          "p01": 0.36565050073778066,
+          "median": 0.49461155996218,
+          "p99": 0.9486556551654943,
+          "max": 0.9929138285136808
+        },
+        "metricCondition": {
+          "min": 2.683011971094915,
+          "p01": 2.7925555307459793,
+          "median": 8.400334666203435,
+          "p99": 378.50384979922615,
+          "max": 1741.788169371129
+        }
+      },
+      "rings": [
+        {
+          "pin": "pin",
+          "angularPoints": 160,
+          "radialRows": 10,
+          "supportRadius": 0.00561,
+          "normalBlend": 0.5,
+          "wireBias": 0.42,
+          "wakeBias": 0.16
+        }
+      ],
+      "inflation": [
+        {
+          "requestedSurface": "pin",
+          "layers": 5,
+          "firstHeight": 1.2054993372892965e-05,
+          "totalThickness": 0.00012000000000000002,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 135,
+          "retainedNormalBlend": 0.5,
+          "actualFirstHeightMin": 2.8007633367899616e-05,
+          "actualFirstHeightMax": 5.140825618429316e-05,
+          "actualThicknessMin": 0.00022935163595428682,
+          "actualThicknessMax": 0.0005117373814561278
+        },
+        {
+          "requestedSurface": "wire",
+          "layers": 5,
+          "firstHeight": 5.022913905372069e-06,
+          "totalThickness": 5.000000000000001e-05,
+          "growth": 1.35,
+          "ranges": [],
+          "sampledWallColumns": 25,
+          "retainedNormalBlend": 0.5,
+          "actualFirstHeightMin": 1.1562702895273907e-05,
+          "actualFirstHeightMax": 2.1511535995234637e-05,
+          "actualThicknessMin": 0.00012507000643822581,
+          "actualThicknessMax": 0.00021413403056966366
+        }
+      ],
+      "coreQuality": {
+        "targetMet": true,
+        "minimumQuality": null
+      },
+      "axialQualitySearch": [
+        {
+          "intervals": 57,
+          "minimumJacobian": 4.3814228987485583e-13,
+          "minimumScaledJacobian": 0.10162465273915536,
+          "minimumQuality": 0.06546019715243973,
+          "positive": true
+        }
+      ],
+      "ringSearch": {
+        "pin": [
+          {
+            "angularPoints": 128,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 10,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.007225936265781816,
+            "valid": true
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 10,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.04208537892585056,
+            "valid": true
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 12,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 12,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 12,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 128,
+            "radialRows": 12,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 10,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.05402258449454844,
+            "valid": true
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 12,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 12,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 12,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.015034914900156644,
+            "valid": true
+          },
+          {
+            "angularPoints": 160,
+            "radialRows": 12,
+            "normalBlend": 0.25,
+            "minTriangleQuality": 0.04596801466919094,
+            "valid": true
+          },
+          {
+            "angularPoints": 192,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 192,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.03953757086450426,
+            "valid": true
+          },
+          {
+            "angularPoints": 192,
+            "radialRows": 12,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 192,
+            "radialRows": 12,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 192,
+            "radialRows": 12,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.049007114914382734,
+            "valid": true
+          },
+          {
+            "angularPoints": 256,
+            "radialRows": 10,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 256,
+            "radialRows": 10,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.08431686003444275,
+            "valid": true
+          },
+          {
+            "angularPoints": 256,
+            "radialRows": 12,
+            "normalBlend": 1.0,
+            "minTriangleQuality": 0.0,
+            "valid": false
+          },
+          {
+            "angularPoints": 256,
+            "radialRows": 12,
+            "normalBlend": 0.75,
+            "minTriangleQuality": 0.014284311716484883,
+            "valid": true
+          },
+          {
+            "angularPoints": 256,
+            "radialRows": 12,
+            "normalBlend": 0.5,
+            "minTriangleQuality": 0.0947707473985485,
+            "valid": true
+          }
+        ]
+      },
+      "gapAudit": {
+        "targetCells": 10,
+        "stationChecks": [
+          {
+            "station": 0,
+            "z": 0.0,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644364,
+                "endpoints": [
+                  [
+                    -0.0009144830672718254,
+                    0.003698449966105348
+                  ],
+                  [
+                    -0.0013945245895381968,
+                    0.005432720523006266
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.00024177596052174212,
+                "minInterval": 1.5955132947032173e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.025111962228783532,
+                  0.06595957616655196,
+                  0.06684622776982643,
+                  0.0680403296042992,
+                  0.11563665836351521,
+                  0.1843420631925192,
+                  0.18869131352764745,
+                  0.19453485642988047,
+                  0.2806193097458011,
+                  0.41497797898503425,
+                  0.43812723032436013,
+                  0.462074698874699,
+                  0.5949563454476194,
+                  0.7271398785387319,
+                  0.7727257798121528,
+                  0.8071364319761442,
+                  0.9026085397947919,
+                  0.9692443370259063,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004026786260832436,
+                "endpoints": [
+                  [
+                    0.005207226910633056,
+                    -2.8155648842649494e-05
+                  ],
+                  [
+                    0.005609902088950175,
+                    -2.6489314072989397e-05
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889507e-05,
+                "minInterval": 2.3568207539057013e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.026256663521589098,
+                  0.07294057085176855,
+                  0.07352585663582666,
+                  0.07455522052157444,
+                  0.1260322708843698,
+                  0.20440767928690728,
+                  0.20755611932842438,
+                  0.21230982281149854,
+                  0.3078524571388371,
+                  0.45235994004847785,
+                  0.46217180245265965,
+                  0.47287441228444443,
+                  0.6124812945691589,
+                  0.7713837077945072,
+                  0.7830055242570513,
+                  0.7920679066882469,
+                  0.906734052217763,
+                  0.9934478403983087,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.05402258449454844
+          },
+          {
+            "station": 10,
+            "z": 0.004456140350877193,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644368,
+                "endpoints": [
+                  [
+                    -0.002715843945051629,
+                    0.0026718912961117896
+                  ],
+                  [
+                    -0.0040329911510943285,
+                    0.003897965300912131
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.0002417759605217459,
+                "minInterval": 1.5955132947022686e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.02511196222878376,
+                  0.06595957616655229,
+                  0.06684622776982624,
+                  0.06804032960429889,
+                  0.11563665836351539,
+                  0.18434206319251958,
+                  0.18869131352764776,
+                  0.19453485642987994,
+                  0.28061930974580107,
+                  0.41497797898503624,
+                  0.4381272303243598,
+                  0.4620746988746968,
+                  0.5949563454476192,
+                  0.7271398785387344,
+                  0.7727257798121526,
+                  0.8071364319761419,
+                  0.9026085397947917,
+                  0.9692443370259077,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004026786260832439,
+                "endpoints": [
+                  [
+                    0.004450882022068191,
+                    0.0027028973463698175
+                  ],
+                  [
+                    0.004793056207549473,
+                    0.002915187013321627
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889579e-05,
+                "minInterval": 2.3568207539102295e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.026256663521589597,
+                  0.07294057085176911,
+                  0.07352585663582833,
+                  0.07455522052157632,
+                  0.12603227088436858,
+                  0.20440767928690787,
+                  0.20755611932842435,
+                  0.21230982281149702,
+                  0.3078524571388373,
+                  0.4523599400484785,
+                  0.46217180245266115,
+                  0.4728744122844427,
+                  0.6124812945691595,
+                  0.7713837077945094,
+                  0.7830055242570485,
+                  0.7920679066882431,
+                  0.9067340522177598,
+                  0.9934478403983082,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.054022584494550906
+          },
+          {
+            "station": 19,
+            "z": 0.008466666666666666,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644372,
+                "endpoints": [
+                  [
+                    -0.00366019315890884,
+                    0.00105725941546456
+                  ],
+                  [
+                    -0.005402136279353608,
+                    0.0015086665407609864
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.00024177596052174033,
+                "minInterval": 1.5955132947030682e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.025111962228783417,
+                  0.0659595761665522,
+                  0.06684622776982659,
+                  0.06804032960429933,
+                  0.11563665836351508,
+                  0.18434206319251825,
+                  0.18869131352764731,
+                  0.1945348564298805,
+                  0.28061930974580135,
+                  0.4149779789850334,
+                  0.43812723032436,
+                  0.46207469887470004,
+                  0.5949563454476191,
+                  0.7271398785387296,
+                  0.7727257798121524,
+                  0.8071364319761453,
+                  0.9026085397947915,
+                  0.9692443370259052,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004026786260832436,
+                "endpoints": [
+                  [
+                    0.0026279969624742965,
+                    0.004495512963456862
+                  ],
+                  [
+                    0.00282789146339112,
+                    0.004845073064737747
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889315e-05,
+                "minInterval": 2.3568207539130218e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.02625666352158868,
+                  0.07294057085176588,
+                  0.0735258566358258,
+                  0.07455522052157364,
+                  0.1260322708843679,
+                  0.20440767928690654,
+                  0.20755611932842255,
+                  0.21230982281149877,
+                  0.30785245713883913,
+                  0.4523599400484742,
+                  0.46217180245266093,
+                  0.4728744122844479,
+                  0.6124812945691577,
+                  0.7713837077945012,
+                  0.783005524257049,
+                  0.79206790668825,
+                  0.906734052217763,
+                  0.9934478403983038,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.054022584494550975
+          },
+          {
+            "station": 28,
+            "z": 0.01247719298245614,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644362,
+                "endpoints": [
+                  [
+                    -0.003722243670160144,
+                    -0.0008122274878777973
+                  ],
+                  [
+                    -0.005469082965169235,
+                    -0.00124430005706656
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.0002417759605217441,
+                "minInterval": 1.595513294703267e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.02511196222878346,
+                  0.06595957616655207,
+                  0.06684622776982657,
+                  0.06804032960429914,
+                  0.1156366583635152,
+                  0.1843420631925189,
+                  0.18869131352764743,
+                  0.19453485642988,
+                  0.2806193097458008,
+                  0.414977978985035,
+                  0.43812723032436,
+                  0.4620746988746983,
+                  0.5949563454476194,
+                  0.727139878538733,
+                  0.7727257798121525,
+                  0.807136431976143,
+                  0.9026085397947915,
+                  0.969244337025907,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040267862608324336,
+                "endpoints": [
+                  [
+                    0.00017162667142486604,
+                    0.005204473952767796
+                  ],
+                  [
+                    0.00018105641907732297,
+                    0.0056070421529072255
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889468e-05,
+                "minInterval": 2.3568207539074322e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.02625666352158966,
+                  0.0729405708517674,
+                  0.07352585663582593,
+                  0.07455522052157185,
+                  0.12603227088436933,
+                  0.20440767928690765,
+                  0.20755611932842413,
+                  0.21230982281149754,
+                  0.3078524571388383,
+                  0.45235994004847624,
+                  0.4621718024526603,
+                  0.4728744122844429,
+                  0.6124812945691603,
+                  0.7713837077945077,
+                  0.7830055242570497,
+                  0.7920679066882447,
+                  0.9067340522177627,
+                  0.9934478403983085,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.054022584494547346
+          },
+          {
+            "station": 38,
+            "z": 0.01693333333333333,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644362,
+                "endpoints": [
+                  [
+                    -0.002745710091637015,
+                    -0.0026411905506407876
+                  ],
+                  [
+                    -0.00400761168981541,
+                    -0.0039240539822452776
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.00024177596052174288,
+                "minInterval": 1.5955132947030672e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.025111962228783685,
+                  0.0659595761665523,
+                  0.0668462277698267,
+                  0.06804032960429948,
+                  0.1156366583635152,
+                  0.18434206319251928,
+                  0.18869131352764773,
+                  0.1945348564298805,
+                  0.28061930974580107,
+                  0.41497797898503463,
+                  0.4381272303243601,
+                  0.46207469887469915,
+                  0.5949563454476198,
+                  0.7271398785387316,
+                  0.7727257798121528,
+                  0.8071364319761448,
+                  0.9026085397947918,
+                  0.9692443370259061,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040267862608324456,
+                "endpoints": [
+                  [
+                    -0.0025792299481587583,
+                    0.004523668612299512
+                  ],
+                  [
+                    -0.0027820106255590548,
+                    0.0048715623788107365
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889366e-05,
+                "minInterval": 2.356820753911854e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.026256663521589597,
+                  0.07294057085176818,
+                  0.07352585663582781,
+                  0.07455522052157487,
+                  0.12603227088436808,
+                  0.20440767928690604,
+                  0.2075561193284216,
+                  0.21230982281149743,
+                  0.30785245713883636,
+                  0.45235994004847246,
+                  0.46217180245265843,
+                  0.47287441228444227,
+                  0.6124812945691576,
+                  0.7713837077945019,
+                  0.7830055242570491,
+                  0.79206790668825,
+                  0.9067340522177604,
+                  0.9934478403983037,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.054022584494546666
+          },
+          {
+            "station": 48,
+            "z": 0.021389473684210528,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644366,
+                "endpoints": [
+                  [
+                    -0.0009560037660575239,
+                    -0.003687935497184755
+                  ],
+                  [
+                    -0.0013592413981129928,
+                    -0.0054416554405416
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.00024177596052174375,
+                "minInterval": 1.5955132947029926e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.02511196222878337,
+                  0.06595957616655208,
+                  0.06684622776982643,
+                  0.0680403296042992,
+                  0.11563665836351515,
+                  0.18434206319251942,
+                  0.18869131352764748,
+                  0.19453485642987994,
+                  0.2806193097458011,
+                  0.41497797898503513,
+                  0.43812723032435985,
+                  0.4620746988746976,
+                  0.5949563454476193,
+                  0.7271398785387344,
+                  0.7727257798121527,
+                  0.8071364319761423,
+                  0.9026085397947918,
+                  0.969244337025908,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.00040267862608324407,
+                "endpoints": [
+                  [
+                    -0.004566218776811905,
+                    0.0025031282271735936
+                  ],
+                  [
+                    -0.0049211541140937514,
+                    0.002693314930843727
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889457e-05,
+                "minInterval": 2.3568207539026864e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.026256663521590236,
+                  0.0729405708517685,
+                  0.07352585663582585,
+                  0.07455522052157179,
+                  0.1260322708843682,
+                  0.2044076792869071,
+                  0.2075561193284228,
+                  0.21230982281149782,
+                  0.3078524571388381,
+                  0.4523599400484769,
+                  0.4621718024526594,
+                  0.47287441228444327,
+                  0.6124812945691577,
+                  0.7713837077945045,
+                  0.7830055242570477,
+                  0.7920679066882442,
+                  0.9067340522177602,
+                  0.9934478403983079,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.05402258449454701
+          },
+          {
+            "station": 57,
+            "z": 0.0254,
+            "probes": [
+              {
+                "surfaceA": "pin",
+                "surfaceB": "duct",
+                "gap": 0.0017994816552644364,
+                "endpoints": [
+                  [
+                    0.0009144830672718249,
+                    -0.003698449966105348
+                  ],
+                  [
+                    0.001394524589538196,
+                    -0.005432720523006266
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 0.00024177596052174212,
+                "minInterval": 1.5955132947032423e-06,
+                "intersectionFractions": [
+                  0.0,
+                  0.025111962228783532,
+                  0.06595957616655194,
+                  0.06684622776982643,
+                  0.06804032960429919,
+                  0.11563665836351521,
+                  0.18434206319251917,
+                  0.18869131352764795,
+                  0.19453485642988047,
+                  0.2806193097458011,
+                  0.41497797898503425,
+                  0.4381272303243601,
+                  0.46207469887469943,
+                  0.5949563454476194,
+                  0.7271398785387319,
+                  0.7727257798121528,
+                  0.807136431976144,
+                  0.9026085397947919,
+                  0.9692443370259063,
+                  1.0
+                ]
+              },
+              {
+                "surfaceA": "wire",
+                "surfaceB": "duct",
+                "gap": 0.0004026786260832436,
+                "endpoints": [
+                  [
+                    -0.005207226910633056,
+                    2.815564884265013e-05
+                  ],
+                  [
+                    -0.005609902088950175,
+                    2.6489314072990034e-05
+                  ]
+                ],
+                "resolvedIntervals": 19,
+                "nodesOnProbe": 1,
+                "targetCells": 10,
+                "targetMet": true,
+                "maxInterval": 6.398660543889507e-05,
+                "minInterval": 2.3568207539057013e-07,
+                "intersectionFractions": [
+                  0.0,
+                  0.026256663521589098,
+                  0.07294057085176855,
+                  0.07352585663582666,
+                  0.07455522052157444,
+                  0.1260322708843698,
+                  0.20440767928690728,
+                  0.20755611932842438,
+                  0.21230982281149854,
+                  0.3078524571388371,
+                  0.45235994004847785,
+                  0.46217180245265965,
+                  0.47287441228444443,
+                  0.6124812945691589,
+                  0.7713837077945072,
+                  0.7830055242570513,
+                  0.7920679066882469,
+                  0.906734052217763,
+                  0.9934478403983087,
+                  1.0
+                ]
+              }
+            ],
+            "centerCore": null,
+            "minimumTriangleQuality": 0.05402258449454844
+          }
+        ],
+        "probeCount": 14,
+        "targetsMet": 14,
+        "minimumIntervals": 19,
+        "smallestGap": {
+          "surfaceA": "wire",
+          "surfaceB": "duct",
+          "gap": 0.00040267862608324336,
+          "endpoints": [
+            [
+              0.00017162667142486604,
+              0.005204473952767796
+            ],
+            [
+              0.00018105641907732297,
+              0.0056070421529072255
+            ]
+          ],
+          "resolvedIntervals": 19,
+          "nodesOnProbe": 1,
+          "targetCells": 10,
+          "targetMet": true,
+          "maxInterval": 6.398660543889468e-05,
+          "minInterval": 2.3568207539074322e-07,
+          "intersectionFractions": [
+            0.0,
+            0.02625666352158966,
+            0.0729405708517674,
+            0.07352585663582593,
+            0.07455522052157185,
+            0.12603227088436933,
+            0.20440767928690765,
+            0.20755611932842413,
+            0.21230982281149754,
+            0.3078524571388383,
+            0.45235994004847624,
+            0.4621718024526603,
+            0.4728744122844429,
+            0.6124812945691603,
+            0.7713837077945077,
+            0.7830055242570497,
+            0.7920679066882447,
+            0.9067340522177627,
+            0.9934478403983085,
+            1.0
+          ]
+        },
+        "inflationZones": [
+          {
+            "requestedSurface": "pin",
+            "layers": 5,
+            "firstHeight": 1.2054993372892965e-05,
+            "totalThickness": 0.00012000000000000002,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 135,
+            "retainedNormalBlend": 0.5,
+            "actualFirstHeightMin": 2.8007633367899616e-05,
+            "actualFirstHeightMax": 5.140825618429316e-05,
+            "actualThicknessMin": 0.00022935163595428682,
+            "actualThicknessMax": 0.0005117373814561278
+          },
+          {
+            "requestedSurface": "wire",
+            "layers": 5,
+            "firstHeight": 5.022913905372069e-06,
+            "totalThickness": 5.000000000000001e-05,
+            "growth": 1.35,
+            "ranges": [],
+            "sampledWallColumns": 25,
+            "retainedNormalBlend": 0.5,
+            "actualFirstHeightMin": 1.1562702895273907e-05,
+            "actualFirstHeightMax": 2.1511535995234637e-05,
+            "actualThicknessMin": 0.00012507000643822581,
+            "actualThicknessMax": 0.00021413403056966366
+          }
+        ],
+        "ringDesign": [
+          {
+            "pin": "pin",
+            "angularPoints": 160,
+            "radialRows": 10,
+            "supportRadius": 0.00561,
+            "normalBlend": 0.5,
+            "wireBias": 0.42,
+            "wakeBias": 0.16
+          }
+        ],
+        "coreQuality": {
+          "targetMet": true,
+          "minimumQuality": null
+        },
+        "radialRows": null,
+        "angularPoints": null,
+        "coreSizeFactor": 2.5,
+        "boundaryLayerQualified": false
+      },
+      "hotspots": {
+        "quality": {
+          "displayThreshold": 0.3,
+          "visibleCells": 35511,
+          "totalCells": 182400,
+          "requestedThreshold": 0.3
+        },
+        "metricQuality": {
+          "displayThreshold": 0.15,
+          "visibleCells": 12711,
+          "totalCells": 182400,
+          "requestedThreshold": 0.15
+        },
+        "scaledJacobian": {
+          "displayThreshold": 0.2,
+          "visibleCells": 798,
+          "totalCells": 182400,
+          "requestedThreshold": 0.2
+        },
+        "skewness": {
+          "displayThreshold": 0.9,
+          "visibleCells": 4389,
+          "totalCells": 182400,
+          "requestedThreshold": 0.9
+        }
+      },
+      "seconds": 12.432313682
+    }
+  ]
+}
