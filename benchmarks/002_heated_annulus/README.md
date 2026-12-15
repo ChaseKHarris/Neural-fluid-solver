@@ -63,3 +63,8 @@ python -u benchmarks/002_heated_annulus/run.py
 
 [Inputs](case.json) · [Histories](histories.csv) · [Measured summary](resultsSummary.json) · [Ring fields](ringFields.json) · [Detailed numerical record](DETAILS.md)
 
+
+
+## Quadratic offset mesh regression
+
+[Measured bare-pin analytical verification, quality plots, spatial mesh and results](../offsetRegression/README.md). This is a fully developed steady regression, not a replacement for the archived transient results.
