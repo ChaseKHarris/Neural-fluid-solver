@@ -1,0 +1,54 @@
+name: conservation and recovery verification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/solvers/conservation.py'
+      - 'src/numericalResearch/solvers/flowIteration.py'
+      - 'src/numericalResearch/solvers/incompressible.py'
+      - 'src/numericalResearch/solvers/stepRetry.py'
+      - 'src/numericalResearch/diagnostics/checkpointRecovery.py'
+      - 'benchmarks/007_pod_wrapped_pin/runLocalTransient.py'
+      - 'benchmarks/007_pod_wrapped_pin/runTransient.py'
+      - 'tests/testConservation.py'
+      - '.github/workflows/conservation.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg,compiled]"
+      - name: Regression and deliberate mass gate failure
+        run: python -m pytest -q -s tests/testConservation.py tests/testNestedTurbulence.py tests/testIncompressible.py tests/testNonlinear.py tests/testBlockSchur.py tests/testLinearReplay.py tests/testGlobalGalerkin.py tests/testAssembly.py
+      - name: Local full-order checkpoint workflow
+        run: python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py
+      - name: Compare strict conservative nested trajectories
+        run: |
+          python - <<'PY'
+          import runpy
+          m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py')
+          report=m['run']()
+          for name,case in report['cases'].items():
+              print('CONSERVATION_SUMMARY',name,case['accepted'],case['totalIterations'],case['totalSeconds'],flush=True)
+              assert case['accepted']
+              for row in case['history']:
+                  assert row['massImbalanceFraction']<1e-6
+                  assert row['nonlinear']['conservationVerified']
+                  assert row['nonlinear']['returnedMass']['passed']
+                  if name!='baseline':
+                      assert all(v<.02 for k,v in row['fieldErrors'].items() if k.endswith('RelativeL2'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conservation-comparison
+          path: benchmarks/007_pod_wrapped_pin/nestedTurbulenceComparison.json

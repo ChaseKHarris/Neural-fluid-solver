@@ -18,3 +18,5 @@ from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredicto
 from .turbulenceIteration import TurbulenceIterationSettings
 
 from .conservation import ConservationSettings
+
+from .stepRetry import StepRetrySettings, solveAcceptedStep
