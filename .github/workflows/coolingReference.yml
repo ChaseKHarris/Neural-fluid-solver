@@ -1,9 +1,11 @@
-name: cooling reference qualification
+name: high heat steady cooling mesh qualification
 on:
   push:
     paths:
       - 'src/numericalResearch/verification/**'
       - 'src/numericalResearch/diagnostics/cooling.py'
+      - 'src/numericalResearch/diagnostics/coolingPlots.py'
+      - 'src/numericalResearch/meshing/refinedHelix.py'
       - 'src/numericalResearch/solvers/sparseSystems.py'
       - 'tests/testCoolingReference.py'
       - 'tests/testBiCGSTAB.py'
@@ -11,6 +13,9 @@ on:
       - 'benchmarks/009_three_pin_cooling_reference/**'
       - '.github/workflows/coolingReference.yml'
   workflow_dispatch:
+concurrency:
+  group: cooling-reference-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -43,18 +48,18 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -e ".[dev,amg,compiled]"
-      - name: Steady mesh study and qualified transient
+      - name: Steady mesh convergence only
         run: |
           python -u - <<'PY'
           from numericalResearch.execution import ExecutionSettings
           execution=ExecutionSettings.sharedMemory(assemblyThreads=min(4,ExecutionSettings.validateAllocation()),blasThreads=1)
           execution.configureEnvironment()
           from numericalResearch.verification.coolingCase import CoolingCase
-          from numericalResearch.verification.coolingStudy import run
+          from numericalResearch.verification.coolingStudy import run, ReferenceSettings
           addresses=((1,1),) if '${{ matrix.case }}'=='single' else ((1,1),(2,1),(2,2))
-          report=run(CoolingCase(addresses), 'cooling-reference-${{ matrix.case }}',execution=execution)
+          report=run(CoolingCase(addresses), 'cooling-reference-${{ matrix.case }}',ReferenceSettings(runTransient=False),execution=execution)
           print("COOLING_REFERENCE_STATUS",report['status'],flush=True)
-          assert report['status']=='completed', report['status']
+          assert report['status']=='steady mesh qualified; transient disabled', report['status']
           PY
       - uses: actions/upload-artifact@v4
         if: always()

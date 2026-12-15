@@ -34,7 +34,7 @@ class RefinedSingleHelixSettings:
         # Preserve a known valid section topology while refining. Project only
         # edges whose two endpoints are demonstrably on the same exact circle.
         # Tangent bridges and chord subdivisions are not guessed or relabelled.
-        projected=0
+        projected=0; projectionBlends=[]
         for _ in range(self.transverseLevels):
             fine=s.refine()
             if self.projectBoundary:
@@ -51,10 +51,19 @@ class RefinedSingleHelixSettings:
                     delta=points[ids]-center
                     points[ids]=center+radius*delta/np.linalg.norm(delta,axis=1)[:,None]
                     projected+=len(ids)
-                candidate=HelicalSection(points,fine.cells,fine.edges,fine.tags)
-                if elementQuality(candidate.points,candidate.cells)["quality"].min()<self.minimumQuality:
-                    raise RuntimeError("Curved boundary refinement violates triangle quality gate")
-                fine=candidate
+                # Backtrack the geometric perturbation rather than accept
+                # low-quality or inverted cells. Zero means the original
+                # polygon is retained at this level and is explicitly reported.
+                for blend in (1.,.75,.5,.25,.125,0.):
+                    trial=fine.points+blend*(points-fine.points)
+                    try:
+                        candidate=HelicalSection(trial,fine.cells,fine.edges,fine.tags)
+                    except ValueError:
+                        continue
+                    if elementQuality(candidate.points,candidate.cells)["quality"].min()>=max(.34,self.minimumQuality):
+                        fine=candidate;projectionBlends.append(blend);break
+                else:
+                    raise RuntimeError("No curved boundary refinement passes triangle quality")
             s=fine
         if self.optimizeAxial:
             n=len(s.points);w=g.pins[0].wire
@@ -85,6 +94,6 @@ class RefinedSingleHelixSettings:
         mesh=buildPrismMesh(g,m,np.vstack([layer(zz) for zz in z]),z,self.minimumQuality)
         mesh.bindDomain(geometry)
         mesh.metrics.update(triangleMinimum=float(q["quality"].min()),transverseLevels=self.transverseLevels,axialFactor=self.axialFactor,basePrisms=base.cellCount,boundaryLayerQualified=False,
-            projectedArcMidpoints=int(projected),axialRefinementSearch=audit,
+            projectedArcMidpoints=int(projected),arcProjectionBlends=projectionBlends,axialRefinementSearch=audit,
             geometryRefinement='analytic circle midpoints; original bridge/chord segments retained' if self.projectBoundary else 'fixed polygonal section')
         return mesh

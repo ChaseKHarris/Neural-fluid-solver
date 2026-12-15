@@ -135,7 +135,9 @@ def animateFrames(folder,path,durationMS=125):
     images=[]
     try:
         for p in paths:
-            with Image.open(p) as im:images.append(im.convert("RGB"))
+            with Image.open(p) as im:
+                frame=im.convert("RGB");frame.thumbnail((1100,850))
+                images.append(frame.quantize(colors=128));frame.close()
         images[0].save(path,save_all=True,append_images=images[1:],duration=durationMS,loop=0)
     finally:
         for im in images:im.close()

@@ -159,7 +159,8 @@ def makeModel(case,meshing,execution,settings,linear,*,transient=False):
         reynolds=case.meanSpeed*dh/model.material.nu,sectionArea=sectionArea,
         volume=float(mesh.metrics["volume"]),boundaryLayerQualified=False,
         geometryRefinement=mesh.metrics.get('geometryRefinement','independent geometry sweep'),
-        projectedArcMidpoints=mesh.metrics.get('projectedArcMidpoints',0))
+        projectedArcMidpoints=mesh.metrics.get('projectedArcMidpoints',0),
+        arcProjectionBlends=mesh.metrics.get('arcProjectionBlends',[]))
     return model,solver,initial,descriptions,meta
 
 
@@ -262,6 +263,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 steady=[],selected=None,linearComparison={},transient=None,
                 steadyFlow=asdict(STEADY),nominalTimeResolution=sheddingEstimate(case,settings))
     def persist():writeJson(output/"study.json",report)
+    persist()
     with execution.activate():
         # Reuse the already verified coupled Schur-GMRES reference for mesh
         # qualification. Do not change numerical method between mesh levels.
@@ -274,6 +276,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 row["mesh"]=meta
                 if meta["minQuality"]<settings.minQuality or meta["wallResidual"]>settings.maxWallResidual:
                     raise RuntimeError("Mesh quality or wall-geometry gate failed")
+                print("COOLING_MESH_BUILT",name,meta,flush=True)
                 saveMesh(folder/"mesh.npz",model.mesh)
                 plotMeshSections(model.mesh,folder/"meshSections.png")
                 t=perf_counter();res=solver.steady(solver.initial(**initial),raiseOnFailure=False)
@@ -296,6 +299,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 plotMeshConvergence(report["steady"],output/"meshConvergence.png")
                 print("COOLING_MESH",name,row.get("mesh"),row["accepted"],row.get("error"),
                       row.get("changeFromPrevious"),flush=True)
+                print("COOLING_RESULT",name,json.dumps({k:row.get(k) for k in ("accepted","pressureDropPa","bulkRiseK","peakWallRiseK","minimumTemperatureK","crossflowRMS","axialVorticityRMS","massImbalanceFraction","energyImbalanceFraction","elapsedSeconds")}),flush=True)
                 # Drop all large FE objects before preparing the next mesh.
                 model=solver=res=initial=pins=None
                 gc.collect()
@@ -376,7 +380,7 @@ def runTransientReference(case,steadyOutput,output,settings=ReferenceSettings(),
         if best is None:
             report["status"]="no verified linear configuration; transient blocked";persist();return report
         report["selectedLinear"]=best[1];persist()
-        model,solver,_,pins,meta=makeModel(case,meshing,execution,TRANSIENT,variants[best[1]],transient=True)
+        model,solver,initial,pins,meta=makeModel(case,meshing,execution,TRANSIENT,variants[best[1]],transient=True)
         if state.meshId!=solver.meshId:raise RuntimeError("Selected mesh fingerprint changed")
         steps=timing["steps"]
         startState=state if settings.initializeFromSteady else solver.initial(**initial)
