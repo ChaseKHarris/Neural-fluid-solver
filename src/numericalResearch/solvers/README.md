@@ -283,3 +283,7 @@ positivity safeguards replace only inadmissible trial nodes with their
 ordinary admissible values, restore boundary conditions, and never change
 the physical transport equations. Inner iteration diagnostics report
 actual evaluation counts, time, trial acceptance and limited nodes.
+
+### Conservation-aware finalization
+
+Set `FlowSettings(conservation=ConservationSettings(massImbalanceTolerance=1e-6))` to require global boundary flux conservation as part of nonlinear convergence. The default is opt-in for general models; benchmark 007 enables it. A precomputed patch flux functional uses the same face quadrature as the benchmark. Near convergence both the evaluated input and its strict original coupled map must pass the mass gate. A failed candidate advances to the strict map, then is independently reevaluated at strict tolerance, without advancing time. No outlet correction or tolerance relaxation is used. A nonconverged result skips the thermal solve when this policy is active. Diagnostics distinguish candidate, strict map and returned mass. Zero-flow problems use a separate absolute flux tolerance.

@@ -11,7 +11,7 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from numericalResearch.solvers import SST,Boundary,FlowSettings
+from numericalResearch.solvers import SST,Boundary,FlowSettings,ConservationSettings
 from numericalResearch.execution import ExecutionSettings
 from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
 from numericalResearch.solvers import ReuseSettings, ReusedLinearSystems
@@ -32,7 +32,7 @@ class TimeSettings:
 
 MESH=RefinedSingleHelixSettings()
 TIME=TimeSettings()
-FLOW=FlowSettings(tolerance=2e-3,maxIterations=60,relaxation=.85,stabilization=.5,linearTolerance=1e-8,skewConvection=True,gradDiv=.15,adaptiveRelaxation=True,thermalScheme="conservativeGraph")
+FLOW=FlowSettings(tolerance=2e-3,maxIterations=60,relaxation=.85,stabilization=.5,linearTolerance=1e-8,skewConvection=True,gradDiv=.15,adaptiveRelaxation=True,thermalScheme="conservativeGraph",conservation=ConservationSettings(massImbalanceTolerance=1e-6))
 POD=GlobalPODSettings()
 REUSE=ReuseSettings()
 REFERENCE_T=293.15
@@ -56,7 +56,7 @@ def metrics(solver,result,physical,elapsed):
     nut=solver._closure(s.velocity,s.k,s.omega)["nut"]
     row.update(time=s.time,meanK=float(np.sum(f.W*f.at(s.k))/f.W.sum()),meanOmega=float(np.sum(f.W*f.at(s.omega))/f.W.sum()),maxK=float(s.k.max()),maxOmega=float(s.omega.max()),minimumTemperatureK=float(s.temperature.min()),minimumK=float(s.k.min()),minimumOmega=float(s.omega.min()),meanNut=float(np.sum(f.W*nut)/f.W.sum()))
     row["nonlinear"]=solver.nonlinearDiagnostics.copy()
-    row["accepted"]=bool(result.converged and row["massImbalanceFraction"]<1e-6 and abs(row["graphEnergyResidualW"])/row["heatInputW"]<1e-6 and row["minimumTemperatureK"]>=REFERENCE_T-1e-6 and row["minimumK"]>=0 and row["minimumOmega"]>0)
+    row["accepted"]=bool(result.converged and row["massImbalanceFraction"]<1e-6 and abs(row.get("graphEnergyResidualW",float("inf")))/row["heatInputW"]<1e-6 and row["minimumTemperatureK"]>=REFERENCE_T-1e-6 and row["minimumK"]>=0 and row["minimumOmega"]>0)
     return row
 
 def evolve(solver,initial,physical,time,folder):

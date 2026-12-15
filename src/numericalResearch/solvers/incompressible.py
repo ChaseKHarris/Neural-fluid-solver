@@ -10,6 +10,7 @@ from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
 from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
 from .flowIteration import FlowIteration
+from .conservation import ConservationSettings, BoundaryFluxMonitor
 from .turbulenceIteration import TurbulenceIterationSettings
 from numericalResearch.execution import ExecutionSettings
 
@@ -36,6 +37,7 @@ class FlowSettings:
     inexactLinear: InexactLinearSettings = InexactLinearSettings()
     temporalPredictor: TemporalPredictorSettings = TemporalPredictorSettings()
     turbulenceIteration: TurbulenceIterationSettings = TurbulenceIterationSettings()
+    conservation: ConservationSettings = ConservationSettings()
     def __post_init__(self):
         if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
         if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('supg','conservativeGraph'):
@@ -87,6 +89,7 @@ class IncompressibleSolver:
         else:
             self.fe=FlowElements(mesh,execution=execution)
         self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
+        self.massFlux=BoundaryFluxMonitor(self.bc)
         self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
 
     def initial(self,velocity=None,pressure=0.,temperature=293.15,k=1e-6,omega=1.,time=0.):
@@ -186,6 +189,7 @@ class IncompressibleSolver:
             self.progress.begin(old.time if dt is None else old.time + dt, 0. if dt is None else dt)
         if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
         if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
+        self.thermalDiagnostics={}
         f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt
         rate=0. if dt is None else 1/dt
         force=valueAt(self.bodyForce,f.xyz,time,(f.dim,))
@@ -196,7 +200,11 @@ class IncompressibleSolver:
         k=fields.get("k",old.k.copy()); omega=fields.get("omega",old.omega.copy())
         c=self._closure(u,k,omega); diff=self.liquid.alpha+c['nut']/self.model.turbulentPrandtl; i,v=self.bc.fixed('temperature',time); _,q=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         if dt is None and not len(i): raise ValueError('Steady thermal problem requires a temperature datum')
-        if s.thermalScheme=='conservativeGraph':
+        # Do not run thermal transport on a rejected flow state when the
+        # conservation gate is active. Return diagnostic fields only.
+        if not converged and s.conservation.massImbalanceTolerance is not None:
+            T=old.temperature.copy()
+        elif s.thermalScheme=='conservativeGraph':
             from .thermalGraph import conservativeTemperature
             T=conservativeTemperature(self,u,diff,rate,old.temperature,q,i,v)
         else:

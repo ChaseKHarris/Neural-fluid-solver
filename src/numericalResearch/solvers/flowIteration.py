@@ -37,7 +37,8 @@ class FlowIteration:
                                 turbulenceSubproblems=0, turbulenceConvergedSubproblems=0,
                                 turbulenceAndersonProposals=0, turbulenceAndersonAccepted=0,
                                 turbulenceAndersonRejected=0, turbulenceLimitedNodes=0,
-                                nestedEnabled=False, coupledVerification=False)
+                                nestedEnabled=False, coupledVerification=False,
+                                conservationRejections=0, conservationVerified=False)
         self.fullOrder=solver.linearReducer is None or getattr(solver.linearReducer,'supportsInexact',False)
         self.nested=self.fullOrder and 'k' in self.active and self.settings.turbulenceIteration.enabled
         self.diagnostics['nestedEnabled']=self.nested
@@ -234,10 +235,29 @@ class FlowIteration:
             if nested:
                 plain.update(k=mapped['k'].copy(),omega=mapped['omega'].copy())
             if not pseudo and error<=s.tolerance and tolerance==strict:
-                # In nested mode accept exactly the evaluated input, not an
-                # unevaluated extrapolation or a relaxed nested candidate.
-                fields=fields if nested else plain
-                self.diagnostics['coupledVerification']=nested
+                if s.conservation.massImbalanceTolerance is not None:
+                    # Accept only the evaluated input, never an unchecked
+                    # relaxed update. If it is not conservative, move to the
+                    # strict raw map and verify it in another coupled evaluation.
+                    candidate=solver.massFlux.measure(fields["velocity"],s.conservation)
+                    strictMap=solver.massFlux.measure(raw["velocity"],s.conservation)
+                    self.diagnostics.update(candidateMass=candidate,strictMapMass=strictMap)
+                    if solver.progress is not None:
+                        for name,measurement in (("candidate",candidate),("strict map",strictMap)):
+                            value=measurement["massImbalanceFraction"]
+                            if value is not None:
+                                solver.progress.emit(stage,name+" mass imbalance fraction",value,it,"conservation")
+                    if not (candidate["passed"] and strictMap["passed"]):
+                        self.diagnostics["conservationRejections"]+=1
+                        self.accelerator.clear()
+                        fields=raw
+                        strictNext=True
+                        previousError=error
+                        continue
+                    self.diagnostics["conservationVerified"]=True
+                else:
+                    fields=fields if nested else plain
+                self.diagnostics['coupledVerification']=nested or s.conservation.massImbalanceTolerance is not None
                 converged=True
                 break
             strictNext = not pseudo and error<=s.inexactLinear.strictWithin*s.tolerance
@@ -263,5 +283,7 @@ class FlowIteration:
             fields=plain
             previousError=error
         self.fields=fields
+        if s.conservation.massImbalanceTolerance is not None:
+            self.diagnostics["returnedMass"]=solver.massFlux.measure(fields["velocity"],s.conservation)
         self.diagnostics.update(converged=converged,relativeUpdate=float(error) if np.isfinite(error) else None)
         return fields,it,converged,error,clipped

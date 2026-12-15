@@ -16,3 +16,5 @@ from .sparseSystems import ReusedLinearSystems, ReuseSettings
 from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
 
 from .turbulenceIteration import TurbulenceIterationSettings
+
+from .conservation import ConservationSettings
