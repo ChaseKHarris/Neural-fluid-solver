@@ -65,7 +65,9 @@ class FlowIteration:
 
     def _predict(self, previous):
         s = self.settings.temporalPredictor
-        if not s.enabled or self.dt is None or previous is None:
+        reducer = self.solver.linearReducer
+        if (not s.enabled or self.dt is None or previous is None
+                or (reducer is not None and not getattr(reducer,'supportsInexact',False))):
             return
         if previous.meshId != self.old.meshId or not previous.time < self.old.time:
             raise ValueError("Predictor requires an earlier state on the same mesh")
@@ -132,7 +134,21 @@ class FlowIteration:
                 tolerance = s.inexactLinear.tolerance(previousError,s.tolerance,strict)
             self.diagnostics["evaluations"] += 1
             self.diagnostics["strictEvaluations" if tolerance==strict else "inexactEvaluations"] += 1
-            mapped,nclip = self._map(fields,localRate,reference,force,tolerance)
+            try:
+                mapped,nclip = self._map(fields,localRate,reference,force,tolerance)
+            except (RuntimeError, FloatingPointError, np.linalg.LinAlgError):
+                if pending is None:
+                    raise
+                # A numerical failure during an extrapolated map is a rejected
+                # trial. Do not accept its partial results or consume its history.
+                fields, error = pending
+                pending = None
+                self.accelerator.clear()
+                self.diagnostics["andersonRejected"] += 1
+                strictNext = True
+                if solver.progress is not None:
+                    solver.progress.emit("Picard","Anderson rejected",1.,it,"nonlinear")
+                continue
             x = self.layout.pack(fields)
             y = self.layout.pack(mapped)
             scales = self.layout.scales(x,y)
@@ -149,7 +165,7 @@ class FlowIteration:
             if pending is not None:
                 fallback, baselineError = pending
                 pending = None
-                if not np.isfinite(error) or error > s.anderson.safeguardGrowth*baselineError:
+                if not np.isfinite(error) or not self._valid(mapped) or error > s.anderson.safeguardGrowth*baselineError:
                     self.diagnostics["andersonRejected"] += 1
                     self.accelerator.clear()
                     fields = fallback
@@ -196,5 +212,5 @@ class FlowIteration:
             fields=plain
             previousError=error
         self.fields=fields
-        self.diagnostics.update(converged=converged,relativeUpdate=float(error))
+        self.diagnostics.update(converged=converged,relativeUpdate=float(error) if np.isfinite(error) else None)
         return fields,it,converged,error,clipped

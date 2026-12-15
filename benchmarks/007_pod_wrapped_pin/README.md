@@ -191,3 +191,5 @@ report strict/inexact evaluations and accepted/rejected Anderson trials.
 For baseline behavior set the three policy enabled flags to False and choose
 a separate OUTPUT. The general solver defaults are unchanged. POD uses the
 original nonlinear iteration (no Anderson/inexact solves).
+
+Run `python -u benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py` for a two-step comparison on the original smaller wrapped-pin mesh using identical Schur settings. It reports field differences and physical metrics against baseline, nonlinear map evaluations, linear iterations and wall time.

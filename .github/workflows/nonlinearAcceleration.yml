@@ -1,0 +1,49 @@
+name: nonlinear acceleration verification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/solvers/nonlinear.py'
+      - 'src/numericalResearch/solvers/flowIteration.py'
+      - 'tests/testNonlinear.py'
+      - 'benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py'
+      - '.github/workflows/nonlinearAcceleration.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - name: Verify fixed-point policies and assembled flow
+        run: python -m pytest -q -s tests/testNonlinear.py tests/testIncompressible.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testLocalTransientLinear.py
+      - name: Compare original wrapped-pin transient cases
+        run: |
+          python - <<'PY'
+          import json,runpy
+          m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py')
+          report=m['run']()
+          for name,case in report['cases'].items():
+              print('NONLINEAR_SUMMARY',name,case['accepted'],case['totalIterations'],case['totalSeconds'],flush=True)
+              assert case['accepted'], name
+              for row in case['history']:
+                  if name=='baseline': continue
+                  print('FIELD_ERRORS',name,json.dumps(row['fieldErrors']),flush=True)
+                  for field in ('velocity','pressure','temperature','k','omega','nut'):
+                      assert row['fieldErrors'][field+'RelativeL2']<.02, (name,field,row['fieldErrors'])
+                  for key in ('meanStaticPressureDropPa','bulkRiseK','maxPinTemperatureK'):
+                      assert row[key+'RelativeError']<.02, (name,key,row[key+'RelativeError'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nonlinear-comparison
+          path: benchmarks/007_pod_wrapped_pin/nonlinearComparison.json

@@ -196,3 +196,56 @@ def testSchurClosedPressureGauge3D():
     np.testing.assert_allclose(result.state.velocity, exact(points,0), atol=1e-6)
     assert result.divergenceRMS < 1e-6
     assert backend.diagnostics()["systems"]["momentum"]["pressureUnknowns"] == mesh.nodeCount-1
+
+
+@pytest.mark.parametrize("acceleration", ["anderson", "inexact", "combined"])
+def testAcceleratedTransientSSTMatchesBaseline(acceleration):
+    from dataclasses import replace
+    from numericalResearch.solvers import (AndersonSettings, InexactLinearSettings,
+        TemporalPredictorSettings, ReusedLinearSystems, ReuseSettings, SchurSettings)
+    mesh=square(6)
+    liquid=Liquid(1.,.01,.01,1.)
+    model=SST()
+    k,omega=model.inlet(1.,.05,.1)
+    inlet=lambda x,t: np.column_stack((4*x[:,1]*(1-x[:,1]),0*x[:,1]))
+    bc={"left":Boundary.inlet(inlet,temperature=300.,k=k,omega=omega),
+        "right":Boundary.outlet(0.),"top":Boundary.noSlip(2,temperature=300.),
+        "bottom":Boundary.noSlip(2,heatFlux=.01)}
+    base=FlowSettings(tolerance=1e-7,maxIterations=150,relaxation=.65,
+        linearTolerance=1e-10,skewConvection=True,gradDiv=.15,
+        adaptiveRelaxation=True,thermalScheme="conservativeGraph")
+    accelerated=replace(base,
+        anderson=AndersonSettings(enabled=acceleration!="inexact",depth=4),
+        inexactLinear=InexactLinearSettings(enabled=acceleration!="anderson"),
+        temporalPredictor=TemporalPredictorSettings(enabled=True))
+    def make(settings):
+        backend=ReusedLinearSystems(ReuseSettings(method="schur-gmres",restart=40,
+            maxCycles=12,schur=SchurSettings(pressureMethod="ilu")),
+            velocityUnknowns=2*mesh.nodeCount)
+        return IncompressibleSolver(mesh,bc,liquid,model,settings,linearReducer=backend)
+    a,b=make(base),make(accelerated)
+    initial=dict(velocity=inlet,temperature=300.,k=k,omega=omega)
+    x,y=a.initial(**initial),b.initial(**initial)
+    prev=None
+    counts=[0,0]
+    accepted=0
+    loose=0
+    for i in range(3):
+        ra=a.step(x,.01)
+        rb=b.step(y,.01,previousState=prev)
+        prev,y=y,rb.state
+        x=ra.state
+        counts[0]+=ra.iterations; counts[1]+=rb.iterations
+        diag=b.nonlinearDiagnostics
+        accepted+=diag["andersonAccepted"]; loose+=diag["inexactEvaluations"]
+        assert ra.converged and rb.converged
+        assert diag["lastLinearTolerance"]==base.linearTolerance
+        assert max(diag["fieldUpdates"].values())<=base.tolerance
+        if i: assert diag["predictorFields"]
+        for field in ("velocity","pressure","temperature","k","omega"):
+            np.testing.assert_allclose(getattr(x,field),getattr(y,field),rtol=3e-5,atol=3e-6)
+        assert abs(ra.netVolumeFlux-rb.netVolumeFlux)<1e-8
+        assert abs(b.thermalDiagnostics["graphEnergyResidualW"])<1e-8
+    if acceleration!="inexact": assert accepted>0
+    if acceleration!="anderson": assert loose>0
+    print("ACCELERATED_SST",acceleration,counts,"accepted",accepted,"inexact",loose)
