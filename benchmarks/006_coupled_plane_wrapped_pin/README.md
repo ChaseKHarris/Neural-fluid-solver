@@ -33,7 +33,11 @@ These are offline compression and interpolation measurements, not predictive ROM
 ## Measured spatial fields
 
 <!-- archived-field-gallery:start -->
-[Measured spatial field gallery](fieldGallery/README.md). The retained raw NPZ archives are available; the gallery is generated from those arrays, with no new CFD solve.
+[All three closure field plots and provenance](fieldGallery/README.md).
+
+![Wire-relative wall temperature](fieldGallery/wallMaps.png)
+
+![Transported SST velocity, axial curl and temperature](fieldGallery/k_omega_sst.png)
 <!-- archived-field-gallery:end -->
 
 ## Reproduce and inspect data
