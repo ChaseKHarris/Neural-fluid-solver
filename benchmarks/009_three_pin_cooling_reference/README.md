@@ -141,3 +141,7 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 ![Manufactured field cost and error](advancedMeshReview/fieldTradeoff.svg)
 
 The cubic sweep is certified positive by Bernstein determinant bounds, including the propagated projection candidates, but the unchanged anisotropic gate still fails. The independent axial P2 manufactured scalar study demonstrates reduced nodal count and factorization cost, not CFD or thermal validation. Production execution remains unchanged.
+
+## Selective swept refinement and independent axial P3
+
+[Measured selective mesh research and analytical convergence](selectiveMeshReview/README.md). This experimental branch retains the original geometry and frozen target metric; no production CFD changes. Simple edge bisection rejected all real L0 candidates; fixed-boundary metric optimization and matched-geometry P3 are benchmarked separately.
