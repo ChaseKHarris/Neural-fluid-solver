@@ -14,3 +14,5 @@ benchmarks/007_pod_wrapped_pin/localAcceleratedTransientResults*/
 benchmarks/007_pod_wrapped_pin/nonlinearComparison.json
 
 benchmarks/007_pod_wrapped_pin/assemblyComparison.json
+
+benchmarks/007_pod_wrapped_pin/localCPUTransientResults*/

@@ -195,3 +195,37 @@ original nonlinear iteration (no Anderson/inexact solves).
 Run `python -u benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py` for a two-step comparison on the original smaller wrapped-pin mesh using identical Schur settings. It reports field differences and physical metrics against baseline, nonlinear map evaluations, linear iterations and wall time.
 
 CPU assembly comparison: install `pip install -e '.[compiled,amg]'` and run `python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py`. Compares reference COO, cached CSR and compiled CPU kernels at 1/2/4 threads, with identical assembled matrices and two physical timesteps for the reference and compiled case. Cold JIT and warm assembly times are reported separately.
+
+
+### Local Mac / shared-memory CPU execution
+
+Install the optional compiled CPU dependencies in the activated environment:
+
+```bash
+python -m pip install -e '.[compiled,amg]'
+python -u benchmarks/007_pod_wrapped_pin/runLocalTransient.py
+```
+
+The local script selects ExecutionSettings.macOS(assemblyThreads=4,
+blasThreads=4), with cached CSR assembly and compiled FP64 element
+integration. It retains the Schur ILU pressure backend, strict final
+linear tolerance, Anderson settings, mesh and timestep. The new
+localCPUTransientResults folder is independent of previous checkpoints.
+Execution settings are part of the restart manifest. execution.json and
+per-step executionDiagnostics.json record machine, thread pools, Numba
+threading layer and peak process RSS; assemblyDiagnostics.json records
+per-operation timings and persistent plan storage. Peak RSS is cumulative
+for the current process, not per-step memory. The first step includes JIT
+compilation; subsequent steps use compiled kernels.
+
+For hardware sensitivity, edit THREADS in compareAssembly.py; for a Mac
+include 4,6,10 (or 1,2,4,6,10). The comparison defaults to the original
+smaller mesh; use MESH=B["MESH"] for the refined case, and set
+TRANSIENT_STEPS=0 to limit it to captured momentum assembly. The script
+reports cold vs warm assembly, field errors, and timings. Run the reference
+and optimized settings with different output directories.
+
+For a single Azure CPU node edit EXECUTION to
+ExecutionSettings.sharedMemory(assemblyThreads=16,blasThreads=1) and
+request one Slurm task with 16 CPUs per task. No distributed MPI or GPU
+backend is implemented. A multi-rank launch is explicitly rejected.

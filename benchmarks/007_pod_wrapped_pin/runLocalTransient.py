@@ -6,11 +6,16 @@ Restart with identical settings to resume. Changing settings requires a new
 output directory. Full fields remain on disk; only training states are loaded
 together. No CLI parser, no remote service needed.
 """
-import os
-# Set before NumPy/SciPy import; edit for your machine.
-THREADS=4
-for variable in ("OPENBLAS_NUM_THREADS","OMP_NUM_THREADS","MKL_NUM_THREADS","VECLIB_MAXIMUM_THREADS"):
-    os.environ.setdefault(variable,str(THREADS))
+from numericalResearch.execution import ExecutionSettings
+
+# M5 MacBook Air: 4 performance cores, 6 efficiency cores, 24 GiB.
+# Benchmark 4 vs 6 vs 10 assembly threads before changing this.
+EXECUTION=ExecutionSettings.macOS(assemblyThreads=4,blasThreads=4)
+# For a single Azure CPU node, e.g.:
+# EXECUTION=ExecutionSettings.sharedMemory(assemblyThreads=16,blasThreads=1)
+# Reference path: ExecutionSettings(assemblyBackend="numpy",blasThreads=4)
+if __name__=="__main__":
+    EXECUTION.configureEnvironment()
 
 from pathlib import Path
 from dataclasses import asdict,replace
@@ -44,12 +49,13 @@ REUSE=ReuseSettings(
     schur=SchurSettings(pressureMethod="ilu"),
 )
 # Preserve the existing ILU reference checkpoints and independent timings.
-OUTPUT=HERE/"localAcceleratedTransientResults"
+OUTPUT=HERE/"localCPUTransientResults"
 # Set to True only if you want to continue past a physically rejected step.
 CONTINUE_REJECTED=False
 # Export summary/plots by default, and optionally all raw checkpoint files.
 EXPORT_RAW=False
 LIVE_PROGRESS=True
+PROGRESS_EVERY=10
 SAVE_COMPATIBLE_FIELDS=True  # writes the NPZ format used by plotTransientFields.py
 KEYS=("velocity","pressure","temperature","k","omega")
 
@@ -78,7 +84,7 @@ def export(output,raw=EXPORT_RAW):
 
 def evolve(solver,initial,physical,folder,time=TIME):
     folder.mkdir(parents=True,exist_ok=True)
-    progress=SolverProgress(console=LIVE_PROGRESS,every=1)
+    progress=SolverProgress(console=LIVE_PROGRESS,every=PROGRESS_EVERY)
     solver.progress=progress
     initialPath=folder/"step000000.npz"
     if not initialPath.exists():snapshot(initialPath,solver.initial(**initial),{})
@@ -118,6 +124,8 @@ def evolve(solver,initial,physical,folder,time=TIME):
         finally:
             # Persist partial linear timing and iteration counts even on failure.
             atomicJson(folder/"nonlinearDiagnostics.json",solver.nonlinearDiagnostics)
+            atomicJson(folder/"assemblyDiagnostics.json",solver.fe.assembly.diagnostics())
+            atomicJson(folder/"executionDiagnostics.json",solver.execution.diagnostics())
             if solver.linearReducer is not None:
                 atomicJson(folder/"linearDiagnostics.json", solver.linearReducer.diagnostics())
             # Append events and clear memory; persist even when a step fails.
@@ -148,11 +156,16 @@ def compatibleFields(folder,mesh,time=TIME):
         data[key]=np.stack(vals);del vals
     atomicNPZ(folder/"fields.npz",**data,steps=steps,times=np.asarray(steps)*time.dt,points=mesh.points,cells=mesh.cells)
 
-def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE):
+def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE,execution=EXECUTION):
+    with execution.activate():
+        return _run(output,meshSettings,time,flow,pod,reuse,execution)
+
+
+def _run(output,meshSettings,time,flow,pod,reuse,execution):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     if time.steps<2 or len(set([0,*range(time.outputEvery,time.steps+1,time.outputEvery),time.steps]))<3:
         raise ValueError("At least three saved time states required for training and holdout")
-    config=dict(mesh=asdict(meshSettings),time=asdict(time),flow=asdict(flow),pod=asdict(pod),linear=asdict(reuse))
+    config=dict(mesh=asdict(meshSettings),time=asdict(time),flow=asdict(flow),pod=asdict(pod),linear=asdict(reuse),execution=asdict(execution))
     # Normalize tuples to JSON lists before checking restart compatibility.
     config=json.loads(json.dumps(config))
     manifest=output/"settings.json"
@@ -160,7 +173,9 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
     atomicJson(manifest,config)
     (output/"failure.txt").unlink(missing_ok=True)
     try:
-        model,solver,initial,physical=B["prepare"](meshSettings,flow)
+        atomicJson(output/"execution.json",execution.diagnostics())
+        print("EXECUTION",execution.diagnostics(),flush=True)
+        model,solver,initial,physical=B["prepare"](meshSettings,flow,execution=execution)
         full=ReusedLinearSystems(reuse, velocityUnknowns=solver.fe.dim * solver.fe.n)
         solver.linearReducer=full
         mesh=solver.fe.mesh
@@ -177,6 +192,7 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
         start=perf_counter();reducer=trainGlobal(solver,train,pod);offline=perf_counter()-start;del train
         atomicJson(output/"basisSummary.json",reducer.diagnostics())
         atomicJson(output/"referenceLinear.json",full.diagnostics())
+        atomicJson(output/"referenceAssembly.json",solver.fe.assembly.diagnostics())
         # Release large sparse factors before solving POD.
         full.clear();solver.linearReducer=reducer
         b=evolve(solver,initial,physical,output/"pod",time)
@@ -188,6 +204,7 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
         ta=sum(x["elapsedSeconds"] for x in a);tb=sum(x["elapsedSeconds"] for x in b)
         report=dict(mesh=meshInfo,time=asdict(time),flow=asdict(flow),pod=asdict(pod),trainingLastStep=files[ntrain-1][0],
             offlineSeconds=offline,fullSeconds=ta,podSeconds=tb,speedup=ta/tb,referenceLinear=full.diagnostics(),
+            execution=execution.diagnostics(),assembly=solver.fe.assembly.diagnostics(),
             reduced=reducer.diagnostics(),referenceAccepted=all(x["accepted"] for x in a),
             podAccepted=len(b)==time.steps and all(x["accepted"] for x in b),errors=errors,finalCartesian=a[-1],finalPOD=b[-1],
             timingNote="Sum of recorded step solve and metric costs, excluding setup, disk I/O and training. Resumed run diagnostics cover current process only.",

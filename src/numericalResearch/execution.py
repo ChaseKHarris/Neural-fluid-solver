@@ -99,6 +99,10 @@ class ExecutionSettings:
                     threadEnvironment={k:os.environ.get(k) for k in
                       ("OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","VECLIB_MAXIMUM_THREADS",
                        "OMP_NUM_THREADS","NUMBA_NUM_THREADS")})
+        if platform.system() in ("Darwin","Linux"):
+            import resource
+            peak=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            report["peakResidentBytes"]=int(peak if platform.system()=="Darwin" else peak*1024)
         if platform.system()=="Darwin":
             for key,name in (("chip","machdep.cpu.brand_string"),("physicalCPUs","hw.physicalcpu"),
                              ("performanceCPUs","hw.perflevel0.physicalcpu"),("memoryBytes","hw.memsize")):
