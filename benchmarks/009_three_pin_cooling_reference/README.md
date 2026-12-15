@@ -24,10 +24,22 @@ Nonuniform wire-following angular placement; independent pin/wire normal-offset 
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | — | — | — | — | False |
-| L1 | — | — | — | — | False |
-| L2 | — | — | — | — | False |
+| L0 | 85072 | 0.05006 | 0.0091 | 0.24648 | False |
+| L1 | 229440 | 0.03524 | 0.00707 | 0.17538 | False |
+| L2 | 601770 | 0.04988 | 0.00502 | 0.02175 | False |
 | L3 | — | — | — | — | False |
+
+![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
+
+### Measured candidate L2 (shape gate: False)
+
+![Actual transverse layers](targetedMeshReview/L2/gapPlanes.png)
+
+![Near-wall nodes](targetedMeshReview/L2/inflationDetail.png)
+
+![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
+
+![3D quality hotspots](targetedMeshReview/L2/hotspots3D.png)
 
 [All levels and measured gap/inflation details](targetedMeshReview/README.md).
 

@@ -24,22 +24,22 @@ Nonuniform wire-following angular placement; independent pin/wire normal-offset 
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | 13312 | 0.06625 | 0.07645 | 0.25323 | False |
-| L1 | 30720 | 0.05193 | 0.07055 | 0.22408 | False |
-| L2 | 71552 | 0.06985 | 0.05657 | 0.28648 | False |
-| L3 | 145920 | 0.06722 | 0.06555 | 0.26696 | False |
+| L0 | 26624 | 0.04828 | 0.09537 | 0.20557 | True |
+| L1 | 61440 | 0.03828 | 0.12507 | 0.19 | True |
+| L2 | 110080 | 0.05305 | 0.09675 | 0.25212 | True |
+| L3 | 182400 | 0.0442 | 0.04967 | 0.24559 | False |
 
 ![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
 
-### Measured candidate L3 (shape gate: False)
+### Measured candidate L2 (shape gate: True)
 
-![Actual transverse layers](targetedMeshReview/L3/gapPlanes.png)
+![Actual transverse layers](targetedMeshReview/L2/gapPlanes.png)
 
-![Near-wall nodes](targetedMeshReview/L3/inflationDetail.png)
+![Near-wall nodes](targetedMeshReview/L2/inflationDetail.png)
 
-![Spatial quality metrics](targetedMeshReview/L3/metricPlanes.png)
+![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
 
-![3D quality hotspots](targetedMeshReview/L3/hotspots3D.png)
+![3D quality hotspots](targetedMeshReview/L2/hotspots3D.png)
 
 [All levels and measured gap/inflation details](targetedMeshReview/README.md).
 
