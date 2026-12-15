@@ -1,0 +1,44 @@
+[
+  {
+    "factor": 1,
+    "geometryPlanes": 27,
+    "fieldPlanes": 27,
+    "nodes": 12960,
+    "cells": 19968,
+    "matrixNonzeros": 235104,
+    "medianRestrictionAssemblySeconds": 0.045975529,
+    "volume": 0.0000013040865490706313,
+    "linearAxialEnergy": 0.0000013040865490706325,
+    "quadraturePoints": 119808,
+    "fineLocalOperatorSeconds": 0.184262674,
+    "galerkinRelativeError": null
+  },
+  {
+    "factor": 2,
+    "geometryPlanes": 27,
+    "fieldPlanes": 14,
+    "nodes": 6720,
+    "cells": 9984,
+    "matrixNonzeros": 119040,
+    "medianRestrictionAssemblySeconds": 0.018180635,
+    "volume": 0.0000013040865490706308,
+    "linearAxialEnergy": 0.0000013040865490706169,
+    "quadraturePoints": 119808,
+    "fineLocalOperatorSeconds": 0.184262674,
+    "galerkinRelativeError": 1.301118210294158e-16
+  },
+  {
+    "factor": 4,
+    "geometryPlanes": 27,
+    "fieldPlanes": 8,
+    "nodes": 3840,
+    "cells": 5376,
+    "matrixNonzeros": 65472,
+    "medianRestrictionAssemblySeconds": 0.01282936,
+    "volume": 0.0000013040865490706308,
+    "linearAxialEnergy": 0.0000013040865490706366,
+    "quadraturePoints": 119808,
+    "fineLocalOperatorSeconds": 0.184262674,
+    "galerkinRelativeError": 1.3496501083741195e-16
+  }
+]

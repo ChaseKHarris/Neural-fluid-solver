@@ -72,3 +72,17 @@ CG solves a scalar manufactured discrete linear axial field with end-plane Diric
 ![Measured planes](inflation85/planes.png)
 
 ![Measured 3D quality hotspots](inflation85/hotspots3D.png)
+
+## Independent axial geometry and field resolution
+
+![Measured axial field reduction](axialFieldReduction.svg)
+
+The fine positive swept geometry retains all 27 planes. Only the linear field basis is reduced. Direct scalar stiffness matches independent global Galerkin projection to about 1e-16 relative norm; mass/linear-axial energy checks pass. These measurements were made in the local research container with one BLAS thread, not on the Mac or CI. The fine local operator cost remains unchanged; no CFD solution accuracy or speedup is claimed.
+
+| Field planes | Nodes | Scalar stiffness nonzeros | Restriction + sparse scatter (s) |
+|---:|---:|---:|---:|
+| 27 | 63342 | 1217706 | 0.21592 |
+| 14 | 32844 | 616560 | 0.13838 |
+| 8 | 18768 | 339108 | 0.08245 |
+
+[Full measured data](axialFieldReduction.json).

@@ -124,4 +124,6 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 
 ![Measured structured candidate transition65 (gate True)](structuredMeshReview/transition65/planes.png)
 
+![Measured independent axial field reduction](structuredMeshReview/axialFieldReduction.svg)
+
 <!-- structured-mesh:end -->

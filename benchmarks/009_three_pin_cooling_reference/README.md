@@ -128,4 +128,6 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 
 ![Measured structured candidate inflation85 (gate False)](structuredMeshReview/inflation85/planes.png)
 
+![Measured independent axial field reduction](structuredMeshReview/axialFieldReduction.svg)
+
 <!-- structured-mesh:end -->
