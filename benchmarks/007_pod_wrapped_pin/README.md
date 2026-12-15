@@ -164,3 +164,16 @@ Edit the settings at the top of runLocalTransient.py. Defaults preserve the 120,
 The script exports localSchurTransientResults_summary.zip (settings, summaries, histories, errors, logs and plots) even after a Python exception or Ctrl-C. Set EXPORT_RAW=True or call export(OUTPUT, raw=True) to include the raw NPZ fields and checkpoints for independent postprocessing. SAVE_COMPATIBLE_FIELDS controls creation of the combined fields.npz archives and contour plots; these require additional memory/disk. The local comparison and new iterative backend have not been executed end-to-end on the full mesh. On a limited-memory machine, reduce THREADS or disable combined-field export before changing the mesh.
 
 On an interrupted write, temporary checkpoint files are ignored on restart. If a reduced run fails after producing common time samples, `partialErrors.json` is exported when possible. These partial errors are diagnostic, not acceptance of a rejected solution. The full raw archive may be large; send the summary ZIP first.
+
+### Compare linear backends without a full transient
+
+`python -u benchmarks/007_pod_wrapped_pin/compareMomentumSolvers.py` assembles
+one actual momentum matrix and runs monolithic ILU, block Schur with pressure
+ILU, and block Schur with pressure AMG against the identical matrix and
+boundary data. Set CHECKPOINT to an accepted NPZ (e.g. the previous local
+run's step000001.npz) to test the second physical step. The report contains
+assembly time, original-system residuals, iteration counts, preconditioner
+setup and solve times, and relative solution differences. Cold-start
+measurements exclude reuse across Picard iterations. The full local run
+also persists linearDiagnostics.json after each step or failed solve.
+The thermal graph's auxiliary flux projection still uses its existing solver.

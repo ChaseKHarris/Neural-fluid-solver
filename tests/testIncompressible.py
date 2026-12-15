@@ -129,3 +129,70 @@ def testSkewConvectionAndGraphConstantTemperature():
     assert np.max(np.abs(r.state.velocity-exact(m.points,0)))<1e-6
     assert np.allclose(r.state.temperature,300.)
     assert abs(s.thermalDiagnostics['graphEnergyResidualW'])<1e-8
+
+
+@pytest.mark.parametrize("pressureMethod", ["ilu", "amg"])
+def testSchurMatchesDirectTransientSST(pressureMethod):
+    """Real FE momentum, both SST transports and thermal conservation."""
+    from numericalResearch.solvers import ReusedLinearSystems, ReuseSettings, SchurSettings
+    if pressureMethod == "amg":
+        pytest.importorskip("pyamg")
+    mesh = square(5)
+    liquid = Liquid(1., .01, .01, 1.)
+    model = SST()
+    k, omega = model.inlet(1., .05, .1)
+    inlet = lambda x,t: np.column_stack((4*x[:,1]*(1-x[:,1]), 0*x[:,1]))
+    bc = {
+        "left": Boundary.inlet(inlet, temperature=300., k=k, omega=omega),
+        "right": Boundary.outlet(0.),
+        "top": Boundary.noSlip(2, temperature=300.),
+        "bottom": Boundary.noSlip(2, heatFlux=.01),
+    }
+    settings = FlowSettings(maxIterations=100, relaxation=.65, tolerance=1e-7,
+                            linearTolerance=1e-10, skewConvection=True,
+                            gradDiv=.15, thermalScheme="conservativeGraph")
+    direct = IncompressibleSolver(mesh, bc, liquid, model, settings)
+    backend = ReusedLinearSystems(
+        ReuseSettings(method="schur-gmres", restart=40, maxCycles=12,
+                      schur=SchurSettings(pressureMethod=pressureMethod)),
+        velocityUnknowns=2*mesh.nodeCount)
+    schur = IncompressibleSolver(mesh, bc, liquid, model, settings, linearReducer=backend)
+    a = direct.initial(velocity=inlet, temperature=300., k=k, omega=omega)
+    b = schur.initial(velocity=inlet, temperature=300., k=k, omega=omega)
+    for _ in range(2):
+        ra = direct.step(a, .01)
+        rb = schur.step(b, .01)
+        a, b = ra.state, rb.state
+        assert ra.converged and rb.converged
+        assert abs(ra.netVolumeFlux-rb.netVolumeFlux) < 1e-8
+        for field in ("velocity", "pressure", "temperature", "k", "omega"):
+            np.testing.assert_allclose(getattr(a, field), getattr(b, field),
+                                       rtol=2e-5, atol=2e-6)
+        assert abs(schur.thermalDiagnostics["graphEnergyResidualW"]) < 1e-8
+    stats = backend.diagnostics()["systems"]
+    assert stats["momentum"]["maximumResidual"] <= 1e-8
+    assert stats["momentum"]["warmStarts"] > 0
+    assert stats["momentum"]["reusedSolves"] > 0
+    assert stats["momentum"]["directFallbacks"] == 0
+    assert {"momentum", "temperature", "k", "omega"} <= stats.keys()
+
+
+def testSchurClosedPressureGauge3D():
+    """Three velocity components and one eliminated pressure reference."""
+    from numericalResearch.solvers import ReusedLinearSystems, ReuseSettings
+    sec = square(3)
+    p = sec.points
+    n = len(p)
+    points = np.vstack([np.column_stack((p, np.full(n,z))) for z in (0., .5, 1.)])
+    cells = np.vstack([np.column_stack((sec.cells+i*n, sec.cells+(i+1)*n)) for i in range(2)])
+    mesh = PrismMesh.fromArrays(points, cells)
+    mesh.bindSurfaces((), {"boundary": mesh.boundaryFaces})
+    exact = lambda x,t: np.column_stack((x[:,2], 0*x[:,2], 0*x[:,2]))
+    bc = {"boundary": Boundary(velocity=exact, temperature=300.)}
+    backend = ReusedLinearSystems(ReuseSettings(method="schur-gmres", maxCycles=8),
+                                  velocityUnknowns=3*mesh.nodeCount)
+    s = IncompressibleSolver(mesh, bc, Liquid(1.,.1,.1,1.), linearReducer=backend)
+    result = s.steady()
+    np.testing.assert_allclose(result.state.velocity, exact(points,0), atol=1e-6)
+    assert result.divergenceRMS < 1e-6
+    assert backend.diagnostics()["systems"]["momentum"]["pressureUnknowns"] == mesh.nodeCount-1

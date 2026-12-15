@@ -107,6 +107,9 @@ def evolve(solver,initial,physical,folder,time=TIME):
             if not row["accepted"] and not CONTINUE_REJECTED:
                 raise RuntimeError(f"Step {i} failed physical/conservation gate; checkpoint retained")
         finally:
+            # Persist partial linear timing and iteration counts even on failure.
+            if solver.linearReducer is not None:
+                atomicJson(folder/"linearDiagnostics.json", solver.linearReducer.diagnostics())
             # Append events and clear memory; persist even when a step fails.
             file=folder/"progress.csv"
             if progress.events:

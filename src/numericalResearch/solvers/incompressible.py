@@ -2,6 +2,7 @@
 Equal-order stabilized Galerkin, Picard coupling, backward Euler; SI units.
 """
 from dataclasses import dataclass
+from time import perf_counter
 import numpy as np
 from scipy.sparse import bmat, diags, coo_matrix
 from .flowElements import FlowElements, constrainedSolve
@@ -110,6 +111,7 @@ class IncompressibleSolver:
         return self.solveLinearSystem(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,stage='SST transport',field=field)
 
     def _momentum(self,u,nut,rate,old,time,force):
+        assemblyStart = perf_counter()
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
         diffusion=f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,nu,G,G))
         if self.settings.skewConvection:
@@ -144,6 +146,8 @@ class IncompressibleSolver:
             prescribed=np.zeros((n,d)); prescribed[ids]=v; flux=self.bc.flux(prescribed); scale=sum(np.linalg.norm(A) for _,_,rules in self.bc.patches for _,_,_,A in rules)*max(np.linalg.norm(prescribed,axis=1).max(),1e-15)
             if abs(flux)>1e-9*scale: raise ValueError('Closed velocity boundary has nonzero net flux')
             fixed=np.r_[fixed,d*n]; vals=np.r_[vals,0.]
+        if self.progress is not None:
+            self.progress.emit('momentum/pressure', 'assembly seconds', perf_counter()-assemblyStart)
         x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum'); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
 
     def _closure(self,u,k,omega):
