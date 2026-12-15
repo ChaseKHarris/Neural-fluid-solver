@@ -6,6 +6,11 @@ on:
       - '.github/workflows/selective-sweep.yml'
       - 'src/numericalResearch/meshing/selectiveSweepRefinement.py'
       - 'tests/testSelectiveSweepRefinement.py'
+      - 'src/numericalResearch/meshing/frozenMetricRelaxation.py'
+      - 'src/numericalResearch/verification/axialOrderStudy.py'
+      - 'tests/testAxialP3.py'
+      - 'tests/testFrozenMetricRelaxation.py'
+      - 'benchmarks/009_three_pin_cooling_reference/runAxialOrderComparison.py'
       - 'benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py'
   workflow_dispatch:
 permissions:
@@ -24,7 +29,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e ".[dev]"
-      - run: python -m pytest -q tests/testSelectiveSweepRefinement.py tests/testAdvancedSweep.py
+      - run: python -m pytest -q tests/testSelectiveSweepRefinement.py tests/testAdvancedSweep.py tests/testAxialP3.py tests/testFrozenMetricRelaxation.py
       - uses: actions/download-artifact@v4
         with:
           name: targeted-mesh-three
@@ -34,6 +39,8 @@ jobs:
       - run: |
           python -u benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py --archive source-three --output selective-results/linear --blend 0
           python -u benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py --archive source-three --output selective-results/cubic --blend 1
+      - run: python -u benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py --archive source-three --output selective-results/relaxed --relax --passes 0 --iterations 60 --blend 0
+      - run: python -u benchmarks/009_three_pin_cooling_reference/runAxialOrderComparison.py --archive source-three --output selective-results/axial --relaxed selective-results/relaxed/refinedSweep.npz
       - uses: actions/upload-artifact@v4
         if: always()
         with:
