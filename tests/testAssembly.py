@@ -46,6 +46,11 @@ def testQuadratureAndAssembly(backend,kind):
         v=rng.normal(size=(*a.cells.shape,a.cells.shape[1]))
         np.testing.assert_allclose(a.matrix(v).toarray(),b.matrix(v).toarray(),atol=1e-13)
         np.testing.assert_allclose(a.load(a.shape,coefficient),b.load(b.shape,coefficient),atol=1e-13)
+        np.testing.assert_allclose(a.bilinear(a.shape,a.shape).toarray(),
+                                   b.bilinear(b.N,b.N).toarray(),atol=1e-13)
+        with pytest.raises(ValueError): b.matrix(np.zeros(1))
+        with pytest.raises(ValueError): b.vector(np.zeros((1,1)))
+        with pytest.raises(ValueError): b.bilinear(np.zeros((2,2)),b.shape)
         q=rng.normal(size=(*a.cells.shape,3))
         np.testing.assert_allclose(a.vector(q),b.vector(q),atol=1e-13)
         # Index arrays must be independent of other matrices and the plan.

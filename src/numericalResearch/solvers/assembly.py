@@ -47,14 +47,36 @@ class SparseAssembly:
         return dict(backend=type(self).__name__,setupSeconds=self.setupSeconds,
                     operations={k:v.copy() for k,v in self.stats.items()})
 
+    def _quadratureShape(self,W):
+        if W.ndim!=2 or W.shape[0]!=len(self.cells):
+            raise ValueError("Weights must have shape (elements, quadrature points)")
+        return (*W.shape,self.cells.shape[1])
+
     def bilinear(self,W,a,b):
+        shape=self._quadratureShape(W)
+        a,b=np.broadcast_to(a,shape),np.broadcast_to(b,shape)
         return self._timed("bilinear",self._bilinear,W,a,b)
 
     def diffusion(self,W,c,G):
+        shape=self._quadratureShape(W)
+        if G.ndim!=4 or G.shape[:3]!=shape:
+            raise ValueError("Gradient shape must match weights and element nodes")
+        c=np.broadcast_to(c,W.shape)
         return self._timed("diffusion",self._diffusion,W,c,G)
 
     def load(self,W,test,value):
-        return self._timed("load",self._load,W,test,value)
+        shape=self._quadratureShape(W)
+        return self._timed("load",self._load,W,np.broadcast_to(test,shape),
+                           np.broadcast_to(value,W.shape))
+
+    def _checkMatrix(self,v):
+        ne,na=self.cells.shape
+        if v.size!=ne*na*na:
+            raise ValueError("Local matrix values do not match mesh connectivity")
+
+    def _checkVector(self,v):
+        if v.ndim<2 or v.shape[:2]!=self.cells.shape:
+            raise ValueError("Local vector values do not match mesh connectivity")
 
     def _bilinear(self,W,a,b):
         return self.matrix(np.einsum("eq,eqa,eqb->eab",W,a,b))
@@ -76,9 +98,11 @@ class NumpyAssembly(SparseAssembly):
         self.setupSeconds=perf_counter()-t
 
     def matrix(self,v):
+        self._checkMatrix(v)
         return coo_matrix((v.ravel(),(self.rows,self.cols)),shape=(self.n,self.n)).tocsr()
 
     def vector(self,v):
+        self._checkVector(v)
         out=np.zeros((self.n,*v.shape[2:]))
         np.add.at(out,self.cells.ravel(),v.reshape((-1,*v.shape[2:])))
         return out
@@ -101,11 +125,13 @@ class CSRAssembly(SparseAssembly):
         return plan.sum(values)
 
     def matrix(self,v):
+        self._checkMatrix(v)
         data=self._gather(v.ravel(),self.matrixPlan)
         # Own index arrays: callers may change sparsity in place.
         return csr_matrix((data,self.indices.copy(),self.indptr.copy()),shape=(self.n,self.n))
 
     def vector(self,v):
+        self._checkVector(v)
         values=v.reshape((-1,*v.shape[2:]))
         grouped=self._gather(values,self.vectorPlan)
         if len(self.vectorPlan.keys)==self.n:
