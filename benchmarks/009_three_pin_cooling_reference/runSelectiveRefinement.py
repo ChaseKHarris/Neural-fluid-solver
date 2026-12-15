@@ -6,6 +6,7 @@ from time import perf_counter
 import numpy as np
 from numericalResearch.meshing.cubicSweep import CubicSweep
 from numericalResearch.meshing.selectiveSweepRefinement import refineSweep
+from numericalResearch.meshing.frozenMetricRelaxation import relaxSweep
 from numericalResearch.meshing.sweptGeometryAudit import metricAudit
 
 HERE = Path(__file__).resolve().parent
@@ -76,7 +77,7 @@ def plots(base, before, final, after, threshold, directory):
         a.set_xlabel('x (mm)');a.set_ylabel('y (mm)');a.set_zlabel('z (mm)')
     fig.savefig(directory/'qualityHotspots3D.png',dpi=150);plt.close(fig)
 
-def run(archive, output, passes=3, maxEdges=40, threshold=.08, blend=0.):
+def run(archive, output, passes=3, maxEdges=40, threshold=.08, blend=0., relax=False, iterations=60, displacement=.4):
     output.mkdir(parents=True,exist_ok=True)
     with np.load(archivePath(archive)) as data:
         m=CubicSweep(data['points'],data['cells'],blend)
@@ -96,6 +97,16 @@ def run(archive, output, passes=3, maxEdges=40, threshold=.08, blend=0.):
         raise ValueError('Uncertified source geometry')
     report=dict(threshold=threshold,blend=blend,source=cert,regionsBefore=regions,passes=[])
     parent=np.arange(len(m.tri))
+    if relax:
+        movable=np.zeros(m.n,dtype=bool)
+        for ids in rings:
+            movable[ids[1:-1].ravel()]=True
+        movable[m.tri[labels==4].ravel()]=False
+        clock=perf_counter()
+        trial=relaxSweep(m,axes,spacing,movable,threshold,maxIterations=iterations,displacementFraction=displacement)
+        m=trial.mapping
+        report['relaxation']=dict(seconds=perf_counter()-clock,**trial.report)
+        print(json.dumps(report['relaxation']),flush=True)
     for i in range(passes):
         clock=perf_counter()
         r=refineSweep(m,axes,spacing,labels<4,threshold,maxEdges=maxEdges)
@@ -126,5 +137,8 @@ if __name__=='__main__':
     parser.add_argument('--max-edges',type=int,default=40)
     parser.add_argument('--threshold',type=float,default=.08)
     parser.add_argument('--blend',type=float,default=0.)
+    parser.add_argument('--relax',action='store_true')
+    parser.add_argument('--iterations',type=int,default=60)
+    parser.add_argument('--displacement',type=float,default=.4)
     args=parser.parse_args()
-    run(args.archive,args.output,args.passes,args.max_edges,args.threshold,args.blend)
+    run(args.archive,args.output,args.passes,args.max_edges,args.threshold,args.blend,args.relax,args.iterations,args.displacement)
