@@ -155,3 +155,31 @@ against physical thermal reference data remain necessary.
 SST viscosity limiter using initialized, prescribed k/omega fields without
 transporting either variable. `SST` remains the transported SST-2003m
 implementation.
+
+## Full-order block-Schur backend
+
+The flow solver assembles the same stabilized velocity-pressure equations.
+ReusedLinearSystems (sparseSystems.py) performs boundary lifting, row
+equilibration, GMRES, factor reuse, warm starts and original-system residual
+checks. BlockSchurPreconditioner (blockSchur.py) owns the split and approximate
+block LDU solve. It approximates S = C - D diag(A)^(-1) G; velocity uses ILU
+and pressure uses ILU or an optional nonsymmetric AMG V-cycle. Scalar transport
+uses ILU-GMRES. No automatic direct fallback unless explicitly enabled.
+
+```python
+from numericalResearch.solvers import ReusedLinearSystems, ReuseSettings, SchurSettings
+
+backend = ReusedLinearSystems(
+    ReuseSettings(method="schur-gmres", restart=50, maxCycles=12,
+                  schur=SchurSettings(pressureMethod="ilu")),
+    velocityUnknowns=solver.fe.dim * solver.fe.n,
+)
+solver.linearReducer = backend
+result = solver.step(solver.initial(), .001)
+print(backend.diagnostics())
+```
+
+velocityUnknowns counts all velocity DOFs before boundary elimination.
+The backend reports setup, preparation, Krylov time, iterations, reuse,
+warm starts and maximum accepted residual by field. A failed reused
+preconditioner triggers a fresh setup, then explicit failure.

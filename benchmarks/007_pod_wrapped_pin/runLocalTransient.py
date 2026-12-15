@@ -19,7 +19,8 @@ import csv,json,runpy,zipfile,traceback
 import numpy as np
 from numericalResearch.solvers.incompressible import FlowState
 from numericalResearch.diagnostics.progress import SolverProgress
-from numericalResearch.reduction.globalGalerkin import ReusedLinearSystems,trainGlobal,ReuseSettings
+from numericalResearch.solvers import ReusedLinearSystems, ReuseSettings, SchurSettings
+from numericalResearch.reduction.globalGalerkin import trainGlobal
 
 HERE=Path(__file__).resolve().parent
 B=runpy.run_path(str(HERE/"runTransient.py"))
@@ -27,8 +28,17 @@ MESH=B["MESH"]
 TIME=B["TimeSettings"](dt=.001,steps=64,outputEvery=1)
 FLOW=B["FLOW"]
 POD=B["POD"]
-REUSE=ReuseSettings(method="ilu-gmres",maxCycles=12,restart=50,dropTolerance=1e-3,fillFactor=8.,allowDirectFallback=False,console=True)
-OUTPUT=HERE/"localTransientResults"
+REUSE=ReuseSettings(
+    method="schur-gmres",
+    maxCycles=12,
+    restart=50,
+    warmStart=True,
+    allowDirectFallback=False,
+    console=True,
+    schur=SchurSettings(pressureMethod="ilu"),
+)
+# Preserve the existing ILU reference checkpoints and independent timings.
+OUTPUT=HERE/"localSchurTransientResults"
 # Set to True only if you want to continue past a physically rejected step.
 CONTINUE_REJECTED=False
 # Export summary/plots by default, and optionally all raw checkpoint files.
@@ -137,8 +147,9 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
     atomicJson(manifest,config)
     (output/"failure.txt").unlink(missing_ok=True)
     try:
-        full=ReusedLinearSystems(reuse)
-        model,solver,initial,physical=B["prepare"](meshSettings,flow,full)
+        model,solver,initial,physical=B["prepare"](meshSettings,flow)
+        full=ReusedLinearSystems(reuse, velocityUnknowns=solver.fe.dim * solver.fe.n)
+        solver.linearReducer=full
         mesh=solver.fe.mesh
         meshInfo={k:mesh.metrics[k] for k in ("nodes","prisms","axialStations","minimumPrismQuality","minimumJacobian","triangleMinimum","wallCentroidResidualMax")}
         atomicJson(output/"meshSummary.json",meshInfo);print("MESH",meshInfo,flush=True)
@@ -154,7 +165,7 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
         atomicJson(output/"basisSummary.json",reducer.diagnostics())
         atomicJson(output/"referenceLinear.json",full.diagnostics())
         # Release large sparse factors before solving POD.
-        full.cache.clear();solver.linearReducer=reducer
+        full.clear();solver.linearReducer=reducer
         b=evolve(solver,initial,physical,output/"pod",time)
         pfiles=dict(sampled(output/"pod",time))
         errors=[]

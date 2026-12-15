@@ -1,0 +1,215 @@
+"""Constrained sparse linear solver, independent of FE assembly and POD."""
+from dataclasses import dataclass
+from time import perf_counter
+import numpy as np
+from scipy.sparse import diags
+from scipy.sparse.linalg import splu, spilu, gmres, LinearOperator
+from .blockSchur import BlockSchurPreconditioner, SchurSettings
+
+
+@dataclass(frozen=True)
+class ReuseSettings:
+    relativeTolerance: float = 1e-8
+    maxCycles: int = 2
+    restart: int = 25
+    reuse: bool = True
+    method: str = "lu"
+    dropTolerance: float = 1e-3
+    fillFactor: float = 8.
+    allowDirectFallback: bool = False
+    console: bool = False
+    warmStart: bool = True
+    schur: SchurSettings = SchurSettings()
+
+    def __post_init__(self):
+        if self.method not in ("lu", "ilu-gmres", "schur-gmres"):
+            raise ValueError("Unknown sparse solution method")
+        if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor]).all()
+                or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
+                or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
+            raise ValueError("Invalid linear reuse settings")
+
+
+class ReusedLinearSystems:
+    """Checked sparse solves with cached preconditioners and initial guesses.
+
+    velocityUnknowns counts velocity DOFs before boundary elimination.
+    The component-major FE ordering places pressure after all velocities.
+    """
+
+    def __init__(self, settings=ReuseSettings(), *, velocityUnknowns=None):
+        self.settings = settings
+        self.velocityUnknowns = velocityUnknowns
+        self.cache = {}
+        self.guesses = {}
+        self.factorizations = 0
+        self.reuses = 0
+        self.factorSeconds = 0.
+        self.solveSeconds = 0.
+        self.statistics = {}
+
+    def projectInitial(self, field, x, fixed, values):
+        x = x.copy()
+        x[fixed] = values
+        return x
+
+    def clear(self):
+        """Release cached factors and guesses while retaining diagnostics."""
+        self.cache.clear()
+        self.guesses.clear()
+
+    def solve(self, A, b, fixed, values, rtol, *, progress=None, stage="linear", field):
+        start = perf_counter()
+        free = np.ones(len(b), bool)
+        free[fixed] = False
+        x = np.zeros(len(b))
+        x[fixed] = values
+        if not free.any():
+            return x
+        B = A[free][:, free].tocsc()
+        rhs = (b - A @ x)[free]
+        key = (field, free.tobytes())
+        tol = min(rtol, self.settings.relativeTolerance)
+        scale = max(np.linalg.norm(rhs), 1e-30)
+        target = max(tol * scale, 1e-12)
+        method = self.settings.method
+        split = None
+        if method == "schur-gmres":
+            if field == "momentum":
+                if self.velocityUnknowns is None or not 0 < self.velocityUnknowns < len(b):
+                    raise ValueError("Schur momentum solve requires original velocity DOF count")
+                split = int(free[:self.velocityUnknowns].sum())
+                if split == 0 or split == B.shape[0]:
+                    method = "ilu-gmres"
+            else:
+                method = "ilu-gmres"
+        stat = self.statistics.setdefault(field, dict(
+            solves=0, iterations=0, attempts=0, setups=0, setupSeconds=0.,
+            krylovSeconds=0., preparationSeconds=0., maximumResidual=0.,
+            reusedSolves=0, warmStarts=0, directFallbacks=0, failedSolves=0))
+        stat["preparationSeconds"] += perf_counter() - start
+        stat["solves"] += 1
+        guess = self.guesses.get(key) if self.settings.warmStart else None
+        if guess is not None:
+            stat["warmStarts"] += 1
+        v = None
+        if method != "lu":
+            v = self._iterative(B, rhs, key, target, tol, method, split,
+                                guess, stat, progress, stage)
+            if v is None:
+                if not self.settings.allowDirectFallback:
+                    stat["failedSolves"] += 1
+                    raise RuntimeError(f"{method} failed true residual gate for {field}")
+                stat["directFallbacks"] += 1
+        elif self.settings.reuse and key in self.cache:
+            pre = LinearOperator(B.shape, matvec=self.cache[key].solve, dtype=float)
+            v = self._gmres(B, rhs, B, rhs, pre, guess, tol, target,
+                            stat, progress, stage, "LU-GMRES")
+            if v is not None:
+                self._recordReuse(stat)
+        if v is None:
+            self.cache.pop(key, None)
+            if self.settings.console:
+                print(f"  {field}: direct LU {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
+            t = perf_counter()
+            lu = splu(B)
+            self._recordSetup(stat, perf_counter() - t)
+            v = lu.solve(rhs)
+            if method == "lu" and self.settings.reuse:
+                self.cache[key] = lu
+        residual = np.linalg.norm(B @ v - rhs)
+        relative = float(residual / scale)
+        if not np.isfinite(v).all() or not np.isfinite(residual) or residual > target:
+            stat["failedSolves"] += 1
+            raise RuntimeError(f"Full-order residual failure {field}: {relative:.3e}")
+        stat["maximumResidual"] = max(stat["maximumResidual"], relative)
+        if self.settings.warmStart:
+            self.guesses[key] = v.copy()
+        x[free] = v
+        self.solveSeconds += perf_counter() - start
+        return x
+
+    def _recordSetup(self, stat, elapsed):
+        self.factorizations += 1
+        self.factorSeconds += elapsed
+        stat["setups"] += 1
+        stat["setupSeconds"] += elapsed
+
+    def _recordReuse(self, stat):
+        self.reuses += 1
+        stat["reusedSolves"] += 1
+
+    def _gmres(self, B, rhs, C, d, pre, guess, tol, target,
+               stat, progress, stage, label):
+        count = 0
+
+        def callback(value):
+            nonlocal count
+            count += 1
+            if progress is not None:
+                progress.emit(stage, "relative preconditioned residual", value, count, label)
+
+        start = perf_counter()
+        # Scaled convergence is only a stopping aid. Acceptance checks B.
+        v, _ = gmres(C, d, x0=guess, M=pre, rtol=tol * .1, atol=0.,
+                     restart=self.settings.restart, maxiter=self.settings.maxCycles,
+                     callback=callback, callback_type="pr_norm")
+        stat["krylovSeconds"] += perf_counter() - start
+        stat["iterations"] += count
+        stat["attempts"] += 1
+        residual = np.linalg.norm(B @ v - rhs)
+        relative = float(residual / max(np.linalg.norm(rhs), 1e-30))
+        if progress is not None:
+            progress.emit(stage, "relative algebraic residual", relative, count, label)
+        if self.settings.console:
+            print(f"  {stage}: {label} {count} iterations, true residual {relative:.3e}", flush=True)
+        return v if np.isfinite(v).all() and residual <= target else None
+
+    def _iterative(self, B, rhs, key, target, tol, method, split,
+                   guess, stat, progress, stage):
+        start = perf_counter()
+        scale = np.maximum(np.asarray(abs(B).max(axis=1).toarray()).ravel(), 1e-30)
+        C = (diags(1. / scale) @ B).tocsc()
+        d = rhs / scale
+        stat["preparationSeconds"] += perf_counter() - start
+        label = "Schur-GMRES" if method == "schur-gmres" else "ILU-GMRES"
+        for fresh in (False, True):
+            if not fresh and (not self.settings.reuse or key not in self.cache):
+                continue
+            try:
+                if fresh:
+                    self.cache.pop(key, None)
+                    if self.settings.console:
+                        print(f"  {stage}: {label} setup {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
+                    t = perf_counter()
+                    if method == "schur-gmres":
+                        factor = BlockSchurPreconditioner(C, split, self.settings.schur)
+                        pre = factor.asPreconditioner()
+                        stat.update(velocityUnknowns=split, pressureUnknowns=C.shape[0]-split,
+                                    schurNonzeros=factor.schurNonzeros,
+                                    pressureMethod=self.settings.schur.pressureMethod)
+                    else:
+                        factor = spilu(C, drop_tol=self.settings.dropTolerance,
+                                       fill_factor=self.settings.fillFactor, permc_spec="COLAMD")
+                        pre = LinearOperator(C.shape, matvec=factor.solve, dtype=float)
+                    self._recordSetup(stat, perf_counter() - t)
+                    if self.settings.reuse:
+                        self.cache[key] = pre
+                else:
+                    pre = self.cache[key]
+                v = self._gmres(B, rhs, C, d, pre, guess, tol, target,
+                                stat, progress, stage, label)
+                if v is not None:
+                    if not fresh:
+                        self._recordReuse(stat)
+                    return v
+            except (RuntimeError, ValueError) as exc:
+                if self.settings.console:
+                    print(f"  {stage}: {label} attempt failed: {exc}", flush=True)
+                self.cache.pop(key, None)
+        return None
+
+    def diagnostics(self):
+        return dict(factorizations=self.factorizations, reusedSolves=self.reuses,
+                    factorSeconds=self.factorSeconds, linearSeconds=self.solveSeconds,
+                    systems=self.statistics)

@@ -1,6 +1,7 @@
 import numpy as np
 from scipy.sparse import diags
-from numericalResearch.reduction.globalGalerkin import ReusedLinearSystems,GlobalGalerkin,GlobalPODSettings
+from numericalResearch.solvers import ReusedLinearSystems
+from numericalResearch.reduction.globalGalerkin import GlobalGalerkin, GlobalPODSettings
 from numericalResearch.reduction.planeGalerkin import fitPlaneBasis
 
 def test_reuse_actual_residual():

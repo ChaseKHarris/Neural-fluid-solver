@@ -13,7 +13,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from numericalResearch.solvers import SST,Boundary,FlowSettings
 from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
-from numericalResearch.reduction.globalGalerkin import ReuseSettings,ReusedLinearSystems,GlobalPODSettings,trainGlobal
+from numericalResearch.solvers import ReuseSettings, ReusedLinearSystems
+from numericalResearch.reduction.globalGalerkin import GlobalPODSettings, trainGlobal
 from numericalResearch.diagnostics.progress import SolverProgress
 
 HERE=Path(__file__).resolve().parent
@@ -104,8 +105,10 @@ def plots(a,b,errors,path):
     ax.set(xlabel="Time increment",ylabel="Weighted field error (%)");ax.legend();ax.grid(alpha=.25);fig.savefig(path/"errors.png",dpi=160);plt.close(fig)
 
 def run(meshSettings=MESH,time=TIME,flowSettings=FLOW,podSettings=POD,reuseSettings=REUSE,output=OUTPUT):
-    output.mkdir(parents=True,exist_ok=True);full=ReusedLinearSystems(reuseSettings)
-    model,solver,initial,physical=prepare(meshSettings,flowSettings,full)
+    output.mkdir(parents=True,exist_ok=True)
+    model,solver,initial,physical=prepare(meshSettings,flowSettings)
+    full=ReusedLinearSystems(reuseSettings, velocityUnknowns=solver.fe.dim * solver.fe.n)
+    solver.linearReducer=full
     mesh=solver.fe.mesh
     print("REFINED_MESH",json.dumps({k:mesh.metrics[k] for k in ("nodes","prisms","axialStations","minimumPrismQuality","minimumJacobian","triangleMinimum","wallCentroidResidualMax")}),flush=True)
     a,ref,steps,fullTime=evolve(solver,initial,physical,time,output/"cartesian")
@@ -114,6 +117,7 @@ def run(meshSettings=MESH,time=TIME,flowSettings=FLOW,podSettings=POD,reuseSetti
     ntrain=max(2,int(len(ref)*podSettings.trainingFraction));start=perf_counter()
     reducer=trainGlobal(solver,ref[:ntrain],podSettings);offline=perf_counter()-start
     # The online trajectory starts from the same physical initial fields.
+    full.clear()
     solver.linearReducer=reducer
     b,pred,podSteps,podTime=evolve(solver,initial,physical,time,output/"pod")
     errors=compare(solver,ref,pred,podSteps,steps[ntrain-1])

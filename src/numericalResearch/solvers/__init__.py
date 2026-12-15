@@ -9,3 +9,6 @@ from .turbulence import Laminar, SST, PrescribedSST
 from .helical import HelicalSection, solveHelical
 
 from .helicalPlanes import HelicalPlaneSettings, HelicalFlowElements
+
+from .blockSchur import BlockSchurPreconditioner, SchurSettings
+from .sparseSystems import ReusedLinearSystems, ReuseSettings
