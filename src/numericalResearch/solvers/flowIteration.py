@@ -6,6 +6,7 @@ by the predictor. Temperature is solved separately at strict tolerance.
 """
 import numpy as np
 from .nonlinear import FieldLayout, AndersonAccelerator
+from .turbulenceIteration import TurbulenceIteration
 
 
 class FlowIteration:
@@ -30,7 +31,17 @@ class FlowIteration:
         self.accelerator = AndersonAccelerator(self.settings.anderson,self.layout)
         self.diagnostics = dict(andersonProposals=0, andersonAccepted=0,
                                 andersonRejected=0, predictorFields=[], evaluations=0,
-                                strictEvaluations=0, inexactEvaluations=0, fieldUpdates={})
+                                strictEvaluations=0, inexactEvaluations=0, fieldUpdates={},
+                                predictorLimitedNodes={}, momentumEvaluations=0,
+                                turbulenceEvaluations=0, turbulenceSeconds=0.,
+                                turbulenceSubproblems=0, turbulenceConvergedSubproblems=0,
+                                turbulenceAndersonProposals=0, turbulenceAndersonAccepted=0,
+                                turbulenceAndersonRejected=0, turbulenceLimitedNodes=0,
+                                nestedEnabled=False, coupledVerification=False)
+        self.fullOrder=solver.linearReducer is None or getattr(solver.linearReducer,'supportsInexact',False)
+        self.nested=self.fullOrder and 'k' in self.active and self.settings.turbulenceIteration.enabled
+        self.diagnostics['nestedEnabled']=self.nested
+        self.inner=TurbulenceIteration(solver,self.fixed,self.diagnostics) if 'k' in self.active else None
         self._predict(previousState)
         # Projection is required for a reduced-order initial state. It also
         # seeds the full-order Krylov guess with the predicted physical state.
@@ -76,15 +87,26 @@ class FlowIteration:
             a, b = self.fields[name], getattr(previous,name)
             if a.shape != b.shape or not np.isfinite(b).all():
                 raise ValueError("Invalid previous predictor field")
-            candidate = s.predict(a,b,ratio)
             ids, values = self.fixed[name]
+            if s.positivityPreserving and name in ('k','omega'):
+                floor=self.solver.model.kFloor if name=='k' else self.solver.model.omegaFloor
+                candidate,limited=s.positivePrediction(a,b,ratio,floor)
+                limited[ids]=False
+                self.diagnostics['predictorLimitedNodes'][name]=int(limited.sum())
+            else:
+                candidate = s.predict(a,b,ratio)
             candidate[ids] = values
             # Reject a nonphysical field prediction instead of clipping it.
             if np.isfinite(candidate).all() and (name!="k" or np.all(candidate>=0)) and (name!="omega" or np.all(candidate>0)):
                 self.fields[name] = candidate
                 self.diagnostics["predictorFields"].append(name)
 
-    def _map(self, fields, localRate, reference, force, linearTolerance):
+    def _map(self, fields, localRate, reference, force, linearTolerance, iteration, nested):
+        """Return nested candidate and original one-pass coupled map.
+
+        The latter is always evaluated at the input iterate. It is the
+        convergence gate even when additional turbulence sweeps are used.
+        """
         solver = self.solver
         u,p = fields["velocity"],fields["pressure"]
         k = fields.get("k",self.old.k)
@@ -92,13 +114,32 @@ class FlowIteration:
         solver._activeLinearTolerance = linearTolerance
         try:
             c = solver._closure(u,k,omega)
+            self.diagnostics["momentumEvaluations"]+=1
             un,pn = solver._momentum(u,c["nut"],localRate,reference.velocity,self.time,force)
-            mapped = dict(velocity=un,pressure=pn)
+            raw = dict(velocity=un,pressure=pn)
             clipped = 0
             if "k" in fields:
-                kn,wn,clipped = solver._turbulence(un,k,omega,reference,localRate,self.time)
-                mapped.update(k=kn,omega=wn)
-            return self._enforce(mapped),clipped
+                # Nested SST always uses the original strict linear tolerance;
+                # only momentum can use the adaptive forcing schedule.
+                if nested:
+                    solver._activeLinearTolerance=self.settings.linearTolerance
+                initial=dict(k=k,omega=omega)
+                first,clipped=self.inner.evaluate(un,initial,reference,localRate,self.time,iteration)
+                raw.update(first)
+            raw=self._enforce(raw)
+            mapped=raw
+            if nested:
+                x,y=self.layout.pack(fields),self.layout.pack(raw)
+                rawError=max(self.layout.updates(x,y,self.layout.scales(x,y)).values())
+                # No redundant inner solves once the original map satisfies
+                # the coupled criterion; if momentum was inexact, verify on
+                # the next strict evaluation.
+                if rawError>self.settings.tolerance:
+                    transport,nclip=self.inner.solve(un,initial,reference,localRate,self.time,
+                                                     iteration,first,clipped)
+                    clipped=max(clipped,nclip)
+                    mapped=self._enforce(dict(velocity=un,pressure=pn,**transport))
+            return mapped,raw,clipped
         finally:
             solver._activeLinearTolerance = self.settings.linearTolerance
 
@@ -116,7 +157,8 @@ class FlowIteration:
         # Reduced models do not have an exact full-order algebraic gate.
         # Leave their tolerance unchanged; Anderson is a full-order option
         # until projected nonlinear acceleration is independently validated.
-        fullOrder = solver.linearReducer is None or getattr(solver.linearReducer,"supportsInexact",False)
+        fullOrder = self.fullOrder
+        previousMomentumError=np.inf
         for it in range(1,s.maxIterations+1):
             pseudo = self.dt is None and it<=s.pseudoIterations
             if pseudo or (self.dt is None and it==s.pseudoIterations+1):
@@ -128,14 +170,16 @@ class FlowIteration:
                          if pseudo else self.old)
             strict = s.linearTolerance
             tolerance = strict
+            nested=self.nested and not pseudo
             if (fullOrder and getattr(solver.linearReducer,"supportsInexact",False)
                     and not pseudo and not strictNext and pending is None and it<s.maxIterations
-                    and (not s.anderson.enabled or it < s.anderson.startIteration)):
-                tolerance = s.inexactLinear.tolerance(previousError,s.tolerance,strict)
+                    and (nested or not s.anderson.enabled or it < s.anderson.startIteration)):
+                forcingError=previousMomentumError if nested else previousError
+                tolerance = s.inexactLinear.tolerance(forcingError,s.tolerance,strict)
             self.diagnostics["evaluations"] += 1
             self.diagnostics["strictEvaluations" if tolerance==strict else "inexactEvaluations"] += 1
             try:
-                mapped,nclip = self._map(fields,localRate,reference,force,tolerance)
+                mapped,raw,nclip = self._map(fields,localRate,reference,force,tolerance,it,nested)
             except (RuntimeError, FloatingPointError, np.linalg.LinAlgError):
                 if pending is None:
                     raise
@@ -152,7 +196,9 @@ class FlowIteration:
             x = self.layout.pack(fields)
             y = self.layout.pack(mapped)
             scales = self.layout.scales(x,y)
-            updates = self.layout.updates(x,y,scales)
+            rawVector=self.layout.pack(raw)
+            updates = self.layout.updates(x,rawVector,self.layout.scales(x,rawVector))
+            previousMomentumError=max(updates['velocity'],updates['pressure'])
             error = max(updates.values())
             stage = "pseudo-continuation" if pseudo else "Picard"
             if solver.progress is not None:
@@ -174,7 +220,7 @@ class FlowIteration:
                         solver.progress.emit(stage,"Anderson rejected",1.,it,"nonlinear")
                     continue
                 self.diagnostics["andersonAccepted"] += 1
-            if not np.isfinite(error) or not self._valid(mapped):
+            if not np.isfinite(error) or not self._valid(mapped) or not self._valid(raw):
                 raise RuntimeError("Nonfinite or nonphysical fixed-point map")
             clipped = max(clipped,nclip)
             self.diagnostics["fieldUpdates"] = updates
@@ -185,8 +231,13 @@ class FlowIteration:
                 elif error<.9*previousError:
                     relaxation=min(s.relaxation,1.05*relaxation)
             plain = self._enforce(self.layout.unpack(x+relaxation*(y-x)))
+            if nested:
+                plain.update(k=mapped['k'].copy(),omega=mapped['omega'].copy())
             if not pseudo and error<=s.tolerance and tolerance==strict:
-                fields=plain
+                # In nested mode accept exactly the evaluated input, not an
+                # unevaluated extrapolation or a relaxed nested candidate.
+                fields=fields if nested else plain
+                self.diagnostics['coupledVerification']=True
                 converged=True
                 break
             strictNext = not pseudo and error<=s.inexactLinear.strictWithin*s.tolerance
@@ -196,7 +247,7 @@ class FlowIteration:
             # by strict-map history so trial comparisons remain meaningful.
             if tolerance!=strict:
                 self.accelerator.clear()
-            if fullOrder and not pseudo and not strictNext and it<s.maxIterations:
+            if fullOrder and not nested and not pseudo and not strictNext and it<s.maxIterations:
                 # Only strict maps are admitted to the Anderson history.
                 if tolerance==strict:
                     trial = self.accelerator.propose(x,y,scales,relaxation,it)

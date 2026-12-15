@@ -253,3 +253,33 @@ Thread counts are limits, not CPU affinity; macOS Accelerate may not be
 reported by threadpoolctl and its startup limit must precede imports.
 Do not launch multiple MPI ranks: distributed assembly and GPU are not
 implemented. Resource allocation validation rejects multi-rank jobs.
+
+
+## Nested transported SST convergence
+
+```python
+flow = replace(flow,
+    turbulenceIteration=TurbulenceIterationSettings(
+        enabled=True,maxInnerIterations=10,tolerance=5e-4,relaxation=.85,
+        anderson=AndersonSettings(enabled=True,depth=4)),
+    temporalPredictor=TemporalPredictorSettings(enabled=True,positivityPreserving=True))
+```
+
+FlowIteration owns the outer momentum and original coupled fixed-point
+verification. TurbulenceIteration owns a bounded inner iteration using the
+unchanged SST transport map at frozen newly solved velocity. Its history is
+reset whenever velocity changes. The original first k/omega evaluation is
+retained for the outer convergence gate. Strict convergence is checked on
+the input iterate using the original one-pass coupled map, not the nested
+update. The returned nested state is exactly that verified input iterate;
+temperature is solved subsequently at strict tolerance. Inner iteration
+exhaustion does not imply outer convergence. The old-time RHS stays fixed.
+Nested mode uses inner Anderson rather than outer Anderson (the truncated
+inner map changes with its starting point); it is disabled during
+pseudo-continuation and for POD. Inexact momentum forcing uses preceding
+velocity/pressure updates while SST solves stay strict; a strict coupled
+evaluation is mandatory before acceptance. Temporal and inner Anderson
+positivity safeguards replace only inadmissible trial nodes with their
+ordinary admissible values, restore boundary conditions, and never change
+the physical transport equations. Inner iteration diagnostics report
+actual evaluation counts, time, trial acceptance and limited nodes.

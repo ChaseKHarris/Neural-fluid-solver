@@ -10,6 +10,7 @@ from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
 from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
 from .flowIteration import FlowIteration
+from .turbulenceIteration import TurbulenceIterationSettings
 from numericalResearch.execution import ExecutionSettings
 
 
@@ -34,6 +35,7 @@ class FlowSettings:
     anderson: AndersonSettings = AndersonSettings()
     inexactLinear: InexactLinearSettings = InexactLinearSettings()
     temporalPredictor: TemporalPredictorSettings = TemporalPredictorSettings()
+    turbulenceIteration: TurbulenceIterationSettings = TurbulenceIterationSettings()
     def __post_init__(self):
         if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
         if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('supg','conservativeGraph'):

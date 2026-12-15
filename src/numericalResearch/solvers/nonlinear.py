@@ -53,6 +53,7 @@ class InexactLinearSettings:
 class TemporalPredictorSettings:
     enabled: bool = False
     maximumFactor: float = 1.
+    positivityPreserving: bool = False
 
     def __post_init__(self):
         if not np.isfinite(self.maximumFactor) or not 0 <= self.maximumFactor <= 2:
@@ -60,6 +61,13 @@ class TemporalPredictorSettings:
 
     def predict(self, current, previous, ratio):
         return current + min(ratio, self.maximumFactor) * (current - previous)
+
+    def positivePrediction(self,current,previous,ratio,floor):
+        """Locally limit only inadmissible predictor nodes; never alter old state."""
+        candidate=self.predict(current,previous,ratio)
+        bad=(~np.isfinite(candidate)) | (candidate<floor)
+        candidate[bad]=np.maximum(current[bad],floor)
+        return candidate,bad
 
 
 class FieldLayout:
