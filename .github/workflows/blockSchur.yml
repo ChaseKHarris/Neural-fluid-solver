@@ -1,0 +1,48 @@
+name: block Schur verification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/solvers/blockSchur.py'
+      - 'src/numericalResearch/solvers/sparseSystems.py'
+      - 'src/numericalResearch/solvers/incompressible.py'
+      - 'tests/testBlockSchur.py'
+      - 'benchmarks/007_pod_wrapped_pin/compareMomentumSolvers.py'
+      - '.github/workflows/blockSchur.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg]"
+      - name: Verify constrained block solves and FE transient equivalence
+        run: python -m pytest -q tests/testBlockSchur.py tests/testLocalTransientLinear.py tests/testGlobalGalerkin.py tests/testIncompressible.py
+      - name: Compare cold momentum solves on the original wrapped-pin mesh
+        run: |
+          python - <<'PY'
+          import json, runpy
+          from dataclasses import replace
+          m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareMomentumSolvers.py')
+          mesh=replace(m['MESH'],transverseLevels=0,axialFactor=1)
+          report=m['run'](meshSettings=mesh)
+          print('MOMENTUM_COMPARISON',json.dumps(report),flush=True)
+          rows=report['methods']
+          assert rows['blockSchurILU']['converged'], rows
+          assert rows['blockSchurILU']['trueResidual'] <= 1e-8, rows
+          if rows['monolithicILU']['converged']:
+              assert rows['blockSchurILU']['relativeSolutionDifference'] < 1e-5, rows
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: momentum-comparison
+          path: benchmarks/007_pod_wrapped_pin/momentumSolverComparison.json

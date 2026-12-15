@@ -183,3 +183,5 @@ velocityUnknowns counts all velocity DOFs before boundary elimination.
 The backend reports setup, preparation, Krylov time, iterations, reuse,
 warm starts and maximum accepted residual by field. A failed reused
 preconditioner triggers a fresh setup, then explicit failure.
+
+The Schur setup timing is further split into approximate Schur assembly, velocity ILU setup and pressure preconditioner setup. A restarted physical trajectory seeds the momentum initial guess from its saved state; all guesses are checked by the ordinary linear solve.

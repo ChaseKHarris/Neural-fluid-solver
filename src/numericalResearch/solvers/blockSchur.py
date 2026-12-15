@@ -1,5 +1,6 @@
 """Approximate block factorization of a constrained momentum-pressure system."""
 from dataclasses import dataclass
+from time import perf_counter
 import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import LinearOperator, spilu
@@ -34,6 +35,7 @@ class BlockSchurPreconditioner:
         n = matrix.shape[0]
         if matrix.shape != (n, n) or not 0 < velocityUnknowns < n:
             raise ValueError("Expected nonempty velocity and pressure blocks")
+        start = perf_counter()
         self.velocityUnknowns = velocityUnknowns
         a = matrix[:velocityUnknowns, :velocityUnknowns].tocsc()
         self.gradient = matrix[:velocityUnknowns, velocityUnknowns:].tocsr()
@@ -46,9 +48,13 @@ class BlockSchurPreconditioner:
         schur = (c - self.divergence @ diags(1. / diagonal) @ self.gradient).tocsc()
         schur.sum_duplicates()
         schur.eliminate_zeros()
+        self.schurAssemblySeconds = perf_counter() - start
+        start = perf_counter()
         self.velocityFactor = spilu(
             a, drop_tol=settings.velocityDropTolerance,
             fill_factor=settings.velocityFillFactor, permc_spec="COLAMD")
+        self.velocitySetupSeconds = perf_counter() - start
+        start = perf_counter()
         pressureScale = np.asarray(abs(schur).max(axis=1).toarray()).ravel()
         if not np.isfinite(pressureScale).all() or np.any(pressureScale == 0):
             raise ValueError("Schur approximation contains an invalid row")
@@ -67,6 +73,7 @@ class BlockSchurPreconditioner:
             self.pressureHierarchy = pyamg.smoothed_aggregation_solver(
                 scaledSchur.tocsr(), symmetry="nonsymmetric")
             self.pressureSolve = self.pressureHierarchy.aspreconditioner(cycle="V").matvec
+        self.pressureSetupSeconds = perf_counter() - start
         self.shape = matrix.shape
         self.schurNonzeros = int(schur.nnz)
 

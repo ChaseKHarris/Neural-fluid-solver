@@ -109,6 +109,9 @@ def run(meshSettings=MESH, flowSettings=FLOW, dt=DT, checkpoint=CHECKPOINT,
                 reference = x.copy()
                 report["comparisonReference"] = name
             row["relativeSolutionDifference"] = float(np.linalg.norm(x-reference)/max(np.linalg.norm(reference),1e-30))
+            for field, sl in (("velocity", slice(0,velocityUnknowns)),
+                              ("pressure", slice(velocityUnknowns,None))):
+                row[field+"RelativeDifference"] = float(np.linalg.norm(x[sl]-reference[sl]) / max(np.linalg.norm(reference[sl]),1e-30))
             row["converged"] = True
         except (RuntimeError, ValueError, ImportError) as exc:
             row.update(converged=False,error=str(exc))

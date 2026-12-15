@@ -51,6 +51,10 @@ class ReusedLinearSystems:
     def projectInitial(self, field, x, fixed, values):
         x = x.copy()
         x[fixed] = values
+        if self.settings.warmStart:
+            free = np.ones(len(x), bool)
+            free[fixed] = False
+            self.guesses[(field, free.tobytes())] = x[free].copy()
         return x
 
     def clear(self):
@@ -188,6 +192,8 @@ class ReusedLinearSystems:
                         stat.update(velocityUnknowns=split, pressureUnknowns=C.shape[0]-split,
                                     schurNonzeros=factor.schurNonzeros,
                                     pressureMethod=self.settings.schur.pressureMethod)
+                        for name in ("schurAssemblySeconds", "velocitySetupSeconds", "pressureSetupSeconds"):
+                            stat[name] = stat.get(name, 0.) + getattr(factor, name)
                     else:
                         factor = spilu(C, drop_tol=self.settings.dropTolerance,
                                        fill_factor=self.settings.fillFactor, permc_spec="COLAMD")
