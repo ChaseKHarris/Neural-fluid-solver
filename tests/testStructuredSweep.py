@@ -26,3 +26,12 @@ def testDirectQuadStrip():
     xyz=np.concatenate((xy,np.broadcast_to(np.arange(2)[:,None,None],(2,48,1))),axis=2).reshape(-1,3)
     assert sweptHexQuality(xyz,sweepCells(q,48,1))["minimumDeterminant"].min()>0
     assert StructuredSweep.resample(inner,18).shape==(2,18,2)
+
+
+def testCoarseningUsesCommonAddresses():
+    a=np.arange(48)*2*np.pi/48
+    p=np.stack((np.cos(a),np.sin(a)),axis=-1)
+    row=np.stack((p,p+np.array([.1,0.])))
+    ids=StructuredSweep.selectAddresses(row,32)
+    assert len(ids)==32 and np.all(np.diff(ids)>0)
+    np.testing.assert_allclose(row[1,ids]-row[0,ids],np.broadcast_to([.1,0.],(32,2)))

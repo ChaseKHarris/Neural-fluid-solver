@@ -21,6 +21,7 @@ class StructuredStripSettings:
     inflationFraction: float=1.
     directQuads: bool=True
     alignFraction: float=.5
+    adaptiveCounts: bool=True
 
     def __post_init__(self):
         if not 0<self.transitionFraction<=1 or not 0<self.inflationFraction<=1 or not 0<=self.alignFraction<=1:
@@ -37,6 +38,28 @@ class StructuredSweep:
         n=row.shape[1];u=np.arange(count)*n/count+shift
         i=np.floor(u).astype(int);f=u-i
         return row[:,i%n]*(1-f)[None,:,None]+row[:,(i+1)%n]*f[None,:,None]
+
+    @staticmethod
+    def selectAddresses(row,count):
+        """Drop low-curvature addresses consistently over the whole phase batch.
+
+        Minimize worst chord sag relative to adjacent contour lengths; preserve
+        the same surviving node labels at every elevation. No interpolation
+        across narrow curved shoulders is used in this coarsening mode.
+        """
+        ids=np.arange(row.shape[1])
+        while len(ids)>count:
+            a=row[:,np.roll(ids,1)];b=row[:,np.roll(ids,-1)];p=row[:,ids]
+            d=b-a;length=np.linalg.norm(d,axis=-1)
+            t=np.clip(np.sum((p-a)*d,axis=-1)/np.maximum(length**2,1e-300),0,1)
+            sag=np.linalg.norm(p-a-t[...,None]*d,axis=-1)
+            score=np.max(sag/np.maximum(length,1e-300),axis=0)
+            # Also penalize very large address gaps, so a long nearly straight
+            # sector does not lose all its nodes.
+            gap=(np.roll(ids,-1)-np.roll(ids,1))%row.shape[1]
+            score+=.01*(gap-2)**2
+            ids=np.delete(ids,int(np.argmin(score)))
+        return ids
 
     @staticmethod
     def directStrip(inner,outer):
@@ -79,7 +102,7 @@ class StructuredSweep:
                 # A staggered source row is shifted toward a common address
                 # for direct quads, without moving the wall or core interface.
                 shift=-self.settings.alignFraction if self.settings.directQuads and j%2 else 0.
-                new=self.resample(old,count,shift)
+                new=(old[:,self.selectAddresses(old,count)] if self.settings.adaptiveCounts and count<N and shift==0. else self.resample(old,count,shift))
                 rows.append(new);rowIds.append(np.arange(len(coords[0]),len(coords[0])+count));coords=np.concatenate((coords,new),axis=1)
             # All contour polygons must remain nested at every actual plane.
             # Reject invalid contour resampling rather than healing topology.

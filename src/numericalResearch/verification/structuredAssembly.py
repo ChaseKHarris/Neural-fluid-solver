@@ -20,10 +20,11 @@ def measure(points,wedges,hexes,repeats=3):
         start=perf_counter();M,K=assemble();times.append(perf_counter()-start)
     one=np.ones(len(points));x=points[:,0];volume=float(one@(M@one));energy=float(x@(K@x))
     if not np.isclose(energy,volume,rtol=1e-8,atol=1e-18):raise RuntimeError("Scalar linear patch check failed")
-    # Same manufactured linear axial solution, Dirichlet end planes.
+    # Same manufactured discrete linear axial solution, Dirichlet end planes.
+    # The implied load includes the lateral flux required by this field.
     # This is not a coupled incompressible pressure/velocity solve.
     z=points[:,2];exact=(z-z.min())/(z.max()-z.min());free=(z>z.min())&(z<z.max())
-    A=K[free][:,free].tocsr();rhs=-(K[free][:,~free]@exact[~free])
+    A=K[free][:,free].tocsr();rhs=A@exact[free]
     start=perf_counter();mg=pyamg.smoothed_aggregation_solver(A,symmetry="hermitian");pre=perf_counter()-start
     residual=[];start=perf_counter()
     u,info=cg(A,rhs,M=mg.aspreconditioner(),rtol=1e-8,atol=0.,maxiter=500,callback=lambda x:residual.append(1))

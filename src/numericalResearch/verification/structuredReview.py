@@ -31,12 +31,13 @@ def run(source: Path,output: Path,case: CoolingCase):
             print("SCREW_AUDIT",report["analyticScrew"],flush=True)
         save(output,report)
         for name,settings in (
+                ("directKeep",StructuredStripSettings(1.,1.,True,0.)),
                 ("direct",StructuredStripSettings(1.,1.,True,.5)),
                 ("transition80",StructuredStripSettings(.8,1.,False,0.)),
                 ("transition65",StructuredStripSettings(.65,1.,False,0.)),
-                ("mixed80",StructuredStripSettings(.8,1.,True,.5)),
-                ("mixed65",StructuredStripSettings(.65,1.,True,.5)),
-                ("inflation85",StructuredStripSettings(.8,.85,True,.5))):
+                ("mixed80",StructuredStripSettings(.8,1.,True,0.)),
+                ("mixed65",StructuredStripSettings(.65,1.,True,0.)),
+                ("inflation85",StructuredStripSettings(.8,.85,True,0.))):
             row=dict(name=name,settings=asdict(settings))
             try:
                 mesh=StructuredSweep(settings).generate(p,c,rings,axes,spacing,geometry,2)
@@ -74,7 +75,7 @@ def save(output,report):
     for r in report["trials"]:
         if "performance" not in r:lines.append(f'| {r["name"]} | — | — | — | — | rejected | — | — |');continue
         p=r["performance"];lines.append(f'| {r["name"]} | {r["nodes"]} | {r["hexes"]} | {r["wedges"]} | {r["minimumMetricQuality"]:.4g} | {r["shapeGate"]} | {p["medianAssemblySeconds"]:.4g} | {p["solveSeconds"]:.4g} |')
-    lines+=["","CG solves a scalar manufactured linear axial field with end-plane Dirichlet conditions; setup and residual are retained in study.json. It is not momentum-pressure solve timing.",""]
+    lines+=["","CG solves a scalar manufactured discrete linear axial field with end-plane Dirichlet conditions and its implied load; setup and residual are retained in study.json. It is not momentum-pressure solve timing.",""]
     for r in report["trials"]:
         name=r["name"];lines+=["",f"### {name}",""]
         if "error" in r:lines.append("Rejected: "+r["error"]);continue
