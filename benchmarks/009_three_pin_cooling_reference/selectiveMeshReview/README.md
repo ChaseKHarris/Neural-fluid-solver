@@ -103,3 +103,26 @@ All 192 failures remain in inflation row 1. Search uses 30, 15 and 7.5 µm steps
 Gap audit: six shortest polygon-to-polygon clearance lines on each of 27 planes (162 lines), minimum clearance 1.20115 mm, 14 intersected cell intervals across that minimum gap, minimum count over all sampled lines 9, maximum interval length 1.099 mm. These are transverse line intersections, not a full orthogonal gap-resolution or wall-normal grid requirement. Composite pin/wire contact has no internal fluid gap. No positive clearance/contact topology changes have yet been benchmarked.
 
 All trials are geometry/mesh research, not production CFD or mesh qualification. The direct generator is not robust to arbitrary concave contours; the accepted geometric candidate depends on the archived seed and original stationary support. The complete local benchmark scripts, numerical JSON and generated plots were provided separately in the development session. GitHub module versions have not yet been CI-verified.
+
+
+## Independent quadratic offset-contour reference patches
+
+Measured locally using the archived L0 wall polygon and exact rigid screw map, without the original interior strip node correspondence. [Offset mesher](../../../src/numericalResearch/meshing/offsetContourMesh.py) · [Quadratic core](../../../src/numericalResearch/meshing/quadraticCore.py) · [Benchmark driver](../runQuadraticOffsetStudy.py).
+
+Selected layout: 48 circumferential sectors, concave feature anchors at turning angles below -0.5 rad, first offset 60 µm, growth 1.5, cumulative offsets 60/150/285 µm, three locally graded transitions to a 5.951 mm support radius. Core seed spacing 1.8 mm. The exact screw map is independent of axial solution interpolation.
+
+| Variant | Per-pin Q8 count | Section nodes | Wall RMS residual (µm) | Min sampled 2D Q8 scaled J | Min sampled core scaled J |
+|---|---:|---:|---:|---:|---:|
+| 32 uniform, 4 offsets + 1 transition | 160 | 2160–2164 | 11.8403 | 0.30057 | 0.37755 |
+| 48 feature-aligned, 4 offsets + 1 transition | 240 | 3024 | 3.85322 | 0.32749 | 0.47685 |
+| 48 feature-aligned, 3 offsets + 3 graded transitions | 288 | 3456 | 3.85322 | 0.30463 | 0.47685 |
+
+The original one-transition radial corner spacing ratios span 1.2736–8.2554; the graded variant spans 1.0655–1.9931. Positive Q8 Bernstein lower bound 4.215417e-9 m²; positive swept bound 8.922633e-12 m³ for six uniform axial elements. Min sampled swept scaled J 0.259802. T6 exact determinant minimum 2.893914e-7 m² across 27 sections, zero nonpositive cells. Merged sections contain 864 Q8 + 322 T6 elements, 3456 unique nodes, 288 exact shared interface nodes. All 27 core connectivities differ; the 3D core is not connected. The explicit Q8 × P2 patch volume mesh has 37,440 nodes and 5,184 24-node cells across three pins, 13 axial field planes. This reduces patch-only node count by 27.8% versus the original 51,840 patch nodes. No equal-accuracy CFD claim.
+
+Reference polygon wall residual (same corners): Q4 chord RMS/max 15.940/88.292 µm; Q8 curve 3.853/29.213 µm. Max sampled Hausdorff mismatch to archived wall sections 54.197 µm. Gap audit on curved-edge polylines: six lines per plane, 162 total, minimum clearance 1.20193 mm and minimum eight intersected cells; counts are not orthogonal wall-normal intervals. Original anisotropic wedge metric is not directly transferable to these elements. No positive pin/wire separation cases, y+ verification, volume core conformity, CFD or thermal convergence. Two local regression tests passed (basis reproduction, actual patch/interface verification); repository version not yet CI-verified.
+
+```bash
+python benchmarks/009_three_pin_cooling_reference/runQuadraticOffsetStudy.py --archive targeted-mesh-three.zip --output quadratic-offset-results
+```
+
+The driver writes a separate spatial plot, reference patch/junction plot, transverse plots, section connectivity and patch volume connectivity for every reproduced variant. The local full study (including other sector counts and gap audit) is retained in the downloadable development package from this session.
