@@ -67,7 +67,7 @@ class CoolingCase:
         return geometry,tuple(pins),tuple(wires),descriptions
 
 
-def meshCandidates(case):
+def gapMeshCandidates(case):
     """Independent geometry-conforming refinements, not just subdivision of chords.
 
     Axial candidate minima increase with transverse refinement. Actual mesh
@@ -101,3 +101,13 @@ def meshCandidates(case):
         chordTolerance=chord,minimumGapCells=(4,6,8,10)[i],maximumGapCells=(4,6,8,10)[i],
         gradingLevels=2,sizeGrowth=1.5,minQuality=.30,maxElements=900_000))
         for i,(h,pinN,wireN,faceN,angular,radial,dz,chord) in enumerate(levels))
+
+
+def meshCandidates(case: CoolingCase):
+    """Targeted mesh-only refinement sequence; no CFD calibration."""
+    from numericalResearch.meshing.targetedSweep import TargetedSweepSettings
+    return tuple((f"L{i}",TargetedSweepSettings(gapTarget=gap,angularPoints=angular,
+        axialSpacing=dz,coreSpacing=h,inflationLayers=layers,chordTolerance=chord))
+        for i,(gap,angular,dz,h,layers,chord) in enumerate((
+            (4,64,.001,.0012,2,35e-6),(6,80,.0008,.001,3,22e-6),
+            (8,104,.0006,.0008,4,12e-6),(10,128,.00045,.0006,5,7e-6))))

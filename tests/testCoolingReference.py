@@ -1,5 +1,5 @@
 import numpy as np
-from numericalResearch.verification.coolingCase import CoolingCase,meshCandidates
+from numericalResearch.verification.coolingCase import CoolingCase,meshCandidates,gapMeshCandidates
 from numericalResearch.verification.coolingStudy import chooseMesh,qualifies
 from numericalResearch.diagnostics.cooling import compareCooling
 
@@ -89,7 +89,7 @@ def testGapCountedSinglePinAndPlots(tmp_path):
     from numericalResearch.meshing.gapResolution import gapAudit
     from numericalResearch.meshing.gapPlots import plotGapPlanes,plotPoorCells,plotGapCounts
     case=CoolingCase(((1,1),)); geometry,*_=case.geometry()
-    mesh=meshCandidates(case)[0][1].generate(geometry)
+    mesh=gapMeshCandidates(case)[0][1].generate(geometry)
     assert mesh.metrics["minimumPrismQuality"]>=.30
     assert mesh.metrics["radialRows"]>=4
     result=gapAudit(mesh,geometry,4,stations=3)

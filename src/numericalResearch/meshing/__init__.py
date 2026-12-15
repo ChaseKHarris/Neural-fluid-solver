@@ -49,3 +49,6 @@ from .meshSettings import (MeshSizing, PlanarMeshSettings, AxisymmetricMeshSetti
 from .screwVolume import ScrewCutMeshSettings, verifyScrewSymmetry
 
 from .singleHelix import SingleHelixMeshSettings
+
+from .targetedSizing import AngularDistribution, GapGrading, WakeSizing
+from .targetedSweep import TargetedSweepSettings, TargetMeshQuality

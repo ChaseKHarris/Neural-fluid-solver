@@ -161,6 +161,8 @@ def makeModel(case,meshing,execution,settings,linear,*,transient=False):
         fingerprint=mesh.fingerprint(),hydraulicDiameter=dh,
         reynolds=case.meanSpeed*dh/model.material.nu,sectionArea=sectionArea,
         volume=float(mesh.metrics["volume"]),boundaryLayerQualified=False,
+        targetedMesh=bool(mesh.metrics.get("targetedMesh",False)),
+        qualityTargetMet=bool(mesh.metrics.get("qualityTargetMet",False)),
         geometryRefinement=mesh.metrics.get('geometryRefinement','independent geometry sweep'),
         projectedArcMidpoints=mesh.metrics.get('projectedArcMidpoints',0),
         arcProjectionBlends=mesh.metrics.get('arcProjectionBlends',[]))
@@ -277,7 +279,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
             try:
                 model,solver,initial,pins,meta=makeModel(case,meshing,execution,STEADY,LINEAR)
                 row["mesh"]=meta
-                if meta["minQuality"]<settings.minQuality or meta["wallResidual"]>settings.maxWallResidual:
+                if (not meta["qualityTargetMet"] if meta["targetedMesh"] else meta["minQuality"]<settings.minQuality) or meta["wallResidual"]>settings.maxWallResidual:
                     raise RuntimeError("Mesh quality or wall-geometry gate failed")
                 print("COOLING_MESH_BUILT",name,meta,flush=True)
                 target=getattr(meshing,"gapTarget",None) or getattr(meshing,"minimumGapCells",4)
