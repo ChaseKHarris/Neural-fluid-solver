@@ -1,0 +1,37 @@
+{
+  "method": "schur-bicgstab",
+  "pressure": "amg",
+  "warm": true,
+  "thermalScheme": "graph",
+  "nodes": 5472,
+  "cells": 896,
+  "error": "schur-bicgstab failed true residual gate for momentum",
+  "seconds": 130.676599383,
+  "linear": {
+    "momentum": {
+      "solves": 7,
+      "iterations": 3745,
+      "attempts": 9,
+      "setups": 3,
+      "setupSeconds": 2.7152930499999854,
+      "krylovSeconds": 124.35340696100006,
+      "preparationSeconds": 0.710871869000016,
+      "maximumResidual": 7.599851849115685e-08,
+      "reusedSolves": 4,
+      "warmStarts": 7,
+      "directFallbacks": 0,
+      "failedSolves": 1,
+      "strictSolves": 7,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 7.599851849115685e-08,
+      "maximumInexactResidual": 0.0,
+      "velocityUnknowns": 11520,
+      "pressureUnknowns": 5472,
+      "schurNonzeros": 1482114,
+      "pressureMethod": "amg",
+      "schurAssemblySeconds": 0.2789714680000088,
+      "velocitySetupSeconds": 1.8397444960000087,
+      "pressureSetupSeconds": 0.5946781159999688
+    }
+  }
+}

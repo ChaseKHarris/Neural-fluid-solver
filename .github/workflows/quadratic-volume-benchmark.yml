@@ -15,12 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: legacy
-            args: '--mesh legacy'
-          - label: quadratic4
-            args: '--mesh quadratic --sectors 32 --axial 4'
-          - label: quadratic8
-            args: '--mesh quadratic --sectors 32 --axial 8'
+          # Legacy / original 4- and 8-slab configurations recorded in
+          # workflow run 49670462401. Target the failing 4-slab system
+          # with the existing stronger velocity ILU controls.
+          - label: quadratic4strong
+            args: '--mesh quadratic --sectors 32 --axial 4 --velocity-drop 0.001 --velocity-fill 8'
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'

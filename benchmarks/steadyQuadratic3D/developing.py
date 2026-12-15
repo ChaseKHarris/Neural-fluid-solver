@@ -47,12 +47,12 @@ def raw(x):
     d=np.minimum(d,np.linalg.norm(y-p.wire.center(p,0),axis=1)-p.wire.diameter/2)
     d=np.minimum(d,bridgeField(y,p.wire.bridge(p,0)))
     return np.clip(d/.00020,0,1)*(1+.5*x[:,0]/R)
-def setup(mesh,flux,method,pressure,scheme='supg',maxit=100,assembly='numpy'):
+def setup(mesh,flux,method,pressure,scheme='supg',maxit=100,assembly='numpy',velocityDrop=.01,velocityFill=4.):
     progress=SolverProgress(console=False);scale=1.
     def inlet(x,t):
         v=raw(x)*scale;return np.column_stack((v*0,v*0,v))
     settings=FlowSettings(tolerance=2e-3,maxIterations=maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-8,skewConvection=True,gradDiv=.15,pseudoIterations=min(16,maxit-1),pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,thermalScheme=scheme)
-    red=ReusedLinearSystems(ReuseSettings(method=method,relativeTolerance=1e-8,maxCycles=6,restart=100,schur=SchurSettings(pressureMethod=pressure,velocityDropTolerance=.01,velocityFillFactor=4.),warmStart=True,allowDirectFallback=False),velocityUnknowns=3*mesh.nodeCount)
+    red=ReusedLinearSystems(ReuseSettings(method=method,relativeTolerance=1e-8,maxCycles=6,restart=100,schur=SchurSettings(pressureMethod=pressure,velocityDropTolerance=velocityDrop,velocityFillFactor=velocityFill),warmStart=True,allowDirectFallback=False),velocityUnknowns=3*mesh.nodeCount)
     solver=IncompressibleSolver(mesh,{'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=flux),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)},Water(),settings=settings,progress=progress,linearReducer=red,execution=ExecutionSettings(assembly))
     u=inlet(mesh.points,0.);u[solver.bc.wallNodes]=0.;area=sum(np.linalg.norm(A) for _,_,_,A in solver.bc.patches[0][2]);scale=.8*area/(-sum((N@u[ids])@A for ids,N,_,A in solver.bc.patches[0][2]))
     return solver,red,progress,inlet
@@ -87,7 +87,7 @@ def full(args):
         c=buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=args.sectors,layers=3,first=60e-6,wireBias=2.,wireFirstFactor=.7,coreRows=2))
         mesh=QuadraticSweepMesh(c,np.linspace(0,L,args.axial+1))
         np.savez_compressed(O/(name+'_mesh.npz'),**c,volumePoints=mesh.points,hex24=mesh.hex24,wedge18=mesh.wedge18,fieldZ=mesh.fieldZ)
-    s,red,progress,inlet=setup(mesh,5000.,args.method,args.pressure,maxit=args.maxit,assembly=args.assembly);progress.console=True;progress.every=5
+    s,red,progress,inlet=setup(mesh,5000.,args.method,args.pressure,maxit=args.maxit,assembly=args.assembly,velocityDrop=args.velocity_drop,velocityFill=args.velocity_fill);progress.console=True;progress.every=5
     if args.mesh!='legacy':np.savez_compressed(O/(name+'_quality.npz'),scaled=s.fe.scaledJacobian)
     t=perf_counter()
     initial=s.initial(velocity=inlet,temperature=Tin)
@@ -103,7 +103,7 @@ def full(args):
             w=LinearNDInterpolator(base,v)(xy[ids]);bad=~np.isfinite(w).all(axis=1);w[bad]=NearestNDInterpolator(base,v)(xy[ids][bad]);out[ids]=w
         ang=2*np.pi*mesh.points[:,2]/L;out[:,:2]=unrotate(out,-ang);initial=replace(initial,velocity=out[:,:3],pressure=out[:,3]);i,v=s.bc.fixed('velocity',0);initial.velocity[i]=v
     print(name,'mesh',mesh.nodeCount,mesh.cellCount,'start',flush=True)
-    row=dict(method=args.method,pressure=args.pressure,warm=args.warm,thermalScheme=args.scheme,nodes=mesh.nodeCount,cells=mesh.cellCount)
+    row=dict(method=args.method,pressure=args.pressure,warm=args.warm,thermalScheme=args.scheme,velocityDrop=args.velocity_drop,velocityFill=args.velocity_fill,assembly=args.assembly,nodes=mesh.nodeCount,cells=mesh.cellCount)
     try:
         from numericalResearch.solvers.flowIteration import FlowIteration
         progress.begin(0,0)
@@ -123,5 +123,5 @@ def full(args):
     print(row,flush=True)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--mesh',choices=['legacy','quadratic','replay'],default='replay');p.add_argument('--method',default='schur-bicgstab');p.add_argument('--pressure',default='amg');p.add_argument('--sectors',type=int,default=32);p.add_argument('--axial',type=int,default=4);p.add_argument('--maxit',type=int,default=100);p.add_argument('--assembly',choices=['numpy','csr','numba'],default='numpy');p.add_argument('--tag',default='');p.add_argument('--scheme',choices=['graph','supg'],default='graph');p.add_argument('--warm',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--mesh',choices=['legacy','quadratic','replay'],default='replay');p.add_argument('--method',default='schur-bicgstab');p.add_argument('--pressure',default='amg');p.add_argument('--sectors',type=int,default=32);p.add_argument('--axial',type=int,default=4);p.add_argument('--maxit',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.01);p.add_argument('--velocity-fill',type=float,default=4.);p.add_argument('--assembly',choices=['numpy','csr','numba'],default='numpy');p.add_argument('--tag',default='');p.add_argument('--scheme',choices=['graph','supg'],default='graph');p.add_argument('--warm',action='store_true');a=p.parse_args()
     replay() if a.mesh=='replay' else full(a)
