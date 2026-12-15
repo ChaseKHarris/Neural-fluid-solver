@@ -1,17 +1,5 @@
 name: gap-resolved steady cooling mesh qualification
 on:
-  push:
-    paths:
-      - 'src/numericalResearch/verification/**'
-      - 'src/numericalResearch/diagnostics/cooling.py'
-      - 'src/numericalResearch/diagnostics/coolingPlots.py'
-      - 'src/numericalResearch/meshing/**'
-      - 'src/numericalResearch/solvers/sparseSystems.py'
-      - 'tests/testCoolingReference.py'
-      - 'tests/testBiCGSTAB.py'
-      - 'benchmarks/008_single_pin_cooling_reference/**'
-      - 'benchmarks/009_three_pin_cooling_reference/**'
-      - '.github/workflows/coolingReference.yml'
   workflow_dispatch:
 concurrency:
   group: cooling-reference-${{ github.ref }}

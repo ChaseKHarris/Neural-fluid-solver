@@ -4,7 +4,7 @@ import shapely as sh
 from scipy.spatial import cKDTree
 
 
-def gradedInteriorPoints(section, boundaryPoints, edges, size, levels, growth, maxGridCells):
+def gradedInteriorPoints(section, boundaryPoints, edges, size, levels, growth, maxGridCells, targetField=None):
     """Generate triangular point lattices across size bands.
 
     A boundary node contributes its shorter adjacent edge length, bounded by
@@ -38,6 +38,8 @@ def gradedInteriorPoints(section, boundaryPoints, edges, size, levels, growth, m
         field=np.full(len(points),size)
         for h0,tree in trees:
             field=np.minimum(field,h0+(growth-1)*tree.query(points)[0])
+        if targetField is not None:
+            field=np.minimum(field,np.maximum(scales[0],targetField(points)))
         # Nearest geometric progression band (with no gaps between bands).
         lower=0. if i==0 else np.sqrt(scales[i-1]*scale)
         upper=np.inf if i==len(scales)-1 else np.sqrt(scale*scales[i+1])
