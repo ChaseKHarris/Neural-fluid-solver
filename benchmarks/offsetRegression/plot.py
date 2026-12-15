@@ -116,3 +116,18 @@ def wrapResults():
     for a in ax:a.set_xticks(x,labels,rotation=17,ha="right");a.grid(axis="y",alpha=.2)
     fig.suptitle("Matched 2D3C solver study · timings are local and overlapped, not production 3D speedup");fig.savefig(OUT/"wrapped_regression.png",dpi=170,bbox_inches="tight",pad_inches=.12);plt.close(fig)
 if __name__=="__main__":wrapResults()
+
+def bareLegacyComparison():
+    names=["bare_legacy_4x28","bare_24"];r,u,T,dp,bulk=exact()
+    fig,axs=plt.subplots(2,2,figsize=(10,9),layout="constrained")
+    for j,name in enumerate(names):
+        m=read(name);pc=section(axs[0,j],m);axs[0,j].set_title(("Original 4×28 geometry, T6" if j==0 else "New curved Q8/T6")+f"\n{len(m['points'])} nodes")
+        f=dict(np.load(OUT/(name+"_fields.npz")));rr=np.linalg.norm(f["points"],axis=1);label="Original geometry" if j==0 else "New curved geometry"
+        axs[1,0].scatter(rr*1000,f["velocity"][:,2],s=8,alpha=.53,label=label);axs[1,1].scatter(rr*1000,f["theta"],s=8,alpha=.53,label=label)
+    axs[1,0].plot(r*1000,u,c="k",lw=1.5,label="Exact");axs[1,1].plot(r*1000,T,c="k",lw=1.5,label="Exact")
+    for ax,label in zip(axs[1],["Axial velocity (m/s)","Temperature above bulk (K)"]):ax.set(xlabel="Radius (mm)",ylabel=label);ax.legend(fontsize=8);ax.grid(alpha=.2)
+    fig.colorbar(pc,ax=axs[0],shrink=.8,label="Minimum sampled curved scaled Jacobian")
+    fig.suptitle("002 · matched steady solver; legacy polygonal vs new curved geometry")
+    fig.savefig(OUT/"bare_legacy_comparison.png",dpi=170,bbox_inches="tight",pad_inches=.12);plt.close(fig)
+
+if __name__=="__main__":bareLegacyComparison()

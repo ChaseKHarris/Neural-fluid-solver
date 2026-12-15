@@ -46,6 +46,19 @@ Independent exact developed annulus: pressure drop 0.860336112 Pa, bulk rise 0.0
 | 40 | 120/240 | 920 | +0.01067% | 0.06602% | 0.05617% | +0.01732% |
 | 64 | 192/640 | 1984 | +0.00305% | 0.01440% | 0.01588% | +0.00208% |
 
+![Matched old/new section and analytical profiles](figures/bare_legacy_comparison.jpg)
+
+Reconstructed *all three* old 002 transverse discretizations exactly from the annularPrisms formula, raised to T6 fields on the original straight edges and reran the same steady solver. This isolates the curved geometry and mesh from BC differences:
+
+| Legacy radial × angular | T6 nodes | Pressure loss (Pa) | Pressure error | Bulk rise (K) | Peak wall excess (K) |
+|---|---:|---:|---:|---:|---:|
+| 2 × 16 | 160 | 0.892446 | +3.73% | 0.095406 | 11.222919 |
+| 3 × 24 | 336 | 0.873296 | +1.51% | 0.094380 | 11.193176 |
+| 4 × 28 | 504 | 0.869427 | +1.06% | 0.094165 | 11.184909 |
+| New 24 | 552 | 0.860446 | +0.0128% | 0.093573 | 11.155733 |
+
+The 552-node curved section gives materially lower analytical error than the similar-size 504-node legacy section, but runs longer (3.42 vs 2.34 s in exploratory overlapping local timings). No bare-case speedup claim.
+
 Archived 002 fine laminar at 1 s: 0.820366 Pa, outlet bulk rise 0.088136 K, peak temperature 295.656 K. The developed solution is close in pressure/bulk scales but the developed wall excess is not comparable to the initial-temperature developing transient; the older result also had undershoot and a product-of-means bulk metric. No claims of transient thermal equivalence.
 
 ## 5. Results — 004 steady developed wrapped pin

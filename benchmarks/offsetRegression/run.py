@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 from numericalResearch.meshing.circularOffset import CircularOffsetPolicy,buildCircularSection,sweepSection
 from numericalResearch.meshing.quadraticBasis import auditQ8,auditT6,edgeCurve,certifyQ8,certifyT6
-from numericalResearch.solvers.helical import HelicalSection
+from numericalResearch.solvers.helical import HelicalSection,p2nodes
 from numericalResearch.solvers.quadraticHelical import solveQuadraticHelical,legacySection,graphThermalLaminar
 HERE=Path(__file__).resolve().parent
 OUT=HERE/"results";OUT.mkdir(exist_ok=True)
@@ -27,6 +27,16 @@ def pin(wrapped):
         wire=SimpleNamespace(diameter=2*r,pitchLength=.0508,handedness=1,center=lambda p,z:np.array([d,0.]),bridge=lambda p,z:bridge)
         return SimpleNamespace(radius=R,center=(0.,0.),wire=wire if wrapped else None)
 
+def legacyBareSection(nr,nt):
+    """Reproduce the 002 original linear-prism transverse geometry, elevated to T6 field order with straight sides."""
+    R=np.linspace(.00381,.008,nr+1);a=np.arange(nt)*2*np.pi/nt
+    p=(R[:,None,None]*np.stack((np.cos(a),np.sin(a)),axis=1)[None]).reshape(-1,2)
+    idx=lambda i,j:i*nt+j%nt
+    t=np.array([(idx(i,j),idx(i+1,j),idx(i+1,j+1)) for i in range(nr) for j in range(nt)]+[(idx(i,j),idx(i+1,j+1),idx(i,j+1)) for i in range(nr) for j in range(nt)])
+    e=np.array([(idx(0,j),idx(0,j+1)) for j in range(nt)]+[(idx(nr,j+1),idx(nr,j)) for j in range(nt)])
+    p,t,emap=p2nodes(p,t);edges=np.column_stack((e,[emap[tuple(sorted(v))] for v in e]))
+    return dict(points=p,quads=np.empty((0,8),int),tri=t,edges=edges,tags=np.repeat(["pin","duct"],nt))
+
 def mesh(name,wrapped,n,bias,layers=3,core=3):
     sec=buildCircularSection(pin(wrapped),.00561 if wrapped else .008,CircularOffsetPolicy(sectors=n,wireBias=bias,layers=layers,coreRows=core))
     saveMesh(name,sec);return sec
@@ -47,6 +57,9 @@ def main():
     import argparse
     ap=argparse.ArgumentParser();ap.add_argument("--mode",choices=["mesh","annulus","wrap","legacy","sst","continuation","closures","graph"],default="mesh");args=ap.parse_args()
     if args.mode in ("mesh","annulus"):
+        for nr,nt in [(2,16),(3,24),(4,28)]:
+            name=f"bare_legacy_{nr}x{nt}";sec=legacyBareSection(nr,nt);saveMesh(name,sec)
+            if args.mode=="annulus":run(name,sec,False)
         for n in (24,40,64):
             name=f"bare_{n}";sec=mesh(name,False,n,0,3,3 if n<64 else 5)
             if args.mode=="annulus":run(name,sec,False)
