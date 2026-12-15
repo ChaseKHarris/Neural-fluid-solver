@@ -16,9 +16,13 @@ class CircularOffsetPolicy:
     coreRows: int = 3
     wireBias: float = 2.
     wireWidth: float = .28
+    wireFirstFactor: float = 1.
+    wireRadialWidth: float = .32
+    coarsenCore: bool = False
+    coreMergeRatio: float = 1.7
 
     def __post_init__(self):
-        if self.sectors<8 or self.layers<1 or self.coreRows<1 or self.first<=0 or self.growth<1 or self.wireBias<0 or self.wireWidth<=0:
+        if self.sectors<8 or self.layers<1 or self.coreRows<1 or self.first<=0 or self.growth<1 or self.wireBias<0 or self.wireWidth<=0 or not 0<self.wireFirstFactor<=1 or self.wireRadialWidth<=0 or self.coreMergeRatio<=0:
             raise ValueError("Invalid resolution or grading")
 
 def direction(a):
@@ -76,6 +80,7 @@ def buildCircularSection(pin, ductRadius, policy=CircularOffsetPolicy()):
         else:
             d=np.linalg.norm(c);a=np.arccos(np.clip((d*d+R*R-r*r)/(2*d*R),-1,1));anchors=[phase-a,phase+a]
     def radial(a,d):
+        if np.ndim(d):return np.array([radial(np.array([angle]),float(offset))[0] for angle,offset in zip(a,d)])
         v=np.full(len(a),R+d)
         if wire is not None:
             v=np.maximum(v,diskRadius(a,c,r+d))
@@ -94,8 +99,14 @@ def buildCircularSection(pin, ductRadius, policy=CircularOffsetPolicy()):
     ds=np.r_[0,np.cumsum(policy.first*policy.growth**np.arange(policy.layers))]
     if R>=ductRadius or (wire and np.linalg.norm(c)+r+ds[-1]>=ductRadius) or R+ds[-1]>=ductRadius:
         raise ValueError("Requested offset layers exhaust duct clearance")
+    def localOffset(d,angles):
+        if wire is None or policy.wireFirstFactor==1:return d
+        delta=np.angle(np.exp(1j*(angles-phase)))
+        factor=1-(1-policy.wireFirstFactor)*np.exp(-.5*(delta/policy.wireRadialWidth)**2)
+        f=d/ds[-1]
+        return ds[-1]*(factor*f+(1-factor)*f*f)
     def radius(row,angles):
-        if row<=policy.layers:return radial(angles,ds[row])
+        if row<=policy.layers:return radial(angles,localOffset(ds[row],angles))
         f=(row-policy.layers)/policy.coreRows
         return (1-f)*radial(angles,ds[-1])+f*ductRadius
     nr=policy.layers+policy.coreRows
@@ -108,7 +119,7 @@ def buildCircularSection(pin, ductRadius, policy=CircularOffsetPolicy()):
     def p(j,t):
         return radius(j,np.array([t]))[0]*direction(t)
     def radialMid(j,t):
-        if j<policy.layers:return radial(np.array([t]),(ds[j]+ds[j+1])/2)[0]*direction(t)
+        if j<policy.layers:return radial(np.array([t]),localOffset((ds[j]+ds[j+1])/2,np.array([t])))[0]*direction(t)
         return .5*(p(j,t)+p(j+1,t))
     wall=[];tags=[]
     for j in range(nr):
@@ -131,8 +142,59 @@ def buildCircularSection(pin, ductRadius, policy=CircularOffsetPolicy()):
             if j==0:
                 wall.append([D,A,M[3]]);tags.append("pin" if abs(radial(np.array([m[i]]),0)[0]-R)<1e-10 else "wire")
             if j==nr-1:wall.append([B,C,M[1]]);tags.append("duct")
+    if policy.coarsenCore:
+        # Match the full quadratic inflation boundary, then progressively
+        # merge at most two circumferential intervals across each core row.
+        # Retain fine sectors in narrow gaps; avoid carrying all fine wall
+        # sectors right out to the duct when the radial clearance is wide.
+        inner=list(range(n));tri=[];wall0=[e for e,t in zip(wall,tags) if t!="duct"];tags0=[t for t in tags if t!="duct"]
+        for j in range(policy.layers+1,nr+1):
+            outer=[];i=0
+            while i<len(inner):
+                outer.append(inner[i]);advance=1
+                if i+2<len(inner):
+                    a0,a1=a[inner[i]],a[inner[i+2]]
+                    am=(a0+a1)/2
+                    r0=float(radius(j-1,np.array([am]))[0]);r1=float(radius(j,np.array([am]))[0])
+                    if (a1-a0)*r1<=policy.coreMergeRatio*(r1-r0) and a1-a0<.22:advance=2
+                i+=advance
+            # Triangulate each outer interval with one or two inner intervals.
+            # Mid-edge geometry uses logical row/angle interpolation; the
+            # inflation perimeter midsides are reused verbatim.
+            ext=inner+[inner[0]+n];outerExt=outer+[outer[0]+n];ix={v:i for i,v in enumerate(ext)}
+            def vertex(row,k):return row*n+k%n
+            def angle(k):return a[k%n]+2*np.pi*(k//n)
+            def quadraticTriangle(v):
+                ids=[vertex(row,k) for row,k in v];mids=[]
+                for (r0,k0),(r1,k1),u,vv in zip(v,v[1:]+v[:1],ids,ids[1:]+ids[:1]):
+                    am=(angle(k0)+angle(k1))/2
+                    x=.5*(p(r0,am)+p(r1,am))
+                    mids.append(mid(u,vv,x))
+                tri.append(ids+mids)
+            for lo,hi in zip(outerExt[:-1],outerExt[1:]):
+                chain=ext[ix[lo]:ix[hi]+1]
+                # Pick the best corner-quality triangulation of the fan.
+                def fan(split):
+                    return ([[(j-1,k0),(j,lo),(j-1,k1)] for k0,k1 in zip(chain[:split],chain[1:split+1])]
+                            +[[(j-1,chain[split]),(j,lo),(j,hi)]]
+                            +[[(j-1,k0),(j,hi),(j-1,k1)] for k0,k1 in zip(chain[split:-1],chain[split+1:])])
+                def fanQuality(faces):
+                    vals=[]
+                    for face in faces:
+                        x,y,z=np.asarray([points[vertex(row,k)] for row,k in face])
+                        vals.append(cross(y-x,z-x)/(np.sum((y-x)**2)+np.sum((z-y)**2)+np.sum((x-z)**2)))
+                    return min(vals)
+                for face in max((fan(split) for split in range(len(chain))),key=fanQuality):quadraticTriangle(face)
+                if j==nr:
+                    u,v=vertex(j,lo),vertex(j,hi)
+                    wall0.append([u,v,mid(u,v,p(j,(angle(lo)+angle(hi))/2))]);tags0.append("duct")
+            inner=outer
+        wall,tags=wall0,tags0
+        # Remove abandoned fine-core nodes and retain all shared IDs.
+        active=np.unique(np.r_[np.asarray(quads).ravel(),np.asarray(tri).ravel()]);remap=np.full(len(points),-1,int);remap[active]=np.arange(len(active))
+        points=np.asarray(points)[active];quads=remap[np.asarray(quads)];tri=remap[np.asarray(tri)];wall=remap[np.asarray(wall)]
     return dict(points=np.asarray(points),quads=np.asarray(quads,int),tri=np.asarray(tri,int),
-                edges=np.asarray(wall,int),tags=np.asarray(tags),angles=a,distances=ds,
+                edges=np.asarray(wall,int),tags=np.asarray(tags),angles=a,distances=ds,localDistances=np.array([np.broadcast_to(localOffset(d,a),a.shape) for d in ds]),
                 pitch=np.inf if wire is None else wire.pitchLength/wire.handedness)
 
 def sweepSection(section,z):

@@ -1,4 +1,4 @@
-"""Research incompressible laminar/RANS/URANS solver on linear mesh elements.
+"""Research incompressible laminar/RANS/URANS solver on linear elements and experimental steady quadratic volumes.
 Equal-order stabilized Galerkin, Picard coupling, backward Euler; SI units.
 """
 from dataclasses import dataclass
@@ -83,7 +83,11 @@ class IncompressibleSolver:
         self.nonlinearDiagnostics = {}
         self._activeLinearTolerance = settings.linearTolerance
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
-        if mesh.metrics.get('method')=='helical_mapped_planes':
+        if mesh.metrics.get('method')=='quadratic_screw_volume':
+            if not isinstance(model,Laminar):raise NotImplementedError('Quadratic volume SST transport has not been verified')
+            from .quadraticFlowElements import QuadraticFlowElements
+            self.fe=QuadraticFlowElements(mesh,execution=execution)
+        elif mesh.metrics.get('method')=='helical_mapped_planes':
             from .helicalPlanes import HelicalFlowElements
             self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'],execution=execution)
         else:
@@ -221,6 +225,7 @@ class IncompressibleSolver:
 
     def step(self,state,dt,raiseOnFailure=True,*,previousState=None):
         """Advance using state as the old-time RHS; previousState is predictor-only."""
+        if self.fe.mesh.metrics.get('method')=='quadratic_screw_volume':raise NotImplementedError('Quadratic volume transient mass/thermal transport has not been verified')
         if not np.isfinite(dt) or dt<=0: raise ValueError('Positive physical time step required')
         r=self._solve(state,dt,previousState)
         if raiseOnFailure and not r.converged: raise RuntimeError(f'Transient Picard iteration failed: {r.relativeUpdate:g}')
@@ -232,3 +237,4 @@ class IncompressibleSolver:
         previous=None
         for _ in range(steps):
             r=self.step(state,dt,previousState=previous); previous,state=state,r.state; yield r
+
