@@ -56,7 +56,7 @@ class CurvedWedgeMap:
     def evaluate(self,ids,r,s,t,alpha=1.):
         N,dN,B,dB=wedgeGeometryRule(r,s,t)
         p=self.points[self.cells[ids]];d=self.displacement[self.cellEdges[ids]]*alpha
-        return p@dN+d@dB,np.einsum("a,eai->ei",N,p)+np.einsum("a,eai->ei",B,d)
+        return p.transpose(0,2,1)@dN+d.transpose(0,2,1)@dB,np.einsum("a,eai->ei",N,p)+np.einsum("a,eai->ei",B,d)
 
     def check(self,alpha=1.,resolution=4):
         """Sample full volume including boundary; not a certified global bound."""

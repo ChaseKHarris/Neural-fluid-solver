@@ -1,0 +1,101 @@
+name: structured and curved mesh research
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/meshing/curvedVolume.py'
+      - 'src/numericalResearch/meshing/structuredSweep.py'
+      - 'src/numericalResearch/verification/structured*.py'
+      - 'tests/testStructuredSweep.py'
+      - '.github/workflows/structuredSweep.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: structured-sweep
+  cancel-in-progress: true
+jobs:
+  mesh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [single,three]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[amg]" pytest
+      - run: python -m pytest -q tests/testStructuredSweep.py tests/testHybridSweep.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: targeted-mesh-${{ matrix.case }}
+          path: source
+          run-id: 49604054824
+          github-token: ${{ github.token }}
+      - name: Curved and structured mesh research only
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          from numericalResearch.verification.coolingCase import CoolingCase
+          from numericalResearch.verification.structuredReview import run
+          case=CoolingCase(((1,1),) if '${{ matrix.case }}'=='single' else ((1,1),(2,1),(2,2)))
+          source=Path('source')
+          if not (source/'L0'/'mesh.npz').is_file():source=next(source.rglob('L0/mesh.npz')).parent.parent
+          run(source,Path('structured-review'),case)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: structured-review-${{ matrix.case }}
+          path: structured-review
+  publish:
+    needs: mesh
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: structured-review-*
+          path: generated
+      - run: |
+          set -eu
+          git diff --quiet "$GITHUB_SHA" HEAD -- src || exit 0
+          python - <<'PY'
+          from pathlib import Path
+          import shutil,json
+          for name,d in [('single','008_single_pin_cooling_reference'),('three','009_three_pin_cooling_reference')]:
+              src=Path('generated')/('structured-review-'+name)
+              if not (src/'README.md').is_file():continue
+              dest=Path('benchmarks')/d/'structuredMeshReview'
+              if dest.exists():shutil.rmtree(dest)
+              for p in src.rglob('*'):
+                  if p.is_file() and p.suffix in ('.png','.json','.md'):
+                      q=dest/p.relative_to(src);q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+              p=dest.parent/'README.md';s=p.read_text()
+              start='<!-- structured-mesh:start -->';end='<!-- structured-mesh:end -->'
+              body=[start,'','## Structured sweep and curved volume research','','[Measured geometry, quality and scalar solve comparison](structuredMeshReview/README.md)']
+              rows=json.loads((dest/'study.json').read_text())['trials']
+              actual=[r for r in rows if (dest/r['name']/'planes.png').is_file()]
+              if actual:
+                  r=min(actual,key=lambda r:(not r['shapeGate'],r['nodes']))
+                  body+=['',f"![Measured structured candidate {r['name']} (gate {r['shapeGate']})](structuredMeshReview/{r['name']}/planes.png)"]
+              body+=['',end]
+              p.write_text(s.split(start,1)[0]+'\n'.join(body)+s.split(end,1)[1])
+          PY
+          git add benchmarks/008_single_pin_cooling_reference benchmarks/009_three_pin_cooling_reference
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish measured structured sweep and curved volume research [skip ci]'
+          git push origin HEAD:main

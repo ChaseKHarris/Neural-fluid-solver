@@ -119,3 +119,11 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 ![Geometry-only curved face comparison](hybridMeshReview/L0/curvedWall.png)
 
 <!-- hybrid-mesh:end -->
+
+<!-- structured-mesh:start -->
+
+## Structured sweep and curved volume research
+
+[Mesh-only experimental review](structuredMeshReview/README.md). Retained physical boundary coordinates, independent internal row counts, direct quadrilateral strips, and six-node fields on quadratic geometry. No CFD execution or production mesh changes.
+
+<!-- structured-mesh:end -->
