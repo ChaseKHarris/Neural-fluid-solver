@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from time import perf_counter
 import numpy as np
 from scipy.linalg import solve
-from scipy.sparse.linalg import splu,gmres,LinearOperator
+from scipy.sparse.linalg import splu,gmres,LinearOperator,spilu
+from scipy.sparse import diags
 from .planeGalerkin import fitPlaneBasis
 
 @dataclass(frozen=True)
@@ -17,6 +18,14 @@ class ReuseSettings:
     maxCycles: int=2
     restart: int=25
     reuse: bool=True
+    method: str='lu'  # lu or ilu-gmres
+    dropTolerance: float=1e-3
+    fillFactor: float=8.
+    allowDirectFallback: bool=False
+    console: bool=False
+    def __post_init__(self):
+        if self.method not in ('lu','ilu-gmres') or self.dropTolerance<=0 or self.fillFactor<1 or self.maxCycles<1 or self.restart<1:
+            raise ValueError('Invalid linear reuse settings')
 
 class ReusedLinearSystems:
     """Reuse prior LU as a preconditioner; refactor if true residual fails."""
@@ -31,7 +40,11 @@ class ReusedLinearSystems:
         B=A[free][:,free].tocsc();rhs=(b-A@x)[free];key=(field,free.tobytes())
         tol=min(rtol,self.settings.relativeTolerance);scale=max(np.linalg.norm(rhs),1e-30)
         start=perf_counter();v=None
-        if self.settings.reuse and key in self.cache:
+        if self.settings.method=='ilu-gmres':
+            v=self._iterative(B,rhs,key,tol,progress,stage)
+            if v is None and not self.settings.allowDirectFallback:
+                raise RuntimeError(f'ILU-GMRES failed true residual gate for {field}; adjust ReuseSettings or explicitly enable direct fallback')
+        if self.settings.method=='lu' and self.settings.reuse and key in self.cache:
             lu=self.cache[key]
             pre=LinearOperator(B.shape,matvec=lu.solve)
             candidate,info=gmres(B,rhs,M=pre,rtol=tol,atol=1e-12,restart=self.settings.restart,maxiter=self.settings.maxCycles)
@@ -40,6 +53,7 @@ class ReusedLinearSystems:
         if v is None:
             t=perf_counter()
             self.cache.pop(key,None)
+            if self.settings.console:print(f"  {field}: direct LU factorization {B.shape[0]:,} DOF, {B.nnz:,} nonzeros",flush=True)
             lu=splu(B);self.factorSeconds+=perf_counter()-t;self.factorizations+=1
             v=lu.solve(rhs)
             if self.settings.reuse:self.cache[key]=lu
@@ -47,6 +61,40 @@ class ReusedLinearSystems:
         if not np.isfinite(v).all() or np.linalg.norm(B@v-rhs)>max(10*tol*scale,1e-11):raise RuntimeError(f"Full-order residual failure {field}: {residual}")
         x[free]=v;self.solveSeconds+=perf_counter()-start
         return x
+    def _iterative(self,B,rhs,key,tol,progress,stage):
+        # Row equilibration makes pressure and velocity rows comparable.
+        # Acceptance still uses the original unscaled residual.
+        scale=np.maximum(np.asarray(abs(B).max(axis=1).toarray()).ravel(),1e-30)
+        D=diags(1/scale);C=(D@B).tocsc();d=rhs/scale
+        target=max(tol*np.linalg.norm(rhs),1e-12)
+        for fresh in (False,True):
+            if not fresh and (not self.settings.reuse or key not in self.cache):continue
+            try:
+                if fresh:
+                    self.cache.pop(key,None)
+                    if self.settings.console:print(f"  {stage}: ILU setup {B.shape[0]:,} DOF, {B.nnz:,} nonzeros",flush=True)
+                    t=perf_counter()
+                    lu=spilu(C,drop_tol=self.settings.dropTolerance,fill_factor=self.settings.fillFactor,permc_spec='COLAMD')
+                    self.factorSeconds+=perf_counter()-t;self.factorizations+=1
+                    if self.settings.reuse:self.cache[key]=lu
+                else:lu=self.cache[key]
+                pre=LinearOperator(C.shape,matvec=lu.solve)
+                count=0
+                def callback(v):
+                    nonlocal count
+                    count+=1
+                    if progress is not None:progress.emit(stage,'relative preconditioned residual',v,count,'ILU-GMRES')
+                x,info=gmres(C,d,M=pre,rtol=tol*.1,atol=0.,restart=self.settings.restart,maxiter=self.settings.maxCycles,callback=callback,callback_type='pr_norm')
+                residual=np.linalg.norm(B@x-rhs)
+                if progress is not None:progress.emit(stage,'relative algebraic residual',residual/max(np.linalg.norm(rhs),1e-30),count,'ILU-GMRES')
+                if self.settings.console:print(f"  {stage}: GMRES {count} iterations, true relative residual {residual/max(np.linalg.norm(rhs),1e-30):.3e}",flush=True)
+                if np.isfinite(x).all() and residual<=target:
+                    if not fresh:self.reuses+=1
+                    return x
+            except (RuntimeError,ValueError) as exc:
+                if self.settings.console:print(f"  {stage}: ILU attempt failed: {exc}",flush=True)
+                self.cache.pop(key,None)
+        return None
     def diagnostics(self):
         return dict(factorizations=self.factorizations,reusedSolves=self.reuses,factorSeconds=self.factorSeconds,linearSeconds=self.solveSeconds)
 

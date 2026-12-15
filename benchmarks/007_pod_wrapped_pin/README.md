@@ -113,7 +113,7 @@ The observed 004-to-POD solve-time ratios are laminar 0.96x, prescribed_sst 1.62
 
 ## Refined transient SST comparison
 
-**Implementation committed; numerical verification in progress in [workflow 49369915214](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49369915214).** No measured transient accuracy or speedup is claimed until both trajectories have completed.
+**Remote execution canceled; no numerical comparison obtained in [workflow 49369915214](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49369915214).** No measured transient accuracy or speedup is claimed until both trajectories have completed.
 
 The new study compares exactly two physical model configurations: Cartesian 3D transported SST and global POD transported SST, both on the same refined mesh. Geometry, asymmetric 0.8 m/s inlet, water, 5% inlet turbulence intensity, 50 kW/m² pin heating and outlet conditions are unchanged from 004. Initial conditions are the same prescribed clearance-tapered velocity and turbulence fields, with initially uniform 293.15 K water. All time samples use the same backward-Euler temporal discretization and nonlinear stopping criteria.
 
@@ -146,3 +146,18 @@ REUSE = ReuseSettings(relativeTolerance=1e-8, restart=25, maxCycles=2)
 Run `python benchmarks/007_pod_wrapped_pin/runTransient.py`. Full-order matrices use prior LU factors as GMRES preconditioners, with a fresh factorization if the independently computed residual does not meet tolerance. POD projects the original equations at each iteration and solves small dense systems. This is not hyper-reduction: nonlinear quadrature, full-order assembly and thermal mass-flux projection remain in the online cost. The output includes separate offline training and online solve costs, accepted-step histories of k, omega, eddy viscosity, pressure, temperature and mass/energy balance, complete field arrays and weighted field errors for each common physical time. No target wall-clock runtime or grid independence is assumed.
 
 The independent [startup verification workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49370428543) has passed the linear/POD and refined mesh gates. Its eight-step transient comparison is not the full 64-step study. After downloading the transient results, run `python benchmarks/007_pod_wrapped_pin/plotTransientFields.py` to generate shared-scale time-dependent cross-section contours of k, omega, temperature and axial velocity, plus spatial differences and held-out maximum field errors.
+
+### Local restartable execution (recommended after remote cancellation)
+
+GitHub run 49369915214 verified 120,832 prisms, 71,466 nodes, minimum quality 0.308738665 and positive Jacobians, but the runner received a shutdown signal before any completed time step was logged. The shorter run was canceled too. No reference/POD transient accuracy or runtime claim is justified.
+
+From repository root, install the editable package and run:
+
+```bash
+python -m pip install -e ".[dev,amg]"
+python -u benchmarks/007_pod_wrapped_pin/runLocalTransient.py
+```
+
+Edit the settings at the top of runLocalTransient.py. Defaults preserve the 120,832-cell mesh, 64 time increments at 1 ms and the original SST conditions. ILU-preconditioned GMRES is an optional experimental full-order linear backend with a checked original-system residual and no implicit expensive direct fallback. It has not been validated on this refined mesh. Choose ReuseSettings(method="lu", console=True) to reproduce the original direct factorization approach, or adjust fillFactor, dropTolerance, restart and maxCycles. The local script prints iteration residuals and writes progress.csv, history.json, and individual atomic step checkpoints. Restart the same command with identical settings to resume, or use a different OUTPUT when changing settings. Rejected or nonconverged states are not silently accepted. The reference is required to pass the physical gate before POD training.
+
+The script exports localTransientResults_summary.zip (settings, summaries, histories, errors, logs and plots) even after a Python exception or Ctrl-C. Set EXPORT_RAW=True or call export(OUTPUT, raw=True) to include the raw NPZ fields and checkpoints for independent postprocessing. SAVE_COMPATIBLE_FIELDS controls creation of the combined fields.npz archives and contour plots; these require additional memory/disk. The local comparison and new iterative backend have not been executed end-to-end on the full mesh. On a limited-memory machine, reduce THREADS or disable combined-field export before changing the mesh.
