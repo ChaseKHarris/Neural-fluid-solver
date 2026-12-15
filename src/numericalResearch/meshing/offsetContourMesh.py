@@ -153,3 +153,16 @@ def certifyT6(p,cells):
         t=np.clip(-B/np.where(abs(A)>1e-30,2*A,1e-30),0,1);out=np.minimum(out,A*t*t+B*t+C)
     den=4*a*d-g*g;valid=abs(den)>1e-30;r=np.divide(g*e-2*d*b,den,out=np.zeros_like(den),where=valid);s=np.divide(g*b-2*a*e,den,out=np.zeros_like(den),where=valid)
     v=a*r*r+d*s*s+g*r*s+b*r+e*s+c;inside=valid&(r>=0)&(s>=0)&(r+s<=1);return np.minimum(out,np.where(inside,v,np.inf))
+
+def buildSweptPatch(patch,z,pitch,center=(0,0),phase=0.):
+    """Q8 x P2 connectivity, 24 field nodes per volume cell.
+
+    Geometry is evaluated by the exact screw map, not a polynomial interpolation
+    through the displayed field nodes. z contains axial element boundaries.
+    """
+    z=np.asarray(z,dtype=float)
+    if z.ndim!=1 or len(z)<2 or np.any(np.diff(z)<=0) or pitch<=0:raise ValueError('Invalid sweep')
+    fieldZ=np.empty(2*len(z)-1);fieldZ[::2]=z;fieldZ[1::2]=(z[:-1]+z[1:])/2
+    points=screw(patch['points'],fieldZ,pitch,center,phase);n=points.shape[1];q=patch['quads']
+    cells=np.concatenate([np.hstack((q+2*j*n,q+(2*j+1)*n,q+(2*j+2)*n)) for j in range(len(z)-1)])
+    return dict(points=points.reshape(-1,3),cells=cells,fieldZ=fieldZ,elementZ=z)
