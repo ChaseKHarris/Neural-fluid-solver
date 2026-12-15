@@ -1,0 +1,42 @@
+name: Selective swept mesh verification
+on:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/selective-sweep.yml'
+      - 'src/numericalResearch/meshing/selectiveSweepRefinement.py'
+      - 'tests/testSelectiveSweepRefinement.py'
+      - 'benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  selective:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q tests/testSelectiveSweepRefinement.py tests/testAdvancedSweep.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: targeted-mesh-three
+          run-id: 49604054824
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source-three
+      - run: |
+          python -u benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py --archive source-three --output selective-results/linear --blend 0
+          python -u benchmarks/009_three_pin_cooling_reference/runSelectiveRefinement.py --archive source-three --output selective-results/cubic --blend 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selective-three-pin-results
+          path: selective-results
+          if-no-files-found: warn
