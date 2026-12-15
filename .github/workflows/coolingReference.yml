@@ -1,11 +1,11 @@
-name: high heat steady cooling mesh qualification
+name: gap-resolved steady cooling mesh qualification
 on:
   push:
     paths:
       - 'src/numericalResearch/verification/**'
       - 'src/numericalResearch/diagnostics/cooling.py'
       - 'src/numericalResearch/diagnostics/coolingPlots.py'
-      - 'src/numericalResearch/meshing/refinedHelix.py'
+      - 'src/numericalResearch/meshing/**'
       - 'src/numericalResearch/solvers/sparseSystems.py'
       - 'tests/testCoolingReference.py'
       - 'tests/testBiCGSTAB.py'
@@ -66,3 +66,45 @@ jobs:
         with:
           name: cooling-reference-${{ matrix.case }}
           path: cooling-reference-${{ matrix.case }}/**
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-review-${{ matrix.case }}
+          path: cooling-reference-${{ matrix.case }}/review/**
+
+  publish-review:
+    needs: reference
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mesh-review-*
+          path: generated-mesh-review
+      - name: Publish measured figures and README files if source is unchanged
+        run: |
+          set -eu
+          if [ "$(git rev-parse HEAD)" != "${GITHUB_SHA}" ]; then
+            echo "Source changed; preserve results in artifacts instead of publishing stale figures."
+            exit 0
+          fi
+          for pair in 'single 008_single_pin_cooling_reference' 'three 009_three_pin_cooling_reference'; do
+            set -- $pair
+            src="generated-mesh-review/mesh-review-$1"
+            dest="benchmarks/$2/review"
+            if [ -f "$src/README.md" ]; then
+              mkdir -p "$dest"
+              cp -R "$src/." "$dest/"
+              git add "$dest"
+            fi
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish measured gap mesh review and steady results [skip ci]'
+          git push origin HEAD:main

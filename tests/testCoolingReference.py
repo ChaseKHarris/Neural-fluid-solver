@@ -70,9 +70,11 @@ def testNestedSinglePinMeshQuality():
     from numericalResearch.meshing import qualityDiagnostics
     case=CoolingCase(((1,1),))
     geometry,*_=case.geometry()
-    levels=meshCandidates(case)
-    coarse=levels[0][1].generate(geometry)
-    fine=levels[1][1].generate(geometry)
+    from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
+    from numericalResearch.meshing import SingleHelixMeshSettings
+    base=SingleHelixMeshSettings(sizeCandidates=(.0012,.00108),offsetCandidates=(.00020,.00022,.00024),gapRatios=(.8,1.),axialIntervalCandidates=(24,30,36,42,48,60,72))
+    coarse=RefinedSingleHelixSettings(base=base,transverseLevels=0,axialFactor=1,projectBoundary=True,optimizeAxial=True).generate(geometry)
+    fine=RefinedSingleHelixSettings(base=base,transverseLevels=1,axialFactor=2,projectBoundary=True,optimizeAxial=True).generate(geometry)
     assert fine.cellCount>coarse.cellCount
     assert fine.metrics["sectionNodeCount"]>coarse.metrics["sectionNodeCount"]
     assert fine.metrics["axialStations"]>coarse.metrics["axialStations"]
@@ -81,3 +83,22 @@ def testNestedSinglePinMeshQuality():
     assert np.isclose(fine.points[:,2].max(),case.length)
     print("COOLING_MESH_REGRESSION",coarse.cellCount,fine.cellCount,
           fine.metrics["minimumPrismQuality"],fine.metrics["arcProjectionBlends"])
+
+
+def testGapCountedSinglePinAndPlots(tmp_path):
+    from numericalResearch.meshing.gapResolution import gapAudit
+    from numericalResearch.meshing.gapPlots import plotGapPlanes,plotPoorCells,plotGapCounts
+    case=CoolingCase(((1,1),)); geometry,*_=case.geometry()
+    mesh=meshCandidates(case)[0][1].generate(geometry)
+    assert mesh.metrics["minimumPrismQuality"]>=.30
+    assert mesh.metrics["radialRows"]>=4
+    result=gapAudit(mesh,geometry,4,stations=3)
+    assert result["probeCount"]>0
+    assert result["minimumIntervals"]>=1
+    assert len(result["inflationZones"])==2
+    assert all(z["layers"]==2 for z in result["inflationZones"])
+    plotGapPlanes(mesh,result,tmp_path/"planes.png")
+    plotPoorCells(mesh,tmp_path/"quality.png")
+    plotGapCounts(result,tmp_path/"gaps.png")
+    assert all((tmp_path/name).stat().st_size>1000 for name in ("planes.png","quality.png","gaps.png"))
+    print("GAP_MESH_REGRESSION",mesh.cellCount,mesh.metrics["minimumPrismQuality"],result["minimumIntervals"],result["targetsMet"],result["probeCount"])

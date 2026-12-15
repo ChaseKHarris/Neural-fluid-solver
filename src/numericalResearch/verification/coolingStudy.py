@@ -22,6 +22,9 @@ from numericalResearch.diagnostics.cooling import coolingDiagnostics, compareCoo
 from numericalResearch.diagnostics.coolingPlots import (plotVelocityProfiles,plotWallMaps,
     plotMeshSections,plotMeshConvergence,animateFrames)
 from .coolingCase import meshCandidates
+from numericalResearch.meshing.gapResolution import gapAudit
+from numericalResearch.meshing.gapPlots import plotGapPlanes,plotPoorCells,plotGapCounts
+from .meshReview import publishReview
 
 
 @dataclass(frozen=True)
@@ -277,6 +280,12 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 if meta["minQuality"]<settings.minQuality or meta["wallResidual"]>settings.maxWallResidual:
                     raise RuntimeError("Mesh quality or wall-geometry gate failed")
                 print("COOLING_MESH_BUILT",name,meta,flush=True)
+                target=getattr(meshing,"gapTarget",None) or getattr(meshing,"minimumGapCells",4)
+                row["meshResolution"]=gapAudit(model.mesh,case.geometry()[0],target)
+                plotGapPlanes(model.mesh,row["meshResolution"],folder/"gapPlanes.png")
+                row["qualityPlot"]=plotPoorCells(model.mesh,folder/"poorCells3D.png")
+                plotGapCounts(row["meshResolution"],folder/"gapCounts.png")
+                print("GAP_RESOLUTION",name,row["meshResolution"]["targetsMet"],row["meshResolution"]["probeCount"],row["meshResolution"]["minimumIntervals"],flush=True)
                 saveMesh(folder/"mesh.npz",model.mesh)
                 plotMeshSections(model.mesh,folder/"meshSections.png")
                 t=perf_counter();res=solver.steady(solver.initial(**initial),raiseOnFailure=False)
@@ -297,6 +306,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 report["selected"]=selected
                 persist()
                 plotMeshConvergence(report["steady"],output/"meshConvergence.png")
+                publishReview(output,output/"review")
                 print("COOLING_MESH",name,row.get("mesh"),row["accepted"],row.get("error"),
                       row.get("changeFromPrevious"),flush=True)
                 print("COOLING_RESULT",name,json.dumps({k:row.get(k) for k in ("accepted","pressureDropPa","bulkRiseK","peakWallRiseK","minimumTemperatureK","crossflowRMS","axialVorticityRMS","massImbalanceFraction","energyImbalanceFraction","elapsedSeconds")}),flush=True)
@@ -306,11 +316,11 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
             if selected is not None:break
         if report["selected"] is None:
             report["status"]="mesh qualification incomplete; transient blocked"
-            persist()
+            persist();publishReview(output,output/"review")
             return report
         if not settings.runTransient:
             report["status"]="steady mesh qualified; transient disabled"
-            persist();return report
+            persist();publishReview(output,output/"review");return report
         # Separate transient workflow also accepts this just-completed study.
         report["status"]="steady mesh qualified; ready for transient"
         persist()
