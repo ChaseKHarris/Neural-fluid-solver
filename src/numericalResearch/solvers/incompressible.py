@@ -10,6 +10,7 @@ from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
 from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
 from .flowIteration import FlowIteration
+from numericalResearch.execution import ExecutionSettings
 
 
 from numericalResearch.materials import Liquid
@@ -70,7 +71,8 @@ class IncompressibleSolver:
     No LES, compressibility, buoyancy, periodic BC or transition model.
     The pressure outlet is a prescribed normal traction, not a nodal pressure BC.
     """
-    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None, linearReducer=None):
+    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None, linearReducer=None, execution=ExecutionSettings()):
+        self.execution = execution
         self.progress = progress
         self.linearReducer = linearReducer
         self.thermalDiagnostics = {}
@@ -79,9 +81,9 @@ class IncompressibleSolver:
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         if mesh.metrics.get('method')=='helical_mapped_planes':
             from .helicalPlanes import HelicalFlowElements
-            self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'])
+            self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'],execution=execution)
         else:
-            self.fe=FlowElements(mesh)
+            self.fe=FlowElements(mesh,execution=execution)
         self.bc=FlowBoundaries(self.fe,boundaries); self.meshId=mesh.fingerprint(); self.liquid=liquid; self.model=model; self.settings=settings; self.bodyForce=bodyForce if bodyForce is not None else np.zeros(self.fe.dim)
         self.distance,self.wallOmega=self.bc.wallDistances(liquid.nu) if isinstance(model,SST) else (None,None)
 
@@ -102,7 +104,7 @@ class IncompressibleSolver:
 
     def _scalar(self,w,diff,rate,old,source,reaction,fixed,values,extra=None):
         f=self.fe; N=f.shape; G=f.G; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,diff,rate,self.settings.stabilization); test=N+tau[...,None]*adv
-        A=f.bilinear(test,(rate+reaction)[...,None]*N+adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
+        A=f.bilinear(test,(rate+reaction)[...,None]*N+adv)+f.diffusion(diff)
         b=f.load(test,rate*f.at(old)+source)
         if extra is not None: b+=extra
         return self.solveLinearSystem(A,b,fixed,values,stage='temperature',field='temperature')
@@ -114,7 +116,7 @@ class IncompressibleSolver:
         off-diagonal coefficients. This is intentionally diffusive, not FCT.
         """
         f=self.fe; N=f.shape; G=f.G; adv=np.einsum('eqad,eqd->eqa',G,w)
-        A=f.bilinear(N,adv)+f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,diff,G,G))
+        A=f.bilinear(N,adv)+f.diffusion(diff)
         off=A-diags(A.diagonal()); edge=off.maximum(off.T).maximum(0.); edge.eliminate_zeros()
         A=A+diags(np.asarray(edge.sum(axis=1)).ravel())-edge
         mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
@@ -123,7 +125,7 @@ class IncompressibleSolver:
     def _momentum(self,u,nut,rate,old,time,force):
         assemblyStart = perf_counter()
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
-        diffusion=f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,nu,G,G))
+        diffusion=f.diffusion(nu)
         if self.settings.skewConvection:
             C=f.bilinear(N,adv)
             rows=[]; cols=[]; data=[]
@@ -148,7 +150,7 @@ class IncompressibleSolver:
                 if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
                 row.append(v+base if i==j else v)
             row.append(-f.bilinear(G[...,i],N)+f.bilinear(tau[...,None]*adv,G[...,i])); blocks.append(row)
-        blocks.append([f.bilinear(N,G[...,i])+f.bilinear(tau[...,None]*G[...,i],op) for i in range(d)]+[f.matrix(np.einsum('eq,eq,eqad,eqbd->eab',f.W,tau,G,G))]); A=bmat(blocks,format='csr')
+        blocks.append([f.bilinear(N,G[...,i])+f.bilinear(tau[...,None]*G[...,i],op) for i in range(d)]+[f.diffusion(tau)]); A=bmat(blocks,format='csr')
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))]); ids,v=self.bc.fixed('velocity',time)
         fixed=np.concatenate([ids+i*n for i in range(d)]); vals=v.T.ravel() if len(ids) else np.empty(0)

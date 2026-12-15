@@ -1,6 +1,7 @@
 """Linear finite-element quadrature and sparse assembly for existing mesh objects."""
 import numpy as np
-from scipy.sparse import coo_matrix
+from numericalResearch.execution import ExecutionSettings
+from .assembly import createAssembly
 from .linear import solveLinear
 
 
@@ -24,7 +25,7 @@ def rule(kind):
 
 class FlowElements:
     """Quadrature snapshot. Coordinates in SI; 2D uses local plane coordinates."""
-    def __init__(self,mesh):
+    def __init__(self,mesh,execution=ExecutionSettings()):
         self.mesh=mesh; self.cells=np.asarray(mesh.cells); self.points=np.asarray(mesh.points,float).copy(); self.xyz=mesh.nodeCoordinates(np.arange(mesh.nodeCount)); self.n=mesh.nodeCount; self.dim=self.points.shape[1]
         self.topology=mesh.faceTopology()
         if mesh.cellType=="prism":
@@ -37,15 +38,15 @@ class FlowElements:
             if np.any(det<=0): raise ValueError('Nonpositive quadrature Jacobian')
             N.append(n); G.append(np.einsum('aj,eji->eai',g,np.linalg.inv(J))); W.append(w*det)
         self.N=np.array(N); self.G=np.stack(G,axis=1); self.W=np.stack(W,axis=1); self.measure=self.W.sum(axis=1); self.h=self.measure**(1/self.dim)
-        a=self.cells.shape[1]; self.rows=np.broadcast_to(self.cells[:,:,None],(len(x),a,a)).ravel(); self.cols=np.broadcast_to(self.cells[:,None,:],(len(x),a,a)).ravel()
+        self.assembly=createAssembly(self.cells,self.n,execution)
 
     def at(self,x): return np.einsum('qa,ea...->eq...',self.N,np.asarray(x)[self.cells])
     def grad(self,x): return np.einsum('eqad,ea...->eq...d',self.G,np.asarray(x)[self.cells])
-    def matrix(self,v): return coo_matrix((v.ravel(),(self.rows,self.cols)),shape=(self.n,self.n)).tocsr()
-    def vector(self,v):
-        out=np.zeros((self.n,*v.shape[2:])); np.add.at(out,self.cells.ravel(),v.reshape((-1,*v.shape[2:]))); return out
-    def bilinear(self,a,b): return self.matrix(np.einsum('eq,eqa,eqb->eab',self.W,a,b))
-    def load(self,test,value): return self.vector(np.einsum('eq,eqa,eq->ea',self.W,test,value))
+    def matrix(self,v): return self.assembly.matrix(v)
+    def vector(self,v): return self.assembly.vector(v)
+    def bilinear(self,a,b): return self.assembly.bilinear(self.W,a,b)
+    def diffusion(self,coefficient): return self.assembly.diffusion(self.W,coefficient,self.G)
+    def load(self,test,value): return self.assembly.load(self.W,test,value)
     def tau(self,velocity,diffusivity,rate,scale):
         return scale/np.sqrt((2*rate)**2+(2*np.linalg.norm(velocity,axis=-1)/self.h[:,None])**2+(4*diffusivity/self.h[:,None]**2)**2)
     @property

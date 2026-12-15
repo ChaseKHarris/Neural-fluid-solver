@@ -12,6 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from numericalResearch.solvers import SST,Boundary,FlowSettings
+from numericalResearch.execution import ExecutionSettings
 from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
 from numericalResearch.solvers import ReuseSettings, ReusedLinearSystems
 from numericalResearch.reduction.globalGalerkin import GlobalPODSettings, trainGlobal
@@ -36,7 +37,7 @@ POD=GlobalPODSettings()
 REUSE=ReuseSettings()
 REFERENCE_T=293.15
 
-def prepare(meshSettings=MESH,flowSettings=FLOW,reducer=None):
+def prepare(meshSettings=MESH,flowSettings=FLOW,reducer=None,execution=ExecutionSettings()):
     model,velocity,kField,omega0,physical=FOUR["prepare"](meshSettings, SolverProgress(console=False,every=10))
     mesh=model.mesh
     bc={"inlet":Boundary.inlet(velocity,temperature=REFERENCE_T,k=kField,omega=omega0),
@@ -45,7 +46,7 @@ def prepare(meshSettings=MESH,flowSettings=FLOW,reducer=None):
     if "crop" in mesh.surfaceNames:bc["crop"]=Boundary.noSlip()
     model.setBoundaries(bc)
     initial=dict(velocity=velocity,temperature=REFERENCE_T,k=kField,omega=omega0)
-    solver=model.configureFlow(SST(),flowSettings,initial=initial,linearReducer=reducer)
+    solver=model.configureFlow(SST(),flowSettings,initial=initial,linearReducer=reducer,execution=execution)
     return model,solver,initial,physical
 
 def fields(s):return {k:getattr(s,k).copy() for k in ("velocity","pressure","temperature","k","omega")}

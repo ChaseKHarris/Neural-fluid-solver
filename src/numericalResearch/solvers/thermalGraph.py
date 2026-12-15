@@ -16,7 +16,7 @@ def conservativeTemperature(solver,u,diff,rate,old,source,fixed,values):
     adv=np.einsum("eqad,eqd->eqa",G,f.at(u))
     C=f.bilinear(N,adv)
     F=(C-C.T).tocsr(); F.eliminate_zeros()
-    D=f.matrix(np.einsum("eq,eq,eqad,eqbd->eab",f.W,diff,G,G))
+    D=f.diffusion(diff)
     boundary=np.zeros(f.n)
     for bc,_,rules in solver.bc.patches:
         if bc.wall: continue

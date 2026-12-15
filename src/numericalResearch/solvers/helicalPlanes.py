@@ -8,6 +8,8 @@ periodic inlet, marching approximation or independent-plane solve is imposed.
 from dataclasses import dataclass
 import numpy as np
 from .flowElements import FlowElements, rule
+from numericalResearch.execution import ExecutionSettings
+from .assembly import createAssembly
 
 
 def rotateXY(x,a):
@@ -22,7 +24,7 @@ class HelicalFlowElements(FlowElements):
     Integration uses the analytic map, not the straight-sided chordal wedge.
     All vector components and the equations are physical Cartesian quantities.
     """
-    def __init__(self,mesh,pitch,axialQuadrature=4):
+    def __init__(self,mesh,pitch,axialQuadrature=4,execution=ExecutionSettings()):
         if mesh.cellType!="prism" or not np.isfinite(pitch) or pitch<=0:
             raise ValueError("A positive pitch and swept prism topology are required")
         if axialQuadrature<2: raise ValueError("At least two axial quadrature points required")
@@ -64,8 +66,7 @@ class HelicalFlowElements(FlowElements):
                 N.append(v); G.append(np.concatenate((gp,gz[...,None]),axis=-1)); W.append(wq*wt*det*dz)
         self.N=np.array(N);self.G=np.stack(G,axis=1);self.W=np.stack(W,axis=1)
         self.measure=self.W.sum(axis=1); self.h=self.measure**(1/3)
-        self.rows=np.broadcast_to(self.cells[:,:,None],(len(tri),6,6)).ravel()
-        self.cols=np.broadcast_to(self.cells[:,None,:],(len(tri),6,6)).ravel()
+        self.assembly=createAssembly(self.cells,self.n,execution)
         self.minimumMappedDeterminant=float(np.min(det*dz))
 
     def faceRule(self,face):

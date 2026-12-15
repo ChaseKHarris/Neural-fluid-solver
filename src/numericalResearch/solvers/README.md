@@ -225,3 +225,31 @@ the existing nonlinear tolerance; the thermal solution is always strict.
 Anderson is disabled for POD until separately qualified. Per-field
 updates, trial counts and strict/inexact evaluations are saved. These
 controls accelerate a fixed point, not the spatial or temporal scheme.
+
+
+## CPU execution and reusable assembly
+
+```python
+# Before importing numerical modules:
+from numericalResearch.execution import ExecutionSettings
+execution = ExecutionSettings.macOS(assemblyThreads=4, blasThreads=4)
+execution.configureEnvironment()
+
+# Then import solver/mesh/physics modules and activate for the run:
+with execution.activate():
+    solver = model.configureFlow(closure, flowSettings, execution=execution)
+    result = solver.step(state, dt)
+    print(solver.fe.assembly.diagnostics())
+```
+
+Use `ExecutionSettings.sharedMemory(assemblyThreads=16, blasThreads=1)`
+on a single allocated CPU node. General default is the reference numpy
+assembly. "csr" caches connectivity and uses NumPy integration, "numba"
+adds race-free parallel FP64 quadrature and gathering. A fixed contribution
+plan sorts local entries once, then each CSR entry sums its contributions
+independently. No atomics, fast-math, dense global arrays or modification of
+equations. The plan is owned by the element object, not the sparse solver.
+Thread counts are limits, not CPU affinity; macOS Accelerate may not be
+reported by threadpoolctl and its startup limit must precede imports.
+Do not launch multiple MPI ranks: distributed assembly and GPU are not
+implemented. Resource allocation validation rejects multi-rank jobs.

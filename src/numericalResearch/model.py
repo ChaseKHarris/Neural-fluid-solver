@@ -200,15 +200,17 @@ class Model:
             raise ValueError("Every physical mesh patch requires a boundary condition")
 
     def configureFlow(self, closure: Laminar | SST, settings: FlowSettings,
-                      *, initial: dict | None = None, bodyForce=None, linearReducer=None) -> IncompressibleSolver:
+                      *, initial: dict | None = None, bodyForce=None, linearReducer=None, execution=None) -> IncompressibleSolver:
         """Set up the general mesh-based incompressible solver."""
         self._checkFlow()
         if not isinstance(self.mesh, Mesh) or any(not isinstance(b, Boundary) for b in self.boundaries.values()):
             raise TypeError("General solver requires a full mesh and general Boundary conditions")
         self._invalidate()
         self.solverSettings = settings
+        from .execution import ExecutionSettings
         self.solver = IncompressibleSolver(self.mesh, self.boundaries, self.material,
-                                           closure, settings, bodyForce, progress=self.progress, linearReducer=linearReducer)
+                                           closure, settings, bodyForce, progress=self.progress, linearReducer=linearReducer,
+                                           execution=ExecutionSettings() if execution is None else execution)
         self._state = self.solver.initial(**(initial or {}))
         return self.solver
 

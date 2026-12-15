@@ -9,6 +9,7 @@ dependencies = ["numpy>=1.24", "scipy>=1.14", "matplotlib>=3.7", "threadpoolctl>
 [project.optional-dependencies]
 dev = ["pytest", "jupyterlab", "nbclient", "nbformat", "ipykernel"]
 amg = ["pyamg>=5.2"]
+compiled = ["numba>=0.61"]
 [tool.setuptools.packages.find]
 where = ["src"]
 [tool.pytest.ini_options]
