@@ -1,0 +1,63 @@
+name: cooling reference qualification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/verification/**'
+      - 'src/numericalResearch/diagnostics/cooling.py'
+      - 'src/numericalResearch/solvers/sparseSystems.py'
+      - 'tests/testCoolingReference.py'
+      - 'tests/testBiCGSTAB.py'
+      - 'benchmarks/008_single_pin_cooling_reference/**'
+      - 'benchmarks/009_three_pin_cooling_reference/**'
+      - '.github/workflows/coolingReference.yml'
+  workflow_dispatch:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg,compiled]"
+      - run: python -m pytest -q -s tests/testBiCGSTAB.py tests/testCoolingReference.py tests/testBlockSchur.py tests/testConservation.py
+  reference:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [single, three]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg,compiled]"
+      - name: Steady mesh study and qualified transient
+        run: |
+          python -u - <<'PY'
+          from numericalResearch.execution import ExecutionSettings
+          execution=ExecutionSettings.sharedMemory(assemblyThreads=min(4,ExecutionSettings.validateAllocation()),blasThreads=1)
+          execution.configureEnvironment()
+          from numericalResearch.verification.coolingCase import CoolingCase
+          from numericalResearch.verification.coolingStudy import run
+          addresses=((1,1),) if '${{ matrix.case }}'=='single' else ((1,1),(2,1),(2,2))
+          report=run(CoolingCase(addresses), 'cooling-reference-${{ matrix.case }}',execution=execution)
+          print("COOLING_REFERENCE_STATUS",report['status'],flush=True)
+          assert report['status']=='completed', report['status']
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cooling-reference-${{ matrix.case }}
+          path: cooling-reference-${{ matrix.case }}/**
