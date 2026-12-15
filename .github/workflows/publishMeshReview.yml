@@ -79,7 +79,14 @@ jobs:
               readme=dst/'README.md'
               readme.write_text(readme.read_text()+f"\nSource commit: `{os.environ['SOURCE_SHA']}`; workflow {os.environ['RUN_ID']}.\n")
           PY
-          git add benchmarks/008_single_pin_cooling_reference/review benchmarks/009_three_pin_cooling_reference/review
+          python - <<'PY'
+          import runpy
+          from pathlib import Path
+          m=runpy.run_path('benchmarks/shared/publishCoolingReview.py')
+          for case in m['CASES']:
+              m['embedReview'](Path('benchmarks')/case)
+          PY
+          git add benchmarks/008_single_pin_cooling_reference/review benchmarks/009_three_pin_cooling_reference/review benchmarks/008_single_pin_cooling_reference/README.md benchmarks/009_three_pin_cooling_reference/README.md
           if git diff --cached --quiet; then exit 0; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
