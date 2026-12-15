@@ -29,7 +29,7 @@ The bundle transition now uses constrained physical triangle optimization outsid
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
 | L0 | 108836 | 0.04965 | 0.02097 | 0.11497 | False |
-| L1 | 176384 | 0.02259 | 0.01123 | 0.09955 | False |
+| L1 | 176384 | 0.02259 | 0.01123 | 0.13355 | False |
 | L2 | 398094 | 0.03725 | 0.00854 | 0.05208 | False |
 | L3 | — | — | — | — | False |
 
@@ -44,6 +44,8 @@ The bundle transition now uses constrained physical triangle optimization outsid
 ![Wire-relative triangle angles](targetedMeshReview/L2/wireTriangleAngles.png)
 
 ![Matched-count stagger comparison](targetedMeshReview/L2/staggerComparison.png)
+
+![Transition strip optimization](targetedMeshReview/L2/transitionComparison.png)
 
 ![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
 

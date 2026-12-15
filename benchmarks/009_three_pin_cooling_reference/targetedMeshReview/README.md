@@ -5,7 +5,7 @@
 | Level | Prisms | Nodes | Stations | Min physical q | Min metric q | Min scaled J | Max skew | Wall residual (µm) | Gap probes met | Mesh gate |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
 | L0 | 108836 | 63342 | 27 | 0.049651 | 0.020971 | 0.11497 | 0.98834 | 138.86 | 84/84 | False |
-| L1 | 176384 | 99000 | 33 | 0.022593 | 0.011229 | 0.09955 | 0.99257 | 104.31 | 85/85 | False |
+| L1 | 176384 | 99000 | 33 | 0.022593 | 0.011229 | 0.13355 | 0.98097 | 104.31 | 85/85 | False |
 | L2 | 398094 | 217316 | 44 | 0.037253 | 0.00854 | 0.052082 | 0.99702 | 81.663 | 83/83 | False |
 | L3 | — | — | — | — | — | — | — | — | 0/0 | False |
 
@@ -23,12 +23,24 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 | pin-r2-p1 | 128 | 4 | 0.85 | 0.25 / 0.25 |
 | pin-r2-p2 | 128 | 4 | 0.85 | 0.25 / 0.25 |
 
+| Pin | Transition iterations | Contour blend | Displacement blend | Min transition q | p01 transition q | Sampled metric q | Selected |
+|---|---:|---:|---:|---:|---:|---:|---|
+| pin-r1-p1 | 0 | 0.0 | 0.0 | 0.23565 | 0.24578 | 0.020971 | False |
+| pin-r1-p1 | 24 | 0.0 | 1.0 | 0.2461 | 0.26413 | 0.020971 | False |
+| pin-r1-p1 | 24 | 0.5 | 1.0 | 0.24628 | 0.26666 | 0.020971 | True |
+| pin-r2-p1 | 0 | 0.0 | 0.0 | 0.23565 | 0.24578 | 0.020971 | False |
+| pin-r2-p1 | 24 | 0.0 | 1.0 | 0.2461 | 0.26413 | 0.020971 | False |
+| pin-r2-p1 | 24 | 0.5 | 1.0 | 0.24628 | 0.26666 | 0.020971 | True |
+| pin-r2-p2 | 0 | 0.0 | 0.0 | 0.23565 | 0.24578 | 0.020971 | False |
+| pin-r2-p2 | 24 | 0.0 | 1.0 | 0.2461 | 0.26413 | 0.020971 | False |
+| pin-r2-p2 | 24 | 0.5 | 1.0 | 0.24628 | 0.26666 | 0.020971 | True |
+
 | Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |
 |---|---:|---:|---:|
-| all | 8.3165 | 5.5278 | 0.083373 |
-| wireTip | 8.8495 | 4.5601 | 0.034161 |
-| junction | 4.4437 | 3.2877 | 0.0091623 |
-| nearWire | 4.8142 | 3.5138 | 0.036556 |
+| all | 8.6361 | 6.0489 | 0.081223 |
+| wireTip | 8.8495 | 5.1264 | 0.037152 |
+| junction | 4.4437 | 3.2877 | 0.011889 |
+| nearWire | 4.8142 | 3.5446 | 0.03288 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
@@ -55,6 +67,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 ![Matched-count row offset comparison](L0/staggerComparison.png)
 
+### Matched-count transition strip optimization
+
+![Matched-count transition strip optimization](L0/transitionComparison.png)
+
 ### Physical and metric quality, Jacobian, skew and aspect
 
 ![Physical and metric quality, Jacobian, skew and aspect](L0/metricPlanes.png)
@@ -79,12 +95,24 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 | pin-r2-p1 | 120 | 6 | 0.50 | 0.50 / 0.50 |
 | pin-r2-p2 | 120 | 6 | 0.50 | 0.50 / 0.50 |
 
+| Pin | Transition iterations | Contour blend | Displacement blend | Min transition q | p01 transition q | Sampled metric q | Selected |
+|---|---:|---:|---:|---:|---:|---:|---|
+| pin-r1-p1 | 0 | 0.0 | 0.0 | 0.10212 | 0.38142 | 0.011229 | False |
+| pin-r1-p1 | 24 | 0.0 | 1.0 | 0.43087 | 0.45207 | 0.011229 | True |
+| pin-r1-p1 | 24 | 0.5 | 1.0 | 0.41946 | 0.44603 | 0.011229 | False |
+| pin-r2-p1 | 0 | 0.0 | 0.0 | 0.10212 | 0.38142 | 0.011229 | False |
+| pin-r2-p1 | 24 | 0.0 | 1.0 | 0.43087 | 0.45207 | 0.011229 | True |
+| pin-r2-p1 | 24 | 0.5 | 1.0 | 0.41946 | 0.44603 | 0.011229 | False |
+| pin-r2-p2 | 0 | 0.0 | 0.0 | 0.10212 | 0.38142 | 0.011229 | False |
+| pin-r2-p2 | 24 | 0.0 | 1.0 | 0.43087 | 0.45207 | 0.011229 | True |
+| pin-r2-p2 | 24 | 0.5 | 1.0 | 0.41946 | 0.44603 | 0.011229 | False |
+
 | Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |
 |---|---:|---:|---:|
-| all | 9.0404 | 5.7057 | 0.091333 |
-| wireTip | 8.9032 | 3.7895 | 0.028571 |
-| junction | 4.3305 | 1.5569 | 0.0075117 |
-| nearWire | 5.0876 | 2.2508 | 0.031454 |
+| all | 9.1215 | 6.0516 | 0.091178 |
+| wireTip | 9.1308 | 3.7895 | 0.026406 |
+| junction | 4.3305 | 1.5569 | 0.014606 |
+| nearWire | 5.3335 | 2.3642 | 0.032789 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
@@ -111,6 +139,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 ![Matched-count row offset comparison](L1/staggerComparison.png)
 
+### Matched-count transition strip optimization
+
+![Matched-count transition strip optimization](L1/transitionComparison.png)
+
 ### Physical and metric quality, Jacobian, skew and aspect
 
 ![Physical and metric quality, Jacobian, skew and aspect](L1/metricPlanes.png)
@@ -135,12 +167,24 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 | pin-r2-p1 | 160 | 8 | 0.25 | 0.25 / 0.25 |
 | pin-r2-p2 | 160 | 8 | 0.25 | 0.25 / 0.25 |
 
+| Pin | Transition iterations | Contour blend | Displacement blend | Min transition q | p01 transition q | Sampled metric q | Selected |
+|---|---:|---:|---:|---:|---:|---:|---|
+| pin-r1-p1 | 0 | 0.0 | 0.0 | 0.16401 | 0.37626 | 0.00854 | False |
+| pin-r1-p1 | 24 | 0.0 | 1.0 | 0.40737 | 0.43176 | 0.00854 | True |
+| pin-r1-p1 | 24 | 0.5 | 1.0 | 0.39627 | 0.42114 | 0.00854 | False |
+| pin-r2-p1 | 0 | 0.0 | 0.0 | 0.16401 | 0.37626 | 0.00854 | False |
+| pin-r2-p1 | 24 | 0.0 | 1.0 | 0.40737 | 0.43176 | 0.00854 | True |
+| pin-r2-p1 | 24 | 0.5 | 1.0 | 0.39627 | 0.42114 | 0.00854 | False |
+| pin-r2-p2 | 0 | 0.0 | 0.0 | 0.16401 | 0.37626 | 0.00854 | False |
+| pin-r2-p2 | 24 | 0.0 | 1.0 | 0.40737 | 0.43176 | 0.00854 | True |
+| pin-r2-p2 | 24 | 0.5 | 1.0 | 0.39627 | 0.42114 | 0.00854 | False |
+
 | Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |
 |---|---:|---:|---:|
-| all | 7.8986 | 8.2889 | 0.090115 |
-| wireTip | 7.2945 | 5.2224 | 0.040053 |
-| junction | 3.1544 | 1.5329 | 0.010955 |
-| nearWire | 3.9631 | 2.2829 | 0.038595 |
+| all | 8.0141 | 8.7603 | 0.087569 |
+| wireTip | 7.4043 | 5.6558 | 0.021178 |
+| junction | 3.1519 | 1.5322 | 0.012652 |
+| nearWire | 3.9631 | 2.2829 | 0.029936 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
@@ -166,6 +210,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 ### Matched-count row offset comparison
 
 ![Matched-count row offset comparison](L2/staggerComparison.png)
+
+### Matched-count transition strip optimization
+
+![Matched-count transition strip optimization](L2/transitionComparison.png)
 
 ### Physical and metric quality, Jacobian, skew and aspect
 
