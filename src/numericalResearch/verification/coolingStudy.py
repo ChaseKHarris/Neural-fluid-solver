@@ -19,26 +19,50 @@ from numericalResearch.solvers import (Boundary, SST, FlowSettings, Conservation
     ReuseSettings, ReusedLinearSystems, SchurSettings, StepRetrySettings, solveAcceptedStep)
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.diagnostics.cooling import coolingDiagnostics, compareCooling
+from numericalResearch.diagnostics.coolingPlots import (plotVelocityProfiles,plotWallMaps,
+    plotMeshSections,plotMeshConvergence,animateFrames)
 from .coolingCase import meshCandidates
 
 
 @dataclass(frozen=True)
 class ReferenceSettings:
-    dt: float=.0005
+    dt: float | None=None  # optional upper bound, not a replacement for shedding resolution
+    strouhal: float=.2
+    samplesPerShedding: int=50
+    plotSamplesPerShedding: int=8
+    initializeFromSteady: bool=True
     flowThroughTimes: float=2.
     minQuality: float=.30
     maxWallResidual: float=75e-6
     minimumComparisons: int=2
     maxLevels: int=4
-    runTransient: bool=True
+    runTransient: bool=False
     compareSolvers: bool=True
     solverComparisonSteps: int=2
 
     def __post_init__(self):
-        if self.dt<=0 or self.flowThroughTimes<1 or self.minimumComparisons<2 or self.maxLevels<3:
+        if (self.dt is not None and (not np.isfinite(self.dt) or self.dt<=0)) or self.flowThroughTimes<1 or self.minimumComparisons<2 or self.maxLevels<3:
             raise ValueError("Invalid reference verification settings")
         if not 0<self.minQuality<1 or self.maxWallResidual<=0 or self.solverComparisonSteps<1:
             raise ValueError("Invalid mesh/solver controls")
+        if not np.isfinite(self.strouhal) or self.strouhal<=0 or self.samplesPerShedding<10 or not 1<=self.plotSamplesPerShedding<=self.samplesPerShedding:
+            raise ValueError('Invalid shedding time-resolution settings')
+
+
+def sheddingEstimate(case,settings,steadyRow=None):
+    """Conservative planning estimate; not a predicted shedding frequency."""
+    near=max((x.get("maxWireNormalSpeed",0.) for x in (steadyRow or {}).get("nearWire",{}).values()),default=0.)
+    speed=max(case.meanSpeed,near)*(1+case.inletPulse)
+    frequency=settings.strouhal*speed/case.wireDiameter
+    limit=1/(frequency*settings.samplesPerShedding)
+    if settings.dt is not None:limit=min(limit,settings.dt)
+    duration=settings.flowThroughTimes*case.length/case.meanSpeed
+    steps=int(np.ceil(duration/limit))
+    dt=duration/steps
+    return dict(strouhal=settings.strouhal,nominalFrequencyHz=settings.strouhal*case.meanSpeed/case.wireDiameter,
+                steadyMaxWireNormalSpeed=near,characteristicSpeed=speed,estimatedFrequencyHz=frequency,
+                periodSeconds=1/frequency,maximumDt=limit,dt=dt,steps=steps,durationSeconds=duration,
+                samplesPerCycle=1/(frequency*dt),plotEvery=max(1,int(np.floor(1/(frequency*dt*settings.plotSamplesPerShedding)))))
 
 
 STEADY=FlowSettings(tolerance=2e-3,maxIterations=160,relaxation=.55,
@@ -133,7 +157,9 @@ def makeModel(case,meshing,execution,settings,linear,*,transient=False):
         axialStations=int(mesh.metrics["axialStations"]),sectionNodes=n,
         fingerprint=mesh.fingerprint(),hydraulicDiameter=dh,
         reynolds=case.meanSpeed*dh/model.material.nu,sectionArea=sectionArea,
-        volume=float(mesh.metrics["volume"]),boundaryLayerQualified=False)
+        volume=float(mesh.metrics["volume"]),boundaryLayerQualified=False,
+        geometryRefinement=mesh.metrics.get('geometryRefinement','independent geometry sweep'),
+        projectedArcMidpoints=mesh.metrics.get('projectedArcMidpoints',0))
     return model,solver,initial,descriptions,meta
 
 
@@ -192,10 +218,17 @@ def fieldErrors(a,b,referenceTemperature):
     return answer
 
 
-def trajectory(case,solver,pins,state,dt,steps,folder,*,save=True):
+def trajectory(case,solver,pins,state,dt,steps,folder,*,save=True,plotEvery=0,steadyRow=None):
     folder.mkdir(parents=True,exist_ok=True)
     history=[];previous=None
+    velocityLimits=wallLimits=None
     if save:saveState(folder/"step000000.npz",state)
+    if plotEvery:
+        velocityFolder=folder/"velocityProfiles";wallFolder=folder/"wallMaps"
+        velocityFolder.mkdir(exist_ok=True);wallFolder.mkdir(exist_ok=True)
+        velocityLimits=plotVelocityProfiles(solver.fe.mesh,state,velocityFolder/"step000000.png")
+        if steadyRow is not None:
+            wallLimits=plotWallMaps(steadyRow,wallFolder/"step000000.png")
     for i in range(1,steps+1):
         res,row=solveAcceptedStep(solver,state,dt,previous,
             lambda result,elapsed:assess(case,pins,solver,result,elapsed),
@@ -211,6 +244,12 @@ def trajectory(case,solver,pins,state,dt,steps,folder,*,save=True):
             raise RuntimeError(f"Physical step {i} not accepted")
         previous,state=state,res.state
         if save:saveState(folder/f"step{i:06d}.npz",state)
+        if plotEvery and (i%plotEvery==0 or i==steps):
+            plotVelocityProfiles(solver.fe.mesh,state,velocityFolder/f"step{i:06d}.png",limits=velocityLimits)
+            wallLimits=plotWallMaps(row,wallFolder/f"step{i:06d}.png",limits=wallLimits)
+    if plotEvery:
+        animateFrames(velocityFolder,folder/"velocityProfiles.gif")
+        animateFrames(wallFolder,folder/"wallMaps.gif")
     return state,history
 
 
@@ -220,7 +259,8 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
         raise RuntimeError("Choose a new output directory; existing verification must not be overwritten")
     levels=tuple(meshCandidates(case) if candidates is None else candidates)[:settings.maxLevels]
     report=dict(case=asdict(case),settings=asdict(settings),execution=asdict(execution),
-                steady=[],selected=None,linearComparison={},transient=None)
+                steady=[],selected=None,linearComparison={},transient=None,
+                steadyFlow=asdict(STEADY),nominalTimeResolution=sheddingEstimate(case,settings))
     def persist():writeJson(output/"study.json",report)
     with execution.activate():
         # Reuse the already verified coupled Schur-GMRES reference for mesh
@@ -235,11 +275,14 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 if meta["minQuality"]<settings.minQuality or meta["wallResidual"]>settings.maxWallResidual:
                     raise RuntimeError("Mesh quality or wall-geometry gate failed")
                 saveMesh(folder/"mesh.npz",model.mesh)
+                plotMeshSections(model.mesh,folder/"meshSections.png")
                 t=perf_counter();res=solver.steady(solver.initial(**initial),raiseOnFailure=False)
                 row.update(assess(case,pins,solver,res,perf_counter()-t))
                 row["linear"]=solver.linearReducer.diagnostics()
                 solver.progress.save(folder/"progress.csv")
                 saveState(folder/"steady.npz",res.state)
+                plotVelocityProfiles(model.mesh,res.state,folder/"velocityProfiles.png")
+                plotWallMaps(row,folder/"wallMaps.png")
                 solver.linearReducer.clear()
             except (RuntimeError,ValueError,MemoryError,ImportError) as exc:
                 row["error"]=str(exc)
@@ -250,6 +293,7 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
                 selected=chooseMesh(report["steady"],settings.minimumComparisons)
                 report["selected"]=selected
                 persist()
+                plotMeshConvergence(report["steady"],output/"meshConvergence.png")
                 print("COOLING_MESH",name,row.get("mesh"),row["accepted"],row.get("error"),
                       row.get("changeFromPrevious"),flush=True)
                 # Drop all large FE objects before preparing the next mesh.
@@ -263,21 +307,56 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
         if not settings.runTransient:
             report["status"]="steady mesh qualified; transient disabled"
             persist();return report
-        name=report["selected"]; meshing=dict(levels)[name]
+        # Separate transient workflow also accepts this just-completed study.
+        report["status"]="steady mesh qualified; ready for transient"
+        persist()
+    return runTransientReference(case,output,output/"transientReference",settings,execution,candidates=levels)
+
+
+def runTransientReference(case,steadyOutput,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*,candidates=None):
+    """Use an already qualified steady archive; do not rerun mesh convergence."""
+    steadyOutput=Path(steadyOutput);output=Path(output)
+    source=json.loads((steadyOutput/"study.json").read_text())
+    normalized=lambda value:json.loads(json.dumps(value))
+    if source["case"]!=normalized(asdict(case)) or source.get("steadyFlow")!=normalized(asdict(STEADY)):
+        raise ValueError("Steady reference physical/solver settings do not match")
+    selected=source.get("selected")
+    rows=[r for r in source["steady"] if r["level"]==selected and r.get("accepted")]
+    if len(rows)!=1 or chooseMesh(source["steady"],source["settings"]["minimumComparisons"])!=selected:
+        raise RuntimeError("No qualified steady mesh; transient blocked")
+    steadyRow=rows[0]
+    levels=tuple(meshCandidates(case) if candidates is None else candidates)
+    if selected not in dict(levels) or normalized(asdict(dict(levels)[selected]))!=steadyRow["meshSettings"]:
+        raise ValueError("Selected mesh settings changed")
+    output.mkdir(parents=True,exist_ok=True)
+    if (output/"study.json").exists():
+        raise RuntimeError("Choose a new transient output directory")
+    timing=sheddingEstimate(case,settings,steadyRow)
+    dt=timing["dt"]
+    report=dict(case=normalized(asdict(case)),settings=asdict(settings),steadySource=str(steadyOutput.resolve()),
+                selected=selected,steadyMesh=steadyRow["mesh"],timeResolution=timing,
+                initialization="steady" if settings.initializeFromSteady else "prescribed",
+                linearComparison={},transient=None)
+    def persist():writeJson(output/"study.json",report)
+    persist()
+    print("SHEDDING_TIMESTEP",timing,flush=True)
+    with execution.activate():
+        name=selected; meshing=dict(levels)[name]
         # Rebuild only the selected mesh and validate identity before importing
         # the accepted steady state. Each acceleration trial uses this state.
         from numericalResearch.solvers import FlowState
-        with np.load(output/name/"steady.npz") as d:
+        with np.load(steadyOutput/name/"steady.npz") as d:
             state=FlowState(**{k:d[k] for k in FIELD_NAMES},time=float(d["time"]),meshId=str(d["meshId"]))
         reference=None;referenceRows=None;best=None
         variants=linearCandidates() if settings.compareSolvers else {"schurILU50":LINEAR}
         for label,linear in variants.items():
             model=solver=None
             try:
-                model,solver,_,pins,meta=makeModel(case,meshing,execution,TRANSIENT,linear,transient=True)
+                model,solver,initial,pins,meta=makeModel(case,meshing,execution,TRANSIENT,linear,transient=True)
                 if state.meshId!=solver.meshId:raise RuntimeError("Selected mesh fingerprint changed")
+                startState=state if settings.initializeFromSteady else solver.initial(**initial)
                 t=perf_counter()
-                end,rows=trajectory(case,solver,pins,state,settings.dt,settings.solverComparisonSteps,
+                end,rows=trajectory(case,solver,pins,startState,dt,settings.solverComparisonSteps,
                                     output/"solverComparison"/label,save=False)
                 seconds=perf_counter()-t
                 if reference is None:
@@ -299,8 +378,10 @@ def run(case,output,settings=ReferenceSettings(),execution=ExecutionSettings(),*
         report["selectedLinear"]=best[1];persist()
         model,solver,_,pins,meta=makeModel(case,meshing,execution,TRANSIENT,variants[best[1]],transient=True)
         if state.meshId!=solver.meshId:raise RuntimeError("Selected mesh fingerprint changed")
-        steps=int(np.ceil(settings.flowThroughTimes*case.length/(case.meanSpeed*settings.dt)))
-        end,rows=trajectory(case,solver,pins,state,settings.dt,steps,output/"transient")
+        steps=timing["steps"]
+        startState=state if settings.initializeFromSteady else solver.initial(**initial)
+        end,rows=trajectory(case,solver,pins,startState,dt,steps,output/"transient",
+                            plotEvery=timing["plotEvery"],steadyRow=steadyRow if settings.initializeFromSteady else None)
         report["transient"]=dict(steps=steps,finalTime=end.time,
             elapsedSeconds=sum(x["elapsedSeconds"] for x in rows),accepted=all(x["accepted"] for x in rows))
         report["status"]="completed";persist()

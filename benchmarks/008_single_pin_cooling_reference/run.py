@@ -8,8 +8,8 @@ from numericalResearch.verification.coolingCase import CoolingCase
 from numericalResearch.verification.coolingStudy import ReferenceSettings,run
 
 CASE=CoolingCase(addresses=((1,1),))
-SETTINGS=ReferenceSettings()
-OUTPUT=Path(__file__).resolve().parent/"results"
+SETTINGS=ReferenceSettings(runTransient=False)
+OUTPUT=Path(__file__).resolve().parent/"steadyHighHeatResults"
 
 if __name__=="__main__":
     run(CASE,OUTPUT,SETTINGS,EXECUTION)
