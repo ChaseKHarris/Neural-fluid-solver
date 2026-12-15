@@ -26,9 +26,9 @@ The new mesh strategy tests staggered radial rows to improve triangle angles nea
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | 85072 | 0.05006 | 0.0091 | 0.24648 | False |
-| L1 | 229440 | 0.03524 | 0.00707 | 0.17538 | False |
-| L2 | 601770 | 0.04988 | 0.00502 | 0.02175 | False |
+| L0 | 108836 | 0.04965 | 0.02097 | 0.11497 | False |
+| L1 | 176384 | 0.02259 | 0.01123 | 0.09955 | False |
+| L2 | 398094 | 0.03725 | 0.00854 | 0.05208 | False |
 | L3 | — | — | — | — | False |
 
 ![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
@@ -38,6 +38,10 @@ The new mesh strategy tests staggered radial rows to improve triangle angles nea
 ![Actual transverse layers](targetedMeshReview/L2/gapPlanes.png)
 
 ![Near-wall nodes](targetedMeshReview/L2/inflationDetail.png)
+
+![Wire-relative triangle angles](targetedMeshReview/L2/wireTriangleAngles.png)
+
+![Matched-count stagger comparison](targetedMeshReview/L2/staggerComparison.png)
 
 ![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
 

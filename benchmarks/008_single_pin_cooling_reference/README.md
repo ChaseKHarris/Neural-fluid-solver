@@ -26,22 +26,26 @@ The new mesh strategy tests staggered radial rows to improve triangle angles nea
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | 26624 | 0.04828 | 0.09537 | 0.20557 | True |
-| L1 | 61440 | 0.03828 | 0.12507 | 0.19 | True |
-| L2 | 110080 | 0.05305 | 0.09675 | 0.25212 | True |
-| L3 | 182400 | 0.0442 | 0.04967 | 0.24559 | False |
+| L0 | 19968 | 0.0605 | 0.14823 | 0.29419 | True |
+| L1 | 61440 | 0.03646 | 0.11169 | 0.29502 | True |
+| L2 | 93568 | 0.05042 | 0.11395 | 0.25282 | True |
+| L3 | 291840 | 0.05642 | 0.19624 | 0.3115 | True |
 
 ![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
 
-### Measured candidate L2 (shape gate: True)
+### Measured candidate L3 (shape gate: True)
 
-![Actual transverse layers](targetedMeshReview/L2/gapPlanes.png)
+![Actual transverse layers](targetedMeshReview/L3/gapPlanes.png)
 
-![Near-wall nodes](targetedMeshReview/L2/inflationDetail.png)
+![Near-wall nodes](targetedMeshReview/L3/inflationDetail.png)
 
-![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
+![Wire-relative triangle angles](targetedMeshReview/L3/wireTriangleAngles.png)
 
-![3D quality hotspots](targetedMeshReview/L2/hotspots3D.png)
+![Matched-count stagger comparison](targetedMeshReview/L3/staggerComparison.png)
+
+![Spatial quality metrics](targetedMeshReview/L3/metricPlanes.png)
+
+![3D quality hotspots](targetedMeshReview/L3/hotspots3D.png)
 
 [All levels and measured gap/inflation details](targetedMeshReview/README.md).
 
