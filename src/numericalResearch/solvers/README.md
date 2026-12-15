@@ -287,3 +287,7 @@ actual evaluation counts, time, trial acceptance and limited nodes.
 ### Conservation-aware finalization
 
 Set `FlowSettings(conservation=ConservationSettings(massImbalanceTolerance=1e-6))` to require global boundary flux conservation as part of nonlinear convergence. The default is opt-in for general models; benchmark 007 enables it. A precomputed patch flux functional uses the same face quadrature as the benchmark. Near convergence both the evaluated input and its strict original coupled map must pass the mass gate. A failed candidate advances to the strict map, then is independently reevaluated at strict tolerance, without advancing time. No outlet correction or tolerance relaxation is used. A nonconverged result skips the thermal solve when this policy is active. Diagnostics distinguish candidate, strict map and returned mass. Zero-flow problems use a separate absolute flux tolerance.
+
+### Short-recurrence sparse solver
+
+`ReuseSettings(method="schur-bicgstab")` or `"ilu-bicgstab"` selects BiCGSTAB with the same cached preconditioners, row equilibration, warm starts, and true unscaled residual acceptance as GMRES. The iteration budget is restart × maxCycles (no actual restart for BiCGSTAB). Callback counts are not comparable work units to GMRES; compare wall time and residual. No changes to the discretization. Breakdown or failure triggers a fresh preconditioner retry under the existing policy. BiCGSTAB is not a PISO or SIMPLE pressure correction method.

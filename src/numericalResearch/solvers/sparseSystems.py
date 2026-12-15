@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from time import perf_counter
 import numpy as np
 from scipy.sparse import diags
-from scipy.sparse.linalg import splu, spilu, gmres, LinearOperator
+from scipy.sparse.linalg import splu, spilu, gmres, bicgstab, LinearOperator
 from .blockSchur import BlockSchurPreconditioner, SchurSettings
 
 
@@ -22,7 +22,7 @@ class ReuseSettings:
     schur: SchurSettings = SchurSettings()
 
     def __post_init__(self):
-        if self.method not in ("lu", "ilu-gmres", "schur-gmres"):
+        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
@@ -81,15 +81,15 @@ class ReusedLinearSystems:
         target = max(tol * scale, 1e-12)
         method = self.settings.method
         split = None
-        if method == "schur-gmres":
+        if method.startswith("schur-"):
             if field == "momentum":
                 if self.velocityUnknowns is None or not 0 < self.velocityUnknowns < len(b):
                     raise ValueError("Schur momentum solve requires original velocity DOF count")
                 split = int(free[:self.velocityUnknowns].sum())
                 if split == 0 or split == B.shape[0]:
-                    method = "ilu-gmres"
+                    method = "ilu-" + method.split("-",1)[1]
             else:
-                method = "ilu-gmres"
+                method = "ilu-" + method.split("-",1)[1]
         stat = self.statistics.setdefault(field, dict(
             solves=0, iterations=0, attempts=0, setups=0, setupSeconds=0.,
             krylovSeconds=0., preparationSeconds=0., maximumResidual=0.,
@@ -176,6 +176,32 @@ class ReusedLinearSystems:
             print(f"  {stage}: {label} {count} iterations, true residual {relative:.3e}", flush=True)
         return v if np.isfinite(v).all() and residual <= target else None
 
+    def _bicgstab(self, B, rhs, C, d, pre, guess, tol, target,
+                  stat, progress, stage, label):
+        """Short-recurrence Krylov alternative; identical unscaled residual gate."""
+        count = 0
+        def callback(x):
+            nonlocal count
+            count += 1
+            # Only compute a monitoring residual at the requested interval.
+            # Always verify the final unscaled residual independently below.
+            if progress is not None and count % progress.every == 0:
+                value = np.linalg.norm(B @ x - rhs) / max(np.linalg.norm(rhs), 1e-30)
+                progress.emit(stage, "relative algebraic residual (iteration)", value, count, label)
+        start = perf_counter()
+        v, info = bicgstab(C,d,x0=guess,M=pre,rtol=tol*.1,atol=0.,
+                          maxiter=self.settings.restart*self.settings.maxCycles,callback=callback)
+        stat["krylovSeconds"] += perf_counter()-start
+        stat["iterations"] += count
+        stat["attempts"] += 1
+        residual = np.linalg.norm(B @ v-rhs)
+        relative = float(residual/max(np.linalg.norm(rhs),1e-30))
+        if progress is not None:
+            progress.emit(stage,"relative algebraic residual",relative,count,label)
+        if self.settings.console:
+            print(f"  {stage}: {label} {count} callbacks, info={info}, true residual {relative:.3e}",flush=True)
+        return v if np.isfinite(v).all() and np.isfinite(residual) and residual<=target else None
+
     def _iterative(self, B, rhs, key, target, tol, method, split,
                    guess, stat, progress, stage):
         start = perf_counter()
@@ -183,7 +209,7 @@ class ReusedLinearSystems:
         C = (diags(1. / scale) @ B).tocsc()
         d = rhs / scale
         stat["preparationSeconds"] += perf_counter() - start
-        label = "Schur-GMRES" if method == "schur-gmres" else "ILU-GMRES"
+        label = ("Schur-" if method.startswith("schur-") else "ILU-") + ("BiCGSTAB" if method.endswith("bicgstab") else "GMRES")
         for fresh in (False, True):
             if not fresh and (not self.settings.reuse or key not in self.cache):
                 continue
@@ -193,7 +219,7 @@ class ReusedLinearSystems:
                     if self.settings.console:
                         print(f"  {stage}: {label} setup {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
                     t = perf_counter()
-                    if method == "schur-gmres":
+                    if method.startswith("schur-"):
                         factor = BlockSchurPreconditioner(C, split, self.settings.schur)
                         pre = factor.asPreconditioner()
                         stat.update(velocityUnknowns=split, pressureUnknowns=C.shape[0]-split,
@@ -210,8 +236,9 @@ class ReusedLinearSystems:
                         self.cache[key] = pre
                 else:
                     pre = self.cache[key]
-                v = self._gmres(B, rhs, C, d, pre, guess, tol, target,
-                                stat, progress, stage, label)
+                kernel = self._bicgstab if method.endswith("bicgstab") else self._gmres
+                v = kernel(B, rhs, C, d, pre, guess, tol, target,
+                           stat, progress, stage, label)
                 if v is not None:
                     if not fresh:
                         self._recordReuse(stat)
