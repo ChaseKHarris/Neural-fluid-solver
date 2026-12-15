@@ -47,6 +47,8 @@ The bundle strategy now also compares phase-dependent arc-length contour coordin
 
 ![Matched-count stagger comparison](targetedMeshReview/L3/staggerComparison.png)
 
+![Actual local swirl and stationary interface](targetedMeshReview/L3/localSwirl.png)
+
 ![Spatial quality metrics](targetedMeshReview/L3/metricPlanes.png)
 
 ![3D quality hotspots](targetedMeshReview/L3/hotspots3D.png)

@@ -68,6 +68,12 @@
           "iterations": 24,
           "relaxation": 0.35,
           "contourBlend": 0.0
+        },
+        "phaseAwareTopology": true,
+        "phaseTopology": {
+          "band": 4,
+          "seamTrials": 1,
+          "minimumArea": 0.0
         }
       },
       "meshAccepted": true,
@@ -93,7 +99,7 @@
         "quality": {
           "min": 0.060500084186623705,
           "p01": 0.07234502449451427,
-          "median": 0.291872334002841,
+          "median": 0.29187233400284096,
           "p99": 0.6337228510299706,
           "max": 0.6337266109926403
         },
@@ -120,7 +126,7 @@
         },
         "metricQuality": {
           "min": 0.1482298003824592,
-          "p01": 0.37881750435092304,
+          "p01": 0.378817504350923,
           "median": 0.7835750719485435,
           "p99": 0.9810478412120823,
           "max": 0.9900242681223641
@@ -134,10 +140,10 @@
         },
         "metricCondition": {
           "min": 1.1892446390527676,
-          "p01": 1.2612102411123502,
+          "p01": 1.26121024111235,
           "median": 2.316390618085321,
-          "p99": 6.108454076148808,
-          "max": 23.258762557957944
+          "p99": 6.108454076148806,
+          "max": 23.25876255795794
         }
       },
       "rings": [
@@ -152,6 +158,9 @@
           "rowStagger": 0.5,
           "inflationStagger": 0.5,
           "arcStagger": false,
+          "phaseArc": 0.0,
+          "phaseTransition": 0.0,
+          "phaseTopology": false,
           "transitionIterations": 0,
           "transitionContourBlend": 0.0
         }
@@ -440,11 +449,11 @@
           },
           "metric": {
             "count": 462,
-            "minimumAngle": 12.380409248551135,
+            "minimumAngle": 12.380409248551134,
             "minimumAngleP01": 19.727502724807362,
             "medianMinimumAngle": 44.237677121574265,
             "maximumAngle": 132.43505701508727,
-            "medianMaxDeviation": 21.207827283330026,
+            "medianMaxDeviation": 21.207827283330015,
             "nearlyEquilateralFraction": 0.3593073593073593
           }
         },
@@ -1059,6 +1068,9 @@
             "rowStagger": 0.5,
             "inflationStagger": 0.5,
             "arcStagger": false,
+            "phaseArc": 0.0,
+            "phaseTransition": 0.0,
+            "phaseTopology": false,
             "transitionIterations": 0,
             "transitionContourBlend": 0.0
           }
@@ -1098,7 +1110,7 @@
           "requestedThreshold": 0.9
         }
       },
-      "seconds": 8.06876509899999
+      "seconds": 7.087692291000003
     },
     {
       "level": "L1",
@@ -1144,6 +1156,12 @@
           "iterations": 24,
           "relaxation": 0.35,
           "contourBlend": 0.0
+        },
+        "phaseAwareTopology": true,
+        "phaseTopology": {
+          "band": 4,
+          "seamTrials": 1,
+          "minimumArea": 0.0
         }
       },
       "meshAccepted": true,
@@ -1209,11 +1227,11 @@
           "max": 0.9400098555804275
         },
         "metricCondition": {
-          "min": 1.145940927397492,
+          "min": 1.1459409273974923,
           "p01": 1.2226175091909361,
           "median": 2.0915946868367583,
-          "p99": 4.003637228920809,
-          "max": 30.803599671150955
+          "p99": 4.0036372289208115,
+          "max": 30.80359967115095
         }
       },
       "rings": [
@@ -1228,6 +1246,9 @@
           "rowStagger": 0.5,
           "inflationStagger": 0.5,
           "arcStagger": false,
+          "phaseArc": 0.0,
+          "phaseTransition": 0.0,
+          "phaseTopology": false,
           "transitionIterations": 0,
           "transitionContourBlend": 0.0
         }
@@ -1325,7 +1346,7 @@
             "minTriangleQuality": 0.06983650380214197,
             "wallChordError": 4.187047201341572e-05,
             "valid": true,
-            "sampledMetricQuality": 0.0681028217673325,
+            "sampledMetricQuality": 0.06810282176733247,
             "sampledScaledJacobian": 0.2543155333914157,
             "sampledSkewness": 0.9536156794287081
           },
@@ -1577,7 +1598,7 @@
             "minTriangleQuality": 0.03366098868543273,
             "wallChordError": 9.83145691325754e-06,
             "valid": true,
-            "sampledMetricQuality": 0.12365014074993283,
+            "sampledMetricQuality": 0.1236501407499328,
             "sampledScaledJacobian": 0.2405498848011973,
             "sampledSkewness": 0.9597207194436392
           },
@@ -1604,7 +1625,7 @@
                 "sampledMetricQuality": 0.23124513912275937,
                 "sampledScaledJacobian": 0.09449445383654298,
                 "sampledSkewness": 0.9938330889811322,
-                "regionalAngleDeviation": 40.89198306274968,
+                "regionalAngleDeviation": 40.891983062749674,
                 "regionalPhysicalMinAngleP01": 3.857778204014835
               },
               {
@@ -1616,7 +1637,7 @@
                 "sampledMetricQuality": 0.23124513912275937,
                 "sampledScaledJacobian": 0.09449445383654298,
                 "sampledSkewness": 0.9938330889811322,
-                "regionalAngleDeviation": 40.928702506715354,
+                "regionalAngleDeviation": 40.92870250671535,
                 "regionalPhysicalMinAngleP01": 3.8548391481922613
               },
               {
@@ -1655,8 +1676,8 @@
             "minimumAngle": 1.8205549185238412,
             "minimumAngleP01": 7.474983451021998,
             "medianMinimumAngle": 29.75792025779154,
-            "maximumAngle": 176.094860461345,
-            "medianMaxDeviation": 37.19808825424045,
+            "maximumAngle": 176.09486046134498,
+            "medianMaxDeviation": 37.19808825424046,
             "nearlyEquilateralFraction": 0.058333333333333334
           },
           "metric": {
@@ -1672,7 +1693,7 @@
         "wireTip": {
           "physical": {
             "count": 1127,
-            "minimumAngle": 6.963771717422066,
+            "minimumAngle": 6.963771717422065,
             "minimumAngleP01": 7.537727179533681,
             "medianMinimumAngle": 26.905280945235603,
             "maximumAngle": 163.54004783136486,
@@ -1695,7 +1716,7 @@
             "minimumAngle": 1.8205549185238412,
             "minimumAngleP01": 4.217085659383275,
             "medianMinimumAngle": 21.42904385896464,
-            "maximumAngle": 176.094860461345,
+            "maximumAngle": 176.09486046134498,
             "medianMaxDeviation": 42.259887819810444,
             "nearlyEquilateralFraction": 0.18571428571428572
           },
@@ -1715,7 +1736,7 @@
             "minimumAngle": 1.8205549185238412,
             "minimumAngleP01": 4.76518557174545,
             "medianMinimumAngle": 23.21262549860083,
-            "maximumAngle": 176.094860461345,
+            "maximumAngle": 176.09486046134498,
             "medianMaxDeviation": 42.92238058786246,
             "nearlyEquilateralFraction": 0.18544600938967137
           },
@@ -1725,7 +1746,7 @@
             "minimumAngleP01": 14.873433856452712,
             "medianMinimumAngle": 37.869957707929586,
             "maximumAngle": 173.1262746957672,
-            "medianMaxDeviation": 25.886038848194897,
+            "medianMaxDeviation": 25.88603884819489,
             "nearlyEquilateralFraction": 0.37458081824279005
           }
         }
@@ -1896,7 +1917,7 @@
               {
                 "surfaceA": "pin",
                 "surfaceB": "duct",
-                "gap": 0.001784362349846748,
+                "gap": 0.0017843623498467482,
                 "endpoints": [
                   [
                     0.0009408535956565742,
@@ -1911,21 +1932,21 @@
                 "nodesOnProbe": 1,
                 "targetCells": 6,
                 "targetMet": true,
-                "maxInterval": 0.0005294275667127031,
-                "minInterval": 2.773469970914234e-06,
+                "maxInterval": 0.000529427566712703,
+                "minInterval": 2.7734699709142343e-06,
                 "intersectionFractions": [
                   0.0,
-                  0.06417460171474212,
-                  0.07172311650944145,
-                  0.07327743644404018,
-                  0.0751063126328318,
-                  0.16125535203400357,
-                  0.35630858329654763,
-                  0.39983593473201845,
-                  0.45483755847543006,
-                  0.7515416257620849,
-                  0.9175376652644612,
-                  1.0
+                  0.06417460171474211,
+                  0.07172311650944144,
+                  0.07327743644404017,
+                  0.07510631263283178,
+                  0.1612553520340035,
+                  0.3563085832965475,
+                  0.39983593473201834,
+                  0.45483755847542995,
+                  0.7515416257620847,
+                  0.917537665264461,
+                  0.9999999999999998
                 ]
               },
               {
@@ -2360,6 +2381,9 @@
             "rowStagger": 0.5,
             "inflationStagger": 0.5,
             "arcStagger": false,
+            "phaseArc": 0.0,
+            "phaseTransition": 0.0,
+            "phaseTopology": false,
             "transitionIterations": 0,
             "transitionContourBlend": 0.0
           }
@@ -2399,7 +2423,7 @@
           "requestedThreshold": 0.9
         }
       },
-      "seconds": 10.003011654000005
+      "seconds": 8.870732873999998
     },
     {
       "level": "L2",
@@ -2445,6 +2469,12 @@
           "iterations": 24,
           "relaxation": 0.35,
           "contourBlend": 0.0
+        },
+        "phaseAwareTopology": true,
+        "phaseTopology": {
+          "band": 4,
+          "seamTrials": 1,
+          "minimumArea": 0.0
         }
       },
       "meshAccepted": true,
@@ -2496,7 +2526,7 @@
           "max": 0.0007189165550939987
         },
         "metricQuality": {
-          "min": 0.11395393476934218,
+          "min": 0.11395393476934214,
           "p01": 0.2793555679000534,
           "median": 0.6174783846732532,
           "p99": 0.9813800312933085,
@@ -2511,10 +2541,10 @@
         },
         "metricCondition": {
           "min": 1.185089833239832,
-          "p01": 1.267430697082732,
-          "median": 3.2068811162551074,
-          "p99": 6.334722309862626,
-          "max": 20.297044524456695
+          "p01": 1.2674306970827316,
+          "median": 3.206881116255107,
+          "p99": 6.334722309862625,
+          "max": 20.29704452445671
         }
       },
       "rings": [
@@ -2529,6 +2559,9 @@
           "rowStagger": 0.5,
           "inflationStagger": 0.5,
           "arcStagger": false,
+          "phaseArc": 0.0,
+          "phaseTransition": 0.0,
+          "phaseTopology": false,
           "transitionIterations": 0,
           "transitionContourBlend": 0.0
         }
@@ -2788,7 +2821,7 @@
             "minTriangleQuality": 0.0054530390697664416,
             "wallChordError": 1.0025765433886877e-05,
             "valid": true,
-            "sampledMetricQuality": 0.02515925832675485,
+            "sampledMetricQuality": 0.025159258326754846,
             "sampledScaledJacobian": 0.05436146381034952,
             "sampledSkewness": 0.997973032917165
           },
@@ -2911,7 +2944,7 @@
             "minTriangleQuality": 0.0347035970482934,
             "wallChordError": 1.5038277753115376e-05,
             "valid": true,
-            "sampledMetricQuality": 0.10444404080237665,
+            "sampledMetricQuality": 0.10444404080237663,
             "sampledScaledJacobian": 0.1911234633597772,
             "sampledSkewness": 0.9770963867794077
           },
@@ -2926,7 +2959,7 @@
                 "sampledMetricQuality": 0.07809267733459055,
                 "sampledScaledJacobian": 0.049448142575011574,
                 "sampledSkewness": 0.9983584641917688,
-                "regionalAngleDeviation": 63.434843193400205,
+                "regionalAngleDeviation": 63.434843193400226,
                 "regionalPhysicalMinAngleP01": 3.6368695934140867
               },
               {
@@ -2962,7 +2995,7 @@
                 "sampledMetricQuality": 0.11395393476934475,
                 "sampledScaledJacobian": 0.25281692473634015,
                 "sampledSkewness": 0.9554309033725402,
-                "regionalAngleDeviation": 65.08339012309344,
+                "regionalAngleDeviation": 65.08339012309345,
                 "regionalPhysicalMinAngleP01": 5.1096961209718526,
                 "selected": true
               },
@@ -2976,7 +3009,7 @@
                 "sampledScaledJacobian": 0.2875237039155866,
                 "sampledSkewness": 0.9410130802705361,
                 "regionalAngleDeviation": 65.69975278628952,
-                "regionalPhysicalMinAngleP01": 5.041383303624361
+                "regionalPhysicalMinAngleP01": 5.04138330362436
               }
             ]
           }
@@ -2999,7 +3032,7 @@
             "minimumAngleP01": 11.550798898030223,
             "medianMinimumAngle": 29.57908378496397,
             "maximumAngle": 165.42205497319796,
-            "medianMaxDeviation": 34.831068413103836,
+            "medianMaxDeviation": 34.83106841310385,
             "nearlyEquilateralFraction": 0.4679621848739496
           }
         },
@@ -3007,8 +3040,8 @@
           "physical": {
             "count": 1316,
             "minimumAngle": 4.891492007609912,
-            "minimumAngleP01": 5.276398352014105,
-            "medianMinimumAngle": 33.53136666937965,
+            "minimumAngleP01": 5.2763983520141045,
+            "medianMinimumAngle": 33.53136666937964,
             "maximumAngle": 169.14835132428553,
             "medianMaxDeviation": 40.909451085661885,
             "nearlyEquilateralFraction": 0.0851063829787234
@@ -3019,7 +3052,7 @@
             "minimumAngleP01": 11.68739592125837,
             "medianMinimumAngle": 35.54577081953644,
             "maximumAngle": 150.42784795076247,
-            "medianMaxDeviation": 27.920503332504115,
+            "medianMaxDeviation": 27.92050333250412,
             "nearlyEquilateralFraction": 0.3282674772036474
           }
         },
@@ -3036,7 +3069,7 @@
           "metric": {
             "count": 1477,
             "minimumAngle": 3.601326278294657,
-            "minimumAngleP01": 7.338630918684885,
+            "minimumAngleP01": 7.338630918684884,
             "medianMinimumAngle": 14.733027812453747,
             "maximumAngle": 165.42205497319796,
             "medianMaxDeviation": 46.34073355922159,
@@ -3047,8 +3080,8 @@
           "physical": {
             "count": 3318,
             "minimumAngle": 1.1007708258460536,
-            "minimumAngleP01": 4.92702824265211,
-            "medianMinimumAngle": 35.101655367451166,
+            "minimumAngleP01": 4.927028242652109,
+            "medianMinimumAngle": 35.10165536745116,
             "maximumAngle": 177.64215623020254,
             "medianMaxDeviation": 31.68048695506687,
             "nearlyEquilateralFraction": 0.18354430379746836
@@ -3754,6 +3787,9 @@
             "rowStagger": 0.5,
             "inflationStagger": 0.5,
             "arcStagger": false,
+            "phaseArc": 0.0,
+            "phaseTransition": 0.0,
+            "phaseTopology": false,
             "transitionIterations": 0,
             "transitionContourBlend": 0.0
           }
@@ -3793,7 +3829,7 @@
           "requestedThreshold": 0.9
         }
       },
-      "seconds": 11.975317407000006
+      "seconds": 10.664856338999996
     },
     {
       "level": "L3",
@@ -3839,6 +3875,12 @@
           "iterations": 24,
           "relaxation": 0.35,
           "contourBlend": 0.0
+        },
+        "phaseAwareTopology": true,
+        "phaseTopology": {
+          "band": 4,
+          "seamTrials": 1,
+          "minimumArea": 0.0
         }
       },
       "meshAccepted": true,
@@ -3904,7 +3946,7 @@
           "max": 0.9334744003156974
         },
         "metricCondition": {
-          "min": 1.1281143562773779,
+          "min": 1.1281143562773777,
           "p01": 1.216620305887172,
           "median": 2.6852754735588933,
           "p99": 5.867275619745539,
@@ -3923,6 +3965,9 @@
           "rowStagger": 0.5,
           "inflationStagger": 0.5,
           "arcStagger": false,
+          "phaseArc": 0.0,
+          "phaseTransition": 0.0,
+          "phaseTopology": false,
           "transitionIterations": 0,
           "transitionContourBlend": 0.0
         }
@@ -4332,7 +4377,7 @@
             "minTriangleQuality": 0.05640954258750776,
             "wallChordError": 2.4589475195122605e-05,
             "valid": true,
-            "sampledMetricQuality": 0.08661381856253925,
+            "sampledMetricQuality": 0.08661381856253923,
             "sampledScaledJacobian": 0.18179243466322445,
             "sampledSkewness": 0.9794986248595197
           },
@@ -4348,7 +4393,7 @@
                 "sampledScaledJacobian": 0.05950748015224176,
                 "sampledSkewness": 0.9976226102761117,
                 "regionalAngleDeviation": 56.99418686751674,
-                "regionalPhysicalMinAngleP01": 4.451478093608726
+                "regionalPhysicalMinAngleP01": 4.451478093608725
               },
               {
                 "stagger": 0.25,
@@ -4356,7 +4401,7 @@
                 "arcStagger": true,
                 "minimumTriangleQuality": 0.09924158794575963,
                 "valid": true,
-                "sampledMetricQuality": 0.135171374542964,
+                "sampledMetricQuality": 0.13517137454296396,
                 "sampledScaledJacobian": 0.12344206982446375,
                 "sampledSkewness": 0.9897906871491496,
                 "regionalAngleDeviation": 52.60062093446991,
@@ -4368,7 +4413,7 @@
                 "arcStagger": true,
                 "minimumTriangleQuality": 0.09924158794575963,
                 "valid": true,
-                "sampledMetricQuality": 0.135171374542964,
+                "sampledMetricQuality": 0.13517137454296396,
                 "sampledScaledJacobian": 0.12344206982446375,
                 "sampledSkewness": 0.9897906871491496,
                 "regionalAngleDeviation": 52.50728715902436,
@@ -4384,7 +4429,7 @@
                 "sampledScaledJacobian": 0.31149837693608445,
                 "sampledSkewness": 0.9334744003156932,
                 "regionalAngleDeviation": 51.36090837928851,
-                "regionalPhysicalMinAngleP01": 6.640116348395743,
+                "regionalPhysicalMinAngleP01": 6.640116348395742,
                 "selected": true
               },
               {
@@ -4396,7 +4441,7 @@
                 "sampledMetricQuality": 0.1793150798867986,
                 "sampledScaledJacobian": 0.30155126043682345,
                 "sampledSkewness": 0.935702866303226,
-                "regionalAngleDeviation": 51.14121132912616,
+                "regionalAngleDeviation": 51.14121132912615,
                 "regionalPhysicalMinAngleP01": 6.620673691915849
               }
             ]
@@ -4416,9 +4461,9 @@
           },
           "metric": {
             "count": 35840,
-            "minimumAngle": 6.911461664143588,
+            "minimumAngle": 6.911461664143587,
             "minimumAngleP01": 11.77827360282954,
-            "medianMinimumAngle": 32.61813993133892,
+            "medianMinimumAngle": 32.618139931338916,
             "maximumAngle": 154.5177945798964,
             "medianMaxDeviation": 34.48165970979757,
             "nearlyEquilateralFraction": 0.4371930803571429
@@ -4456,8 +4501,8 @@
           },
           "metric": {
             "count": 3584,
-            "minimumAngle": 6.911461664143588,
-            "minimumAngleP01": 11.408974289648285,
+            "minimumAngle": 6.911461664143587,
+            "minimumAngleP01": 11.408974289648253,
             "medianMinimumAngle": 15.067495366554825,
             "maximumAngle": 154.5177945798964,
             "medianMaxDeviation": 46.20311324165195,
@@ -4476,7 +4521,7 @@
           },
           "metric": {
             "count": 7868,
-            "minimumAngle": 6.911461664143588,
+            "minimumAngle": 6.911461664143587,
             "minimumAngleP01": 12.685964474177812,
             "medianMinimumAngle": 26.403334711069604,
             "maximumAngle": 154.5177945798964,
@@ -4871,7 +4916,7 @@
               {
                 "surfaceA": "pin",
                 "surfaceB": "duct",
-                "gap": 0.0017491190045192243,
+                "gap": 0.0017491190045192241,
                 "endpoints": [
                   [
                     -0.0026642759476867956,
@@ -4886,29 +4931,29 @@
                 "nodesOnProbe": 1,
                 "targetCells": 10,
                 "targetMet": true,
-                "maxInterval": 0.0002367307651572303,
-                "minInterval": 2.086354129504143e-06,
+                "maxInterval": 0.00023673076515723016,
+                "minInterval": 2.086354129504167e-06,
                 "intersectionFractions": [
                   0.0,
-                  0.03822314044690946,
-                  0.06495959502472985,
-                  0.06651983608900963,
-                  0.06771263893667957,
-                  0.12675424788323178,
-                  0.18133297224226974,
-                  0.18795888969176974,
-                  0.19477420271868262,
-                  0.2888891486221876,
-                  0.40914228822999915,
-                  0.43704926926314563,
-                  0.46292348914190296,
-                  0.5982663472010662,
-                  0.7239059655473744,
-                  0.7720124663993714,
-                  0.8062640407506474,
-                  0.9033609540234047,
-                  0.9688543939825639,
-                  0.9999999999999999
+                  0.03822314044690947,
+                  0.06495959502472988,
+                  0.06651983608900965,
+                  0.0677126389366796,
+                  0.1267542478832318,
+                  0.18133297224226977,
+                  0.1879588896917698,
+                  0.19477420271868268,
+                  0.28888914862218773,
+                  0.40914228822999926,
+                  0.43704926926314575,
+                  0.4629234891419031,
+                  0.5982663472010663,
+                  0.7239059655473746,
+                  0.7720124663993716,
+                  0.8062640407506476,
+                  0.9033609540234049,
+                  0.9688543939825641,
+                  1.0
                 ]
               },
               {
@@ -5008,7 +5053,7 @@
               {
                 "surfaceA": "wire",
                 "surfaceB": "duct",
-                "gap": 0.00040142312500135116,
+                "gap": 0.0004014231250013512,
                 "endpoints": [
                   [
                     -0.004587810105156481,
@@ -5023,28 +5068,28 @@
                 "nodesOnProbe": 1,
                 "targetCells": 10,
                 "targetMet": true,
-                "maxInterval": 6.456465036431043e-05,
-                "minInterval": 9.758526780102184e-08,
+                "maxInterval": 6.456465036431045e-05,
+                "minInterval": 9.758526780102742e-08,
                 "intersectionFractions": [
                   0.0,
-                  0.025854159802878963,
-                  0.07350015462995255,
+                  0.025854159802878956,
+                  0.07350015462995253,
                   0.07374325290138545,
                   0.07407175399313665,
                   0.12586426264428588,
-                  0.20691840194990715,
-                  0.20815576397867702,
-                  0.20982874327491244,
-                  0.30814403671573204,
-                  0.45760289568194434,
-                  0.4628717661745837,
-                  0.468218179332459,
-                  0.612703098032754,
-                  0.7735424875524612,
-                  0.7832590307315452,
-                  0.7904867254288077,
-                  0.9069299866712287,
-                  0.9933156159829901,
+                  0.20691840194990713,
+                  0.208155763978677,
+                  0.2098287432749124,
+                  0.308144036715732,
+                  0.4576028956819443,
+                  0.46287176617458364,
+                  0.46821817933245896,
+                  0.6127030980327539,
+                  0.7735424875524611,
+                  0.7832590307315451,
+                  0.7904867254288076,
+                  0.9069299866712286,
+                  0.9933156159829899,
                   1.0
                 ]
               }
@@ -5235,6 +5280,9 @@
             "rowStagger": 0.5,
             "inflationStagger": 0.5,
             "arcStagger": false,
+            "phaseArc": 0.0,
+            "phaseTransition": 0.0,
+            "phaseTopology": false,
             "transitionIterations": 0,
             "transitionContourBlend": 0.0
           }
@@ -5274,7 +5322,7 @@
           "requestedThreshold": 0.9
         }
       },
-      "seconds": 21.59792401499999
+      "seconds": 19.519725491000003
     }
   ]
 }

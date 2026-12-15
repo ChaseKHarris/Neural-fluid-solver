@@ -49,6 +49,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 ![Matched-count row offset comparison](L0/staggerComparison.png)
 
+### Actual local helical node trajectories
+
+![Actual local helical node trajectories](L0/localSwirl.png)
+
 ### Physical and metric quality, Jacobian, skew and aspect
 
 ![Physical and metric quality, Jacobian, skew and aspect](L0/metricPlanes.png)
@@ -98,6 +102,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 ### Matched-count row offset comparison
 
 ![Matched-count row offset comparison](L1/staggerComparison.png)
+
+### Actual local helical node trajectories
+
+![Actual local helical node trajectories](L1/localSwirl.png)
 
 ### Physical and metric quality, Jacobian, skew and aspect
 
@@ -149,6 +157,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 ![Matched-count row offset comparison](L2/staggerComparison.png)
 
+### Actual local helical node trajectories
+
+![Actual local helical node trajectories](L2/localSwirl.png)
+
 ### Physical and metric quality, Jacobian, skew and aspect
 
 ![Physical and metric quality, Jacobian, skew and aspect](L2/metricPlanes.png)
@@ -198,6 +210,10 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 ### Matched-count row offset comparison
 
 ![Matched-count row offset comparison](L3/staggerComparison.png)
+
+### Actual local helical node trajectories
+
+![Actual local helical node trajectories](L3/localSwirl.png)
 
 ### Physical and metric quality, Jacobian, skew and aspect
 

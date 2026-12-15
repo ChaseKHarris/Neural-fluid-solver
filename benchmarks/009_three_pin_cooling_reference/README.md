@@ -30,9 +30,9 @@ The bundle strategy now also compares phase-dependent arc-length contour coordin
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | 108836 | 0.04965 | 0.02097 | 0.11497 | False |
-| L1 | 176384 | 0.02259 | 0.01123 | 0.13355 | False |
-| L2 | 398094 | 0.03725 | 0.00854 | 0.05208 | False |
+| L0 | 108836 | 0.05649 | 0.02835 | 0.40605 | False |
+| L1 | 176384 | 0.06617 | 0.01682 | 0.38046 | False |
+| L2 | 398094 | 0.03922 | 0.01177 | 0.1838 | False |
 | L3 | — | — | — | — | False |
 
 ![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
@@ -48,6 +48,10 @@ The bundle strategy now also compares phase-dependent arc-length contour coordin
 ![Matched-count stagger comparison](targetedMeshReview/L2/staggerComparison.png)
 
 ![Transition strip optimization](targetedMeshReview/L2/transitionComparison.png)
+
+![Phase-aware topology trials](targetedMeshReview/L2/phaseRingComparison.png)
+
+![Actual local swirl and stationary interface](targetedMeshReview/L2/localSwirl.png)
 
 ![Spatial quality metrics](targetedMeshReview/L2/metricPlanes.png)
 
