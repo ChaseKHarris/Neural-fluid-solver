@@ -8,6 +8,8 @@ on:
       - 'src/numericalResearch/solvers/flowElements.py'
       - 'tests/testAssembly.py'
       - 'benchmarks/007_pod_wrapped_pin/compareAssembly.py'
+      - 'benchmarks/007_pod_wrapped_pin/runLocalTransient.py'
+      - 'benchmarks/007_pod_wrapped_pin/checkLocalCPU.py'
       - '.github/workflows/cpuAssembly.yml'
   workflow_dispatch:
 jobs:
@@ -34,6 +36,8 @@ jobs:
         run: python -m pytest -q -s tests/testAssembly.py tests/testIncompressible.py tests/testHelicalPlanes.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testNonlinear.py tests/testLocalTransientLinear.py
       - name: Compare warm assembly and two transient steps
         run: python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py
+      - name: Check local full-order checkpoint workflow
+        run: python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

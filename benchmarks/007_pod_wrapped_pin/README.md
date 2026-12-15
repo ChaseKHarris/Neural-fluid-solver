@@ -194,7 +194,7 @@ original nonlinear iteration (no Anderson/inexact solves).
 
 Run `python -u benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py` for a two-step comparison on the original smaller wrapped-pin mesh using identical Schur settings. It reports field differences and physical metrics against baseline, nonlinear map evaluations, linear iterations and wall time.
 
-CPU assembly comparison: install `pip install -e '.[compiled,amg]'` and run `python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py`. Compares reference COO, cached CSR and compiled CPU kernels at 1/2/4 threads, with identical assembled matrices and two physical timesteps for the reference and compiled case. Cold JIT and warm assembly times are reported separately.
+CPU assembly comparison: install `pip install -e '.[compiled,amg]'` and run `python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py`. Compares reference COO, cached CSR and compiled CPU kernels at 1/2/4 threads, with identical assembled matrices and two physical timesteps for the reference and compiled case. First-call (JIT or cache load if needed) and warm assembly times are reported separately.
 
 
 ### Local Mac / shared-memory CPU execution
@@ -218,8 +218,7 @@ per-operation timings and persistent plan storage. Peak RSS is cumulative
 for the current process, not per-step memory. The first step includes JIT
 compilation; subsequent steps use compiled kernels.
 
-For hardware sensitivity, edit THREADS in compareAssembly.py; for a Mac
-include 4,6,10 (or 1,2,4,6,10). The comparison defaults to the original
+For hardware sensitivity, THREADS in compareAssembly.py defaults to 1,2,4,6,10 where the allocation permits. BLAS is fixed at one thread for these assembly comparisons, including macOS Accelerate. The comparison defaults to the original
 smaller mesh; use MESH=B["MESH"] for the refined case, and set
 TRANSIENT_STEPS=0 to limit it to captured momentum assembly. The script
 reports cold vs warm assembly, field errors, and timings. Run the reference
@@ -229,3 +228,5 @@ For a single Azure CPU node edit EXECUTION to
 ExecutionSettings.sharedMemory(assemblyThreads=16,blasThreads=1) and
 request one Slurm task with 16 CPUs per task. No distributed MPI or GPU
 backend is implemented. A multi-rank launch is explicitly rejected.
+
+`python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py` exercises the actual local script's full-order two-step checkpoint and restart workflow on the coarse mesh. It does not train or validate POD.

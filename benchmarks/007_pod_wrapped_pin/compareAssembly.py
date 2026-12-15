@@ -1,9 +1,15 @@
 """Compare complete assembled momentum matrices on benchmark 007.
 
-Cold compilation/setup and warm assembly are timed separately. The same
+First-call (including any compilation/cache load), setup and warm assembly are timed separately. The same
 physical state, matrix constraints and RHS are used for each CPU backend.
 Optional end-to-end transient verification compares all physical fields.
 """
+from numericalResearch.execution import ExecutionSettings
+
+# Keep BLAS fixed while sweeping assembly threads, including Accelerate.
+if __name__=="__main__":
+    ExecutionSettings().configureEnvironment()
+
 from pathlib import Path
 from dataclasses import replace
 from time import perf_counter
@@ -11,7 +17,6 @@ import gc
 import json
 import runpy
 import numpy as np
-from numericalResearch.execution import ExecutionSettings
 from numericalResearch.solvers import ReuseSettings, ReusedLinearSystems, SchurSettings
 
 HERE=Path(__file__).resolve().parent
@@ -23,7 +28,7 @@ DT=.001
 REPEATS=3
 TRANSIENT_STEPS=2
 OUTPUT=HERE/"assemblyComparison.json"
-THREADS=tuple(t for t in (1,2,4) if t<=ExecutionSettings.validateAllocation())
+THREADS=tuple(t for t in (1,2,4,6,10) if t<=ExecutionSettings.validateAllocation())
 LINEAR=ReuseSettings(method="schur-gmres",restart=50,maxCycles=12,
                       schur=SchurSettings(pressureMethod="ilu"))
 
