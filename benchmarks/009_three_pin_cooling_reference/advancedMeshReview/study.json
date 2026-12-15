@@ -1,0 +1,318 @@
+{
+  "sourceWorkflow": 49604054824,
+  "coarsenedWorkflow": 49612575720,
+  "geometryPlanes": 27,
+  "geometryCells": 108836,
+  "geometryNodes": 63342,
+  "threshold": 0.08,
+  "localRegressionChecks": 3,
+  "note": "Measured in a local container, one BLAS thread. Single timing per case. Curved geometry and field basis are experimental; no CFD execution.",
+  "geometry": [
+    {
+      "blend": 0,
+      "projection": 0,
+      "rms": 15.465840693077961,
+      "p99": 45.45198027635766,
+      "max": 115.00073337832669,
+      "bound": 3.1095172523659186e-12,
+      "minMetric": 0.02834626001433591,
+      "failures": 825
+    },
+    {
+      "blend": 0.25,
+      "projection": 0,
+      "minMetric": 0.02646224432042147,
+      "failures": 1029
+    },
+    {
+      "blend": 0.5,
+      "projection": 0,
+      "rms": 14.00513499384042,
+      "p99": 33.40281410942579,
+      "max": 95.76440212389487,
+      "bound": 2.937092738154446e-12,
+      "minMetric": 0.023143981751245588,
+      "failures": 1284
+    },
+    {
+      "blend": 0.75,
+      "projection": 0,
+      "minMetric": 0.014258926923867156,
+      "failures": 1701
+    },
+    {
+      "blend": 1,
+      "projection": 0,
+      "rms": 13.426482486152306,
+      "p99": 29.45130866213706,
+      "max": 87.62813710275988,
+      "bound": 1.9642727393556788e-12,
+      "minMetric": 0.008235498119176291,
+      "failures": 2223
+    },
+    {
+      "blend": 0,
+      "projection": 0.5,
+      "rms": 10.364790668056518,
+      "p99": 30.41922953414428,
+      "max": 87.20251693480766,
+      "bound": 2.9808174747605078e-12,
+      "minMetric": 0.01262643219790919,
+      "failures": 1227
+    },
+    {
+      "blend": 0,
+      "projection": 1,
+      "rms": 6.4981857910710055,
+      "p99": 20.800570276645402,
+      "max": 57.14727584182509,
+      "bound": 5.61769717164966e-14,
+      "minMetric": 0.00467899496437594,
+      "failures": 1644
+    },
+    {
+      "blend": 0.5,
+      "projection": 0.5,
+      "rms": 9.614424420024903,
+      "p99": 23.770007555331965,
+      "max": 74.24618147192537,
+      "bound": 2.6779553373618998e-12,
+      "minMetric": 0.01037674153376984,
+      "failures": 1548
+    },
+    {
+      "blend": 0.5,
+      "projection": 1,
+      "rms": 6.293325751455243,
+      "p99": 18.505505838730652,
+      "max": 52.4349028519222,
+      "bound": 3.567972598822996e-14,
+      "minMetric": 0.004703135359564289,
+      "failures": 1842
+    },
+    {
+      "blend": 1,
+      "projection": 0.5,
+      "rms": 9.211850511007613,
+      "p99": 18.535995191236356,
+      "max": 63.64844097098317,
+      "bound": 1.4159971867360688e-12,
+      "minMetric": 0.00812150457461095,
+      "failures": 2091
+    },
+    {
+      "blend": 1,
+      "projection": 1,
+      "rms": 6.106089153007316,
+      "p99": 16.371863186580402,
+      "max": 48.594839716352816,
+      "bound": 2.747059749453508e-13,
+      "minMetric": 0.004246066682899968,
+      "failures": 2157
+    }
+  ],
+  "combined": [
+    {
+      "name": "linear27",
+      "order": 1,
+      "span": 1,
+      "fieldPlanes": 27,
+      "nodes": 63342,
+      "nnz": 1217706,
+      "assemblySeconds": 1.542747705,
+      "factorSeconds": 5.93185066,
+      "solveSeconds": 0.056107674,
+      "luNonzeros": 52071994,
+      "residual": 1.3733617444539896e-13,
+      "l2Error": 0.007622070727081942,
+      "gradientError": 0.17778370329701795,
+      "peakError": 0.009702806330496855,
+      "nearWireL2Error": 0.013847468770798977,
+      "nearWireGradientError": 0.19451744964954837
+    },
+    {
+      "name": "cubic27",
+      "order": 1,
+      "span": 1,
+      "fieldPlanes": 27,
+      "nodes": 63342,
+      "nnz": 1217706,
+      "assemblySeconds": 1.697424168,
+      "factorSeconds": 5.695636011,
+      "solveSeconds": 0.056640586,
+      "luNonzeros": 52078041,
+      "residual": 1.369288602395392e-13,
+      "l2Error": 0.007732559886604932,
+      "gradientError": 0.17906964198223033,
+      "peakError": 0.009107273713407105,
+      "nearWireL2Error": 0.014149447863044628,
+      "nearWireGradientError": 0.19646464754716414
+    },
+    {
+      "name": "cubic15",
+      "order": 2,
+      "span": 4,
+      "fieldPlanes": 15,
+      "nodes": 35190,
+      "nnz": 878598,
+      "assemblySeconds": 1.822836743,
+      "factorSeconds": 1.208437629,
+      "solveSeconds": 0.019976328,
+      "luNonzeros": 12099286,
+      "residual": 1.1732511047150832e-13,
+      "l2Error": 0.008355974780728652,
+      "gradientError": 0.18523675466655445,
+      "peakError": 0.010487328985884455,
+      "nearWireL2Error": 0.016276185843713223,
+      "nearWireGradientError": 0.2091721703669015
+    },
+    {
+      "name": "cubic9",
+      "order": 2,
+      "span": 8,
+      "fieldPlanes": 9,
+      "nodes": 21114,
+      "nnz": 508662,
+      "assemblySeconds": 2.002743953,
+      "factorSeconds": 0.24885529,
+      "solveSeconds": 0.005845756,
+      "luNonzeros": 3963680,
+      "residual": 1.2070274047048991e-13,
+      "l2Error": 0.017458045357418305,
+      "gradientError": 0.2505709241419394,
+      "peakError": 0.005317700413336099,
+      "nearWireL2Error": 0.03582609968710913,
+      "nearWireGradientError": 0.30729472823766085
+    },
+    {
+      "name": "coarsened15",
+      "order": 2,
+      "span": 4,
+      "fieldPlanes": 15,
+      "nodes": 33210,
+      "nnz": 825930,
+      "assemblySeconds": 1.767176723,
+      "factorSeconds": 1.0159742,
+      "solveSeconds": 0.015379832,
+      "luNonzeros": 11458188,
+      "residual": 1.0267477328527966e-13,
+      "l2Error": 0.00811762194570342,
+      "gradientError": 0.1830360368636773,
+      "peakError": 0.010061446296899975,
+      "nearWireL2Error": 0.015968693635831144,
+      "nearWireGradientError": 0.20675935331335413
+    }
+  ],
+  "linearField": [
+    {
+      "order": 1,
+      "span": 1,
+      "fieldPlanes": 27,
+      "nodes": 63342,
+      "nnz": 1217706,
+      "assemblySeconds": 1.563884886,
+      "factorSeconds": 6.201282862,
+      "solveSeconds": 0.054287999,
+      "l2Error": 0.007622070727,
+      "gradientError": 0.177783703297,
+      "peakError": 0.00970280633
+    },
+    {
+      "order": 1,
+      "span": 2,
+      "fieldPlanes": 14,
+      "nodes": 32844,
+      "nnz": 616560,
+      "assemblySeconds": 1.243127534,
+      "factorSeconds": 0.794201431,
+      "solveSeconds": 0.018740306,
+      "l2Error": 0.00981743862,
+      "gradientError": 0.194109936925,
+      "peakError": 0.01490544727
+    },
+    {
+      "order": 2,
+      "span": 4,
+      "fieldPlanes": 15,
+      "nodes": 35190,
+      "nnz": 878598,
+      "assemblySeconds": 1.415184526,
+      "factorSeconds": 0.905182815,
+      "solveSeconds": 0.016341007,
+      "l2Error": 0.008181298129,
+      "gradientError": 0.182994909759,
+      "peakError": 0.01145517699
+    },
+    {
+      "order": 1,
+      "span": 4,
+      "fieldPlanes": 8,
+      "nodes": 18768,
+      "nnz": 339108,
+      "assemblySeconds": 1.254328842,
+      "factorSeconds": 0.161743316,
+      "solveSeconds": 0.004023323,
+      "l2Error": 0.026675934477,
+      "gradientError": 0.267847222137,
+      "peakError": 0.006293399139
+    },
+    {
+      "order": 2,
+      "span": 8,
+      "fieldPlanes": 9,
+      "nodes": 21114,
+      "nnz": 508662,
+      "assemblySeconds": 1.387542987,
+      "factorSeconds": 0.256327464,
+      "solveSeconds": 0.005364147,
+      "l2Error": 0.01722200736,
+      "gradientError": 0.247263567157,
+      "peakError": 0.005987923176
+    },
+    {
+      "order": 2,
+      "span": 6,
+      "fieldPlanes": 11,
+      "nodes": 25806,
+      "nnz": 631974,
+      "assemblySeconds": 1.495944612,
+      "factorSeconds": 0.377542988,
+      "solveSeconds": 0.008914672,
+      "l2Error": 0.011163312511,
+      "gradientError": 0.207179046286,
+      "peakError": 0.006203954626
+    }
+  ],
+  "sourceRegions": [
+    [
+      "Inflation 1",
+      19968,
+      0.028346260014336,
+      408
+    ],
+    [
+      "Inflation 2",
+      19968,
+      0.0503935533299776,
+      120
+    ],
+    [
+      "Transition 1",
+      19968,
+      0.04016560837041997,
+      294
+    ],
+    [
+      "Transition 2",
+      19968,
+      0.07981139476958223,
+      3
+    ],
+    [
+      "Core",
+      28964,
+      0.08080757119743602,
+      0
+    ]
+  ]
+}

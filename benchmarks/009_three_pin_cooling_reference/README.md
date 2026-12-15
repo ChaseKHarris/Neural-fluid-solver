@@ -131,3 +131,13 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 ![Measured independent axial field reduction](structuredMeshReview/axialFieldReduction.svg)
 
 <!-- structured-mesh:end -->
+
+## Advanced curved geometry and independent axial fields
+
+[Three-pin measured development results](advancedMeshReview/README.md)
+
+![Curved wall residual versus frozen metric quality](advancedMeshReview/curvatureQuality.svg)
+
+![Manufactured field cost and error](advancedMeshReview/fieldTradeoff.svg)
+
+The cubic sweep is certified positive by Bernstein determinant bounds, including the propagated projection candidates, but the unchanged anisotropic gate still fails. The independent axial P2 manufactured scalar study demonstrates reduced nodal count and factorization cost, not CFD or thermal validation. Production execution remains unchanged.
