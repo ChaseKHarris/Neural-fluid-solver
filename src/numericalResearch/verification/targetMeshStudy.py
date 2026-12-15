@@ -8,7 +8,7 @@ import numpy as np
 from numericalResearch.meshing.gapResolution import gapAudit
 from numericalResearch.meshing.gapPlots import plotGapPlanes,plotGapCounts
 from numericalResearch.meshing.targetMeshPlots import (plotMetricPlanes,plotMetricHotspots,
-    plotQualityDistributions,plotInflationDetail,plotMeshTrends,plotWireTriangleAngles,plotStaggerComparison,plotTransitionComparison)
+    plotQualityDistributions,plotInflationDetail,plotMeshTrends,plotWireTriangleAngles,plotStaggerComparison,plotTransitionComparison,plotPhaseRingComparison,plotLocalSwirl)
 from .coolingCase import CoolingCase,meshCandidates
 from numericalResearch.meshing.triangleAngles import meshTriangleAudit
 
@@ -47,6 +47,16 @@ def renderReadme(folder: Path,report: dict) -> None:
                     for v in trials:
                         lines.append(f'| {pin} | {v["iterations"]} | {v["contourBlend"]} | {v.get("displacementBlend",1.)} | {fmt(v["minimumTransitionQuality"])} | {fmt(v["transitionQualityP01"])} | {fmt(v["sampledMetricQuality"])} | {v.get("selected",False)} |')
                 lines.append("")
+        if r.get("ringSearch"):
+            for pin,search in r["ringSearch"].items():
+                trials=next((a["phaseRingComparison"] for a in reversed(search) if "phaseRingComparison" in a),[])
+                if not trials:continue
+                lines+=["",f"**{pin}: phase-aware topology trials**","","| Arc blend | Transition blend | Inflation blend | Min inflation q | Min transition q | Metric q | Wall chord (µm) | Selected |",
+                        "|---|---:|---:|---:|---:|---:|---:|---|"]
+                for v in trials:
+                    lines.append("| "+" | ".join(map(fmt,[v["phaseArc"],v["phaseTransition"],v["normalBlend"],v.get("minInflationQuality"),
+                        v.get("minTransitionQuality"),v.get("sampledMetricQuality"),None if "wallChordError" not in v else v["wallChordError"]*1e6,v.get("selected",False)]))+" |")
+                lines.append("")
         if r.get("triangleAngles"):
             lines+=["| Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |",
                      "|---|---:|---:|---:|"]
@@ -61,7 +71,7 @@ def renderReadme(folder: Path,report: dict) -> None:
                 lines.append(f'| {p["requestedSurface"]} | {p["layers"]} | {um(p["firstHeight"])} | {um(p.get("actualFirstHeightMin"))} – {um(p.get("actualFirstHeightMax"))} | {um(p["totalThickness"])} | {um(p.get("actualThicknessMin"))} – {um(p.get("actualThicknessMax"))} |')
             lines.append("")
         for file,title in (("gapPlanes.png","Actual transverse planes and smallest gaps"),("inflationDetail.png","Near-wall node placement"),
-            ("wireTriangleAngles.png","Wire-relative physical and metric triangle angles"),("staggerComparison.png","Matched-count row offset comparison"),("transitionComparison.png","Matched-count transition strip optimization"),("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
+            ("wireTriangleAngles.png","Wire-relative physical and metric triangle angles"),("staggerComparison.png","Matched-count row offset comparison"),("transitionComparison.png","Matched-count transition strip optimization"),("phaseRingComparison.png","Phase-aware topology trials"),("localSwirl.png","Actual local helical node trajectories"),("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
             ("axialQuality.png","Axial quality distributions"),("gapCounts.png","Actual gap interval measurements")):
             if (folder/name/file).is_file():lines+=[f"### {title}","",f"![{title}]({name}/{file})",""]
     (folder/"README.md").write_text("\n".join(lines)+"\n")
@@ -96,12 +106,15 @@ def runMeshStudy(case: CoolingCase,output: Path,*,levels=None) -> dict:
             plotWireTriangleAngles(mesh,geometry,folder/"wireTriangleAngles.png")
             plotStaggerComparison(row["ringSearch"],folder/"staggerComparison.png")
             plotTransitionComparison(row["ringSearch"],folder/"transitionComparison.png")
+            plotPhaseRingComparison(row["ringSearch"],folder/"phaseRingComparison.png")
+            plotLocalSwirl(mesh,geometry,folder/"localSwirl.png")
             plotMetricPlanes(mesh,values,folder/"metricPlanes.png")
             row["hotspots"]=plotMetricHotspots(mesh,values,folder/"hotspots3D.png")
             plotQualityDistributions(mesh,values,folder/"axialQuality.png")
             # Raw mesh saved separately, not copied to the published README.
             np.savez_compressed(folder/"mesh.npz",points=mesh.points,cells=mesh.cells,
                 targetAxes=mesh.targetMetricAxes,targetSpacing=mesh.targetMetricSpacing,
+                **{f"ringNodes_{i}":ids for i,ids in enumerate(mesh.targetRingNodeIds)},
                 **{f"surface_{key}":mesh.surface(key).facets for key in mesh.surfaceNames})
         except (RuntimeError,ValueError,MemoryError,ImportError) as exc:
             row["error"]=str(exc)

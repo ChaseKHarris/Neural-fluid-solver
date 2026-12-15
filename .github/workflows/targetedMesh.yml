@@ -112,7 +112,7 @@ jobs:
               if actual:
                   r=next((r for r in reversed(actual) if r['meshAccepted']),actual[-1])
                   lines+=['',f"### Measured candidate {r['level']} (shape gate: {r['meshAccepted']})"]
-                  for f,title in [('gapPlanes.png','Actual transverse layers'),('inflationDetail.png','Near-wall nodes'),('wireTriangleAngles.png','Wire-relative triangle angles'),('staggerComparison.png','Matched-count stagger comparison'),('transitionComparison.png','Transition strip optimization'),('metricPlanes.png','Spatial quality metrics'),('hotspots3D.png','3D quality hotspots')]:
+                  for f,title in [('gapPlanes.png','Actual transverse layers'),('inflationDetail.png','Near-wall nodes'),('wireTriangleAngles.png','Wire-relative triangle angles'),('staggerComparison.png','Matched-count stagger comparison'),('transitionComparison.png','Transition strip optimization'),('phaseRingComparison.png','Phase-aware topology trials'),('localSwirl.png','Actual local swirl and stationary interface'),('metricPlanes.png','Spatial quality metrics'),('hotspots3D.png','3D quality hotspots')]:
                       if (review/r['level']/f).exists():lines+=['',f"![{title}](targetedMeshReview/{r['level']}/{f})"]
               lines+=['','[All levels and measured gap/inflation details](targetedMeshReview/README.md).','','<!-- targeted-mesh-review:end -->']
               p=dest/'README.md';s=p.read_text()

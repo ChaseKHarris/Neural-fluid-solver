@@ -240,7 +240,7 @@ class TargetedSweepMesher:
             # 3D screening metric or wall geometry, unless it passes all gates.
             passed=(row["sampledMetricQuality"]>=quality.minimumMetricQuality and row["sampledScaledJacobian"]>=quality.minimumScaledJacobian and
                     row["sampledSkewness"]<=quality.maximumSkewness and row["wallChordError"]<=quality.maxWallResidual)
-            if not passed and (row["sampledMetricQuality"]<.9*base["sampledMetricQuality"] or
+            if not passed and base["positive"] and (row["sampledMetricQuality"]<.9*base["sampledMetricQuality"] or
                               row["sampledScaledJacobian"]<.9*base["sampledScaledJacobian"] or
                               row["wallChordError"]>max(quality.maxWallResidual,base["wallChordError"])):
                 row["rejectedByScreen"]=True;continue
@@ -408,9 +408,15 @@ class TargetedSweepMesher:
                 if not mask.any():continue
                 weight=plan.phaseArc*(1-np.clip((j-L)/(plan.rows-L),0.,1.))
                 u,arcDerivative=plan._arcMaps[j].derivativeAtAngle(theta[mask]-phase[mask],weight)
-                d=plan.angular.derivative(u+phase[mask],phase[mask]+origin,hand)
+                t=np.clip((j-L)/(plan.rows-L),0.,1.)
+                # Invert the tapered angular density map before differentiating.
+                raw=u.copy()
+                for _ in range(8):
+                    mapped=plan.angular.map(raw,origin,hand)
+                    d=t+(1-t)*plan.angular.derivative(raw,origin,hand)
+                    raw-=(t*raw+(1-t)*mapped-u)/d
                 derivative[mask]=arcDerivative*d
-                thetaRate[mask]=kappa*(1-derivative[mask])*(1-taper[mask])
+                thetaRate[mask]=kappa*(1-derivative[mask])
         # At constant local ray: r_theta=-r*n·e_theta/(n·e_r).
         dotR=np.maximum(np.sum(normal*er,axis=1),.12)
         rTheta=-r*np.sum(normal*et,axis=1)/dotR
@@ -420,7 +426,7 @@ class TargetedSweepMesher:
         axes=basis
         spacing=np.empty((len(center),3))
         spacing[:,0]=np.maximum(normalSize/nscale,1e-8)
-        angularScale=np.where(plan.rigid,derivative,derivative+(1-derivative)*taper)
+        angularScale=derivative if plan.phaseArc else np.where(plan.rigid,derivative,derivative+(1-derivative)*taper)
         arcFactor=np.where(near,1/dotR,1.)
         tang=2*np.pi/plan.count*radialPosition*angularScale*arcFactor
         spacing[:,1]=np.maximum(tang,1e-8)
@@ -550,6 +556,7 @@ class TargetedSweepMesher:
         axes,spacing=self._metricTargets(mesh,plans,metricBlocks,len(core))
         values=metricPrismQuality(mesh.points,mesh.cells,axes,spacing)
         summary=metricSummary(values)
+        mesh.targetRingNodeIds=[ids.copy() for _,ids in blocks]
         mesh.targetQualityValues=values
         mesh.targetMetricAxes=axes;mesh.targetMetricSpacing=spacing
         mesh.metrics.update(targetMeshQuality=summary,qualityTargetMet=s.quality.accepts(summary,mesh.metrics["wallCentroidResidualMax"]),

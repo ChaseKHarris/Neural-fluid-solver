@@ -211,3 +211,53 @@ def plotTransitionComparison(ringSearch,path):
             ax.grid(axis="y",alpha=.25)
     fig.suptitle("Matched-count transition optimization | fixed inflation and support rows | * selected")
     fig.savefig(path,dpi=145);plt.close(fig)
+
+
+def plotPhaseRingComparison(ringSearch,path):
+    """Matched-count physical triangle improvements before axial extrusion."""
+    import matplotlib.pyplot as plt
+    entries=[(name,next((a["phaseRingComparison"] for a in reversed(rows) if "phaseRingComparison" in a),[]))
+             for name,rows in ringSearch.items()]
+    if not any(rows for _,rows in entries):return
+    fig,axes=plt.subplots(len(entries),2,figsize=(12,3.5*len(entries)),squeeze=False,layout="constrained")
+    for axs,(name,rows) in zip(axes,entries):
+        labels=[f'{a["phaseArc"]:.2g}/{a["phaseTransition"]:.2g}/{a["normalBlend"]:.2g}'+
+                (" zipper" if a.get("phaseTopology") else " fixed")+(" *" if a.get("selected") else "") for a in rows]
+        for ax,key,label in ((axs[0],"minInflationQuality","Worst inflation triangle mean ratio"),
+                              (axs[1],"minTransitionQuality","Worst transition triangle mean ratio")):
+            for i,a in enumerate(rows):
+                if key in a:ax.bar(i,a[key],color="#18816c" if a.get("selected") else "#94a3b8")
+                else:ax.text(i,.05,"invalid",rotation=90,ha="center",transform=ax.get_xaxis_transform())
+            ax.set(xticks=np.arange(len(rows)),xticklabels=labels,ylim=(0,1),
+                   xlabel="Arc / Cartesian transition / inflation blend",ylabel=label,title=name)
+            ax.tick_params(axis="x",labelrotation=35,labelsize=8);ax.grid(axis="y",alpha=.25)
+    fig.suptitle("Phase-aware matched-count topology trials | * selected | all sampled design phases")
+    fig.savefig(path,dpi=145);plt.close(fig)
+
+
+def plotLocalSwirl(mesh,geometry,path):
+    """Actual prism node trajectories: local motion and fixed core interface."""
+    import matplotlib.pyplot as plt
+    from numericalResearch.geometry.domainProfiles import bundleProfile
+    g=bundleProfile(geometry);n=int(mesh.metrics["sectionNodeCount"])
+    z=np.asarray(mesh.metrics["axialPlaneCoordinates"]);xy=mesh.points.reshape(len(z),n,3)
+    fig=plt.figure(figsize=(12,4*len(g.pins)),layout="constrained")
+    for k,(pin,ids) in enumerate(zip(g.pins,mesh.targetRingNodeIds)):
+        ax=fig.add_subplot(len(g.pins),2,2*k+1,projection="3d")
+        bx=fig.add_subplot(len(g.pins),2,2*k+2)
+        rows=np.unique([0,min(1,len(ids)-1),max(0,len(ids)-2),len(ids)-1])
+        for j in rows:
+            color=plt.get_cmap("viridis")(j/max(len(ids)-1,1))
+            selected=ids[j,np.linspace(0,ids.shape[1]-1,12,dtype=int)]
+            p=xy[:,selected]*1000
+            for i in range(p.shape[1]):ax.plot(*p[:,i].T,color=color,lw=.9,alpha=.8)
+            displacement=np.linalg.norm(xy[:,ids[j],:2]-xy[0,ids[j],:2],axis=-1)*1000
+            bx.plot(z*1000,np.max(displacement,axis=1),color=color,label=f"Row {j}")
+        c=np.asarray([pin.wire.center(pin,float(zz)) for zz in z])*1000
+        ax.plot(c[:,0],c[:,1],z*1000,color="#d66a29",lw=2,label="Wire centerline")
+        ax.set(xlabel="x (mm)",ylabel="y (mm)",zlabel="z (mm)",title=f"{pin.name}: actual swept node paths")
+        ax.set_box_aspect((1,1,2));ax.legend(fontsize=8)
+        bx.set(xlabel="z (mm)",ylabel="Maximum XY relocation from inlet (mm)",title=f"{pin.name}: radial motion decay")
+        bx.legend(fontsize=8);bx.grid(alpha=.25)
+    fig.suptitle("Local helical motion and stationary support interface | actual mesh node trajectories")
+    fig.savefig(path,dpi=145);plt.close(fig)

@@ -22,6 +22,8 @@ The new mesh strategy tests staggered radial rows to improve triangle angles nea
 
 The bundle transition now uses constrained physical triangle optimization outside the protected inflation rows, with the original cell-count targets, axial-coherent displacement and complete swept-prism checks. The four-transition-row experiment was rejected because it produced excessive cell counts without passing the shape gates. Matched-count optimization results and all quality gates are documented in the generated gallery. The single-pin rigid sweep is unchanged. [Previous staggered mesh evidence](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/0577b0d32e2456c6024a6c638350c508bf7b1c42/benchmarks/008_single_pin_cooling_reference/targetedMeshReview).
 
+The bundle strategy now also compares phase-dependent arc-length contour coordinates, staggered Cartesian transition strips and a globally phase-consistent triangular zipper. The coarse core uses the resulting stationary support boundaries. The raw mesh archive retains row node IDs; the gallery shows actual node paths and matched-count quality comparisons. [Previous coherent-relocation results](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/446be230c4ec526ba00d801e95cbfbb178d38992/benchmarks/008_single_pin_cooling_reference/targetedMeshReview).
+
 <!-- targeted-mesh-review:start -->
 
 **Measured mesh-only results (no CFD solve).**

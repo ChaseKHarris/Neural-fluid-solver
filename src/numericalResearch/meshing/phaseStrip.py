@@ -109,8 +109,11 @@ class ContourArcMap:
     def fromPolar(cls,theta: Array,radius: Array) -> "ContourArcMap":
         points=radius[:,None]*np.column_stack((np.cos(theta),np.sin(theta)))
         arc=np.r_[0.,np.cumsum(np.linalg.norm(np.diff(points,axis=0),axis=1))]
-        if np.any(np.diff(arc)<=0):raise ValueError("Degenerate contour arc")
-        return cls(theta,arc*(2*np.pi/arc[-1]),float(arc[-1]))
+        if arc[-1]<=0:raise ValueError("Degenerate contour arc")
+        keep=np.r_[True,np.diff(arc)>1e-13*arc[-1]]
+        keep[-1]=True
+        if arc[-1]-arc[np.flatnonzero(keep)[-2]]<=1e-13*arc[-1]:keep[np.flatnonzero(keep)[-2]]=False
+        return cls(theta[keep],arc[keep]*(2*np.pi/arc[-1]),float(arc[-1]))
 
     def angle(self,parameter: Array,weight: float=1.) -> Array:
         """Preserve unwrapped address, so the phase map is continuous at 2π."""
