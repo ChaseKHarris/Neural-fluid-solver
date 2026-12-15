@@ -9,3 +9,6 @@ benchmarks/007_pod_wrapped_pin/localTransientResults*/
 benchmarks/007_pod_wrapped_pin/localSchurTransientResults*/
 benchmarks/007_pod_wrapped_pin/local*TransientResults*.zip
 benchmarks/007_pod_wrapped_pin/momentumSolverComparison.json
+
+benchmarks/007_pod_wrapped_pin/localAcceleratedTransientResults*/
+benchmarks/007_pod_wrapped_pin/nonlinearComparison.json

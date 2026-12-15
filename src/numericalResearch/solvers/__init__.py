@@ -12,3 +12,5 @@ from .helicalPlanes import HelicalPlaneSettings, HelicalFlowElements
 
 from .blockSchur import BlockSchurPreconditioner, SchurSettings
 from .sparseSystems import ReusedLinearSystems, ReuseSettings
+
+from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings

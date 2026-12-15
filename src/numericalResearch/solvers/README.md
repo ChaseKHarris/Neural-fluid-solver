@@ -185,3 +185,43 @@ warm starts and maximum accepted residual by field. A failed reused
 preconditioner triggers a fresh setup, then explicit failure.
 
 The Schur setup timing is further split into approximate Schur assembly, velocity ILU setup and pressure preconditioner setup. A restarted physical trajectory seeds the momentum initial guess from its saved state; all guesses are checked by the ordinary linear solve.
+
+## Nonlinear convergence controls
+
+The implementation script selects the policies, rather than hard-coding
+them in element assembly:
+
+```python
+from dataclasses import replace
+from numericalResearch.solvers import (
+    AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
+)
+
+flow = replace(flow,
+    anderson=AndersonSettings(enabled=True, depth=4, startIteration=3),
+    inexactLinear=InexactLinearSettings(enabled=True, maximumTolerance=1e-4),
+    temporalPredictor=TemporalPredictorSettings(enabled=True))
+result = solver.step(state, .001, previousState=previousAcceptedState)
+```
+
+All three are disabled in the general FlowSettings defaults. The local
+accelerated benchmark enables them explicitly. nonlinear.py contains
+independent field layout, type-II Anderson and forcing/predictor policies;
+flowIteration.py owns the flow-specific fixed-point map and safeguards;
+incompressible.py retains FE assembly and the strict thermal solve.
+The temporal predictor affects only the initial iterate, not the backward
+Euler old-time RHS. Nonphysical predictions are rejected field by field.
+Anderson uses weighted field updates, regularized least squares and
+coefficient/step bounds. The next strict map evaluates a trial; growth
+beyond safeguardGrowth rolls back to the ordinary relaxed update. Rejected
+map evaluations count against maxIterations. The history is reset each
+physical step and across pseudo-time changes. Inexact linear tolerances
+are applied only by an explicitly supporting full-order backend, with
+checked true residuals at the requested tolerance. With Anderson enabled,
+only the startup iterations are inexact, to avoid mixing different maps
+in the Anderson history. Without Anderson the forcing schedule continues
+until near convergence. Final acceptance requires a strict map satisfying
+the existing nonlinear tolerance; the thermal solution is always strict.
+Anderson is disabled for POD until separately qualified. Per-field
+updates, trial counts and strict/inexact evaluations are saved. These
+controls accelerate a fixed point, not the spatial or temporal scheme.

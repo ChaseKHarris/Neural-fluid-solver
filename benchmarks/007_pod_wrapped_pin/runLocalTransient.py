@@ -19,14 +19,20 @@ import csv,json,runpy,zipfile,traceback
 import numpy as np
 from numericalResearch.solvers.incompressible import FlowState
 from numericalResearch.diagnostics.progress import SolverProgress
-from numericalResearch.solvers import ReusedLinearSystems, ReuseSettings, SchurSettings
+from numericalResearch.solvers import (ReusedLinearSystems, ReuseSettings, SchurSettings,
+    AndersonSettings, InexactLinearSettings, TemporalPredictorSettings)
 from numericalResearch.reduction.globalGalerkin import trainGlobal
 
 HERE=Path(__file__).resolve().parent
 B=runpy.run_path(str(HERE/"runTransient.py"))
 MESH=B["MESH"]
 TIME=B["TimeSettings"](dt=.001,steps=64,outputEvery=1)
-FLOW=B["FLOW"]
+FLOW=replace(
+    B["FLOW"],
+    anderson=AndersonSettings(enabled=True, depth=4, startIteration=3),
+    inexactLinear=InexactLinearSettings(enabled=True, maximumTolerance=1e-4),
+    temporalPredictor=TemporalPredictorSettings(enabled=True),
+)
 POD=B["POD"]
 REUSE=ReuseSettings(
     method="schur-gmres",
@@ -38,7 +44,7 @@ REUSE=ReuseSettings(
     schur=SchurSettings(pressureMethod="ilu"),
 )
 # Preserve the existing ILU reference checkpoints and independent timings.
-OUTPUT=HERE/"localSchurTransientResults"
+OUTPUT=HERE/"localAcceleratedTransientResults"
 # Set to True only if you want to continue past a physically rejected step.
 CONTINUE_REJECTED=False
 # Export summary/plots by default, and optionally all raw checkpoint files.
@@ -77,8 +83,11 @@ def evolve(solver,initial,physical,folder,time=TIME):
     initialPath=folder/"step000000.npz"
     if not initialPath.exists():snapshot(initialPath,solver.initial(**initial),{})
     files=sorted(p for p in folder.glob("step*.npz") if p.stem[4:].isdigit());history=[]
+    previousState=None
+    state=None
     for i,p in enumerate(files):
         if p.name!=f"step{i:06d}.npz":raise RuntimeError("Non-contiguous checkpoint sequence")
+        previousState=state
         state,row=loadState(p)
         if state.meshId!=solver.meshId or not np.isclose(state.time,i*time.dt,rtol=0,atol=1e-11):
             raise RuntimeError("Checkpoint mesh or time mismatch")
@@ -92,7 +101,7 @@ def evolve(solver,initial,physical,folder,time=TIME):
         t=perf_counter()
         print(f"{folder.name}: solving step {i}/{time.steps}, t={i*time.dt:.6f} s",flush=True)
         try:
-            res=solver.step(state,time.dt,raiseOnFailure=False)
+            res=solver.step(state,time.dt,raiseOnFailure=False,previousState=previousState)
             row=B["metrics"](solver,res,physical,perf_counter()-t);row["step"]=i
             row["time"]=float(res.state.time)
             # Keep nonconverged diagnostic fields separate from restartable checkpoints.
@@ -100,7 +109,7 @@ def evolve(solver,initial,physical,folder,time=TIME):
                 snapshot(folder/"failedStep.npz",res.state,row)
                 atomicJson(folder/"failedStep.json",row)
                 raise RuntimeError(f"Step {i} failed nonlinear convergence: {res.relativeUpdate:g}")
-            state=res.state
+            previousState,state=state,res.state
             snapshot(folder/f"step{i:06d}.npz",state,row)
             history.append(row);atomicJson(folder/"history.json",history)
             print("LOCAL_STEP",json.dumps({k:row[k] for k in ("step","time","elapsedSeconds","iterations","accepted","meanK","meanOmega","meanNut","maxPinTemperatureK")}),flush=True)
@@ -108,6 +117,7 @@ def evolve(solver,initial,physical,folder,time=TIME):
                 raise RuntimeError(f"Step {i} failed physical/conservation gate; checkpoint retained")
         finally:
             # Persist partial linear timing and iteration counts even on failure.
+            atomicJson(folder/"nonlinearDiagnostics.json",solver.nonlinearDiagnostics)
             if solver.linearReducer is not None:
                 atomicJson(folder/"linearDiagnostics.json", solver.linearReducer.diagnostics())
             # Append events and clear memory; persist even when a step fails.

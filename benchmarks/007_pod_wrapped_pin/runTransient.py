@@ -54,6 +54,7 @@ def metrics(solver,result,physical,elapsed):
     s=result.state;f=solver.fe;row,pressure=FOUR["summarize"](solver,result,physical,"k_omega_sst",elapsed)
     nut=solver._closure(s.velocity,s.k,s.omega)["nut"]
     row.update(time=s.time,meanK=float(np.sum(f.W*f.at(s.k))/f.W.sum()),meanOmega=float(np.sum(f.W*f.at(s.omega))/f.W.sum()),maxK=float(s.k.max()),maxOmega=float(s.omega.max()),minimumTemperatureK=float(s.temperature.min()),minimumK=float(s.k.min()),minimumOmega=float(s.omega.min()),meanNut=float(np.sum(f.W*nut)/f.W.sum()))
+    row["nonlinear"]=solver.nonlinearDiagnostics.copy()
     row["accepted"]=bool(result.converged and row["massImbalanceFraction"]<1e-6 and abs(row["graphEnergyResidualW"])/row["heatInputW"]<1e-6 and row["minimumTemperatureK"]>=REFERENCE_T-1e-6 and row["minimumK"]>=0 and row["minimumOmega"]>0)
     return row
 
@@ -61,11 +62,12 @@ def evolve(solver,initial,physical,time,folder):
     folder.mkdir(parents=True,exist_ok=True)
     state=solver.initial(**initial);history=[];snapshots=[fields(state)];sampleSteps=[0]
     start=perf_counter()
+    previousState=None
     for i in range(1,time.steps+1):
-        t=perf_counter();res=solver.step(state,time.dt,raiseOnFailure=False);cost=perf_counter()-t
+        t=perf_counter();res=solver.step(state,time.dt,raiseOnFailure=False,previousState=previousState);cost=perf_counter()-t
         row=metrics(solver,res,physical,cost);row["step"]=i;history.append(row)
         print("TRANSIENT_STEP",json.dumps({k:row[k] for k in ("step","time","iterations","converged","accepted","elapsedSeconds","meanK","meanOmega","meanNut","maxPinTemperatureK","bulkRiseK","massImbalanceFraction","graphEnergyResidualW")}),flush=True)
-        state=res.state
+        previousState,state=state,res.state
         if i%time.outputEvery==0 or i==time.steps:
             snapshots.append(fields(state));sampleSteps.append(i)
         (folder/"history.json").write_text(json.dumps(history,indent=2))

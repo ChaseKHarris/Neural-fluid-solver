@@ -8,6 +8,8 @@ from scipy.sparse import bmat, diags, coo_matrix
 from .flowElements import FlowElements, constrainedSolve
 from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
+from .nonlinear import AndersonSettings, InexactLinearSettings, TemporalPredictorSettings
+from .flowIteration import FlowIteration
 
 
 from numericalResearch.materials import Liquid
@@ -28,6 +30,9 @@ class FlowSettings:
     pseudoGrowth: float = 1.5
     adaptiveRelaxation: bool = False
     thermalScheme: str = 'supg'
+    anderson: AndersonSettings = AndersonSettings()
+    inexactLinear: InexactLinearSettings = InexactLinearSettings()
+    temporalPredictor: TemporalPredictorSettings = TemporalPredictorSettings()
     def __post_init__(self):
         if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
         if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('supg','conservativeGraph'):
@@ -69,6 +74,8 @@ class IncompressibleSolver:
         self.progress = progress
         self.linearReducer = linearReducer
         self.thermalDiagnostics = {}
+        self.nonlinearDiagnostics = {}
+        self._activeLinearTolerance = settings.linearTolerance
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         if mesh.metrics.get('method')=='helical_mapped_planes':
             from .helicalPlanes import HelicalFlowElements
@@ -87,6 +94,9 @@ class IncompressibleSolver:
 
     def solveLinearSystem(self,A,b,fixed,values,*,stage,field):
         if self.linearReducer is not None:
+            tolerance = self._activeLinearTolerance
+            if tolerance > self.settings.linearTolerance and getattr(self.linearReducer,'supportsInexact',False):
+                return self.linearReducer.solve(A,b,fixed,values,tolerance,progress=self.progress,stage=stage,field=field,inexact=True)
             return self.linearReducer.solve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage=stage,field=field)
         return constrainedSolve(A,b,fixed,values,self.settings.linearTolerance,progress=self.progress,stage=stage)
 
@@ -167,41 +177,19 @@ class IncompressibleSolver:
         freeK=np.ones(f.n,bool); freeK[ik]=False; freeW=np.ones(f.n,bool); freeW[iw]=False
         clipped=int(np.count_nonzero(knew[freeK]<m.kFloor)+np.count_nonzero(onew[freeW]<m.omegaFloor)); knew[freeK]=np.maximum(knew[freeK],m.kFloor); onew[freeW]=np.maximum(onew[freeW],m.omegaFloor); return knew,onew,clipped
 
-    def _solve(self,old,dt):
+    def _solve(self,old,dt,previousState=None):
         if self.progress is not None:
             self.progress.begin(old.time if dt is None else old.time + dt, 0. if dt is None else dt)
         if old.meshId!=self.meshId or self.fe.mesh.fingerprint()!=self.meshId: raise ValueError('Mesh identity changed')
         if old.velocity.shape!=(self.fe.n,self.fe.dim) or any(a.shape!=(self.fe.n,) for a in (old.pressure,old.temperature,old.k,old.omega)) or not all(np.isfinite(a).all() for a in (old.velocity,old.pressure,old.temperature,old.k,old.omega,old.time)) or np.any(old.k<0) or np.any(old.omega<=0): raise ValueError('Invalid flow state')
-        f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt; rate=0. if dt is None else 1/dt; u=old.velocity.copy(); p=old.pressure.copy(); k=old.k.copy(); omega=old.omega.copy(); force=valueAt(self.bodyForce,f.xyz,time,(f.dim,)); clipped=0
-        if self.linearReducer is not None:
-            ids,values=self.bc.fixed('velocity',time)
-            fixed=np.concatenate([ids+i*f.n for i in range(f.dim)])
-            uv=self.linearReducer.projectInitial('momentum',np.r_[u.T.ravel(),p/self.liquid.density],fixed,values.T.ravel())
-            u=uv[:f.dim*f.n].reshape(f.dim,f.n).T;p=uv[f.dim*f.n:]*self.liquid.density
-            # Turbulence starts from the prescribed physical fields; the
-            # reduced transport solves project them on the first iteration.
-        relaxation=s.relaxation; previousError=np.inf
-        for it in range(1,s.maxIterations+1):
-            pseudo=dt is None and it<=s.pseudoIterations
-            localRate=1/(s.pseudoTimeStep*s.pseudoGrowth**(it-1)) if pseudo else rate
-            reference=FlowState(u.copy(),p.copy(),old.temperature,k.copy(),omega.copy(),time,self.meshId) if pseudo else old
-            c=self._closure(u,k,omega); un,pn=self._momentum(u,c['nut'],localRate,reference.velocity,time,force); fields=[(u,un,'velocity'),(p,pn,None)]
-            if isinstance(self.model,SST) and not isinstance(self.model,PrescribedSST):
-                kn,wn,nclip=self._turbulence(un,k,omega,reference,localRate,time); clipped=max(clipped,nclip); fields.extend([(k,kn,'k'),(omega,wn,'omega')])
-            error=0.
-            for a,b,name in fields:
-                error=max(error,float(np.linalg.norm(b-a)/max(np.linalg.norm(b),np.linalg.norm(a),np.sqrt(a.size)*{'velocity':1e-3,None:1.,'k':1e-8,'omega':1.}[name])))
-            if s.adaptiveRelaxation:
-                if error>1.25*previousError: relaxation=max(.12,.65*relaxation)
-                elif error<.9*previousError: relaxation=min(s.relaxation,1.05*relaxation)
-            for a,b,name in fields:
-                a[:]=(1-relaxation)*a+relaxation*b
-                if name is not None:
-                    ids,v=self.bc.fixed(name,time,self.wallOmega); a[ids]=v
-            previousError=error
-            if self.progress is not None:
-                self.progress.emit('pseudo-continuation' if pseudo else 'Picard', 'relative field update', error, it, 'nonlinear')
-            if not pseudo and error<=s.tolerance: break
+        f=self.fe; s=self.settings; time=old.time if dt is None else old.time+dt
+        rate=0. if dt is None else 1/dt
+        force=valueAt(self.bodyForce,f.xyz,time,(f.dim,))
+        iteration=FlowIteration(self,old,dt,previousState)
+        self.nonlinearDiagnostics=iteration.diagnostics
+        fields,it,converged,error,clipped=iteration.solve(force,rate)
+        u,p=fields["velocity"],fields["pressure"]
+        k=fields.get("k",old.k.copy()); omega=fields.get("omega",old.omega.copy())
         c=self._closure(u,k,omega); diff=self.liquid.alpha+c['nut']/self.model.turbulentPrandtl; i,v=self.bc.fixed('temperature',time); _,q=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         if dt is None and not len(i): raise ValueError('Steady thermal problem requires a temperature datum')
         if s.thermalScheme=='conservativeGraph':
@@ -212,21 +200,23 @@ class IncompressibleSolver:
         div=np.trace(f.grad(u),axis1=-2,axis2=-1); rms=np.sqrt(np.sum(f.W*div**2)/f.W.sum()); state=FlowState(u,p,T,k,omega,time,self.meshId)
         if self.progress is not None:
             self.progress.emit('continuity', 'RMS divergence (1/s)', rms)
-        return FlowResult(state,it,error<=s.tolerance,error,float(rms),self.bc.flux(u),clipped)
+        return FlowResult(state,it,converged,error,float(rms),self.bc.flux(u),clipped)
 
     def steady(self,initial=None,raiseOnFailure=True):
         r=self._solve(self.initial() if initial is None else initial,None)
         if raiseOnFailure and not r.converged: raise RuntimeError(f'Steady Picard iteration failed: {r.relativeUpdate:g}')
         return r
 
-    def step(self,state,dt,raiseOnFailure=True):
+    def step(self,state,dt,raiseOnFailure=True,*,previousState=None):
+        """Advance using state as the old-time RHS; previousState is predictor-only."""
         if not np.isfinite(dt) or dt<=0: raise ValueError('Positive physical time step required')
-        r=self._solve(state,dt)
+        r=self._solve(state,dt,previousState)
         if raiseOnFailure and not r.converged: raise RuntimeError(f'Transient Picard iteration failed: {r.relativeUpdate:g}')
         return r
 
     def transient(self,state,dt,steps):
         """Yield accepted states one at a time; caller controls storage/callbacks."""
         if not isinstance(steps,int) or steps<1: raise ValueError('Positive step count required')
+        previous=None
         for _ in range(steps):
-            r=self.step(state,dt); state=r.state; yield r
+            r=self.step(state,dt,previousState=previous); previous,state=state,r.state; yield r

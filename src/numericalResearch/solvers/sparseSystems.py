@@ -37,6 +37,8 @@ class ReusedLinearSystems:
     The component-major FE ordering places pressure after all velocities.
     """
 
+    supportsInexact = True
+
     def __init__(self, settings=ReuseSettings(), *, velocityUnknowns=None):
         self.settings = settings
         self.velocityUnknowns = velocityUnknowns
@@ -62,7 +64,7 @@ class ReusedLinearSystems:
         self.cache.clear()
         self.guesses.clear()
 
-    def solve(self, A, b, fixed, values, rtol, *, progress=None, stage="linear", field):
+    def solve(self, A, b, fixed, values, rtol, *, progress=None, stage="linear", field, inexact=False):
         start = perf_counter()
         free = np.ones(len(b), bool)
         free[fixed] = False
@@ -73,7 +75,8 @@ class ReusedLinearSystems:
         B = A[free][:, free].tocsc()
         rhs = (b - A @ x)[free]
         key = (field, free.tobytes())
-        tol = min(rtol, self.settings.relativeTolerance)
+        # Only the explicitly requested inexact path may exceed the final cap.
+        tol = rtol if inexact else min(rtol, self.settings.relativeTolerance)
         scale = max(np.linalg.norm(rhs), 1e-30)
         target = max(tol * scale, 1e-12)
         method = self.settings.method
@@ -90,9 +93,11 @@ class ReusedLinearSystems:
         stat = self.statistics.setdefault(field, dict(
             solves=0, iterations=0, attempts=0, setups=0, setupSeconds=0.,
             krylovSeconds=0., preparationSeconds=0., maximumResidual=0.,
-            reusedSolves=0, warmStarts=0, directFallbacks=0, failedSolves=0))
+            reusedSolves=0, warmStarts=0, directFallbacks=0, failedSolves=0,
+            strictSolves=0, inexactSolves=0, maximumStrictResidual=0., maximumInexactResidual=0.))
         stat["preparationSeconds"] += perf_counter() - start
         stat["solves"] += 1
+        stat["inexactSolves" if inexact else "strictSolves"] += 1
         guess = self.guesses.get(key) if self.settings.warmStart else None
         if guess is not None:
             stat["warmStarts"] += 1
@@ -127,6 +132,8 @@ class ReusedLinearSystems:
             stat["failedSolves"] += 1
             raise RuntimeError(f"Full-order residual failure {field}: {relative:.3e}")
         stat["maximumResidual"] = max(stat["maximumResidual"], relative)
+        label = "maximumInexactResidual" if inexact else "maximumStrictResidual"
+        stat[label] = max(stat[label],relative)
         if self.settings.warmStart:
             self.guesses[key] = v.copy()
         x[free] = v

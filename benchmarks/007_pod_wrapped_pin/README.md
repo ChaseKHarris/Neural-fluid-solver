@@ -177,3 +177,17 @@ setup and solve times, and relative solution differences. Cold-start
 measurements exclude reuse across Picard iterations. The full local run
 also persists linearDiagnostics.json after each step or failed solve.
 The thermal graph's auxiliary flux projection still uses its existing solver.
+
+### Accelerated nonlinear iteration
+
+The local script now uses a separate localAcceleratedTransientResults output.
+Its FLOW settings enable limited-memory safeguarded Anderson acceleration,
+inexact startup linear solves, and a previous-state temporal predictor.
+The latter uses the prior two accepted checkpoints on restart. The
+original physical timestep and mesh, nonlinear tolerance, final linear
+tolerance and physical gates are unchanged. Per-field nonlinear updates
+are written to progress.csv, and nonlinearDiagnostics.json and history.json
+report strict/inexact evaluations and accepted/rejected Anderson trials.
+For baseline behavior set the three policy enabled flags to False and choose
+a separate OUTPUT. The general solver defaults are unchanged. POD uses the
+original nonlinear iteration (no Anderson/inexact solves).
