@@ -1,0 +1,608 @@
+{
+  "levels": [
+    {
+      "level": "L0",
+      "nodes": 12960,
+      "sourcePrisms": 19968,
+      "hexes": 9672,
+      "wedges": 624,
+      "mixedCells": 10296,
+      "sourceVolume": 1.3040865490706321e-06,
+      "mixedVolume": 1.3040865490706313e-06,
+      "reduction": 0.484375,
+      "ringStrips": [
+        {
+          "ring": 0,
+          "strip": 0,
+          "sourceTriangles": 192,
+          "quads": 87,
+          "rejectedTests": {
+            "determinant": 10,
+            "scaledJacobian": 18,
+            "metric": 12,
+            "skewness": 20
+          },
+          "candidatePairs": 192
+        },
+        {
+          "ring": 0,
+          "strip": 1,
+          "sourceTriangles": 192,
+          "quads": 93,
+          "rejectedTests": {
+            "determinant": 5,
+            "scaledJacobian": 8,
+            "metric": 5,
+            "skewness": 13
+          },
+          "candidatePairs": 192
+        },
+        {
+          "ring": 0,
+          "strip": 2,
+          "sourceTriangles": 192,
+          "quads": 96,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 192
+        },
+        {
+          "ring": 0,
+          "strip": 3,
+          "sourceTriangles": 192,
+          "quads": 96,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 192
+        }
+      ],
+      "hexQuality": {
+        "minimumDeterminant": {
+          "min": 3.3008660554630295e-12,
+          "median": 3.774898520065294e-11,
+          "max": 2.6486836458919046e-10
+        },
+        "measure": {
+          "min": 6.259680849975564e-12,
+          "median": 4.016030224823622e-11,
+          "max": 2.8849517600297154e-10
+        },
+        "quality": {
+          "min": 0.04781888408475397,
+          "median": 0.259964326252386,
+          "max": 0.6008638935192822
+        },
+        "scaledJacobian": {
+          "min": 0.1585882662735497,
+          "median": 0.6817749769715274,
+          "max": 0.8514388199624258
+        },
+        "skewness": {
+          "min": 0.4773322235944928,
+          "median": 0.6500568103127026,
+          "max": 0.982859515932199
+        },
+        "metricQuality": {
+          "min": 0.16253106769227377,
+          "median": 0.7243440209585603,
+          "max": 0.9526887493502977
+        }
+      },
+      "note": "Hex cells satisfy independent hex gates; unconverted wedges retain source quality. Not a qualified mixed CFD mesh.",
+      "assembly": {
+        "prism": {
+          "setupSeconds": 0.1398937339999975,
+          "medianAssemblySeconds": 0.10480069900000188,
+          "samples": [
+            0.10815637400000355,
+            0.10518557400000361,
+            0.10435897800000049,
+            0.10480069900000188,
+            0.10475028399999786
+          ],
+          "matrixNonzeros": 235104,
+          "massNonzeros": 235104,
+          "quadraturePoints": 119808,
+          "localMatrixEntries": 718848,
+          "constantMassIntegral": 1.304086549070631e-06,
+          "linearDiffusionEnergy": 1.3040865490706315e-06,
+          "quadratureBytes": 18210816
+        },
+        "hybrid": {
+          "setupSeconds": 0.1026763939999995,
+          "medianAssemblySeconds": 0.1145868770000007,
+          "samples": [
+            0.11626319199999813,
+            0.1145868770000007,
+            0.1155204310000002,
+            0.1138044960000002,
+            0.11429376800000313
+          ],
+          "matrixNonzeros": 293880,
+          "massNonzeros": 293880,
+          "quadraturePoints": 81120,
+          "localMatrixEntries": 641472,
+          "constantMassIntegral": 1.3040865490706317e-06,
+          "linearDiffusionEnergy": 1.3040865490706342e-06,
+          "quadratureBytes": 16044288
+        },
+        "assemblySpeedup": 0.9145959968871588
+      },
+      "curvature": {
+        "faces": 2496,
+        "geometryMidpoints": 5088,
+        "linear": {
+          "rmsUm": 17.843533653765554,
+          "p99Um": 25.26371127976358,
+          "maxUm": 46.27815485413154
+        },
+        "quadratic": {
+          "rmsUm": 4.998982936888461,
+          "p99Um": 14.546559669023194,
+          "maxUm": 21.39290860871286
+        },
+        "maxMidpointMoveUm": 50.206039652050805,
+        "note": "Boundary-only geometry experiment; no curved volume Jacobian or CFD validity established."
+      }
+    },
+    {
+      "level": "L1",
+      "nodes": 36960,
+      "sourcePrisms": 61440,
+      "hexes": 30176,
+      "wedges": 1088,
+      "mixedCells": 31264,
+      "sourceVolume": 1.3058411362105468e-06,
+      "mixedVolume": 1.3058411362105465e-06,
+      "reduction": 0.4911458333333333,
+      "ringStrips": [
+        {
+          "ring": 0,
+          "strip": 0,
+          "sourceTriangles": 320,
+          "quads": 149,
+          "rejectedTests": {
+            "determinant": 8,
+            "scaledJacobian": 19,
+            "metric": 8,
+            "skewness": 29
+          },
+          "candidatePairs": 320
+        },
+        {
+          "ring": 0,
+          "strip": 1,
+          "sourceTriangles": 320,
+          "quads": 156,
+          "rejectedTests": {
+            "determinant": 5,
+            "scaledJacobian": 10,
+            "metric": 8,
+            "skewness": 17
+          },
+          "candidatePairs": 320
+        },
+        {
+          "ring": 0,
+          "strip": 2,
+          "sourceTriangles": 320,
+          "quads": 158,
+          "rejectedTests": {
+            "determinant": 1,
+            "scaledJacobian": 3,
+            "metric": 1,
+            "skewness": 10
+          },
+          "candidatePairs": 320
+        },
+        {
+          "ring": 0,
+          "strip": 3,
+          "sourceTriangles": 320,
+          "quads": 160,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 1
+          },
+          "candidatePairs": 320
+        },
+        {
+          "ring": 0,
+          "strip": 4,
+          "sourceTriangles": 320,
+          "quads": 160,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 320
+        },
+        {
+          "ring": 0,
+          "strip": 5,
+          "sourceTriangles": 320,
+          "quads": 160,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 320
+        }
+      ],
+      "hexQuality": {
+        "minimumDeterminant": {
+          "min": 1.0873235444277017e-12,
+          "median": 1.4122634488340341e-11,
+          "max": 9.775160852822474e-11
+        },
+        "measure": {
+          "min": 1.5113252086076334e-12,
+          "median": 1.4487607959340369e-11,
+          "max": 1.0473291675276847e-10
+        },
+        "quality": {
+          "min": 0.03533646059316973,
+          "median": 0.21174537926802117,
+          "max": 0.5032423967913225
+        },
+        "scaledJacobian": {
+          "min": 0.15510641643915038,
+          "median": 0.7167708373989893,
+          "max": 0.8678508825982351
+        },
+        "skewness": {
+          "min": 0.3647973453702399,
+          "median": 0.5906949207912895,
+          "max": 0.9834656687351695
+        },
+        "metricQuality": {
+          "min": 0.12761664986058371,
+          "median": 0.7366593255076903,
+          "max": 0.9575603488184976
+        }
+      },
+      "note": "Hex cells satisfy independent hex gates; unconverted wedges retain source quality. Not a qualified mixed CFD mesh."
+    },
+    {
+      "level": "L2",
+      "nodes": 53856,
+      "sourcePrisms": 93568,
+      "hexes": 45924,
+      "wedges": 1720,
+      "mixedCells": 47644,
+      "sourceVolume": 1.3041327650804822e-06,
+      "mixedVolume": 1.3041327650804826e-06,
+      "reduction": 0.4908088235294118,
+      "ringStrips": [
+        {
+          "ring": 0,
+          "strip": 0,
+          "sourceTriangles": 272,
+          "quads": 123,
+          "rejectedTests": {
+            "determinant": 12,
+            "scaledJacobian": 27,
+            "metric": 16,
+            "skewness": 29
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 1,
+          "sourceTriangles": 272,
+          "quads": 132,
+          "rejectedTests": {
+            "determinant": 4,
+            "scaledJacobian": 8,
+            "metric": 5,
+            "skewness": 15
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 2,
+          "sourceTriangles": 272,
+          "quads": 134,
+          "rejectedTests": {
+            "determinant": 2,
+            "scaledJacobian": 4,
+            "metric": 5,
+            "skewness": 9
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 3,
+          "sourceTriangles": 272,
+          "quads": 135,
+          "rejectedTests": {
+            "determinant": 1,
+            "scaledJacobian": 1,
+            "metric": 2,
+            "skewness": 5
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 4,
+          "sourceTriangles": 272,
+          "quads": 136,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 1
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 5,
+          "sourceTriangles": 272,
+          "quads": 136,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 6,
+          "sourceTriangles": 272,
+          "quads": 136,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 272
+        },
+        {
+          "ring": 0,
+          "strip": 7,
+          "sourceTriangles": 272,
+          "quads": 136,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 272
+        }
+      ],
+      "hexQuality": {
+        "minimumDeterminant": {
+          "min": 9.419086162761849e-13,
+          "median": 2.305647296006587e-11,
+          "max": 5.16028038469921e-11
+        },
+        "measure": {
+          "min": 1.494662018328736e-12,
+          "median": 2.4270099126406287e-11,
+          "max": 5.4020281743952865e-11
+        },
+        "quality": {
+          "min": 0.05643056096967239,
+          "median": 0.4521273637933352,
+          "max": 0.618777739514407
+        },
+        "scaledJacobian": {
+          "min": 0.14774671961603653,
+          "median": 0.7340795630465322,
+          "max": 0.8496621051992923
+        },
+        "skewness": {
+          "min": 0.4119232556610298,
+          "median": 0.5699243045886202,
+          "max": 0.9847473291035089
+        },
+        "metricQuality": {
+          "min": 0.09197577346291265,
+          "median": 0.6051627294494338,
+          "max": 0.9543368205522774
+        }
+      },
+      "note": "Hex cells satisfy independent hex gates; unconverted wedges retain source quality. Not a qualified mixed CFD mesh."
+    },
+    {
+      "level": "L3",
+      "nodes": 163328,
+      "sourcePrisms": 291840,
+      "hexes": 145179,
+      "wedges": 1482,
+      "mixedCells": 146661,
+      "sourceVolume": 1.3033214024175394e-06,
+      "mixedVolume": 1.303321402417539e-06,
+      "reduction": 0.4974609375,
+      "ringStrips": [
+        {
+          "ring": 0,
+          "strip": 0,
+          "sourceTriangles": 512,
+          "quads": 248,
+          "rejectedTests": {
+            "determinant": 2,
+            "scaledJacobian": 12,
+            "metric": 6,
+            "skewness": 31
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 1,
+          "sourceTriangles": 512,
+          "quads": 253,
+          "rejectedTests": {
+            "determinant": 1,
+            "scaledJacobian": 6,
+            "metric": 4,
+            "skewness": 16
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 2,
+          "sourceTriangles": 512,
+          "quads": 255,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 2,
+            "metric": 0,
+            "skewness": 7
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 3,
+          "sourceTriangles": 512,
+          "quads": 255,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 1,
+            "metric": 0,
+            "skewness": 3
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 4,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 1
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 5,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 6,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 7,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 8,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 512
+        },
+        {
+          "ring": 0,
+          "strip": 9,
+          "sourceTriangles": 512,
+          "quads": 256,
+          "rejectedTests": {
+            "determinant": 0,
+            "scaledJacobian": 0,
+            "metric": 0,
+            "skewness": 0
+          },
+          "candidatePairs": 512
+        }
+      ],
+      "hexQuality": {
+        "minimumDeterminant": {
+          "min": 2.778633179733133e-13,
+          "median": 8.223263146352046e-12,
+          "max": 1.8853731367582663e-11
+        },
+        "measure": {
+          "min": 3.784683293989172e-13,
+          "median": 8.542017174622824e-12,
+          "max": 1.9522389817970244e-11
+        },
+        "quality": {
+          "min": 0.04427572011732692,
+          "median": 0.38833251100402466,
+          "max": 0.5388692028641131
+        },
+        "scaledJacobian": {
+          "min": 0.1476512340165702,
+          "median": 0.7941694655177101,
+          "max": 0.8757359670855439
+        },
+        "skewness": {
+          "min": 0.38910725304099747,
+          "median": 0.5408828675760686,
+          "max": 0.9849188096896238
+        },
+        "metricQuality": {
+          "min": 0.10316269191586355,
+          "median": 0.6063894401426609,
+          "max": 0.9913380198638184
+        }
+      },
+      "note": "Hex cells satisfy independent hex gates; unconverted wedges retain source quality. Not a qualified mixed CFD mesh."
+    }
+  ],
+  "sourceWorkflow": 49604054824
+}

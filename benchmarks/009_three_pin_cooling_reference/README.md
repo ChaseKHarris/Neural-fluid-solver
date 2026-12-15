@@ -108,6 +108,14 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 
 ## Hybrid hex/wedge mesh feasibility
 
-[Hybrid mesh-only review](hybridMeshReview/README.md). Recombination preserves the qualified or preliminary source prism nodes. No mixed-element CFD solver is enabled.
+[Measured comparison and all quality figures](hybridMeshReview/README.md)
+
+![Actual mixed transverse mesh](hybridMeshReview/L0/hybridPlanes.png)
+
+![3D mesh quality](hybridMeshReview/L0/hybridHotspots3D.png)
+
+![Measured scalar assembly cost](hybridMeshReview/L0/assemblyComparison.png)
+
+![Geometry-only curved face comparison](hybridMeshReview/L0/curvedWall.png)
 
 <!-- hybrid-mesh:end -->
