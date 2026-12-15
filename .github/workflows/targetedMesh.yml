@@ -6,6 +6,7 @@ on:
       - 'src/numericalResearch/meshing/metricQuality.py'
       - 'src/numericalResearch/meshing/triangleAngles.py'
       - 'src/numericalResearch/meshing/ringTransition.py'
+      - 'src/numericalResearch/meshing/phaseStrip.py'
       - 'src/numericalResearch/meshing/targetMeshPlots.py'
       - 'src/numericalResearch/verification/targetMeshStudy.py'
       - 'src/numericalResearch/verification/coolingCase.py'

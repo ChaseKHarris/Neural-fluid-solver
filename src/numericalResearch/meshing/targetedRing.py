@@ -5,6 +5,7 @@ import shapely as sh
 from .radialPrisms import _rayRadius
 from .targetedSizing import AngularDistribution,GapGrading
 from .ringTransition import RingTransition
+from .phaseStrip import ContourArcMap
 
 
 @dataclass
@@ -23,11 +24,16 @@ class TargetedRing:
     stagger: float=.5
     inflationStagger: float=.5
     arcStagger: bool=True
+    phaseArc: float=0.
+    phaseTransition: float=0.
+    phaseTriangles: np.ndarray | None=field(default=None,repr=False,compare=False)
     transition: RingTransition=field(default_factory=lambda:RingTransition(iterations=0))
 
     def __post_init__(self):
         if not 0<=self.stagger<=.5 or not 0<=self.inflationStagger<=.5:
             raise ValueError("Row staggering must be between zero and half a cell")
+        if not 0<=self.phaseArc<=1 or not 0<=self.phaseTransition<=1:
+            raise ValueError("Phase coordinate blends must be in [0,1]")
         self._patchShapes=[self.pin.section(0.,self.chordTolerance)]
         self._names=[self.pin.name]
         if self.pin.wire:
@@ -58,6 +64,18 @@ class TargetedRing:
             if np.any(p[:,0]*b[:,1]-p[:,1]*b[:,0]<=0):
                 raise ValueError("Offset contour is not strictly star-shaped")
             self._offsetProfiles.append((angle,p))
+
+        self._arcMaps=[]
+        if self.phaseArc:
+            # Include every exact profile vertex in the arc quadrature.
+            # The outer circular interface is sampled uniformly and is fixed.
+            theta=np.unique(np.r_[np.linspace(0.,2*np.pi,2049),*[p[0] for p in self._offsetProfiles]])
+            for j in range(self.rows+1):
+                radius=_rayRadius(theta,self._offsetProfiles[min(j,self.inflationLayers)])
+                if j>self.inflationLayers:
+                    f=self.grading.fractions(self.rows-self.inflationLayers,self.rigid)[j-self.inflationLayers]
+                    radius=radius+f*(self.radius-radius)
+                self._arcMaps.append(ContourArcMap.fromPolar(theta,radius))
 
     @property
     def angles(self):
@@ -132,7 +150,7 @@ class TargetedRing:
         exposed patch are independent; the junction/core transition is blended.
         """
         phase=np.atleast_1d(phase)[:,None,None]
-        theta=self._arcAngles(phase)
+        theta=np.broadcast_to(self.angles,(len(phase),self.rows+1,self.count)) if self.phaseArc else self._arcAngles(phase)
         origin=self.pin.wire.angle(0.) if self.pin.wire else 0.
         hand=self.pin.wire.handedness if self.pin.wire else 1
         biased=self.angular.map(theta,phase+origin,hand) if self.pin.wire else theta
@@ -141,6 +159,11 @@ class TargetedRing:
         # Staggered rows follow their own offset contours, tapering to the stationary core.
         taper=np.clip((np.arange(self.rows+1)-L)/(self.rows-L),0.,1.)[None,:,None]
         ray=biased if self.rigid else biased+(theta-biased)*taper
+        if self.phaseArc:
+            ray=ray.copy()
+            for j,arc in enumerate(self._arcMaps):
+                weight=self.phaseArc*(1-float(taper[0,j,0]))
+                ray[:,j]=phase[:,0]+arc.angle(ray[:,j]-phase[:,0],weight)
         r,d,_,tags=self._wall(ray,phase)
         center=np.asarray(self.pin.center)
         base=center+(r+f*(self.radius-r))[...,None]*d
@@ -164,6 +187,11 @@ class TargetedRing:
     def coords(self,phase):
         base,target,_=self.geometry(phase)
         xy=base+self.blend*(target-base)
+        if self.phaseTransition:
+            shifts=self.angles[:,0]/(2*np.pi/self.count)
+            f=self.grading.fractions(self.rows-self.inflationLayers,self.rigid)
+            target=RingTransition.interpolate(xy,self.inflationLayers,shifts,f)
+            xy=xy+self.phaseTransition*(target-xy)
         if self.transition.iterations or self.transition.contourBlend:
             tri=self.triangles(np.arange((self.rows+1)*self.count).reshape(self.rows+1,self.count))
             shifts=self.angles[:,0]/(2*np.pi/self.count)
@@ -197,6 +225,8 @@ class TargetedRing:
         return report
 
     def triangles(self,ids):
+        if self.phaseTriangles is not None:
+            return ids.ravel()[self.phaseTriangles]
         strips=[]
         for j,(a,b) in enumerate(zip(ids[:-1],ids[1:])):
             aa,bb=np.roll(a,-1),np.roll(b,-1)

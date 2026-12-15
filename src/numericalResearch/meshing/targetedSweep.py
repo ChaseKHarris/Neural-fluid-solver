@@ -21,6 +21,7 @@ from .radialPrisms import _radialProfile
 from .targetedSizing import AngularDistribution, GapGrading, WakeSizing, CoreGuideField
 from .targetedRing import TargetedRing
 from .ringTransition import RingTransition
+from .phaseStrip import PhaseStripTopology
 from .metricQuality import metricPrismQuality, metricSummary, sweptMetricBasis
 from .triangleAngles import triangleAngles, transverseMetricTriangles, wireRegionMasks
 
@@ -67,6 +68,8 @@ class TargetedSweepSettings:
     arcStagger: bool=True
     minimumBundleTransitionRows: int=2
     transition: RingTransition=field(default_factory=RingTransition)
+    phaseAwareTopology: bool=True
+    phaseTopology: PhaseStripTopology=field(default_factory=PhaseStripTopology)
 
     def __post_init__(self):
         if self.gapTarget<2 or self.angularPoints<24 or self.inflationLayers<1 or self.maxElements<1:
@@ -167,7 +170,84 @@ class TargetedSweepMesher:
         if s.optimizeStagger:
             selected,comparison=self._chooseStagger(selected,g,phases)
             audit.append(dict(staggerComparison=comparison))
+        if not rigid and s.phaseAwareTopology:
+            selected,comparison=self._choosePhaseRing(selected,g,phases)
+            audit.append(dict(phaseRingComparison=comparison))
         return selected,audit
+
+    def _choosePhaseRing(self,plan,g,phases):
+        """Generate pin/wire neighborhoods before building the stationary core.
+
+        Compare the original coordinate policy and new arc maps with fixed
+        node counts. Select a single triangulation over the complete phase
+        design batch; actual axial slabs are validated again after assembly.
+        """
+        s=self.settings;quality=s.quality
+        ids=np.arange((plan.rows+1)*plan.count).reshape(plan.rows+1,plan.count)
+        solid=plan.pin.solidSection(0.,plan.chordTolerance)
+        results=[];candidates=[]
+        def evaluate(trial,coords,tri):
+            vertices=coords.reshape(len(coords),-1,2)[:,tri]
+            q,a=s.phaseTopology.quality(vertices)
+            split=2*trial.count*trial.inflationLayers
+            wall=coords[:,0];mid=(wall+np.roll(wall,-1,axis=1))/2-plan.pin.center
+            cp,ss=np.cos(phases)[:,None],np.sin(phases)[:,None]
+            local=np.stack((cp*mid[...,0]+ss*mid[...,1],-ss*mid[...,0]+cp*mid[...,1]),axis=-1)+plan.pin.center
+            chordError=float(sh.distance(sh.points(local.reshape(-1,2)),solid.boundary).max())
+            row=dict(phaseArc=trial.phaseArc,phaseTransition=trial.phaseTransition,normalBlend=trial.blend,
+                gapStagger=trial.stagger,inflationStagger=trial.inflationStagger,
+                phaseTopology=trial.phaseTriangles is not None,wallChordError=chordError,
+                minInflationQuality=float(q[:split].min()),minTransitionQuality=float(q[split:].min()),
+                inflationQualityP01=float(np.quantile(q[:split],.01)),transitionQualityP01=float(np.quantile(q[split:],.01)),
+                medianTransitionQuality=float(np.median(q[split:])),positive=bool(np.all(a>0)))
+            if not row["positive"]:return row
+            for xy,phase in zip(coords,phases):
+                c,ss=np.cos(phase),np.sin(phase)
+                interior=(xy[1:-1].reshape(-1,2)-plan.pin.center)@np.array([[c,-ss],[ss,c]])+plan.pin.center
+                if np.any(sh.contains_xy(solid,*interior.T)):
+                    row["positive"]=False;return row
+            screen=self._sampleRingMetric(trial,g,tri,coords)
+            row.update(sampledMetricQuality=screen["metricQuality"],sampledScaledJacobian=screen["scaledJacobian"],
+                       sampledSkewness=screen["skewness"],positive=screen["positive"])
+            return row
+        original=plan.coords(phases);base=evaluate(plan,original,plan.triangles(ids));results.append(base)
+        def consider(trial,row):
+            if not row["positive"]:return
+            failed=(row["sampledMetricQuality"]<quality.minimumMetricQuality or row["sampledScaledJacobian"]<quality.minimumScaledJacobian or
+                    row["sampledSkewness"]>quality.maximumSkewness or row["wallChordError"]>quality.maxWallResidual)
+            # Prioritize the lower tail in both the inflation and transition
+            # neighborhoods. Keep geometry fidelity independent of quality.
+            score=2*row["minInflationQuality"]+row["inflationQualityP01"]+2*row["minTransitionQuality"]+row["transitionQualityP01"]+.25*row["medianTransitionQuality"]+row["sampledMetricQuality"]
+            candidates.append(((failed,-score),trial,row))
+        consider(plan,base)
+        variants=[(0.,0.,plan.blend,plan.stagger,plan.inflationStagger),
+                  (.5,0.,plan.blend,.5,.5),(1.,0.,plan.blend,.5,.5),
+                  (1.,.5,plan.blend,.5,.5),(1.,1.,plan.blend,.5,.5),
+                  (1.,.5,1.,.5,.5),(1.,.5,.85,.5,.5)]
+        for arc,transition,blend,stagger,wall in variants:
+            trial=replace(plan,phaseArc=arc,phaseTransition=transition,phaseTriangles=None,
+                          blend=blend,stagger=stagger,inflationStagger=wall)
+            coords=trial.coords(phases)
+            try:
+                tri=s.phaseTopology.rings(coords)
+            except RuntimeError as exc:
+                results.append(dict(phaseArc=arc,phaseTransition=transition,normalBlend=blend,positive=False,error=str(exc)))
+                continue
+            trial=replace(trial,phaseTriangles=tri)
+            row=evaluate(trial,coords,tri);results.append(row)
+            if not row["positive"]:continue
+            # A topology change must not materially sacrifice the independent
+            # 3D screening metric or wall geometry, unless it passes all gates.
+            passed=(row["sampledMetricQuality"]>=quality.minimumMetricQuality and row["sampledScaledJacobian"]>=quality.minimumScaledJacobian and
+                    row["sampledSkewness"]<=quality.maximumSkewness and row["wallChordError"]<=quality.maxWallResidual)
+            if not passed and (row["sampledMetricQuality"]<.9*base["sampledMetricQuality"] or
+                              row["sampledScaledJacobian"]<.9*base["sampledScaledJacobian"] or
+                              row["wallChordError"]>max(quality.maxWallResidual,base["wallChordError"])):
+                row["rejectedByScreen"]=True;continue
+            consider(trial,row)
+        if not candidates:return plan,results
+        _,selected,row=min(candidates,key=lambda x:x[0]);row["selected"]=True
+        return selected,results
 
     def _optimizeSweptTransitions(self,sections,blocks,z,audits):
         """Improve the existing *complete* sweep, with no new nodes or cells.
@@ -320,6 +400,17 @@ class TargetedSweepMesher:
         derivative=plan.angular.derivative(theta,phase+origin,hand)
         taper=np.clip((strip-L+.5)/(plan.rows-L),0.,1.)
         thetaRate=np.full(len(center),kappa) if plan.rigid else kappa*(1-derivative)*(1-taper)
+        if plan.phaseArc:
+            # Geometry-defined arc-map derivatives, not a fit to element edges.
+            # Use the strip's inner reference contour for the local design.
+            for j in range(plan.rows):
+                mask=strip==j
+                if not mask.any():continue
+                weight=plan.phaseArc*(1-np.clip((j-L)/(plan.rows-L),0.,1.))
+                u,arcDerivative=plan._arcMaps[j].derivativeAtAngle(theta[mask]-phase[mask],weight)
+                d=plan.angular.derivative(u+phase[mask],phase[mask]+origin,hand)
+                derivative[mask]=arcDerivative*d
+                thetaRate[mask]=kappa*(1-derivative[mask])*(1-taper[mask])
         # At constant local ray: r_theta=-r*n·e_theta/(n·e_r).
         dotR=np.maximum(np.sum(normal*er,axis=1),.12)
         rTheta=-r*np.sum(normal*et,axis=1)/dotR
@@ -468,10 +559,11 @@ class TargetedSweepMesher:
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
                 normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias,
                 rowStagger=p.stagger,inflationStagger=p.inflationStagger,arcStagger=p.arcStagger,
+                phaseArc=p.phaseArc,phaseTransition=p.phaseTransition,phaseTopology=p.phaseTriangles is not None,
                 transitionIterations=next((v["iterations"] for a in audits[p.pin.name] for v in a.get("transitionComparison",[]) if v.get("selected")),0),
                 transitionContourBlend=next((v["contourBlend"] for a in audits[p.pin.name] for v in a.get("transitionComparison",[]) if v.get("selected")),0.)) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
-            geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; constrained transition optimization; stationary guided core",
+            geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "phase-coherent contour topology; nested patch offsets; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,
             gapGuidePaths=[] if guides is None else guides.gapPaths)
         return mesh

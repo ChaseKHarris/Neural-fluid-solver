@@ -135,3 +135,39 @@ def testTransitionOptimizerKeepsInflationAndCoreFixed():
     assert np.all(after>0)
     batched=policy.improve(np.repeat(rows,2,axis=0),tri,2,np.array([0.,.5,0.,.5,0.]),np.array([0.,.5,1.]))
     np.testing.assert_allclose(batched[0],result[0])
+
+
+def testPhaseStripSupportsUnequalCountsAndFullSweep():
+    from numericalResearch.meshing.phaseStrip import PhaseStripTopology
+    a=np.arange(24)*2*np.pi/24;b=np.arange(18)*2*np.pi/18
+    phi=np.linspace(0,np.pi,21)
+    inner=np.stack([np.column_stack((np.cos(a+.06*np.sin(p-a)),np.sin(a+.06*np.sin(p-a)))) for p in phi])
+    outer=np.repeat((1.4*np.column_stack((np.cos(b),np.sin(b))))[None],len(phi),axis=0)
+    policy=PhaseStripTopology()
+    tri=policy.strip(inner,outer)
+    assert tri.shape==(42,3)
+    q,area=policy.quality(np.concatenate((inner,outer),axis=1)[:,tri])
+    assert np.all(area>0) and q.min()>.1
+    edges,counts=np.unique(np.sort(np.concatenate((tri[:,[0,1]],tri[:,[1,2]],tri[:,[2,0]])),axis=1),axis=0,return_counts=True)
+    assert counts.max()==2 and np.count_nonzero(counts==1)==42
+
+
+def testPhaseStripRejectsInteriorAxialInversion():
+    from numericalResearch.meshing.phaseStrip import PhaseStripTopology
+    # Positive endpoint triangles, but an interior inversion due to a
+    # 180 degree relative sweep of the two planar basis directions.
+    p=np.array([[[[0.,0.],[1.,0.],[0.,1.]]],
+                [[[0.,0.],[-2.,0.],[0.,-.5]]]])
+    q,a=PhaseStripTopology.quality(p)
+    assert a[0]<0
+
+
+def testArcMapUnwrappedPhaseAndExactCircle():
+    from numericalResearch.meshing.phaseStrip import ContourArcMap
+    a=np.linspace(0.,2*np.pi,513);r=np.ones_like(a)
+    arc=ContourArcMap.fromPolar(a,r)
+    u=np.linspace(-4*np.pi,4*np.pi,257)
+    np.testing.assert_allclose(arc.angle(u),u,atol=1e-12)
+    r=1+.2*np.cos(a);arc=ContourArcMap.fromPolar(a,r)
+    assert np.all(np.diff(arc.angle(u))>0)
+    np.testing.assert_allclose(arc.angle(u+2*np.pi),arc.angle(u)+2*np.pi,atol=1e-12)
