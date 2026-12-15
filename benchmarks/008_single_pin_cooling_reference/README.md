@@ -16,7 +16,9 @@ Centered pin, circular duct with 0.4 mm minimum wire-tip clearance. Water, 5% tu
 
 Nonuniform wire-following angular placement; independent pin/wire normal-offset patch blocks sharing conforming interfaces; two-sided grading in the circular annulus and gap-guided stationary core in the bundle; geometric wake guides and anisotropic metric-space quality. Physical determinant, scaled Jacobian, aspect and nonorthogonality are separately reported. Normal offsets may be relaxed, and full inter-pin gap counts are measured rather than guaranteed. Wake guides are geometric priors, not CFD results.
 
-[New mesh-only galleries](targetedMeshReview/README.md)
+[New mesh-only galleries](targetedMeshReview/README.md) · [Aligned-row comparator (previous measured mesh study)](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/8244daa7c60dad936ed3dceb7891508f08666532/benchmarks/008_single_pin_cooling_reference/targetedMeshReview)
+
+The new mesh strategy tests staggered radial rows to improve triangle angles near the wire tip and pin–wire junction. Physical and anisotropic metric-space angles are reported independently. Half-cell staggering is preferred only when the sampled quality and geometry permit it.
 
 <!-- targeted-mesh-review:start -->
 

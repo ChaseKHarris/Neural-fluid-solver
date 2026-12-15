@@ -134,3 +134,64 @@ def plotMeshTrends(rows,path):
         ax.set(xlabel="Prism count",ylabel=title);ax.grid(alpha=.25);ax.legend(fontsize=8)
     fig.suptitle("Mesh-only refinement comparison — no flow or thermal solution")
     fig.savefig(path,dpi=150);plt.close(fig)
+
+
+def plotWireTriangleAngles(mesh,geometry,path):
+    """Close-up physical and metric minimum triangle angles, common 0–60° scale."""
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import Normalize
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.collections import PolyCollection
+    from numericalResearch.geometry.domainProfiles import bundleProfile
+    from .triangleAngles import triangleAngles,transverseMetricTriangles
+    g=bundleProfile(geometry);n=mesh.metrics["sectionNodeCount"]
+    z=np.asarray(mesh.metrics["axialPlaneCoordinates"]);nz=len(z)-1
+    tri=mesh.cells.reshape(-1,nz,6)[:,0,:3]
+    axesField=mesh.targetMetricAxes.reshape(-1,nz,3,3)
+    spacing=mesh.targetMetricSpacing.reshape(-1,nz,3)
+    stations=(0,nz//2,nz);norm=Normalize(0,60);cm="RdYlGn"
+    fig,axes=plt.subplots(2*len(g.pins),3,figsize=(12,3.4*2*len(g.pins)),squeeze=False,layout="constrained")
+    for j,i in enumerate(stations):
+        xyz=mesh.points[i*n:(i+1)*n];xy=xyz[:,:2]*1000
+        a=triangleAngles(xyz[tri]).min(axis=1)
+        b=triangleAngles(transverseMetricTriangles(xyz,tri,axesField[:,min(i,nz-1)],spacing[:,min(i,nz-1)])).min(axis=1)
+        for k,pin in enumerate(g.pins):
+            w=pin.wire.diameter*1000;c=np.asarray(pin.wire.center(pin,float(z[i])))*1000
+            radial=c-np.asarray(pin.center)*1000;radial/=np.linalg.norm(radial)
+            tangent=np.array([-radial[1],radial[0]])
+            # Rotate the close-up with the wire so all phases have the
+            # same view: pin below, clearance above, junction pockets left/right.
+            local=(xy-c)@np.column_stack((tangent,radial))
+            mask=np.linalg.norm(local[tri].mean(axis=1),axis=1)<2.5*w
+            poly=pin.solidSection(float(z[i]),10e-6)
+            outline=(np.asarray(poly.exterior.coords)*1000-c)@np.column_stack((tangent,radial))
+            for l,(values,label) in enumerate(((a,"Physical"),(b,"Target metric"))):
+                ax=axes[2*k+l,j]
+                pc=PolyCollection(local[tri[mask]],cmap=cm,norm=norm,edgecolors="0.28",linewidths=.26)
+                pc.set_array(values[mask]);ax.add_collection(pc)
+                ax.plot(*outline.T,color="#d66a29",lw=1.15)
+                ax.set(xlim=(-1.35*w,1.35*w),ylim=(-1.05*w,1.5*w),aspect="equal",
+                    xlabel="Tangential distance (mm)",ylabel="Radial distance (mm)",
+                    title=f"{pin.name} | {label} | z={z[i]*1000:.2f} mm")
+    fig.colorbar(ScalarMappable(norm=norm,cmap=cm),ax=axes.ravel(),label="Minimum internal triangle angle (deg; 60° ideal)",shrink=.7)
+    fig.suptitle("Wire-relative close-up | actual tip gap and pin–wire side pockets")
+    fig.savefig(path,dpi=145);plt.close(fig)
+
+
+def plotStaggerComparison(ringSearch,path):
+    """Matched-count candidate angle comparison, including rejected offsets."""
+    import matplotlib.pyplot as plt
+    entries=[(name,next((a["staggerComparison"] for a in reversed(rows) if "staggerComparison" in a),[])) for name,rows in ringSearch.items()]
+    if not any(rows for _,rows in entries):return
+    fig,axes=plt.subplots(len(entries),2,figsize=(10,3.4*len(entries)),squeeze=False,layout="constrained")
+    for axs,(name,rows) in zip(axes,entries):
+        labels=[f'{a["stagger"]:.2f}/{a["inflationStagger"]:.2f}'+(" *" if a.get("selected") else "") for a in rows]
+        for ax,key,ylabel in ((axs[0],"regionalAngleDeviation","90th percentile metric angle deviation (deg)"),
+                              (axs[1],"sampledMetricQuality","Minimum sampled prism metric quality")):
+            for i,a in enumerate(rows):
+                if key in a:ax.bar(i,a[key],color="#18816c" if a.get("selected") else "#94a3b8")
+                else:ax.text(i,.05,"invalid",rotation=90,transform=ax.get_xaxis_transform(),ha="center",va="bottom",fontsize=9)
+            ax.set(xticks=np.arange(len(rows)),xticklabels=labels,xlabel="Gap / inflation offset (fraction of angular cell)",
+                ylabel=ylabel,title=name);ax.grid(axis="y",alpha=.25)
+    fig.suptitle("Matched-count stagger trials | * selected candidate")
+    fig.savefig(path,dpi=145);plt.close(fig)

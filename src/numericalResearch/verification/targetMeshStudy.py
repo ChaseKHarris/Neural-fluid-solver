@@ -8,7 +8,7 @@ import numpy as np
 from numericalResearch.meshing.gapResolution import gapAudit
 from numericalResearch.meshing.gapPlots import plotGapPlanes,plotGapCounts
 from numericalResearch.meshing.targetMeshPlots import (plotMetricPlanes,plotMetricHotspots,
-    plotQualityDistributions,plotInflationDetail,plotMeshTrends)
+    plotQualityDistributions,plotInflationDetail,plotMeshTrends,plotWireTriangleAngles,plotStaggerComparison)
 from .coolingCase import CoolingCase,meshCandidates
 from numericalResearch.meshing.triangleAngles import meshTriangleAudit
 
@@ -52,7 +52,7 @@ def renderReadme(folder: Path,report: dict) -> None:
                 lines.append(f'| {p["requestedSurface"]} | {p["layers"]} | {um(p["firstHeight"])} | {um(p.get("actualFirstHeightMin"))} – {um(p.get("actualFirstHeightMax"))} | {um(p["totalThickness"])} | {um(p.get("actualThicknessMin"))} – {um(p.get("actualThicknessMax"))} |')
             lines.append("")
         for file,title in (("gapPlanes.png","Actual transverse planes and smallest gaps"),("inflationDetail.png","Near-wall node placement"),
-            ("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
+            ("wireTriangleAngles.png","Wire-relative physical and metric triangle angles"),("staggerComparison.png","Matched-count row offset comparison"),("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
             ("axialQuality.png","Axial quality distributions"),("gapCounts.png","Actual gap interval measurements")):
             if (folder/name/file).is_file():lines+=[f"### {title}","",f"![{title}]({name}/{file})",""]
     (folder/"README.md").write_text("\n".join(lines)+"\n")
@@ -83,6 +83,8 @@ def runMeshStudy(case: CoolingCase,output: Path,*,levels=None) -> dict:
             plotGapPlanes(mesh,row["gapAudit"],folder/"gapPlanes.png")
             plotGapCounts(row["gapAudit"],folder/"gapCounts.png")
             plotInflationDetail(mesh,geometry,folder/"inflationDetail.png")
+            plotWireTriangleAngles(mesh,geometry,folder/"wireTriangleAngles.png")
+            plotStaggerComparison(row["ringSearch"],folder/"staggerComparison.png")
             plotMetricPlanes(mesh,values,folder/"metricPlanes.png")
             row["hotspots"]=plotMetricHotspots(mesh,values,folder/"hotspots3D.png")
             plotQualityDistributions(mesh,values,folder/"axialQuality.png")
