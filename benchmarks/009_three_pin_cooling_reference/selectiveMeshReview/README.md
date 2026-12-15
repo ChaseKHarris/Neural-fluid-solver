@@ -60,3 +60,27 @@ python -u benchmarks/009_three_pin_cooling_reference/runAxialOrderComparison.py 
 ```
 
 The runner writes JSON, mesh archive and quality plots. No change to the production model or solver API has been made.
+
+
+## Measured protected interior-strip iteration (actual L0 mesh)
+
+Source: archived 27-plane L0 three-pin geometry, 63,342 nodes and 108,836 prisms. The first unconstrained relaxation was measured in Actions 49624874958. Three additional protected variants were executed locally on the downloaded exact source archive. The target metric axes, spacing, threshold 0.08, topology, physical boundary nodes and stationary core are unchanged. Wall distances are nearest distances to the original polygonal transverse boundary at the geometry planes, not true analytic wall-normal heights or a y+ verification.
+
+| Candidate | Failed cells | Minimum frozen q | Minimum scaled J | First-two-row wall-distance ratio range | Inflation 1 / 2 failures | Transition 1 / 2 failures |
+|---|---:|---:|---:|---|---|---|
+| Original | 825 | 0.0283463 | 0.406054 | 1 / 1 | 408 / 120 | 294 / 3 |
+| Unconstrained | 114 | 0.0517813 | 0.163818 | 0.8628–3.5613 | 99 / 15 | 0 / 0 |
+| Protected A | 285 | 0.0327033 | 0.381804 | 0.8655–1.2200 | 279 / 6 | 0 / 0 |
+| Protected B | 249 | 0.0347047 | 0.389472 | 0.8833–1.3400 | 243 / 6 | 0 / 0 |
+| Protected C (smoothed) | 327 | 0.0349839 | 0.406054 | 0.9617–1.3750 | 276 / 30 | 21 / 0 |
+
+B reduces failures by 69.8%, retaining 95.9% of the original minimum scaled Jacobian and both transition strips pass. C retains the original minimum scaled Jacobian but leaves more failures. All candidates have positive Bernstein bounds, unchanged cell counts and conserved volume to floating-point tolerance; all fail the original frozen-metric gate. Optimizers reached iteration limits, not a certified optimum. B is the leading protected candidate for inspection only, not production acceptance.
+
+Reproduce the trial and mesh-colored section plots using:
+
+```bash
+python -m pytest -q tests/testProtectedStripRelaxation.py
+python -u benchmarks/009_three_pin_cooling_reference/runProtectedStripStudy.py --archive targeted-mesh-three.zip --output protected-strip-results
+```
+
+The output includes raw geometry, per-trial JSON, matched transverse planes at three elevations and pin-wire junction detail plots. Metric plots use a common 0–0.25 colorbar with upper saturation and red outlines for q < 0.08; physical scaled Jacobian uses 0–1. The local protected-annulus regression passed. No additional CFD calculations were executed.
