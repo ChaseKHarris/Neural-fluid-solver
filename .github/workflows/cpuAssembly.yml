@@ -1,0 +1,41 @@
+name: CPU assembly verification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/execution.py'
+      - 'src/numericalResearch/solvers/assembly.py'
+      - 'src/numericalResearch/solvers/_assemblyKernels.py'
+      - 'src/numericalResearch/solvers/flowElements.py'
+      - 'tests/testAssembly.py'
+      - 'benchmarks/007_pod_wrapped_pin/compareAssembly.py'
+      - '.github/workflows/cpuAssembly.yml'
+  workflow_dispatch:
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev,amg,compiled]"
+      - name: Verify assembly and assembled flow
+        run: python -m pytest -q -s tests/testAssembly.py tests/testIncompressible.py tests/testHelicalPlanes.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testNonlinear.py tests/testLocalTransientLinear.py
+      - name: Compare warm assembly and two transient steps
+        run: python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assembly-comparison-${{ matrix.os }}
+          path: benchmarks/007_pod_wrapped_pin/assemblyComparison.json

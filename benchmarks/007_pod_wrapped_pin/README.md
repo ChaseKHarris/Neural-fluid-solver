@@ -193,3 +193,5 @@ a separate OUTPUT. The general solver defaults are unchanged. POD uses the
 original nonlinear iteration (no Anderson/inexact solves).
 
 Run `python -u benchmarks/007_pod_wrapped_pin/compareNonlinearSolvers.py` for a two-step comparison on the original smaller wrapped-pin mesh using identical Schur settings. It reports field differences and physical metrics against baseline, nonlinear map evaluations, linear iterations and wall time.
+
+CPU assembly comparison: install `pip install -e '.[compiled,amg]'` and run `python -u benchmarks/007_pod_wrapped_pin/compareAssembly.py`. Compares reference COO, cached CSR and compiled CPU kernels at 1/2/4 threads, with identical assembled matrices and two physical timesteps for the reference and compiled case. Cold JIT and warm assembly times are reported separately.
