@@ -4,7 +4,7 @@ Mesh policy is separate from geometry, mesh storage, plotting and CFD.
 The support rings are stationary for bundles and rotate rigidly for one
 centered pin. Shape and size are verified separately from flow convergence.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import product
 from time import perf_counter
 import numpy as np
@@ -95,111 +95,150 @@ class TargetedSweepMesher:
         best=None; audit=[]
         # Candidate generation does not enforce the isotropic 0.30 criterion
         # inside a thin, deliberately anisotropic wall layer.
-        for N in sorted(set(int(np.ceil(s.angularPoints*f/8))*8 for f in (1,1.25,1.5,2))):
-            radius=limit if rigid else min(reach+.65*(limit-reach),limit/(1+.55*2*np.pi/N))
-            if radius<=reach:continue
-            for nr in (rows,rows+2):
-                plan=TargetedRing(pin,profile,radius,N,nr,zones,s.angular,s.grading,s.chordTolerance,rigid=rigid)
-                base,target,_=plan.geometry(phases)
-                # Resolve the actual curved wall before spending cells on
-                # the gap. Check the wall chord midpoints at every design phase.
-                solid=pin.solidSection(0.,s.chordTolerance)
-                wall=base[:,0]
-                mid=(wall+np.roll(wall,-1,axis=1))/2-np.asarray(pin.center)
-                cp,ss=np.cos(phases)[:,None],np.sin(phases)[:,None]
-                local=np.stack((cp*mid[...,0]+ss*mid[...,1],-ss*mid[...,0]+cp*mid[...,1]),axis=-1)+pin.center
-                chordError=float(sh.distance(sh.points(local.reshape(-1,2)),solid.boundary).max())
-                if chordError>.8*s.quality.maxWallResidual:
-                    audit.append(dict(angularPoints=N,radialRows=nr,normalBlend=None,minTriangleQuality=None,wallChordError=chordError,valid=False))
-                    continue
-                tri=plan.triangles(np.arange((nr+1)*N).reshape(nr+1,N))
-                for blend in (1.,.75,.5,.25):
-                    xy=base+blend*(target-base)
-                    # No fallback to a zero-normal-offset strategy.
-                    qmin=min(float(elementQuality(x.reshape(-1,2),tri)["quality"].min()) for x in xy)
-                    positive=qmin>0
-                    if positive:
-                        # Reject actual interior nodes entering the faceted solid.
-                        solid=pin.solidSection(0.,s.chordTolerance)
-                        for p,phase in zip(xy,phases):
-                            c,ss=np.cos(phase),np.sin(phase)
-                            interior=(p[1:].reshape(-1,2)-pin.center)@np.array([[c,-ss],[ss,c]])+pin.center
-                            if np.any(sh.contains_xy(solid,*interior.T)):positive=False;break
-                    audit.append(dict(angularPoints=N,radialRows=nr,normalBlend=blend,minTriangleQuality=qmin,wallChordError=chordError,valid=bool(positive)))
-                    if not positive or qmin<.025:continue
-                    score=N*nr*(1+3*(1-blend))*(1+.02/max(qmin,.025))
-                    if best is None or score<best[0]:
-                        plan.blend=blend;best=(score,plan)
-                    break
-            if best is not None and best[1].blend>=.75:break
-        if best is None:raise RuntimeError(f"No positive targeted ring for {pin.name}; {len(audit)} candidates")
+        counts=sorted(set(int(np.ceil(s.angularPoints*f/8))*8 for f in (1,1.25,1.5,2)))
+        for biasScale in ((1.,) if rigid else (1.,.7,.4,.15)):
+            angular=replace(s.angular,wireBias=s.angular.wireBias*biasScale,wakeBias=s.angular.wakeBias*biasScale)
+            for N in counts:
+                radius=limit if rigid else min(reach+.65*(limit-reach),limit/(1+.55*2*np.pi/N))
+                if radius<=reach:continue
+                for nr in ((rows,rows+2) if rigid else (rows,rows+2,rows+4)):
+                    plan=TargetedRing(pin,profile,radius,N,nr,zones,angular,s.grading,s.chordTolerance,rigid=rigid)
+                    base,target,_=plan.geometry(phases)
+                    solid=pin.solidSection(0.,s.chordTolerance)
+                    wall=base[:,0]
+                    mid=(wall+np.roll(wall,-1,axis=1))/2-np.asarray(pin.center)
+                    cp,ss=np.cos(phases)[:,None],np.sin(phases)[:,None]
+                    local=np.stack((cp*mid[...,0]+ss*mid[...,1],-ss*mid[...,0]+cp*mid[...,1]),axis=-1)+pin.center
+                    chordError=float(sh.distance(sh.points(local.reshape(-1,2)),solid.boundary).max())
+                    if chordError>.8*s.quality.maxWallResidual:
+                        audit.append(dict(angularPoints=N,radialRows=nr,biasScale=biasScale,normalBlend=None,minTriangleQuality=None,wallChordError=chordError,valid=False))
+                        continue
+                    tri=plan.triangles(np.arange((nr+1)*N).reshape(nr+1,N))
+                    for blend in (1.,.85,.7,.5,.25):
+                        xy=base+blend*(target-base)
+                        qmin=min(float(elementQuality(x.reshape(-1,2),tri)["quality"].min()) for x in xy)
+                        positive=qmin>0
+                        if positive:
+                            for p,phase in zip(xy,phases):
+                                c,ss=np.cos(phase),np.sin(phase)
+                                interior=(p[1:].reshape(-1,2)-pin.center)@np.array([[c,-ss],[ss,c]])+pin.center
+                                if np.any(sh.contains_xy(solid,*interior.T)):positive=False;break
+                        audit.append(dict(angularPoints=N,radialRows=nr,biasScale=biasScale,normalBlend=blend,minTriangleQuality=qmin,wallChordError=chordError,valid=bool(positive)))
+                        # The search floor excludes near-degenerate 2D
+                        # triangles, not intentional anisotropic aspect ratio.
+                        # All final physical and metric gates are unchanged.
+                        if not positive or qmin<.004:continue
+                        plan.blend=blend
+                        metric=self._sampleRingMetric(plan,g,tri,xy)
+                        audit[-1]["sampledMetricQuality"]=metric
+                        score=N*nr*(1+4*(1-blend))*(1+.4*(1-biasScale))*(1+.08/max(metric,.001))
+                        # Prefer the candidate meeting the unchanged metric
+                        # gate, then the best cell-count/quality compromise.
+                        key=(metric<s.quality.minimumMetricQuality,score)
+                        if best is None or key<best[0]:
+                            best=(key,replace(plan))
+                        # Retain full-normal candidate when possible; for
+                        # a failed metric sample try a less abrupt transition.
+                        if metric>=s.quality.minimumMetricQuality:break
+                if best is not None and not best[0][0] and best[1].blend>=.85:break
+            if best is not None and (not best[0][0] or biasScale<=.4):break
+        if best is None:
+            validQ=[r["minTriangleQuality"] for r in audit if r["minTriangleQuality"] is not None]
+            raise RuntimeError(f"No positive targeted ring for {pin.name}; {len(audit)} candidates; best triangle q={max(validQ,default=-1.):.5g}")
         return best[1],audit
 
-    def _metricTargets(self,mesh,plans,blocks,coreCount):
-        """Prescribed design scales, not an edge-length fit to the generated mesh.
+    def _ringMetricTargets(self,plan,center,phase,strip,dz):
+        """Geometry-derived directional target lengths at local cell centers."""
+        p=center[:,:2]-plan.pin.center
+        theta=np.arctan2(p[:,1],p[:,0])
+        # _wall accepts arbitrary broadcast-compatible coordinate arrays.
+        r,_,normal,tags=plan._wall(theta,phase)
+        gap=plan.radius-r
+        L=plan.inflationLayers
+        near=strip<L
+        er=np.column_stack((np.cos(theta),np.sin(theta)))
+        et=np.column_stack((-np.sin(theta),np.cos(theta)))
+        radialPosition=np.linalg.norm(p,axis=1)
+        normalSize=gap/plan.rows
+        H=np.full(len(center),0.)
+        for zone in plan.zones:
+            selected=tags==zone.surface
+            j=np.minimum(strip,zone.layers-1)
+            target=zone.firstHeight*zone.growth**j
+            normalSize=np.where(selected&near,target,normalSize)
+            H=np.where(selected,zone.distances[-1],H)
+        # Gap rows have their own radial length scale and a less
+        # aggressive metric than the wall-normal blocks.
+        offsets=plan.grading.fractions(plan.rows-L,plan.rigid)
+        k=np.clip(strip-L,0,len(offsets)-2)
+        normalSize=np.where(near,normalSize,np.maximum(gap-H,.05*gap)*(offsets[k+1]-offsets[k]))
+        origin=plan.pin.wire.angle(0.) if plan.pin.wire else 0.
+        hand=plan.pin.wire.handedness if plan.pin.wire else 1
+        kappa=hand*2*np.pi/plan.pin.wire.pitchLength if plan.pin.wire else 0.
+        # Wall-normal basis must follow the 3D screw surface, not just
+        # the XY polygon normal. A thin layer may legitimately translate
+        # by many layer heights between axial stations.
+        n2=np.where(near[:,None],normal,er)
+        derivative=plan.angular.derivative(theta,phase+origin,hand)
+        taper=np.clip((strip-L+.5)/(plan.rows-L),0.,1.)
+        thetaRate=np.full(len(center),kappa) if plan.rigid else kappa*(1-derivative)*(1-taper)
+        # At constant local ray: r_theta=-r*n·e_theta/(n·e_r).
+        dotR=np.maximum(np.sum(normal*er,axis=1),.12)
+        rTheta=-r*np.sum(normal*et,axis=1)/dotR
+        radialRate=rTheta*(thetaRate-kappa)*(1-taper)
+        sweepRate=radialRate[:,None]*er+(radialPosition*thetaRate)[:,None]*et
+        basis,nscale,zscale=sweptMetricBasis(n2,sweepRate)
+        axes=basis
+        spacing=np.empty((len(center),3))
+        spacing[:,0]=np.maximum(normalSize/nscale,1e-8)
+        angularScale=np.where(plan.rigid,derivative,derivative+(1-derivative)*taper)
+        arcFactor=np.where(near,1/dotR,1.)
+        tang=2*np.pi/plan.count*radialPosition*angularScale*arcFactor
+        spacing[:,1]=np.maximum(tang,1e-8)
+        spacing[:,2]=dz*zscale
+        return axes,spacing
 
-        Ring cells use requested normal layer thickness and local angular
-        target spacing; remaining gap rows use nominal radial extent per row.
-        The normal basis is obtained from the analytic contour ray, not the
-        element's edges. Stationary core uses an isotropic transverse target.
+    def _sampleRingMetric(self,plan,g,tri,xy):
+        """Test the same prescribed metric before choosing ring topology.
+
+        Sample one representative slab for rigid screw symmetry, or five
+        physical phase intervals for the moving neighborhoods. Full volume
+        quality is still checked independently after assembly.
         """
-        s=self.settings; z=np.asarray(mesh.metrics["axialPlaneCoordinates"])
-        nz=len(z)-1; ntri=mesh.cellCount//nz
-        center=mesh.points[mesh.cells].mean(axis=1)
+        n=xy.shape[1]*xy.shape[2]
+        dz=g.length/int(np.ceil(g.length/self.settings.axialSpacing))
+        starts=np.array([0.]) if plan.rigid else np.linspace(0.,g.length-dz,5)
+        wedge=np.column_stack((tri,tri+n))
+        strip=np.repeat(np.arange(plan.rows),2*plan.count)
+        minimum=1.
+        for z in starts:
+            phase=self._phases(plan.pin,[z,z+dz])
+            if plan.rigid:
+                ref=xy[0].reshape(-1,2); c,ss=np.cos(phase),np.sin(phase)
+                coord=np.stack((c[:,None]*ref[:,0]-ss[:,None]*ref[:,1],ss[:,None]*ref[:,0]+c[:,None]*ref[:,1]),axis=-1)
+            else:
+                coord=plan.coords(phase).reshape(2,n,2)
+            points=np.vstack((np.column_stack((coord[0],np.full(n,z))),np.column_stack((coord[1],np.full(n,z+dz)))))
+            center=points[wedge].mean(axis=1)
+            midPhase=np.full(len(tri),self._phases(plan.pin,[z+dz/2])[0])
+            axes,spacing=self._ringMetricTargets(plan,center,midPhase,strip,dz)
+            q=metricPrismQuality(points,wedge,axes,spacing)
+            minimum=min(minimum,float(q["metricQuality"].min()))
+        return minimum
+
+    def _metricTargets(self,mesh,plans,blocks,coreCount):
+        s=self.settings;z=np.asarray(mesh.metrics["axialPlaneCoordinates"])
+        nz=len(z)-1;center=mesh.points[mesh.cells].mean(axis=1)
         axes=np.broadcast_to(np.eye(3),(mesh.cellCount,3,3)).copy()
-        spacing=np.broadcast_to([s.coreSpacing*s.coreSizeFactor,s.coreSpacing*s.coreSizeFactor,s.axialSpacing],
+        dz=float((z[-1]-z[0])/nz)
+        spacing=np.broadcast_to([s.coreSpacing*s.coreSizeFactor,s.coreSpacing*s.coreSizeFactor,dz],
                                 (mesh.cellCount,3)).copy()
         zmid=(z[:-1]+z[1:])/2
         for plan,start,stop in blocks:
             ids=np.arange(start*nz,stop*nz)
-            p=center[ids,:2]-plan.pin.center
-            theta=np.arctan2(p[:,1],p[:,0])
             phase=self._phases(plan.pin,zmid)[np.arange(len(ids))%nz]
-            # _wall accepts arbitrary broadcast-compatible coordinate arrays.
-            r,_,normal,tags=plan._wall(theta,phase)
             strip=np.repeat(np.arange(plan.rows),2*plan.count*nz)
-            gap=plan.radius-r
-            L=plan.inflationLayers
-            near=strip<L
-            er=np.column_stack((np.cos(theta),np.sin(theta)))
-            et=np.column_stack((-np.sin(theta),np.cos(theta)))
-            radialPosition=np.linalg.norm(p,axis=1)
-            normalSize=gap/plan.rows
-            H=np.full(len(ids),0.)
-            for zone in plan.zones:
-                selected=tags==zone.surface
-                j=np.minimum(strip,zone.layers-1)
-                target=zone.firstHeight*zone.growth**j
-                normalSize=np.where(selected&near,target,normalSize)
-                H=np.where(selected,zone.distances[-1],H)
-            # Gap rows have their own radial length scale and a less
-            # aggressive metric than the wall-normal blocks.
-            offsets=plan.grading.fractions(plan.rows-L,plan.rigid)
-            k=np.clip(strip-L,0,len(offsets)-2)
-            normalSize=np.where(near,normalSize,np.maximum(gap-H,.05*gap)*(offsets[k+1]-offsets[k]))
-            origin=plan.pin.wire.angle(0.) if plan.pin.wire else 0.
-            hand=plan.pin.wire.handedness if plan.pin.wire else 1
-            kappa=hand*2*np.pi/plan.pin.wire.pitchLength if plan.pin.wire else 0.
-            # Wall-normal basis must follow the 3D screw surface, not just
-            # the XY polygon normal. A thin layer may legitimately translate
-            # by many layer heights between axial stations.
-            n2=np.where(near[:,None],normal,er)
-            derivative=plan.angular.derivative(theta,phase+origin,hand)
-            taper=np.clip((strip-L+.5)/(plan.rows-L),0.,1.)
-            thetaRate=np.full(len(ids),kappa) if plan.rigid else kappa*(1-derivative)*(1-taper)
-            # At constant local ray: r_theta=-r*n·e_theta/(n·e_r).
-            dotR=np.maximum(np.sum(normal*er,axis=1),.12)
-            rTheta=-r*np.sum(normal*et,axis=1)/dotR
-            radialRate=rTheta*(thetaRate-kappa)*(1-taper)
-            sweepRate=radialRate[:,None]*er+(radialPosition*thetaRate)[:,None]*et
-            basis,nscale,zscale=sweptMetricBasis(n2,sweepRate)
-            axes[ids]=basis
-            spacing[ids,0]=np.maximum(normalSize/nscale,1e-8)
-            angularScale=np.where(plan.rigid,derivative,derivative+(1-derivative)*taper)
-            arcFactor=np.where(near,1/dotR,1.)
-            tang=2*np.pi/plan.count*radialPosition*angularScale*arcFactor
-            spacing[ids,1]=np.maximum(tang,1e-8)
-            spacing[ids,2]=s.axialSpacing*zscale
+            axes[ids],spacing[ids]=self._ringMetricTargets(plan,center[ids],phase,strip,dz)
         return axes,spacing
 
     def generate(self,geometry: Domain) -> PrismMesh:
@@ -284,7 +323,7 @@ class TargetedSweepMesher:
             gapTarget=s.gapTarget,coreSizeFactor=s.coreSizeFactor,coreQuality=coreStats,
             boundaryLayerQualified=False,targetedMesh=True,
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
-                normalBlend=p.blend,wireBias=s.angular.wireBias,wakeBias=s.angular.wakeBias) for p in plans],
+                normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
             geometryRefinement="nested patch-specific offset contours and aligned columns; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,

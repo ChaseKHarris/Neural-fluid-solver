@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 from scipy.spatial import cKDTree
+from scipy.special import erf
 import shapely as sh
 from shapely.geometry import LineString
 from shapely.ops import nearest_points
@@ -17,17 +18,37 @@ class AngularDistribution:
     wakeBias: float = .16
     wakeOffset: float = .65  # radians, downstream of wire in screw coordinates
 
+    wireWidth: float = .35
+    wakeWidth: float = .55
+
     def __post_init__(self):
         if min(self.wireBias,self.wakeBias,self.wakeOffset)<0 or self.wireBias+self.wakeBias>=.85:
             raise ValueError("Angular map must remain monotone")
+        if min(self.wireWidth,self.wakeWidth)<=0:
+            raise ValueError("Angular concentration widths must be positive")
+
+    @staticmethod
+    def _bump(x: Array,width: float) -> tuple[Array,Array]:
+        """Periodic integral of a localized, zero-mean Gaussian concentration.
+
+        Unlike a global sine warp, this moves nodes only a modest angular
+        distance from their stationary addresses. That is important when an
+        inner ring must connect to a nonrotating multi-pin support ring.
+        """
+        x=(x+np.pi)%(2*np.pi)-np.pi
+        scale=width*np.sqrt(np.pi/2)
+        mean=scale*erf(np.pi/(np.sqrt(2)*width))/np.pi
+        integral=(scale*erf(x/(np.sqrt(2)*width))-mean*x)/(1-mean)
+        derivative=(np.exp(-.5*(x/width)**2)-mean)/(1-mean)
+        return integral,derivative
 
     def map(self,theta: Array,phase: Array,handedness: int=1) -> Array:
         x=theta-phase
-        return theta-self.wireBias*np.sin(x)-self.wakeBias*np.sin(x+handedness*self.wakeOffset)
+        return theta-self.wireBias*self._bump(x,self.wireWidth)[0]-self.wakeBias*self._bump(x+handedness*self.wakeOffset,self.wakeWidth)[0]
 
     def derivative(self,theta: Array,phase: Array,handedness: int=1) -> Array:
         x=theta-phase
-        return 1-self.wireBias*np.cos(x)-self.wakeBias*np.cos(x+handedness*self.wakeOffset)
+        return 1-self.wireBias*self._bump(x,self.wireWidth)[1]-self.wakeBias*self._bump(x+handedness*self.wakeOffset,self.wakeWidth)[1]
 
 
 @dataclass(frozen=True)
