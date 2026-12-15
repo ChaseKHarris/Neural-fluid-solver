@@ -50,6 +50,12 @@ Measured solve-time ratios: laminar 0.96×, prescribed SST 1.62×, transported S
 
 No complete refined trajectory or trained transient result is asserted. Small verification runs are not a substitute for the full case.
 
+## Measured spatial fields
+
+<!-- archived-field-gallery:start -->
+[Measured spatial field gallery](fieldGallery/README.md). The retained raw NPZ archives are available; the gallery is generated from those arrays, with no new CFD solve.
+<!-- archived-field-gallery:end -->
+
 ## Reproduce and inspect data
 
 ```bash

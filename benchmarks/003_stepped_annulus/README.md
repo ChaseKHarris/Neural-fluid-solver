@@ -54,7 +54,7 @@ L3→L4 at fixed 192 angular divisions: velocity field changes ≈7.5%; thermal-
 
 ![Heated wall temperature histories](graded/refined/next/plots/history-wallMean.svg)
 
-![Pressure loss histories](graded/refined/next/plots/history-pressure.svg)
+![Pressure loss histories](graded/refined/next/plots/history-dp.svg)
 
 ![Laminar versus SST velocity fields](graded/refined/next/plots/modelVelocityDifference.svg)
 

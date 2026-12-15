@@ -30,6 +30,12 @@ For transported SST, 129→257 planes changes peak wall rise 26.63% and thermal 
 
 These are offline compression and interpolation measurements, not predictive ROM solves. The direct numerical Galerkin study is [007](../007_pod_wrapped_pin/README.md).
 
+## Measured spatial fields
+
+<!-- archived-field-gallery:start -->
+[Measured spatial field gallery](fieldGallery/README.md). The retained raw NPZ archives are available; the gallery is generated from those arrays, with no new CFD solve.
+<!-- archived-field-gallery:end -->
+
 ## Reproduce and inspect data
 
 ```bash

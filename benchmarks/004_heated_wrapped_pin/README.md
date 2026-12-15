@@ -36,6 +36,12 @@ Laminar pressure change 0.63% on the last transverse pair; peak temperature cont
 
 Prescribed SST is a nonstandard frozen-closure comparison. All three numerical solves converged; the wall thermal resolution remains unqualified.
 
+## Measured spatial fields
+
+<!-- archived-field-gallery:start -->
+[Measured spatial field gallery](fieldGallery/README.md). The retained raw NPZ archives are available; the gallery is generated from those arrays, with no new CFD solve.
+<!-- archived-field-gallery:end -->
+
 ## Reproduce and inspect data
 
 ```bash
