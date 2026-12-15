@@ -64,3 +64,31 @@ def testSweptMetricBasis():
     np.testing.assert_allclose(np.linalg.det(axes),1.)
     np.testing.assert_allclose(axes[:,2,0],-np.sum(normal*sweep,axis=1)/nscale)
     np.testing.assert_allclose(axes[:,:,2],np.column_stack((sweep,np.ones(2)))/zscale[:,None])
+
+
+def testHalfCellStaggerEquilateral():
+    from numericalResearch.meshing.triangleAngles import triangleAngles
+    from numericalResearch.meshing.quality import elementQuality
+    h=np.sqrt(3)/2
+    aligned=np.array([[0.,0.],[1.,0.],[0.,h]])
+    staggered=np.array([[0.,0.],[1.,0.],[.5,h]])
+    np.testing.assert_allclose(triangleAngles(staggered),60.,atol=1e-12)
+    assert elementQuality(staggered,np.array([[0,1,2]]))["quality"][0]>.999
+    assert triangleAngles(aligned).min()<45.
+
+def testStaggerPreservesOffsetContours():
+    from numericalResearch.geometry.domainProfiles import bundleProfile
+    from numericalResearch.meshing.targetedRing import TargetedRing
+    from numericalResearch.meshing.radialPrisms import _radialProfile
+    from numericalResearch.meshing.targetedSweep import TargetedSweepMesher
+    case=CoolingCase(((1,1),));g=bundleProfile(case.geometry()[0]);pin=g.pins[0]
+    settings=meshCandidates(case)[0][1]
+    a=TargetedRing(pin,_radialProfile(pin,0.,settings.chordTolerance),g.duct.size,128,6,
+        TargetedSweepMesher(settings)._zones(pin),settings.angular,settings.grading,settings.chordTolerance,
+        rigid=True,stagger=0.,inflationStagger=0.)
+    b=replace(a,stagger=.5,inflationStagger=.5)
+    np.testing.assert_allclose(a.angles[0],b.angles[0])
+    np.testing.assert_allclose(a.angles[-1],b.angles[-1])
+    np.testing.assert_allclose(b.angles[1]-a.angles[1],np.pi/128)
+    np.testing.assert_allclose(a.coords([0.])[:,0],b.coords([0.])[:,0])
+    np.testing.assert_allclose(a.coords([0.])[:,-1],b.coords([0.])[:,-1])

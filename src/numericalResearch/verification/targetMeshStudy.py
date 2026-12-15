@@ -10,6 +10,7 @@ from numericalResearch.meshing.gapPlots import plotGapPlanes,plotGapCounts
 from numericalResearch.meshing.targetMeshPlots import (plotMetricPlanes,plotMetricHotspots,
     plotQualityDistributions,plotInflationDetail,plotMeshTrends)
 from .coolingCase import CoolingCase,meshCandidates
+from numericalResearch.meshing.triangleAngles import meshTriangleAudit
 
 
 def writeJson(path: Path,data: dict) -> None:
@@ -34,8 +35,14 @@ def renderReadme(folder: Path,report: dict) -> None:
         name=r["level"];lines+=[f"## {name}",""]
         if r.get("error"):lines+=[f"Generation/plot error: {r['error']}",""]
         if "rings" in r:
-            lines+=["| Pin | Angular nodes | Radial rows | Normal-offset blend |","|---|---:|---:|---:|"]
-            for p in r["rings"]:lines.append(f'| {p["pin"]} | {p["angularPoints"]} | {p["radialRows"]} | {p["normalBlend"]:.2f} |')
+            lines+=["| Pin | Angular nodes | Radial rows | Normal-offset blend | Gap / inflation stagger |","|---|---:|---:|---:|---:|"]
+            for p in r["rings"]:lines.append(f'| {p["pin"]} | {p["angularPoints"]} | {p["radialRows"]} | {p["normalBlend"]:.2f} | {p.get("rowStagger",0):.2f} / {p.get("inflationStagger",0):.2f} |')
+            lines.append("")
+        if r.get("triangleAngles"):
+            lines+=["| Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |",
+                     "|---|---:|---:|---:|"]
+            for region,a in r["triangleAngles"].items():
+                lines.append(f'| {region} | {fmt(a["physical"].get("minimumAngleP01"))} | {fmt(a["metric"].get("minimumAngleP01"))} | {fmt(a["metric"].get("nearlyEquilateralFraction"))} |')
             lines.append("")
         if r.get("inflation"):
             lines+=["| Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |",
@@ -70,6 +77,7 @@ def runMeshStudy(case: CoolingCase,output: Path,*,levels=None) -> dict:
                 axialQualitySearch=mesh.metrics["axialQualitySearch"],ringSearch=mesh.metrics["ringSearch"])
             print("TARGET_MESH",name,row["cells"],row["nodes"],row["meshAccepted"],row["quality"]["quality"]["min"],
                 row["quality"]["metricQuality"]["min"],row["quality"]["scaledJacobian"]["min"],row["wallResidualUm"],flush=True)
+            row["triangleAngles"]=meshTriangleAudit(mesh,geometry)
             row["gapAudit"]=gapAudit(mesh,geometry,settings.gapTarget)
             # Plot actual generated mesh even when it fails a shape gate.
             plotGapPlanes(mesh,row["gapAudit"],folder/"gapPlanes.png")

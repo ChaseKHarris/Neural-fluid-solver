@@ -19,8 +19,12 @@ class TargetedRing:
     chordTolerance: float
     rigid: bool=False
     blend: float=1.
+    stagger: float=.5
+    inflationStagger: float=.5
 
     def __post_init__(self):
+        if not 0<=self.stagger<=.5 or not 0<=self.inflationStagger<=.5:
+            raise ValueError("Row staggering must be between zero and half a cell")
         self._patchShapes=[self.pin.section(0.,self.chordTolerance)]
         self._names=[self.pin.name]
         if self.pin.wire:
@@ -54,7 +58,10 @@ class TargetedRing:
 
     @property
     def angles(self):
-        return np.broadcast_to(np.arange(self.count)[None,:]*2*np.pi/self.count,(self.rows+1,self.count))
+        row=np.arange(self.rows+1)
+        weight=np.where(row<=self.inflationLayers,self.inflationStagger,self.stagger)
+        shift=((row-self.rows)%2)*weight
+        return (np.arange(self.count)[None,:]+shift[:,None])*2*np.pi/self.count
 
     def _wall(self,theta,phase):
         local=theta-phase
@@ -88,8 +95,7 @@ class TargetedRing:
         biased=self.angular.map(theta,phase+origin,hand) if self.pin.wire else theta
         f=self.grading.fractions(self.rows,twoSided=self.rigid)[None,:,None]
         L=self.inflationLayers
-        # Aligned angular columns through every wall-normal offset layer.
-        # Only the gap/core transition needs to taper to the stationary ring.
+        # Staggered rows follow their own offset contours, tapering to the stationary core.
         taper=np.clip((np.arange(self.rows+1)-L)/(self.rows-L),0.,1.)[None,:,None]
         ray=biased if self.rigid else biased+(theta-biased)*taper
         r,d,_,tags=self._wall(ray,phase)

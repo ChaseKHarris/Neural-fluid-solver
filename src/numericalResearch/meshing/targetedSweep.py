@@ -21,6 +21,7 @@ from .radialPrisms import _radialProfile
 from .targetedSizing import AngularDistribution, GapGrading, WakeSizing, CoreGuideField
 from .targetedRing import TargetedRing
 from .metricQuality import metricPrismQuality, metricSummary, sweptMetricBasis
+from .triangleAngles import triangleAngles, transverseMetricTriangles, wireRegionMasks
 
 
 @dataclass(frozen=True)
@@ -59,12 +60,17 @@ class TargetedSweepSettings:
     wake: WakeSizing=field(default_factory=WakeSizing)
     quality: TargetMeshQuality=field(default_factory=TargetMeshQuality)
     maxElements: int=900_000
+    rowStagger: float=.5
+    inflationStagger: float=.5
+    optimizeStagger: bool=True
 
     def __post_init__(self):
         if self.gapTarget<2 or self.angularPoints<24 or self.inflationLayers<1 or self.maxElements<1:
             raise ValueError("Invalid target resolution")
         if not np.isfinite([self.axialSpacing,self.coreSpacing,self.coreSizeFactor,self.pinInflationThickness,self.wireInflationThickness,self.chordTolerance]).all() or min(self.axialSpacing,self.coreSpacing,self.pinInflationThickness,self.wireInflationThickness,self.chordTolerance)<=0 or self.coreSizeFactor<1:
             raise ValueError("Invalid target lengths")
+        if not 0<=self.rowStagger<=.5 or not 0<=self.inflationStagger<=.5:
+            raise ValueError("Stagger must be between zero and half a cell")
 
     def generate(self,geometry: Domain) -> PrismMesh:
         return TargetedSweepMesher(self).generate(geometry)
@@ -102,7 +108,7 @@ class TargetedSweepMesher:
                 radius=limit if rigid else min(reach+.65*(limit-reach),limit/(1+.55*2*np.pi/N))
                 if radius<=reach:continue
                 for nr in ((rows,rows+2) if rigid else (rows,rows+2,rows+4)):
-                    plan=TargetedRing(pin,profile,radius,N,nr,zones,angular,s.grading,s.chordTolerance,rigid=rigid)
+                    plan=TargetedRing(pin,profile,radius,N,nr,zones,angular,s.grading,s.chordTolerance,rigid=rigid,stagger=s.rowStagger,inflationStagger=s.inflationStagger)
                     base,target,_=plan.geometry(phases)
                     solid=pin.solidSection(0.,s.chordTolerance)
                     wall=base[:,0]
@@ -143,9 +149,55 @@ class TargetedSweepMesher:
                 if best is not None and not best[0][0] and best[1].blend>=.85:break
             if best is not None and (not best[0][0] or biasScale<=.4):break
         if best is None:
+            if s.optimizeStagger and s.rowStagger>0:
+                return TargetedSweepMesher(replace(s,rowStagger=.25,inflationStagger=.25,optimizeStagger=False))._plan(pin,g,limit,rigid)
             validQ=[r["minTriangleQuality"] for r in audit if r["minTriangleQuality"] is not None]
             raise RuntimeError(f"No positive targeted ring for {pin.name}; {len(audit)} candidates; best triangle q={max(validQ,default=-1.):.5g}")
-        return best[1],audit
+        selected=best[1]
+        if s.optimizeStagger:
+            selected,comparison=self._chooseStagger(selected,g,phases)
+            audit.append(dict(staggerComparison=comparison))
+        return selected,audit
+
+    def _chooseStagger(self,plan,g,phases):
+        """Compare offsets at identical node counts, angular bias and inflation blend."""
+        results=[];candidates=[];solid=plan.pin.solidSection(0.,plan.chordTolerance)
+        for gap,wall in sorted(set(((0.,0.),(.25,.25),(.5,.25),(.5,.5),(plan.stagger,plan.inflationStagger)))):
+            trial=replace(plan,stagger=gap,inflationStagger=wall)
+            xy=trial.coords(phases)
+            tri=trial.triangles(np.arange((trial.rows+1)*trial.count).reshape(trial.rows+1,trial.count))
+            qmin=min(float(elementQuality(p.reshape(-1,2),tri)["quality"].min()) for p in xy)
+            row=dict(stagger=gap,inflationStagger=wall,minimumTriangleQuality=qmin,valid=False)
+            results.append(row)
+            if qmin<=.004:continue
+            valid=True
+            for p,phase in zip(xy,phases):
+                c,ss=np.cos(phase),np.sin(phase)
+                interior=(p[1:-1].reshape(-1,2)-plan.pin.center)@np.array([[c,-ss],[ss,c]])+plan.pin.center
+                if np.any(sh.contains_xy(solid,*interior.T)):valid=False;break
+            if not valid:continue
+            metric=self._sampleRingMetric(trial,g,tri,xy)
+            # Compare transverse angle deviations near the wire over all
+            # sampled phases, without changing the prescribed metric scales.
+            values=[];physical=[]
+            for p,phase in zip(xy,phases):
+                pts=p.reshape(-1,2);cent=pts[tri].mean(axis=1)
+                zz=0. if not plan.pin.wire else phase/(plan.pin.wire.handedness*2*np.pi/plan.pin.wire.pitchLength)
+                mask=wireRegionMasks(plan.pin,float(zz),cent)["nearWire"]
+                if not mask.any():continue
+                strip=np.repeat(np.arange(plan.rows),2*plan.count)
+                axes,spacing=self._ringMetricTargets(trial,np.column_stack((cent,np.zeros(len(cent)))),np.full(len(cent),phase),strip,self.settings.axialSpacing)
+                a=triangleAngles(transverseMetricTriangles(np.column_stack((pts,np.zeros(len(pts)))),tri,axes,spacing))
+                values.extend(np.max(np.abs(a[mask]-60.),axis=1))
+                physical.extend(triangleAngles(pts[tri])[mask].min(axis=1))
+            deviation=float(np.quantile(values,.90)) if values else 60.
+            row.update(valid=True,sampledMetricQuality=metric,regionalAngleDeviation=deviation,
+                       regionalPhysicalMinAngleP01=float(np.quantile(physical,.01)) if physical else 0.)
+            failed=metric<self.settings.quality.minimumMetricQuality
+            candidates.append(((failed,deviation+12*(1-metric)-2*gap),trial,row))
+        if not candidates:return plan,results
+        _,selected,row=min(candidates,key=lambda v:v[0]);row["selected"]=True
+        return selected,results
 
     def _ringMetricTargets(self,plan,center,phase,strip,dz):
         """Geometry-derived directional target lengths at local cell centers."""
@@ -323,9 +375,10 @@ class TargetedSweepMesher:
             gapTarget=s.gapTarget,coreSizeFactor=s.coreSizeFactor,coreQuality=coreStats,
             boundaryLayerQualified=False,targetedMesh=True,
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
-                normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias) for p in plans],
+                normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias,
+                rowStagger=p.stagger,inflationStagger=p.inflationStagger) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
-            geometryRefinement="nested patch-specific offset contours and aligned columns; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
+            geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,
             gapGuidePaths=[] if guides is None else guides.gapPaths)
         return mesh
