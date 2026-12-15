@@ -20,7 +20,7 @@ Nonuniform wire-following angular placement; independent pin/wire normal-offset 
 
 The new mesh strategy tests staggered radial rows to improve triangle angles near the wire tip and pin–wire junction. Physical and anisotropic metric-space angles are reported independently. Half-cell staggering is preferred only when the sampled quality and geometry permit it.
 
-The bundle transition now uses constrained physical triangle optimization outside the protected inflation rows, with a minimum of four transition intervals. Matched-count optimization results and all quality gates are documented in the generated gallery. The single-pin rigid sweep is unchanged. [Previous staggered mesh evidence](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/0577b0d32e2456c6024a6c638350c508bf7b1c42/benchmarks/009_three_pin_cooling_reference/targetedMeshReview).
+The bundle transition now uses constrained physical triangle optimization outside the protected inflation rows, with the original cell-count targets, axial-coherent displacement and complete swept-prism checks. The four-transition-row experiment was rejected because it produced excessive cell counts without passing the shape gates. Matched-count optimization results and all quality gates are documented in the generated gallery. The single-pin rigid sweep is unchanged. [Previous staggered mesh evidence](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/0577b0d32e2456c6024a6c638350c508bf7b1c42/benchmarks/009_three_pin_cooling_reference/targetedMeshReview).
 
 <!-- targeted-mesh-review:start -->
 

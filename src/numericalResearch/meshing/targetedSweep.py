@@ -65,7 +65,7 @@ class TargetedSweepSettings:
     inflationStagger: float=.5
     optimizeStagger: bool=True
     arcStagger: bool=True
-    minimumBundleTransitionRows: int=4
+    minimumBundleTransitionRows: int=2
     transition: RingTransition=field(default_factory=RingTransition)
 
     def __post_init__(self):
@@ -167,43 +167,80 @@ class TargetedSweepMesher:
         if s.optimizeStagger:
             selected,comparison=self._chooseStagger(selected,g,phases)
             audit.append(dict(staggerComparison=comparison))
-        if not rigid and (s.transition.iterations or s.transition.contourBlend):
-            selected,comparison=self._chooseTransition(selected,g,phases)
-            audit.append(dict(transitionComparison=comparison))
         return selected,audit
 
-    def _chooseTransition(self,plan,g,phases):
-        """Matched-topology trial of constrained transition shape optimization.
+    def _optimizeSweptTransitions(self,sections,blocks,z,audits):
+        """Improve the existing *complete* sweep, with no new nodes or cells.
 
-        Keep the original candidate when optimization worsens the sampled
-        gate class. Otherwise prioritize the transition-strip lower tail
-        and metric quality. No change to the physical/metric acceptance gates.
+        The original topology and axial discretization are selected before
+        relocation. All candidate comparisons use every actual section and
+        slab, and the unchanged independent metric. A bad trial cannot
+        induce axial subdivision or larger ring counts.
         """
-        tri=plan.triangles(np.arange((plan.rows+1)*plan.count).reshape(plan.rows+1,plan.count))
-        start=2*plan.count*plan.inflationLayers
-        results=[];candidates=[]
-        for policy in (RingTransition(iterations=0),self.settings.transition,
-                       replace(self.settings.transition,contourBlend=.5)):
-            trial=replace(plan,transition=policy)
-            xy=trial.coords(phases)
-            q=np.stack([elementQuality(p.reshape(-1,2),tri)["quality"] for p in xy])
-            region=q[:,start:]
-            row=dict(iterations=policy.iterations,contourBlend=policy.contourBlend,
-                minimumTransitionQuality=float(region.min()),transitionQualityP01=float(np.quantile(region,.01)),
-                medianTransitionQuality=float(np.median(region)),minimumInflationQuality=float(q[:,:start].min()))
-            screen=self._sampleRingMetric(trial,g,tri,xy)
-            row.update(sampledMetricQuality=screen["metricQuality"],sampledScaledJacobian=screen["scaledJacobian"],
-                       sampledSkewness=screen["skewness"],positive=screen["positive"])
-            results.append(row)
-            if not screen["positive"] or np.any(q<=0):continue
-            quality=self.settings.quality
-            failed=(screen["metricQuality"]<quality.minimumMetricQuality or screen["scaledJacobian"]<quality.minimumScaledJacobian
-                    or screen["skewness"]>quality.maximumSkewness)
-            score=2*row["minimumTransitionQuality"]+row["transitionQualityP01"]+.25*row["medianTransitionQuality"]+screen["metricQuality"]
-            candidates.append(((failed,-score),trial,row))
-        if not candidates:return plan,results
-        _,selected,row=min(candidates,key=lambda p:p[0]);row["selected"]=True
-        return selected,results
+        s=self.settings
+        if not (s.transition.iterations or s.transition.contourBlend):return sections
+        nz=len(z)-1;dz=float((z[-1]-z[0])/nz)
+        for plan,ids in blocks:
+            if plan.rigid:continue
+            original=sections[:,ids.ravel(),:2].reshape(len(z),*ids.shape,2).copy()
+            tri=plan.triangles(np.arange(ids.size).reshape(ids.shape));n=ids.size
+            start=2*plan.count*plan.inflationLayers
+            shifts=plan.angles[:,0]/(2*np.pi/plan.count)
+            fractions=plan.grading.fractions(plan.rows-plan.inflationLayers,False)
+            strip=np.repeat(np.arange(plan.rows),2*plan.count*nz)
+            phase=self._phases(plan.pin,(z[:-1]+z[1:])/2)[np.arange(len(tri)*nz)%nz]
+            cellIds=(tri[:,None,:]+np.arange(nz)[None,:,None]*n).reshape(-1,3)
+            wedge=np.column_stack((cellIds,cellIds+n))
+            def evaluate(rows):
+                p=rows.reshape(len(z),n,2)
+                xyz=np.concatenate((p,np.broadcast_to(z[:,None,None],(len(z),n,1))),axis=-1).reshape(-1,3)
+                q=np.stack([elementQuality(x,tri)["quality"] for x in p]);region=q[:,start:]
+                center=xyz[wedge].mean(axis=1)
+                axes,spacing=self._ringMetricTargets(plan,center,phase,strip,dz)
+                v=metricPrismQuality(xyz,wedge,axes,spacing)
+                return dict(minimumTransitionQuality=float(region.min()),
+                    transitionQualityP01=float(np.quantile(region,.01)),medianTransitionQuality=float(np.median(region)),
+                    minimumInflationQuality=float(q[:,:start].min()),
+                    sampledMetricQuality=float(v["metricQuality"].min()),
+                    sampledScaledJacobian=float(v["scaledJacobian"].min()),
+                    sampledSkewness=float(v["skewness"].max()),
+                    positive=bool(np.all(v["minimumDeterminant"]>0) and np.all(q>0)))
+            base=evaluate(original)
+            base.update(iterations=0,contourBlend=0.,displacementBlend=0.)
+            results=[base];best=(0.,original,base)
+            quality=s.quality
+            def shapeGate(row):
+                return (row["positive"] and row["sampledMetricQuality"]>=quality.minimumMetricQuality
+                        and row["sampledScaledJacobian"]>=quality.minimumScaledJacobian
+                        and row["sampledSkewness"]<=quality.maximumSkewness)
+            def score(row):
+                return (2*row["minimumTransitionQuality"]+row["transitionQualityP01"]+.25*row["medianTransitionQuality"])
+            for policy in (s.transition,replace(s.transition,contourBlend=.5)):
+                target=policy.improve(original,tri,plan.inflationLayers,shifts,fractions)
+                displacement=policy.coherentDisplacement(target-original)
+                if not np.any(displacement):continue
+                for alpha in (1.,.5,.25,.125):
+                    trial=original+alpha*displacement
+                    row=evaluate(trial)
+                    row.update(iterations=policy.iterations,contourBlend=policy.contourBlend,displacementBlend=alpha)
+                    results.append(row)
+                    # Require the full swept shape gates to remain passed,
+                    # or for an already failed geometry prevent any substantial
+                    # deterioration of the independent 3D shape metrics.
+                    good=(row["positive"] and (not shapeGate(base) or shapeGate(row))
+                          and row["sampledMetricQuality"]>=.98*base["sampledMetricQuality"]
+                          and row["sampledScaledJacobian"]>=.98*base["sampledScaledJacobian"]
+                          and row["sampledSkewness"]<=min(1.,base["sampledSkewness"]+.002)
+                          and row["minimumTransitionQuality"]>=base["minimumTransitionQuality"]
+                          and row["transitionQualityP01"]>=base["transitionQualityP01"])
+                    if good:
+                        improvement=score(row)-score(base)
+                        if improvement>best[0]:best=(improvement,trial,row)
+                        break
+            _,chosen,row=best;row["selected"]=True
+            sections[:,ids.ravel(),:2]=chosen.reshape(len(z),-1,2)
+            audits[plan.pin.name].append(dict(transitionComparison=results,allAxialStations=True))
+        return sections
 
     def _chooseStagger(self,plan,g,phases):
         """Compare offsets at identical node counts, angular bias and inflation blend."""
@@ -410,6 +447,7 @@ class TargetedSweepMesher:
                 if minSJ>=s.quality.minimumScaledJacobian:best=(minSJ,z,sections);break
         if best is None:raise RuntimeError(f"No positive swept candidate within budget: {audit}")
         _,z,sections=best
+        if not rigid:sections=self._optimizeSweptTransitions(sections,blocks,z,audits)
         _,tags=g.clearance(sections[0][bd].mean(axis=1))
         inflation=[]
         for plan in plans:inflation.extend(plan.stats([0.] if rigid else self._phases(plan.pin,z[::max(1,len(z)//9)])))
@@ -430,7 +468,8 @@ class TargetedSweepMesher:
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
                 normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias,
                 rowStagger=p.stagger,inflationStagger=p.inflationStagger,arcStagger=p.arcStagger,
-                transitionIterations=p.transition.iterations,transitionContourBlend=p.transition.contourBlend) for p in plans],
+                transitionIterations=next((v["iterations"] for a in audits[p.pin.name] for v in a.get("transitionComparison",[]) if v.get("selected")),0),
+                transitionContourBlend=next((v["contourBlend"] for a in audits[p.pin.name] for v in a.get("transitionComparison",[]) if v.get("selected")),0.)) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
             geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; constrained transition optimization; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,

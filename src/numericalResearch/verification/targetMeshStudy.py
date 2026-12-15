@@ -41,11 +41,11 @@ def renderReadme(folder: Path,report: dict) -> None:
         if r.get("ringSearch"):
             entries=[(name,next((v["transitionComparison"] for v in reversed(a) if "transitionComparison" in v),[])) for name,a in r["ringSearch"].items()]
             if any(a for _,a in entries):
-                lines+=["| Pin | Transition iterations | Contour blend | Min transition q | p01 transition q | Sampled metric q | Selected |",
-                         "|---|---:|---:|---:|---:|---:|---|"]
+                lines+=["| Pin | Transition iterations | Contour blend | Displacement blend | Min transition q | p01 transition q | Sampled metric q | Selected |",
+                         "|---|---:|---:|---:|---:|---:|---:|---|"]
                 for pin,trials in entries:
                     for v in trials:
-                        lines.append(f'| {pin} | {v["iterations"]} | {v["contourBlend"]} | {fmt(v["minimumTransitionQuality"])} | {fmt(v["transitionQualityP01"])} | {fmt(v["sampledMetricQuality"])} | {v.get("selected",False)} |')
+                        lines.append(f'| {pin} | {v["iterations"]} | {v["contourBlend"]} | {v.get("displacementBlend",1.)} | {fmt(v["minimumTransitionQuality"])} | {fmt(v["transitionQualityP01"])} | {fmt(v["sampledMetricQuality"])} | {v.get("selected",False)} |')
                 lines.append("")
         if r.get("triangleAngles"):
             lines+=["| Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |",

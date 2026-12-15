@@ -102,3 +102,15 @@ class RingTransition:
                 if not pending.any():break
                 alpha*=.5
         return p.reshape(shape)
+
+
+    @staticmethod
+    def coherentDisplacement(displacement: Array) -> Array:
+        """Smooth the relocation along the sweep, never move fixed nodes.
+
+        Axial stations here are uniformly spaced. A normalized five-point
+        binomial stencil reduces section-to-section relocation jitter.
+        """
+        if len(displacement)<2:return displacement.copy()
+        pad=np.pad(displacement,((2,2),)+((0,0),)*(displacement.ndim-1),mode="edge")
+        return sum(w*pad[i:i+len(displacement)] for i,w in enumerate((1,4,6,4,1)))/16.
