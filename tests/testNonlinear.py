@@ -15,7 +15,7 @@ def test_anderson_accelerates_scaled_linear_fixed_point():
                                     startIteration=2), layout)
     # Different dimensions and physical units, same fixed point.
     target = np.array([1., 2., 1e5, -2e5])
-    contraction = np.array([.9, .8, .95, .7])
+    contraction = np.array([.6, .4, .7, .5])
     x = np.zeros(4)
     for i in range(1, 20):
         y = target+contraction*(x-target)
@@ -26,6 +26,19 @@ def test_anderson_accelerates_scaled_linear_fixed_point():
             break
     np.testing.assert_allclose(x,target,rtol=1e-6)
     assert i < 20
+
+
+def test_slow_contraction_rejects_unbounded_anderson_step():
+    layout = FieldLayout(dict(pressure=np.zeros(1)))
+    accelerator = AndersonAccelerator(AndersonSettings(enabled=True,startIteration=2),layout)
+    x=np.zeros(1)
+    for i in range(1,3):
+        y=.95*x+.05
+        scales=layout.scales(x,y)
+        trial=accelerator.propose(x,y,scales,1.,i)
+        assert trial is None  # exact extrapolation would be 20 times the Picard step
+        x=y
+    assert 0 < x[0] < 1
 
 
 def test_forcing_and_temporal_settings():
