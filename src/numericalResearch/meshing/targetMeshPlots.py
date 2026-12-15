@@ -195,3 +195,19 @@ def plotStaggerComparison(ringSearch,path):
                 ylabel=ylabel,title=name);ax.grid(axis="y",alpha=.25)
     fig.suptitle("Matched-count stagger trials | * selected candidate")
     fig.savefig(path,dpi=145);plt.close(fig)
+
+
+def plotTransitionComparison(ringSearch,path):
+    import matplotlib.pyplot as plt
+    entries=[(name,next((a["transitionComparison"] for a in reversed(rows) if "transitionComparison" in a),[])) for name,rows in ringSearch.items()]
+    if not any(rows for _,rows in entries):return
+    fig,axes=plt.subplots(len(entries),2,figsize=(10,3.4*len(entries)),squeeze=False,layout="constrained")
+    for axs,(name,rows) in zip(axes,entries):
+        labels=[f'{a["iterations"]} / {a["contourBlend"]:.1f}'+(" *" if a.get("selected") else "") for a in rows]
+        for ax,key,ylabel in ((axs[0],"minimumTransitionQuality","Worst physical triangle quality"),
+                              (axs[1],"transitionQualityP01","First-percentile physical triangle quality")):
+            ax.bar(np.arange(len(rows)),[a[key] for a in rows],color=["#18816c" if a.get("selected") else "#94a3b8" for a in rows])
+            ax.set(xticks=np.arange(len(rows)),xticklabels=labels,xlabel="Iterations / contour blend",ylabel=ylabel,title=name,ylim=(0,1))
+            ax.grid(axis="y",alpha=.25)
+    fig.suptitle("Matched-count transition optimization | fixed inflation and support rows | * selected")
+    fig.savefig(path,dpi=145);plt.close(fig)

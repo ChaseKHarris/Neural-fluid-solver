@@ -5,6 +5,7 @@ on:
       - 'src/numericalResearch/meshing/targeted*.py'
       - 'src/numericalResearch/meshing/metricQuality.py'
       - 'src/numericalResearch/meshing/triangleAngles.py'
+      - 'src/numericalResearch/meshing/ringTransition.py'
       - 'src/numericalResearch/meshing/targetMeshPlots.py'
       - 'src/numericalResearch/verification/targetMeshStudy.py'
       - 'src/numericalResearch/verification/coolingCase.py'
@@ -110,7 +111,7 @@ jobs:
               if actual:
                   r=next((r for r in reversed(actual) if r['meshAccepted']),actual[-1])
                   lines+=['',f"### Measured candidate {r['level']} (shape gate: {r['meshAccepted']})"]
-                  for f,title in [('gapPlanes.png','Actual transverse layers'),('inflationDetail.png','Near-wall nodes'),('wireTriangleAngles.png','Wire-relative triangle angles'),('staggerComparison.png','Matched-count stagger comparison'),('metricPlanes.png','Spatial quality metrics'),('hotspots3D.png','3D quality hotspots')]:
+                  for f,title in [('gapPlanes.png','Actual transverse layers'),('inflationDetail.png','Near-wall nodes'),('wireTriangleAngles.png','Wire-relative triangle angles'),('staggerComparison.png','Matched-count stagger comparison'),('transitionComparison.png','Transition strip optimization'),('metricPlanes.png','Spatial quality metrics'),('hotspots3D.png','3D quality hotspots')]:
                       if (review/r['level']/f).exists():lines+=['',f"![{title}](targetedMeshReview/{r['level']}/{f})"]
               lines+=['','[All levels and measured gap/inflation details](targetedMeshReview/README.md).','','<!-- targeted-mesh-review:end -->']
               p=dest/'README.md';s=p.read_text()

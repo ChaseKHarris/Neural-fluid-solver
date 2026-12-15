@@ -106,3 +106,32 @@ def testStaggeredReferenceOrientation():
     np.testing.assert_allclose(q["quality"],r["quality"])
     assert q["scaledJacobian"][0]>.99
     assert r["scaledJacobian"][0]<.1
+
+
+def testTransitionOptimizerKeepsInflationAndCoreFixed():
+    from numericalResearch.meshing.ringTransition import RingTransition
+    from numericalResearch.meshing.quality import elementQuality
+    N=32
+    angles=np.arange(N)*2*np.pi/N
+    rings=[]
+    for j,r in enumerate((1.,1.04,1.08,1.45,1.8)):
+        a=angles+(j%2)*np.pi/N
+        if j==3:a=a+.10*np.sin(3*a)
+        rings.append(r*np.column_stack((np.cos(a),np.sin(a))))
+    rows=np.asarray(rings)[None]
+    tri=[]
+    for j in range(4):
+        a=np.arange(j*N,(j+1)*N);b=a+N;aa=np.roll(a,-1);bb=np.roll(b,-1)
+        if j%2:tri.extend((np.column_stack((a,b,bb)),np.column_stack((a,bb,aa))))
+        else:tri.extend((np.column_stack((a,b,aa)),np.column_stack((b,bb,aa))))
+    tri=np.vstack(tri)
+    policy=RingTransition(iterations=24)
+    result=policy.improve(rows,tri,2,np.array([0.,.5,0.,.5,0.]),np.array([0.,.5,1.]))
+    np.testing.assert_array_equal(result[:,:3],rows[:,:3])
+    np.testing.assert_array_equal(result[:,-1],rows[:,-1])
+    before=elementQuality(rows.reshape(-1,2),tri)["quality"][4*N:]
+    after=elementQuality(result.reshape(-1,2),tri)["quality"][4*N:]
+    assert after.min()>before.min()
+    assert np.all(after>0)
+    batched=policy.improve(np.repeat(rows,2,axis=0),tri,2,np.array([0.,.5,0.,.5,0.]),np.array([0.,.5,1.]))
+    np.testing.assert_allclose(batched[0],result[0])

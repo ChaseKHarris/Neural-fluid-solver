@@ -20,6 +20,7 @@ from .inflation import InflationZone
 from .radialPrisms import _radialProfile
 from .targetedSizing import AngularDistribution, GapGrading, WakeSizing, CoreGuideField
 from .targetedRing import TargetedRing
+from .ringTransition import RingTransition
 from .metricQuality import metricPrismQuality, metricSummary, sweptMetricBasis
 from .triangleAngles import triangleAngles, transverseMetricTriangles, wireRegionMasks
 
@@ -64,12 +65,16 @@ class TargetedSweepSettings:
     inflationStagger: float=.5
     optimizeStagger: bool=True
     arcStagger: bool=True
+    minimumBundleTransitionRows: int=4
+    transition: RingTransition=field(default_factory=RingTransition)
 
     def __post_init__(self):
         if self.gapTarget<2 or self.angularPoints<24 or self.inflationLayers<1 or self.maxElements<1:
             raise ValueError("Invalid target resolution")
         if not np.isfinite([self.axialSpacing,self.coreSpacing,self.coreSizeFactor,self.pinInflationThickness,self.wireInflationThickness,self.chordTolerance]).all() or min(self.axialSpacing,self.coreSpacing,self.pinInflationThickness,self.wireInflationThickness,self.chordTolerance)<=0 or self.coreSizeFactor<1:
             raise ValueError("Invalid target lengths")
+        if self.minimumBundleTransitionRows<2:
+            raise ValueError('At least two bundle transition rows required')
         if not 0<=self.rowStagger<=.5 or not 0<=self.inflationStagger<=.5:
             raise ValueError("Stagger must be between zero and half a cell")
 
@@ -95,6 +100,7 @@ class TargetedSweepMesher:
         s=self.settings; profile=_radialProfile(pin,0.,s.chordTolerance); zones=self._zones(pin)
         rows=max(s.gapTarget if rigid else int(np.ceil(s.gapTarget/2))+s.inflationLayers,
                  s.inflationLayers+2)
+        if not rigid:rows=max(rows,s.inflationLayers+s.minimumBundleTransitionRows)
         rows+=rows%2  # wire-tip direction is present in the reference wall row
         reach=pin.radius+(pin.wire.protrusion if pin.wire else 0.)
         if limit<=reach:raise ValueError("No isolated support neighborhood")
@@ -161,7 +167,43 @@ class TargetedSweepMesher:
         if s.optimizeStagger:
             selected,comparison=self._chooseStagger(selected,g,phases)
             audit.append(dict(staggerComparison=comparison))
+        if not rigid and (s.transition.iterations or s.transition.contourBlend):
+            selected,comparison=self._chooseTransition(selected,g,phases)
+            audit.append(dict(transitionComparison=comparison))
         return selected,audit
+
+    def _chooseTransition(self,plan,g,phases):
+        """Matched-topology trial of constrained transition shape optimization.
+
+        Keep the original candidate when optimization worsens the sampled
+        gate class. Otherwise prioritize the transition-strip lower tail
+        and metric quality. No change to the physical/metric acceptance gates.
+        """
+        tri=plan.triangles(np.arange((plan.rows+1)*plan.count).reshape(plan.rows+1,plan.count))
+        start=2*plan.count*plan.inflationLayers
+        results=[];candidates=[]
+        for policy in (RingTransition(iterations=0),self.settings.transition,
+                       replace(self.settings.transition,contourBlend=.5)):
+            trial=replace(plan,transition=policy)
+            xy=trial.coords(phases)
+            q=np.stack([elementQuality(p.reshape(-1,2),tri)["quality"] for p in xy])
+            region=q[:,start:]
+            row=dict(iterations=policy.iterations,contourBlend=policy.contourBlend,
+                minimumTransitionQuality=float(region.min()),transitionQualityP01=float(np.quantile(region,.01)),
+                medianTransitionQuality=float(np.median(region)),minimumInflationQuality=float(q[:,:start].min()))
+            screen=self._sampleRingMetric(trial,g,tri,xy)
+            row.update(sampledMetricQuality=screen["metricQuality"],sampledScaledJacobian=screen["scaledJacobian"],
+                       sampledSkewness=screen["skewness"],positive=screen["positive"])
+            results.append(row)
+            if not screen["positive"] or np.any(q<=0):continue
+            quality=self.settings.quality
+            failed=(screen["metricQuality"]<quality.minimumMetricQuality or screen["scaledJacobian"]<quality.minimumScaledJacobian
+                    or screen["skewness"]>quality.maximumSkewness)
+            score=2*row["minimumTransitionQuality"]+row["transitionQualityP01"]+.25*row["medianTransitionQuality"]+screen["metricQuality"]
+            candidates.append(((failed,-score),trial,row))
+        if not candidates:return plan,results
+        _,selected,row=min(candidates,key=lambda p:p[0]);row["selected"]=True
+        return selected,results
 
     def _chooseStagger(self,plan,g,phases):
         """Compare offsets at identical node counts, angular bias and inflation blend."""
@@ -387,9 +429,10 @@ class TargetedSweepMesher:
             boundaryLayerQualified=False,targetedMesh=True,
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
                 normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias,
-                rowStagger=p.stagger,inflationStagger=p.inflationStagger,arcStagger=p.arcStagger) for p in plans],
+                rowStagger=p.stagger,inflationStagger=p.inflationStagger,arcStagger=p.arcStagger,
+                transitionIterations=p.transition.iterations,transitionContourBlend=p.transition.contourBlend) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
-            geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
+            geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; constrained transition optimization; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,
             gapGuidePaths=[] if guides is None else guides.gapPaths)
         return mesh

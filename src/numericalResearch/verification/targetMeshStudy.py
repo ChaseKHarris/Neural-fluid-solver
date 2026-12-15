@@ -8,7 +8,7 @@ import numpy as np
 from numericalResearch.meshing.gapResolution import gapAudit
 from numericalResearch.meshing.gapPlots import plotGapPlanes,plotGapCounts
 from numericalResearch.meshing.targetMeshPlots import (plotMetricPlanes,plotMetricHotspots,
-    plotQualityDistributions,plotInflationDetail,plotMeshTrends,plotWireTriangleAngles,plotStaggerComparison)
+    plotQualityDistributions,plotInflationDetail,plotMeshTrends,plotWireTriangleAngles,plotStaggerComparison,plotTransitionComparison)
 from .coolingCase import CoolingCase,meshCandidates
 from numericalResearch.meshing.triangleAngles import meshTriangleAudit
 
@@ -38,6 +38,15 @@ def renderReadme(folder: Path,report: dict) -> None:
             lines+=["| Pin | Angular nodes | Radial rows | Normal-offset blend | Gap / inflation stagger |","|---|---:|---:|---:|---:|"]
             for p in r["rings"]:lines.append(f'| {p["pin"]} | {p["angularPoints"]} | {p["radialRows"]} | {p["normalBlend"]:.2f} | {p.get("rowStagger",0):.2f} / {p.get("inflationStagger",0):.2f} |')
             lines.append("")
+        if r.get("ringSearch"):
+            entries=[(name,next((v["transitionComparison"] for v in reversed(a) if "transitionComparison" in v),[])) for name,a in r["ringSearch"].items()]
+            if any(a for _,a in entries):
+                lines+=["| Pin | Transition iterations | Contour blend | Min transition q | p01 transition q | Sampled metric q | Selected |",
+                         "|---|---:|---:|---:|---:|---:|---|"]
+                for pin,trials in entries:
+                    for v in trials:
+                        lines.append(f'| {pin} | {v["iterations"]} | {v["contourBlend"]} | {fmt(v["minimumTransitionQuality"])} | {fmt(v["transitionQualityP01"])} | {fmt(v["sampledMetricQuality"])} | {v.get("selected",False)} |')
+                lines.append("")
         if r.get("triangleAngles"):
             lines+=["| Region | Physical min angle p01 (deg) | Metric min angle p01 (deg) | Metric near-equilateral fraction |",
                      "|---|---:|---:|---:|"]
@@ -52,7 +61,7 @@ def renderReadme(folder: Path,report: dict) -> None:
                 lines.append(f'| {p["requestedSurface"]} | {p["layers"]} | {um(p["firstHeight"])} | {um(p.get("actualFirstHeightMin"))} – {um(p.get("actualFirstHeightMax"))} | {um(p["totalThickness"])} | {um(p.get("actualThicknessMin"))} – {um(p.get("actualThicknessMax"))} |')
             lines.append("")
         for file,title in (("gapPlanes.png","Actual transverse planes and smallest gaps"),("inflationDetail.png","Near-wall node placement"),
-            ("wireTriangleAngles.png","Wire-relative physical and metric triangle angles"),("staggerComparison.png","Matched-count row offset comparison"),("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
+            ("wireTriangleAngles.png","Wire-relative physical and metric triangle angles"),("staggerComparison.png","Matched-count row offset comparison"),("transitionComparison.png","Matched-count transition strip optimization"),("metricPlanes.png","Physical and metric quality, Jacobian, skew and aspect"),("hotspots3D.png","3D quality hotspots"),
             ("axialQuality.png","Axial quality distributions"),("gapCounts.png","Actual gap interval measurements")):
             if (folder/name/file).is_file():lines+=[f"### {title}","",f"![{title}]({name}/{file})",""]
     (folder/"README.md").write_text("\n".join(lines)+"\n")
@@ -86,6 +95,7 @@ def runMeshStudy(case: CoolingCase,output: Path,*,levels=None) -> dict:
             plotInflationDetail(mesh,geometry,folder/"inflationDetail.png")
             plotWireTriangleAngles(mesh,geometry,folder/"wireTriangleAngles.png")
             plotStaggerComparison(row["ringSearch"],folder/"staggerComparison.png")
+            plotTransitionComparison(row["ringSearch"],folder/"transitionComparison.png")
             plotMetricPlanes(mesh,values,folder/"metricPlanes.png")
             row["hotspots"]=plotMetricHotspots(mesh,values,folder/"hotspots3D.png")
             plotQualityDistributions(mesh,values,folder/"axialQuality.png")

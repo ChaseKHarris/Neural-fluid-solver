@@ -1,9 +1,10 @@
 """Conforming pin and exposed-wire patch blocks on a shared swept annulus."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import numpy as np
 import shapely as sh
 from .radialPrisms import _rayRadius
 from .targetedSizing import AngularDistribution,GapGrading
+from .ringTransition import RingTransition
 
 
 @dataclass
@@ -22,6 +23,7 @@ class TargetedRing:
     stagger: float=.5
     inflationStagger: float=.5
     arcStagger: bool=True
+    transition: RingTransition=field(default_factory=lambda:RingTransition(iterations=0))
 
     def __post_init__(self):
         if not 0<=self.stagger<=.5 or not 0<=self.inflationStagger<=.5:
@@ -161,7 +163,13 @@ class TargetedRing:
 
     def coords(self,phase):
         base,target,_=self.geometry(phase)
-        return base+self.blend*(target-base)
+        xy=base+self.blend*(target-base)
+        if self.transition.iterations or self.transition.contourBlend:
+            tri=self.triangles(np.arange((self.rows+1)*self.count).reshape(self.rows+1,self.count))
+            shifts=self.angles[:,0]/(2*np.pi/self.count)
+            f=self.grading.fractions(self.rows-self.inflationLayers,self.rigid)
+            xy=self.transition.improve(xy,tri,self.inflationLayers,shifts,f)
+        return xy
 
     def stats(self,phase):
         base,target,tags=self.geometry(phase)
@@ -192,8 +200,6 @@ class TargetedRing:
         strips=[]
         for j,(a,b) in enumerate(zip(ids[:-1],ids[1:])):
             aa,bb=np.roll(a,-1),np.roll(b,-1)
-            # Both triangles start with a wall-normal edge. The cyclic
-            # permutation preserves positive orientation and connectivity.
             # Canonical reference orientation: first edge lies on a row.
             # Cyclic permutations preserve the triangle and signed area.
             # For an anisotropic staggered triangle this aligns the
