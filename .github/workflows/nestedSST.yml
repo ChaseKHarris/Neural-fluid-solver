@@ -6,6 +6,8 @@ on:
       - 'src/numericalResearch/solvers/flowIteration.py'
       - 'src/numericalResearch/solvers/nonlinear.py'
       - 'tests/testNestedTurbulence.py'
+      - 'tests/testLinearReplay.py'
+      - 'src/numericalResearch/diagnostics/linearReplay.py'
       - 'benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py'
       - 'benchmarks/007_pod_wrapped_pin/runLocalTransient.py'
       - 'benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py'
@@ -27,7 +29,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -e ".[dev,amg,compiled]"
       - name: Verify original coupled gate and regression
-        run: python -m pytest -q -s tests/testNestedTurbulence.py tests/testNonlinear.py tests/testIncompressible.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testAssembly.py tests/testLocalTransientLinear.py
+        run: python -m pytest -q -s tests/testNestedTurbulence.py tests/testLinearReplay.py tests/testNonlinear.py tests/testIncompressible.py tests/testBlockSchur.py tests/testGlobalGalerkin.py tests/testAssembly.py tests/testLocalTransientLinear.py
       - name: Compare nested wrapped-pin trajectories
         run: |
           python - <<'PY'
@@ -55,11 +57,15 @@ jobs:
           import runpy
           m=runpy.run_path('benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py')
           report=m['run'](meshSettings=replace(m['MESH'],transverseLevels=0,axialFactor=1))
+          assert report['capturedSystems'] == 3
           for name,row in report['methods'].items():
               assert row['converged'],(name,row)
               assert row['trueResidual']<1e-8
               assert row['velocityRelativeDifference']<1e-6
               assert row['pressureRelativeDifference']<1e-6
+              assert len(row['solves'])==3
+              assert row['warmSeconds'] is not None
+              assert row['diagnostics']['systems']['momentum']['reusedSolves']>=1
           PY
       - name: Exercise local nested checkpoint workflow
         run: python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py

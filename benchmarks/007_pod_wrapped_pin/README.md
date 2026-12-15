@@ -255,8 +255,4 @@ Anderson. For a matched comparison of a difficult refined timestep, set
 MESH=B["MESH"], STEPS=1, CHECKPOINT to the accepted step000001.npz and
 PREVIOUS_CHECKPOINT to step000000.npz in localCPUTransientResults/cartesian.
 Each method uses exactly the same physical old-time state and predictor
-history. The second comparison defaults to the refined mesh, comparing
-Schur ILU and AMG at GMRES restarts 50, 100, 150, with an equal 600-iteration
-budget. Set CHECKPOINT to use the same difficult timestep; the measurement
-is a cold linear solve, not a prediction of preconditioner reuse speed.
-The local script retains ILU/restart 50 pending refined-mesh sensitivity.
+history. The second comparison defaults to the refined mesh, comparing Schur ILU and AMG at GMRES restarts 50, 100, 150, with an equal 600-iteration budget. It captures three successive actual momentum matrices from a strict Picard trajectory once, then replays the same changing systems for every configuration. Set CHECKPOINT to use the same difficult timestep. The first solve has a cold preconditioner and a common physical initial guess; subsequent solves reuse the factors and accepted linear solutions. The report includes per-system iterations, residuals, setup/Krylov time, warm/cold elapsed time and field agreement. CAPTURE_COUNT controls memory and capture cost. This is a linear replay, not an end-to-end transient speed prediction. The local script retains ILU/restart 50 pending refined-mesh sensitivity.
