@@ -21,6 +21,7 @@ class TargetedRing:
     blend: float=1.
     stagger: float=.5
     inflationStagger: float=.5
+    arcStagger: bool=True
 
     def __post_init__(self):
         if not 0<=self.stagger<=.5 or not 0<=self.inflationStagger<=.5:
@@ -82,6 +83,46 @@ class TargetedRing:
         tags=np.asarray(self._names)[distances.argmin(axis=0)].reshape(local.shape)
         return radius,direction,normal,tags
 
+    def _arcAngles(self,phase):
+        """Place the stagger by arc distance on the actual offset contour.
+
+        The angle midpoint of a curved wire-side segment is not generally
+        its physical midpoint. A five-sample inverse arc-length rule retains
+        the offset contour and does not add nodes. Wall and support rows
+        remain fixed.
+        """
+        theta=np.broadcast_to(self.angles,(len(phase),self.rows+1,self.count)).copy()
+        if not self.arcStagger:return theta
+        L=self.inflationLayers
+        origin=self.pin.wire.angle(0.) if self.pin.wire else 0.
+        hand=self.pin.wire.handedness if self.pin.wire else 1
+        step=2*np.pi/self.count
+        t=np.linspace(0.,1.,5)
+        for j in range(1,self.rows):
+            if (j-self.rows)%2==0:continue
+            fraction=self.inflationStagger if j<=L else self.stagger
+            if fraction==0:continue
+            raw=(np.arange(self.count)[None,:,None]+t[None,None,:])*step
+            biased=self.angular.map(raw,phase+origin,hand) if self.pin.wire else raw
+            taper=0. if self.rigid else np.clip((j-L)/(self.rows-L),0.,1.)
+            ray=biased+(raw-biased)*taper
+            local=ray-phase
+            r0=_rayRadius(local.ravel(),self.profile).reshape(local.shape)
+            ro=_rayRadius(local.ravel(),self._offsetProfiles[min(j,L)]).reshape(local.shape)
+            if j>L:
+                f=self.grading.fractions(self.rows-L,self.rigid)[j-L]
+                ro=ro+f*(self.radius-ro)
+            ro=np.minimum(ro,r0+.96*(self.radius-r0))
+            xy=ro[...,None]*np.stack((np.cos(ray),np.sin(ray)),axis=-1)
+            arc=np.concatenate((np.zeros((*xy.shape[:-2],1)),np.cumsum(np.linalg.norm(np.diff(xy,axis=-2),axis=-1),axis=-1)),axis=-1)
+            goal=arc[...,-1]*fraction
+            k=np.clip(np.sum(arc<=goal[...,None],axis=-1)-1,0,len(t)-2)
+            lo=np.take_along_axis(arc,k[...,None],axis=-1)[...,0]
+            hi=np.take_along_axis(arc,(k+1)[...,None],axis=-1)[...,0]
+            f=t[k]+(t[k+1]-t[k])*(goal-lo)/np.maximum(hi-lo,1e-30)
+            theta[:,j]=(np.arange(self.count)[None,:]+f)*step
+        return theta
+
     def geometry(self,phase):
         """Base and requested coordinates; exact wall and stationary outer support.
 
@@ -89,7 +130,7 @@ class TargetedRing:
         exposed patch are independent; the junction/core transition is blended.
         """
         phase=np.atleast_1d(phase)[:,None,None]
-        theta=np.broadcast_to(self.angles,(len(phase),self.rows+1,self.count))
+        theta=self._arcAngles(phase)
         origin=self.pin.wire.angle(0.) if self.pin.wire else 0.
         hand=self.pin.wire.handedness if self.pin.wire else 1
         biased=self.angular.map(theta,phase+origin,hand) if self.pin.wire else theta
@@ -153,6 +194,11 @@ class TargetedRing:
             aa,bb=np.roll(a,-1),np.roll(b,-1)
             # Both triangles start with a wall-normal edge. The cyclic
             # permutation preserves positive orientation and connectivity.
-            strips.append(np.vstack((np.column_stack((a,b,bb)),np.column_stack((bb,aa,a)))) if (j-self.rows)%2 else
-                          np.vstack((np.column_stack((a,b,aa)),np.column_stack((bb,aa,b)))))
+            # Canonical reference orientation: first edge lies on a row.
+            # Cyclic permutations preserve the triangle and signed area.
+            # For an anisotropic staggered triangle this aligns the
+            # equilateral-reference columns with tangential/normal axes,
+            # rather than arbitrarily starting on a diagonal.
+            strips.append(np.vstack((np.column_stack((b,bb,a)),np.column_stack((aa,a,bb)))) if (j-self.rows)%2 else
+                          np.vstack((np.column_stack((aa,a,b)),np.column_stack((b,bb,aa)))))
         return np.vstack(strips)

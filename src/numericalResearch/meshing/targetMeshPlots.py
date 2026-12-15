@@ -185,7 +185,7 @@ def plotStaggerComparison(ringSearch,path):
     if not any(rows for _,rows in entries):return
     fig,axes=plt.subplots(len(entries),2,figsize=(10,3.4*len(entries)),squeeze=False,layout="constrained")
     for axs,(name,rows) in zip(axes,entries):
-        labels=[f'{a["stagger"]:.2f}/{a["inflationStagger"]:.2f}'+(" *" if a.get("selected") else "") for a in rows]
+        labels=[f'{a["stagger"]:.2f}/{a["inflationStagger"]:.2f}'+(" arc" if a.get("arcStagger") else " ang")+(" *" if a.get("selected") else "") for a in rows]
         for ax,key,ylabel in ((axs[0],"regionalAngleDeviation","90th percentile metric angle deviation (deg)"),
                               (axs[1],"sampledMetricQuality","Minimum sampled prism metric quality")):
             for i,a in enumerate(rows):

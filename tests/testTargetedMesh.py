@@ -92,3 +92,17 @@ def testStaggerPreservesOffsetContours():
     np.testing.assert_allclose(b.angles[1]-a.angles[1],np.pi/128)
     np.testing.assert_allclose(a.coords([0.])[:,0],b.coords([0.])[:,0])
     np.testing.assert_allclose(a.coords([0.])[:,-1],b.coords([0.])[:,-1])
+
+
+def testStaggeredReferenceOrientation():
+    from numericalResearch.meshing.metricQuality import metricPrismQuality
+    # Same physical triangle, two cyclic orderings: mean ratio must be
+    # invariant, sampled scaled Jacobian depends on reference orientation.
+    p=np.array([[0.,0.,0.],[1.,0.,0.],[.5,.01,0.],[0.,0.,1.],[1.,0.,1.],[.5,.01,1.]])
+    axes=np.eye(3)[None];size=np.array([[1.,.01/(np.sqrt(3)/2),1.]])
+    q=metricPrismQuality(p,np.array([[0,1,2,3,4,5]]),axes,size)
+    r=metricPrismQuality(p,np.array([[2,0,1,5,3,4]]),axes,size)
+    np.testing.assert_allclose(q["metricQuality"],r["metricQuality"])
+    np.testing.assert_allclose(q["quality"],r["quality"])
+    assert q["scaledJacobian"][0]>.99
+    assert r["scaledJacobian"][0]<.1

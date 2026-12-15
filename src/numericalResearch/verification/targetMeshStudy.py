@@ -29,7 +29,7 @@ def renderReadme(folder: Path,report: dict) -> None:
             q.get("metricQuality",{}).get("min"),q.get("scaledJacobian",{}).get("min"),q.get("skewness",{}).get("max"),
             r.get("wallResidualUm"),f'{gap.get("targetsMet",0)}/{gap.get("probeCount",0)}',r.get("meshAccepted"))
         lines.append("| "+" | ".join(map(fmt,vals))+" |")
-    lines+=["","The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are independent of the target metric. Skewness = max absolute cosine between sampled equilateral-reference Jacobian columns (0 best). Metric mean ratio uses prescribed directional target sizes. No thermal convergence or wall-normal y+ qualification is claimed.",""]
+    lines+=["","The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are independent of the target metric. Skewness = max absolute cosine between sampled equilateral-reference Jacobian columns (0 best). Metric mean ratio uses prescribed directional target sizes. Ring prism reference columns now start on a same-row edge, consistently for every stagger variant; scaled Jacobian and Jacobian nonorthogonality are reference-orientation dependent and not directly comparable to the older diagonal-first ordering. Determinant, mean ratio and physical internal angles are invariant. No thermal convergence or wall-normal y+ qualification is claimed.",""]
     if (folder/"qualityTrends.png").exists():lines+=["## Mesh refinement quality trends","","![Mesh quality versus cell count](qualityTrends.png)",""]
     for r in report["levels"]:
         name=r["level"];lines+=[f"## {name}",""]
@@ -74,6 +74,7 @@ def runMeshStudy(case: CoolingCase,output: Path,*,levels=None) -> dict:
                 wallResidualUm=mesh.metrics["wallCentroidResidualMax"]*1e6,quality=mesh.metrics["targetMeshQuality"],
                 meshAccepted=bool(mesh.metrics["qualityTargetMet"]),rings=mesh.metrics["ringDesign"],
                 inflation=mesh.metrics["inflationZones"],coreQuality=mesh.metrics["coreQuality"],
+                prismReferenceOrientation=mesh.metrics.get("prismReferenceOrientation"),
                 axialQualitySearch=mesh.metrics["axialQualitySearch"],ringSearch=mesh.metrics["ringSearch"])
             print("TARGET_MESH",name,row["cells"],row["nodes"],row["meshAccepted"],row["quality"]["quality"]["min"],
                 row["quality"]["metricQuality"]["min"],row["quality"]["scaledJacobian"]["min"],row["wallResidualUm"],flush=True)

@@ -63,6 +63,7 @@ class TargetedSweepSettings:
     rowStagger: float=.5
     inflationStagger: float=.5
     optimizeStagger: bool=True
+    arcStagger: bool=True
 
     def __post_init__(self):
         if self.gapTarget<2 or self.angularPoints<24 or self.inflationLayers<1 or self.maxElements<1:
@@ -108,7 +109,7 @@ class TargetedSweepMesher:
                 radius=limit if rigid else min(reach+.65*(limit-reach),limit/(1+.55*2*np.pi/N))
                 if radius<=reach:continue
                 for nr in ((rows,rows+2) if rigid else (rows,rows+2,rows+4)):
-                    plan=TargetedRing(pin,profile,radius,N,nr,zones,angular,s.grading,s.chordTolerance,rigid=rigid,stagger=s.rowStagger,inflationStagger=s.inflationStagger)
+                    plan=TargetedRing(pin,profile,radius,N,nr,zones,angular,s.grading,s.chordTolerance,rigid=rigid,stagger=s.rowStagger,inflationStagger=s.inflationStagger,arcStagger=s.arcStagger)
                     base,target,_=plan.geometry(phases)
                     solid=pin.solidSection(0.,s.chordTolerance)
                     wall=base[:,0]
@@ -135,17 +136,20 @@ class TargetedSweepMesher:
                         # All final physical and metric gates are unchanged.
                         if not positive or qmin<.004:continue
                         plan.blend=blend
-                        metric=self._sampleRingMetric(plan,g,tri,xy)
-                        audit[-1]["sampledMetricQuality"]=metric
+                        screen=self._sampleRingMetric(plan,g,tri,xy)
+                        metric=screen["metricQuality"]
+                        audit[-1].update(sampledMetricQuality=metric,sampledScaledJacobian=screen["scaledJacobian"],sampledSkewness=screen["skewness"])
+                        if not screen["positive"]:continue
                         score=N*nr*(1+4*(1-blend))*(1+.4*(1-biasScale))*(1+.08/max(metric,.001))
                         # Prefer the candidate meeting the unchanged metric
                         # gate, then the best cell-count/quality compromise.
-                        key=(metric<s.quality.minimumMetricQuality,score)
+                        failed=(metric<s.quality.minimumMetricQuality or screen['scaledJacobian']<s.quality.minimumScaledJacobian or screen['skewness']>s.quality.maximumSkewness)
+                        key=(failed,score)
                         if best is None or key<best[0]:
                             best=(key,replace(plan))
                         # Retain full-normal candidate when possible; for
                         # a failed metric sample try a less abrupt transition.
-                        if metric>=s.quality.minimumMetricQuality:break
+                        if not failed:break
                 if best is not None and not best[0][0] and best[1].blend>=.85:break
             if best is not None and (not best[0][0] or biasScale<=.4):break
         if best is None:
@@ -162,12 +166,12 @@ class TargetedSweepMesher:
     def _chooseStagger(self,plan,g,phases):
         """Compare offsets at identical node counts, angular bias and inflation blend."""
         results=[];candidates=[];solid=plan.pin.solidSection(0.,plan.chordTolerance)
-        for gap,wall in sorted(set(((0.,0.),(.25,.25),(.5,.25),(.5,.5),(plan.stagger,plan.inflationStagger)))):
-            trial=replace(plan,stagger=gap,inflationStagger=wall)
+        for gap,wall,arc in sorted(set(((0.,0.,False),(.25,.25,True),(.5,.25,True),(.5,.5,False),(.5,.5,True),(plan.stagger,plan.inflationStagger,plan.arcStagger)))):
+            trial=replace(plan,stagger=gap,inflationStagger=wall,arcStagger=arc)
             xy=trial.coords(phases)
             tri=trial.triangles(np.arange((trial.rows+1)*trial.count).reshape(trial.rows+1,trial.count))
             qmin=min(float(elementQuality(p.reshape(-1,2),tri)["quality"].min()) for p in xy)
-            row=dict(stagger=gap,inflationStagger=wall,minimumTriangleQuality=qmin,valid=False)
+            row=dict(stagger=gap,inflationStagger=wall,arcStagger=arc,minimumTriangleQuality=qmin,valid=False)
             results.append(row)
             if qmin<=.004:continue
             valid=True
@@ -176,7 +180,9 @@ class TargetedSweepMesher:
                 interior=(p[1:-1].reshape(-1,2)-plan.pin.center)@np.array([[c,-ss],[ss,c]])+plan.pin.center
                 if np.any(sh.contains_xy(solid,*interior.T)):valid=False;break
             if not valid:continue
-            metric=self._sampleRingMetric(trial,g,tri,xy)
+            screen=self._sampleRingMetric(trial,g,tri,xy)
+            metric=screen["metricQuality"]
+            if not screen["positive"]:continue
             # Compare transverse angle deviations near the wire over all
             # sampled phases, without changing the prescribed metric scales.
             values=[];physical=[]
@@ -191,10 +197,11 @@ class TargetedSweepMesher:
                 values.extend(np.max(np.abs(a[mask]-60.),axis=1))
                 physical.extend(triangleAngles(pts[tri])[mask].min(axis=1))
             deviation=float(np.quantile(values,.90)) if values else 60.
-            row.update(valid=True,sampledMetricQuality=metric,regionalAngleDeviation=deviation,
+            row.update(valid=True,sampledMetricQuality=metric,sampledScaledJacobian=screen['scaledJacobian'],sampledSkewness=screen['skewness'],regionalAngleDeviation=deviation,
                        regionalPhysicalMinAngleP01=float(np.quantile(physical,.01)) if physical else 0.)
-            failed=metric<self.settings.quality.minimumMetricQuality
-            candidates.append(((failed,deviation+12*(1-metric)-2*gap),trial,row))
+            quality=self.settings.quality
+            failed=(metric<quality.minimumMetricQuality or screen['scaledJacobian']<quality.minimumScaledJacobian or screen['skewness']>quality.maximumSkewness)
+            candidates.append(((failed,deviation+12*(1-metric)+8*(1-screen['scaledJacobian'])-2*gap),trial,row))
         if not candidates:return plan,results
         _,selected,row=min(candidates,key=lambda v:v[0]);row["selected"]=True
         return selected,results
@@ -262,7 +269,7 @@ class TargetedSweepMesher:
         starts=np.array([0.]) if plan.rigid else np.linspace(0.,g.length-dz,5)
         wedge=np.column_stack((tri,tri+n))
         strip=np.repeat(np.arange(plan.rows),2*plan.count)
-        minimum=1.
+        minimum=1.;minSJ=1.;maxSkew=0.;positive=True
         for z in starts:
             phase=self._phases(plan.pin,[z,z+dz])
             if plan.rigid:
@@ -276,7 +283,10 @@ class TargetedSweepMesher:
             axes,spacing=self._ringMetricTargets(plan,center,midPhase,strip,dz)
             q=metricPrismQuality(points,wedge,axes,spacing)
             minimum=min(minimum,float(q["metricQuality"].min()))
-        return minimum
+            minSJ=min(minSJ,float(q["scaledJacobian"].min()))
+            maxSkew=max(maxSkew,float(q["skewness"].max()))
+            positive=positive and bool(np.all(q["minimumDeterminant"]>0))
+        return dict(metricQuality=minimum,scaledJacobian=minSJ,skewness=maxSkew,positive=positive)
 
     def _metricTargets(self,mesh,plans,blocks,coreCount):
         s=self.settings;z=np.asarray(mesh.metrics["axialPlaneCoordinates"])
@@ -373,10 +383,11 @@ class TargetedSweepMesher:
         mesh.targetMetricAxes=axes;mesh.targetMetricSpacing=spacing
         mesh.metrics.update(targetMeshQuality=summary,qualityTargetMet=s.quality.accepts(summary,mesh.metrics["wallCentroidResidualMax"]),
             gapTarget=s.gapTarget,coreSizeFactor=s.coreSizeFactor,coreQuality=coreStats,
+            prismReferenceOrientation="same-row edge first in ring triangles",
             boundaryLayerQualified=False,targetedMesh=True,
             ringDesign=[dict(pin=p.pin.name,angularPoints=p.count,radialRows=p.rows,supportRadius=p.radius,
                 normalBlend=p.blend,wireBias=p.angular.wireBias,wakeBias=p.angular.wakeBias,
-                rowStagger=p.stagger,inflationStagger=p.inflationStagger) for p in plans],
+                rowStagger=p.stagger,inflationStagger=p.inflationStagger,arcStagger=p.arcStagger) for p in plans],
             ringSearch=audits,axialQualitySearch=audit,
             geometryRefinement="nested patch-specific offset contours and quality-selected staggered rows; rigid screw sweep" if rigid else "nested phase-dependent patch offsets; stationary guided core",
             wakeGuidePaths=[] if guides is None else guides.wakePaths,
