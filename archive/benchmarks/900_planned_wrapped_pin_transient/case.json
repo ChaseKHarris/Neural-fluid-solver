@@ -1,6 +1,6 @@
 {
   "status": "planned",
-  "baseCase": "../shared/wrappedPin.json",
+  "baseCase": "../../../benchmarks/shared/wrappedPin.json",
   "physics": {
     "incompressible": true,
     "turbulence": true,

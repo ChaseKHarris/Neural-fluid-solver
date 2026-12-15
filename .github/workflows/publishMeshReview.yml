@@ -1,0 +1,87 @@
+name: publish measured cooling mesh galleries
+on:
+  workflow_run:
+    workflows: ["gap-resolved steady cooling mesh qualification"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed gap-resolved cooling workflow ID
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-cooling-mesh-galleries
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.conclusion != 'cancelled') }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify provenance and unchanged computational files
+        id: source
+        run: |
+          set -eu
+          case "$RUN_ID" in *[!0-9]*|'') exit 1;; esac
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > /tmp/cooling-run.json
+          python - <<'PY'
+          import json, os, subprocess
+          r=json.load(open('/tmp/cooling-run.json'))
+          assert r['name']=='gap-resolved steady cooling mesh qualification'
+          assert r['head_branch']=='main' and r['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']
+          assert r['status']=='completed' and r['conclusion']!='cancelled'
+          sha=r['head_sha']
+          # README/figure-only refactors must not invalidate numerical evidence.
+          paths=['src',':(glob)benchmarks/008_single_pin_cooling_reference/**/*.py',':(glob)benchmarks/009_three_pin_cooling_reference/**/*.py','pyproject.toml']
+          same=subprocess.run(['git','diff','--quiet',sha,'HEAD','--',*paths]).returncode==0
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write(f"compatible={str(same).lower()}\n")
+              f.write(f"sha={sha}\n")
+          print('Computational source unchanged:',same,'source:',sha)
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.source.outputs.compatible == 'true'
+        with:
+          pattern: mesh-review-*
+          path: generated-mesh-review
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+      - name: Publish existing measured files (never execute artifacts)
+        if: steps.source.outputs.compatible == 'true'
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -eu
+          python - <<'PY'
+          from pathlib import Path
+          import os, shutil
+          for name,case in [('single','008_single_pin_cooling_reference'),('three','009_three_pin_cooling_reference')]:
+              src=Path('generated-mesh-review')/('mesh-review-'+name)
+              if not (src/'README.md').is_file(): continue
+              dst=Path('benchmarks')/case/'review'
+              # Remove stale plot assets only inside this generated directory.
+              if dst.exists(): shutil.rmtree(dst)
+              dst.mkdir(parents=True)
+              for p in src.rglob('*'):
+                  if p.is_file() and not p.is_symlink() and p.suffix in {'.png','.json','.md'}:
+                      q=dst/p.relative_to(src)
+                      q.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(p,q)
+              readme=dst/'README.md'
+              readme.write_text(readme.read_text()+f"\nSource commit: `{os.environ['SOURCE_SHA']}`; workflow {os.environ['RUN_ID']}.\n")
+          PY
+          git add benchmarks/008_single_pin_cooling_reference/review benchmarks/009_three_pin_cooling_reference/review
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish measured cooling mesh galleries [skip ci]'
+          git push origin HEAD:main

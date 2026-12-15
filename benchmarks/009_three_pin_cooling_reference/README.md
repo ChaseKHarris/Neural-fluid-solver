@@ -1,11 +1,56 @@
-# Three-pin high-heat cooling reference
+# 009 — Three-pin triangular lattice: local cooling reference
 
-Independent triangular-lattice benchmark with addresses (1,1), (2,1), (2,2), a centered hexagonal duct and at least 180° of wire rotation. See the [complete physical setup, mesh qualification, wire-relative wall maps, velocity plots and Strouhal-based transient protocol](../008_single_pin_cooling_reference/README.md).
+**Active reference qualification.** The current gap-resolved steady study must pass mesh, conservation and local-cooling criteria before a transient reference can be accepted.
 
-Run `run.py` for steady mesh convergence first. Run `runTransient.py` only after a qualified steady mesh is available. Default heat flux is 250 kW/m². Results are not claimed until the numerical acceptance gates pass.
+## 1. Geometry and boundary conditions
 
-## Gap-counted mesh review (current development)
+![Three-pin triangular lattice at three wire phases, with boundary conditions](reviewFigures/setup.svg)
 
-[Measured mesh plots, gap counts, inflation dimensions and steady convergence README](review/README.md) is generated from actual runs and published by the verification workflow when results are available. The previous nested red-refinement description above is historical; the current single-pin benchmark uses a rigidly rotated staggered annulus with a fixed number of radial subdivisions, not global red refinement. The three-pin mesh uses separate stationary support neighborhoods with fixed angular connectivity and a graded central core. Four levels target 4, 6, 8, 10 gap intervals and 2, 3, 4, 5 radial inflation rows. Pin and wire total thickness targets are 120 and 50 µm, growth 1.35. These are initial sensitivity inputs, not qualified wall-normal layer dimensions. The three-pin ring search allocates at least half the target across each local ring and permits the stationary core target to be 1.5 times coarser. A fixed row count stretches as local clearance changes; it does not guarantee an exact full-gap count along every path. Measured shortest open gap probes at seven actual axial stations report length, intersected cell intervals, coincident nodes, largest interval, and target attainment. Contact/overlapping solids are not meshed as open gaps. Same-phase wires and 12.7 mm pin pitch do not constitute a wire-wire contact benchmark.
+| Pin / wire OD | Wire pitch / span | Inlet | Pin heat flux |
+|---|---|---|---:|
+| 7.62 / 1.50 mm | 50.8 / 25.4 mm | 0.8 m/s, 293.15 K | 250 kW/m² |
 
-Every generated level includes actual 2D plane plots with a shared 0–1 triangle-quality colorbar and annotated minimum-gap probe, a full 3D poor-cell plot (q ≥ 0.45 transparent unless the rendering budget requires an explicitly labelled lower threshold), gap-spacing plots, inflation audit and steady CFD plots where solved. Filtering is for visualization only. The generated review README embeds the plots; no example illustrations are presented as numerical results. Mesh and flow gates are unchanged. Gap and inflation target failures are visible and must be reviewed; the radial target is not a guarantee of wall-normal y+ or exact 10-cell spacing.
+Addresses (1,1), (2,1), (2,2); 12.7 mm pin pitch, hexagonal duct with 1.2 mm conservative envelope clearance. Water, 5% turbulence intensity, equal 0° initial phase, right-handed wire, no slip, adiabatic wire/duct and zero outlet traction. Constant-property single-phase approximation.
+
+## 2. Mesh controls and spatial quality
+
+| Level | Gap intervals requested | Pin/wire inflation rows | Pin/wire thickness |
+|---|---:|---:|---|
+| L0 | 4 | 2 | 120 / 50 µm |
+| L1 | 6 | 3 | 120 / 50 µm |
+| L2 | 8 | 4 | 120 / 50 µm |
+| L3 | 10 | 5 | 120 / 50 µm |
+
+Fixed-angular radial neighborhoods, stationary graded core with 1.5× core size factor; actual gaps audited at seven axial stations. Inflation growth 1.35; requested radial dimensions may be relaxed to preserve shape. Gap intersections and coincident node counts are distinct. Min prism q ≥ 0.30 and positive Jacobians required.
+
+### [Open the measured mesh gallery and quality plots →](review/README.md)
+
+The generated gallery embeds actual 2D node planes, 3D poor-quality cells with high-quality cells transparent, gap counts, radial inflation heights and quality metrics. It reports failed candidates, not just accepted ones.
+
+## 3. Steady convergence
+
+[Measured convergence plots and tables](review/README.md#steady-convergence) when available. Two consecutive increasing-resolution comparisons must pass 2% pressure and bulk rise, 5% peak wall rise, 10% near-wire/crossflow/vorticity/local wall field, and mass/energy imbalance below 10⁻⁶. No qualified mesh is implied by generating plots.
+
+## 4. Solver results
+
+[Measured steady velocity, vorticity and wire-relative wall maps](review/README.md). Wall-map vertical coordinate is angle from the local wire at elevation z; gray denotes unmeasured surface bins. Velocity plots use actual physical sections at several elevations. SST represents coherent URANS flow structures, not individually resolved turbulent eddies.
+
+The transient starts from the qualified steady state by default. Strouhal 0.2, 50 steps per estimated shedding cycle, nominal maximum dt = 170.45 µs after accounting for the 10% inlet modulation; steady near-wire speed can reduce it further. No transient result until the steady gate passes.
+
+## 5. Reproduction
+
+```bash
+python -m pip install -e '.[dev,amg,compiled]'
+python -u benchmarks/009_three_pin_cooling_reference/run.py
+```
+
+Then, only after mesh qualification:
+
+```bash
+python -u benchmarks/009_three_pin_cooling_reference/runTransient.py
+```
+
+[Measured gallery](review/README.md) · [Physical setup and previous development record](DETAILS.md) · [Steady workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49560598916)
+
+The current output folders are `steadyHighHeatResults` and `transientHighHeatResults`; the former contains the local `review/README.md` even if a study fails its convergence gate.
+
