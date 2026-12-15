@@ -25,7 +25,8 @@ import numpy as np
 from numericalResearch.solvers.incompressible import FlowState
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.solvers import (ReusedLinearSystems, ReuseSettings, SchurSettings,
-    AndersonSettings, InexactLinearSettings, TemporalPredictorSettings)
+    AndersonSettings, InexactLinearSettings, TemporalPredictorSettings,
+    TurbulenceIterationSettings)
 from numericalResearch.reduction.globalGalerkin import trainGlobal
 
 HERE=Path(__file__).resolve().parent
@@ -36,20 +37,24 @@ FLOW=replace(
     B["FLOW"],
     anderson=AndersonSettings(enabled=True, depth=4, startIteration=3),
     inexactLinear=InexactLinearSettings(enabled=True, maximumTolerance=1e-4),
-    temporalPredictor=TemporalPredictorSettings(enabled=True),
+    temporalPredictor=TemporalPredictorSettings(enabled=True,positivityPreserving=True),
+    turbulenceIteration=TurbulenceIterationSettings(
+        enabled=True,maxInnerIterations=10,tolerance=5e-4,relaxation=.85,
+        anderson=AndersonSettings(enabled=True,depth=4,startIteration=3),
+    ),
 )
 POD=B["POD"]
 REUSE=ReuseSettings(
     method="schur-gmres",
     maxCycles=12,
-    restart=50,
+    restart=50,  # compareMomentumSensitivity.py tests 50/100/150 and ILU/AMG
     warmStart=True,
     allowDirectFallback=False,
     console=True,
     schur=SchurSettings(pressureMethod="ilu"),
 )
 # Preserve the existing ILU reference checkpoints and independent timings.
-OUTPUT=HERE/"localCPUTransientResults"
+OUTPUT=HERE/"localNestedTransientResults"
 # Set to True only if you want to continue past a physically rejected step.
 CONTINUE_REJECTED=False
 # Export summary/plots by default, and optionally all raw checkpoint files.

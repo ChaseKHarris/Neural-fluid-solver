@@ -7,6 +7,7 @@ on:
       - 'src/numericalResearch/solvers/nonlinear.py'
       - 'tests/testNestedTurbulence.py'
       - 'benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py'
+      - 'benchmarks/007_pod_wrapped_pin/runLocalTransient.py'
       - 'benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py'
       - '.github/workflows/nestedSST.yml'
   workflow_dispatch:
@@ -60,6 +61,8 @@ jobs:
               assert row['velocityRelativeDifference']<1e-6
               assert row['pressureRelativeDifference']<1e-6
           PY
+      - name: Exercise local nested checkpoint workflow
+        run: python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

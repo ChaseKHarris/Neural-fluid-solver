@@ -19,3 +19,5 @@ benchmarks/007_pod_wrapped_pin/localCPUTransientResults*/
 
 benchmarks/007_pod_wrapped_pin/nestedTurbulenceComparison.json
 benchmarks/007_pod_wrapped_pin/momentumSensitivity.json
+
+benchmarks/007_pod_wrapped_pin/localNestedTransientResults*/

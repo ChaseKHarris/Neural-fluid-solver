@@ -230,3 +230,33 @@ request one Slurm task with 16 CPUs per task. No distributed MPI or GPU
 backend is implemented. A multi-rank launch is explicitly rejected.
 
 `python -u benchmarks/007_pod_wrapped_pin/checkLocalCPU.py` exercises the actual local script's full-order two-step checkpoint and restart workflow on the coarse mesh. It does not train or validate POD.
+
+
+### Nested SST convergence
+
+The local Mac script selects nested turbulence iteration, with up to ten
+SST map evaluations per momentum solve, inner tolerance 5e-4, safeguarded
+inner Anderson depth 4, and positivity-preserving temporal prediction.
+Momentum forcing is based on velocity/pressure updates; SST linear solves
+remain strict. The final state must pass the original coupled fixed-point
+gate at strict linear tolerance. The new output directory is
+localNestedTransientResults. Existing checkpoint directories are preserved;
+do not overwrite their manifests to mix algorithms.
+
+```bash
+python -u benchmarks/007_pod_wrapped_pin/compareNestedTurbulence.py
+python -u benchmarks/007_pod_wrapped_pin/compareMomentumSensitivity.py
+python -u benchmarks/007_pod_wrapped_pin/runLocalTransient.py
+```
+
+The first comparison defaults to the original smaller mesh, three timesteps,
+and compares the prior local nonlinear algorithm, nested Picard and nested
+Anderson. For a matched comparison of a difficult refined timestep, set
+MESH=B["MESH"], STEPS=1, CHECKPOINT to the accepted step000001.npz and
+PREVIOUS_CHECKPOINT to step000000.npz in localCPUTransientResults/cartesian.
+Each method uses exactly the same physical old-time state and predictor
+history. The second comparison defaults to the refined mesh, comparing
+Schur ILU and AMG at GMRES restarts 50, 100, 150, with an equal 600-iteration
+budget. Set CHECKPOINT to use the same difficult timestep; the measurement
+is a cold linear solve, not a prediction of preconditioner reuse speed.
+The local script retains ILU/restart 50 pending refined-mesh sensitivity.

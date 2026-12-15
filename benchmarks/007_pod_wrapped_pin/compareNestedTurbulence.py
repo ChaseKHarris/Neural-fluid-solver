@@ -16,7 +16,7 @@ from numericalResearch.solvers import (
 )
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.execution import ExecutionSettings
-from numericalResearch.solvers import TurbulenceIterationSettings
+from numericalResearch.solvers import TurbulenceIterationSettings,FlowState
 
 HERE=Path(__file__).resolve().parent
 B=runpy.run_path(str(HERE/"runTransient.py"))
@@ -24,6 +24,8 @@ MESH=replace(B["MESH"],transverseLevels=0,axialFactor=1)
 FLOW=B["FLOW"]
 DT=.001
 STEPS=3
+CHECKPOINT=None  # HERE/"localCPUTransientResults/cartesian/step000001.npz"
+PREVIOUS_CHECKPOINT=None  # optional earlier accepted state (step000000 is valid)
 OUTPUT=HERE/"nestedTurbulenceComparison.json"
 LINEAR=ReuseSettings(method="schur-gmres",restart=50,maxCycles=12,
                       schur=SchurSettings(pressureMethod="ilu"))
@@ -41,23 +43,41 @@ CASES={
 }
 
 
+def loadCheckpoint(path,solver,allowInitial=False):
+    with np.load(path) as d:
+        row=json.loads(str(d['row']))
+        state=FlowState(**{k:d[k] for k in ('velocity','pressure','temperature','k','omega')},
+                        time=float(d['time']),meshId=str(d['meshId']))
+        if not row.get('accepted',False) and not (allowInitial and state.time==0. and not row):
+            raise ValueError('Use an accepted physical checkpoint or the original initial state as previous')
+        if state.meshId!=solver.meshId:
+            raise ValueError('Checkpoint and benchmark meshes differ')
+        return state
+
+
 def run(meshSettings=MESH,cases=CASES,dt=DT,steps=STEPS,
-        linear=LINEAR,output=OUTPUT,execution=ExecutionSettings.sharedMemory(assemblyThreads=2)):
+        linear=LINEAR,output=OUTPUT,execution=ExecutionSettings.sharedMemory(assemblyThreads=2),
+        checkpoint=CHECKPOINT,previousCheckpoint=PREVIOUS_CHECKPOINT):
     with execution.activate():
-        return _run(meshSettings,cases,dt,steps,linear,output,execution)
+        return _run(meshSettings,cases,dt,steps,linear,output,execution,checkpoint,previousCheckpoint)
 
 
-def _run(meshSettings,cases,dt,steps,linear,output,execution):
+def _run(meshSettings,cases,dt,steps,linear,output,execution,checkpoint,previousCheckpoint):
     reference=[]
-    report={"dt":dt,"steps":steps,"cases":{}}
+    report={"dt":dt,"steps":steps,"cases":{},"checkpoint":str(checkpoint) if checkpoint else None,
+            "previousCheckpoint":str(previousCheckpoint) if previousCheckpoint else None}
+    if previousCheckpoint is not None and checkpoint is None:
+        raise ValueError("Previous checkpoint requires a current checkpoint")
     for name,settings in cases.items():
         print("NONLINEAR_CASE",name,flush=True)
         model,solver,initial,physical=B["prepare"](meshSettings,settings,execution=execution)
         backend=ReusedLinearSystems(linear,velocityUnknowns=solver.fe.n*solver.fe.dim)
         solver.linearReducer=backend
         solver.progress=SolverProgress(console=False)
-        state=solver.initial(**initial)
-        previous=None
+        state=solver.initial(**initial) if checkpoint is None else loadCheckpoint(checkpoint,solver)
+        previous=None if previousCheckpoint is None else loadCheckpoint(previousCheckpoint,solver,allowInitial=True)
+        if previous is not None and not previous.time<state.time:
+            raise ValueError('Previous checkpoint must precede current checkpoint')
         rows=[]
         report["mesh"]={k:solver.fe.mesh.metrics[k] for k in ("nodes","prisms","minimumPrismQuality")}
         for i in range(steps):

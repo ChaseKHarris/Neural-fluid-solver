@@ -77,6 +77,8 @@ class TurbulenceIteration:
         for accepting an outer iteration.
         """
         s=self.settings
+        if self.solver.progress is not None:
+            self.solver.progress.emit('SST inner','outer iteration',outerIteration)
         layout=FieldLayout(fields)
         accelerator=AndersonAccelerator(s.anderson,layout)
         current={k:v.copy() for k,v in fields.items()}
