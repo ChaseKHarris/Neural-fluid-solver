@@ -99,3 +99,11 @@ python -u benchmarks/008_single_pin_cooling_reference/runTransient.py
 
 Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers use `steadyTargetedResults` and `transientTargetedResults`. Earlier gap-controlled studies remain separate.
 
+
+<!-- hybrid-mesh:start -->
+
+## Hybrid hex/wedge mesh feasibility
+
+[Hybrid mesh-only review](hybridMeshReview/README.md). Recombination preserves the qualified or preliminary source prism nodes. No mixed-element CFD solver is enabled.
+
+<!-- hybrid-mesh:end -->

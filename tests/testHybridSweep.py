@@ -27,3 +27,13 @@ def testConformingRingAndAssembly():
     assert m.report["reduction"]==.5
     result=benchmarkAssembly(cells,m,repeats=2)
     np.testing.assert_allclose(result["prism"]["linearDiffusionEnergy"],result["hybrid"]["linearDiffusionEnergy"])
+
+
+def testQuadraticFaceLinearPrecision():
+    from numericalResearch.meshing.curvedWall import quad8Shape
+    p=np.array([[-1.,-1.],[1.,-1.],[1.,1.],[-1.,1.],[0.,-1.],[1.,0.],[0.,1.],[-1.,0.]])
+    for i,(r,s) in enumerate(p):
+        np.testing.assert_allclose(quad8Shape(r,s),np.eye(8)[i])
+    q=quad8Shape(.31,-.43)
+    np.testing.assert_allclose(q.sum(),1.)
+    np.testing.assert_allclose(q@p,[.31,-.43])
