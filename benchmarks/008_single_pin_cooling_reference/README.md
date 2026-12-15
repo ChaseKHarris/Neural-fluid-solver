@@ -24,10 +24,10 @@ Nonuniform wire-following angular placement; independent pin/wire normal-offset 
 
 | Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |
 |---|---:|---:|---:|---:|---|
-| L0 | 16640 | 0.07696 | 0.00827 | 0.15651 | False |
-| L1 | 30720 | 0.07042 | 0.0043 | 0.12044 | False |
-| L2 | 93568 | 0.046 | 0.00292 | 0.06892 | False |
-| L3 | 182400 | 0.06546 | 0.00315 | 0.10162 | False |
+| L0 | 13312 | 0.06625 | 0.07645 | 0.25323 | False |
+| L1 | 30720 | 0.05193 | 0.07055 | 0.22408 | False |
+| L2 | 71552 | 0.06985 | 0.05657 | 0.28648 | False |
+| L3 | 145920 | 0.06722 | 0.06555 | 0.26696 | False |
 
 ![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)
 

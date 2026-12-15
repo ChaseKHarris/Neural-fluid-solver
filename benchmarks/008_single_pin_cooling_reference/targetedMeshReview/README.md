@@ -4,10 +4,10 @@
 
 | Level | Prisms | Nodes | Stations | Min physical q | Min metric q | Min scaled J | Max skew | Wall residual (µm) | Gap probes met | Mesh gate |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| L0 | 16640 | 10800 | 27 | 0.07696 | 0.0082735 | 0.15651 | 0.98298 | 52.227 | 14/14 | False |
-| L1 | 30720 | 18480 | 33 | 0.070419 | 0.0042955 | 0.12044 | 0.98996 | 53.28 | 14/14 | False |
-| L2 | 93568 | 53856 | 44 | 0.045996 | 0.0029193 | 0.068917 | 0.99674 | 14.631 | 14/14 | False |
-| L3 | 182400 | 102080 | 58 | 0.06546 | 0.0031525 | 0.10162 | 0.99291 | 16.943 | 14/14 | False |
+| L0 | 13312 | 8640 | 27 | 0.066245 | 0.076455 | 0.25323 | 0.95341 | 43.902 | 14/14 | False |
+| L1 | 30720 | 18480 | 33 | 0.051926 | 0.070553 | 0.22408 | 0.96584 | 53.28 | 14/14 | False |
+| L2 | 71552 | 41184 | 44 | 0.069855 | 0.056573 | 0.28648 | 0.9422 | 23.613 | 14/14 | False |
+| L3 | 145920 | 81664 | 58 | 0.067218 | 0.065552 | 0.26696 | 0.95148 | 34.117 | 14/14 | False |
 
 The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are independent of the target metric. Skewness = max absolute cosine between sampled equilateral-reference Jacobian columns (0 best). Metric mean ratio uses prescribed directional target sizes. No thermal convergence or wall-normal y+ qualification is claimed.
 
@@ -19,12 +19,12 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 | Pin | Angular nodes | Radial rows | Normal-offset blend |
 |---|---:|---:|---:|
-| pin | 80 | 4 | 0.75 |
+| pin | 64 | 4 | 1.00 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
-| pin | 2 | 51.064 | 88.871 – 135.02 | 120 | 241.84 – 317.29 |
-| wire | 2 | 21.277 | 35.716 – 50.541 | 50 | 85.03 – 129.99 |
+| pin | 2 | 51.064 | 51.064 – 51.064 | 120 | 120 – 120 |
+| wire | 2 | 21.277 | 21.277 – 21.277 | 50 | 50 – 50 |
 
 ### Actual transverse planes and smallest gaps
 
@@ -54,12 +54,12 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 | Pin | Angular nodes | Radial rows | Normal-offset blend |
 |---|---:|---:|---:|
-| pin | 80 | 6 | 0.50 |
+| pin | 80 | 6 | 1.00 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
-| pin | 3 | 28.76 | 82.303 – 123.33 | 120 | 255.32 – 514.58 |
-| wire | 3 | 11.983 | 28.248 – 44.947 | 50 | 125.24 – 187.54 |
+| pin | 3 | 28.76 | 28.76 – 28.76 | 120 | 119.86 – 120 |
+| wire | 3 | 11.983 | 11.983 – 11.983 | 50 | 50 – 50 |
 
 ### Actual transverse planes and smallest gaps
 
@@ -89,12 +89,12 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 | Pin | Angular nodes | Radial rows | Normal-offset blend |
 |---|---:|---:|---:|
-| pin | 136 | 8 | 0.75 |
+| pin | 104 | 8 | 0.75 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
-| pin | 4 | 18.092 | 46.119 – 47.712 | 120 | 202.74 – 316.47 |
-| wire | 4 | 7.5382 | 12.556 – 19.001 | 50 | 87.971 – 132.62 |
+| pin | 4 | 18.092 | 42.664 – 47.712 | 120 | 159.65 – 316.47 |
+| wire | 4 | 7.5382 | 12.782 – 19.078 | 50 | 88.074 – 126.54 |
 
 ### Actual transverse planes and smallest gaps
 
@@ -124,12 +124,12 @@ The physical mean ratio, scaled Jacobian, and exact planar-wedge determinant are
 
 | Pin | Angular nodes | Radial rows | Normal-offset blend |
 |---|---:|---:|---:|
-| pin | 160 | 10 | 0.50 |
+| pin | 128 | 10 | 0.75 |
 
 | Patch | Requested layers | First target (µm) | Measured first distance min–max (µm) | Thickness target (µm) | Measured layer extent min–max (µm) |
 |---|---:|---:|---:|---:|---:|
-| pin | 5 | 12.055 | 28.008 – 51.408 | 120 | 229.35 – 511.74 |
-| wire | 5 | 5.0229 | 11.563 – 21.512 | 50 | 125.07 – 214.13 |
+| pin | 5 | 12.055 | 31.606 – 31.732 | 120 | 158.04 – 315.87 |
+| wire | 5 | 5.0229 | 8.2369 – 12.879 | 50 | 87.621 – 128.2 |
 
 ### Actual transverse planes and smallest gaps
 
