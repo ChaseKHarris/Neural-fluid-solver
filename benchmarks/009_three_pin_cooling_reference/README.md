@@ -124,6 +124,8 @@ Mesh-only output: `targetedMeshResults`. Explicit later steady/transient drivers
 
 ## Structured sweep and curved volume research
 
-[Mesh-only experimental review](structuredMeshReview/README.md). Retained physical boundary coordinates, independent internal row counts, direct quadrilateral strips, and six-node fields on quadratic geometry. No CFD execution or production mesh changes.
+[Measured geometry, quality and scalar solve comparison](structuredMeshReview/README.md)
+
+![Measured structured candidate inflation85 (gate False)](structuredMeshReview/inflation85/planes.png)
 
 <!-- structured-mesh:end -->

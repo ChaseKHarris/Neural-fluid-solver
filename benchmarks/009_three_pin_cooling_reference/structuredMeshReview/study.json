@@ -1,0 +1,1194 @@
+{
+  "case": {
+    "addresses": [
+      [
+        1,
+        1
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ],
+    "pitch": 0.0508,
+    "spanFraction": 0.5,
+    "pinDiameter": 0.00762,
+    "wireDiameter": 0.0015,
+    "overlap": 0.0001,
+    "wireFill": 0.7,
+    "pinPitch": 0.0127,
+    "ductClearance": 0.0012,
+    "meanSpeed": 0.8,
+    "heatFlux": 250000.0,
+    "inletTemperature": 293.15,
+    "inletRamp": 0.0002,
+    "inletSkew": 0.5,
+    "inletIntensity": 0.05,
+    "inletPulse": 0.1
+  },
+  "sourceWorkflow": 49604054824,
+  "mode": "mesh-only",
+  "trials": [
+    {
+      "name": "directKeep",
+      "settings": {
+        "transitionFraction": 1.0,
+        "inflationFraction": 1.0,
+        "directQuads": true,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 63342,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 108836,
+      "mixedCells": 108836,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283599e-05,
+      "nodeReduction": 0.0,
+      "reduction": 0.0,
+      "minimumDeterminant": 3.109517252365918e-12,
+      "minimumQuality": 0.056487023136440766,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.4060544072620114,
+      "maximumSkewness": 0.9130557507914604,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136440766,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066862791,
+          "minimumMetricQuality": 0.0503935533299776
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17867941750651636,
+          "minimumMetricQuality": 0.04016560837041997
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.27134854226938104,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443985,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.074990940668627,
+          "minimumMetricQuality": 0.050393553329975437
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17867941750651062,
+          "minimumMetricQuality": 0.04016560837042585
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422694044,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443944,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066863009,
+          "minimumMetricQuality": 0.05039355332997758
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17867941750651284,
+          "minimumMetricQuality": 0.04016560837041991
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422693962,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 63342,
+        "cells": 108836,
+        "matrixNonzeros": 1217706,
+        "freeNonzeros": 1125222,
+        "setupSeconds": 0.9253112660000085,
+        "medianAssemblySeconds": 0.629671180999992,
+        "amgSetupSeconds": 0.14249037499999417,
+        "solveSeconds": 0.4127487049999985,
+        "iterations": 32,
+        "cgInfo": 0,
+        "relativeResidual": 6.976934748265711e-09,
+        "relativeFieldError": 5.037257705793979e-09,
+        "volume": 1.0716788610283582e-05,
+        "quadraturePoints": 653016
+      }
+    },
+    {
+      "name": "direct",
+      "settings": {
+        "transitionFraction": 1.0,
+        "inflationFraction": 1.0,
+        "directQuads": true,
+        "alignFraction": 0.5,
+        "adaptiveCounts": true
+      },
+      "nodes": 63342,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 9984,
+      "wedges": 88868,
+      "mixedCells": 98852,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283597e-05,
+      "nodeReduction": 0.0,
+      "reduction": 0.09173435260391782,
+      "minimumDeterminant": 2.684198464243867e-12,
+      "minimumQuality": 0.05075934352299456,
+      "minimumMetricQuality": 0.028206947111823685,
+      "minimumScaledJacobian": 0.20535490643517845,
+      "maximumSkewness": 0.972465746061441,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.05075934352299456,
+          "minimumMetricQuality": 0.02820694711182427
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07460627496670842,
+          "minimumMetricQuality": 0.04159960462269677
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17902139451783267,
+          "minimumMetricQuality": 0.03498715576367116
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "hex",
+          "minimumQuality": 0.28640994334068853,
+          "minimumMetricQuality": 0.10805347185564912
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.05075934352299682,
+          "minimumMetricQuality": 0.028206947111823685
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07460627496670377,
+          "minimumMetricQuality": 0.041599604622696865
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17902139451784094,
+          "minimumMetricQuality": 0.03498715576367362
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "hex",
+          "minimumQuality": 0.2864099433406894,
+          "minimumMetricQuality": 0.10805347185564836
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.05075934352299915,
+          "minimumMetricQuality": 0.028206947111824365
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07460627496670062,
+          "minimumMetricQuality": 0.041599604622696705
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.17902139451783766,
+          "minimumMetricQuality": 0.03498715576367258
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 128,
+          "outer": 128,
+          "kind": "hex",
+          "minimumQuality": 0.2864099433406936,
+          "minimumMetricQuality": 0.10805347185565024
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 63342,
+        "cells": 98852,
+        "matrixNonzeros": 1278378,
+        "freeNonzeros": 1181286,
+        "setupSeconds": 0.9000494229999987,
+        "medianAssemblySeconds": 0.644717657000001,
+        "amgSetupSeconds": 0.1482182059999957,
+        "solveSeconds": 0.4365187770000034,
+        "iterations": 34,
+        "cgInfo": 0,
+        "relativeResidual": 6.2249641856279326e-09,
+        "relativeFieldError": 4.892119580900645e-09,
+        "volume": 1.0716788610283589e-05,
+        "quadraturePoints": 613080
+      }
+    },
+    {
+      "name": "transition80",
+      "settings": {
+        "transitionFraction": 0.8,
+        "inflationFraction": 1.0,
+        "directQuads": false,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 61317,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 104936,
+      "mixedCells": 104936,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283599e-05,
+      "nodeReduction": 0.03196930946291565,
+      "reduction": 0.03583373148590541,
+      "minimumDeterminant": 3.109517252365918e-12,
+      "minimumQuality": 0.056487023136440766,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.3155289005633805,
+      "maximumSkewness": 0.9400729375971377,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136440766,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066862791,
+          "minimumMetricQuality": 0.0503935533299776
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530011604,
+          "minimumMetricQuality": 0.029792156422260695
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.27134854226938104,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443985,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.074990940668627,
+          "minimumMetricQuality": 0.050393553329975437
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.159908785300113,
+          "minimumMetricQuality": 0.029792156422259138
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422694044,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443944,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066863009,
+          "minimumMetricQuality": 0.05039355332997758
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530010674,
+          "minimumMetricQuality": 0.02979215642226098
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422693962,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 61317,
+        "cells": 104936,
+        "matrixNonzeros": 1176231,
+        "freeNonzeros": 1086897,
+        "setupSeconds": 0.906358320999999,
+        "medianAssemblySeconds": 0.6124883150000073,
+        "amgSetupSeconds": 0.14188622699998632,
+        "solveSeconds": 0.3994900149999978,
+        "iterations": 31,
+        "cgInfo": 0,
+        "relativeResidual": 9.171412936781725e-09,
+        "relativeFieldError": 7.195935028348829e-09,
+        "volume": 1.0716788610283584e-05,
+        "quadraturePoints": 629616
+      }
+    },
+    {
+      "name": "transition65",
+      "settings": {
+        "transitionFraction": 0.65,
+        "inflationFraction": 1.0,
+        "directQuads": false,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 59778,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 101972,
+      "mixedCells": 101972,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283599e-05,
+      "nodeReduction": 0.05626598465473143,
+      "reduction": 0.06306736741519348,
+      "minimumDeterminant": 3.109517252365918e-12,
+      "minimumQuality": 0.056487023136440766,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.3155289005633805,
+      "maximumSkewness": 0.9400729375971377,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136440766,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066862791,
+          "minimumMetricQuality": 0.0503935533299776
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530011604,
+          "minimumMetricQuality": 0.028964014035793174
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2877759970314347,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443985,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.074990940668627,
+          "minimumMetricQuality": 0.050393553329975437
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.159908785300113,
+          "minimumMetricQuality": 0.028964014035794416
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.28777599703143814,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443944,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066863009,
+          "minimumMetricQuality": 0.05039355332997758
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530010674,
+          "minimumMetricQuality": 0.028964014035794315
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.28777599703143153,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 59778,
+        "cells": 101972,
+        "matrixNonzeros": 1144710,
+        "freeNonzeros": 1057770,
+        "setupSeconds": 0.8670109720000028,
+        "medianAssemblySeconds": 0.5912072929999965,
+        "amgSetupSeconds": 0.13674129399998947,
+        "solveSeconds": 0.37203641699997547,
+        "iterations": 30,
+        "cgInfo": 0,
+        "relativeResidual": 9.800259933422757e-09,
+        "relativeFieldError": 7.546284546432419e-09,
+        "volume": 1.071678861028358e-05,
+        "quadraturePoints": 611832
+      }
+    },
+    {
+      "name": "mixed80",
+      "settings": {
+        "transitionFraction": 0.8,
+        "inflationFraction": 1.0,
+        "directQuads": true,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 61317,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 104936,
+      "mixedCells": 104936,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283599e-05,
+      "nodeReduction": 0.03196930946291565,
+      "reduction": 0.03583373148590541,
+      "minimumDeterminant": 3.109517252365918e-12,
+      "minimumQuality": 0.056487023136440766,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.3155289005633805,
+      "maximumSkewness": 0.9400729375971377,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136440766,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066862791,
+          "minimumMetricQuality": 0.0503935533299776
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530011604,
+          "minimumMetricQuality": 0.029792156422260695
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.27134854226938104,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443985,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.074990940668627,
+          "minimumMetricQuality": 0.050393553329975437
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.159908785300113,
+          "minimumMetricQuality": 0.029792156422259138
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422694044,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443944,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066863009,
+          "minimumMetricQuality": 0.05039355332997758
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530010674,
+          "minimumMetricQuality": 0.02979215642226098
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422693962,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 61317,
+        "cells": 104936,
+        "matrixNonzeros": 1176231,
+        "freeNonzeros": 1086897,
+        "setupSeconds": 0.8884287509999922,
+        "medianAssemblySeconds": 0.6050962030000164,
+        "amgSetupSeconds": 0.14145788899998024,
+        "solveSeconds": 0.3889202109999985,
+        "iterations": 31,
+        "cgInfo": 0,
+        "relativeResidual": 9.187276873176922e-09,
+        "relativeFieldError": 7.212197315237826e-09,
+        "volume": 1.0716788610283584e-05,
+        "quadraturePoints": 629616
+      }
+    },
+    {
+      "name": "mixed65",
+      "settings": {
+        "transitionFraction": 0.65,
+        "inflationFraction": 1.0,
+        "directQuads": true,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 59778,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 101972,
+      "mixedCells": 101972,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283599e-05,
+      "nodeReduction": 0.05626598465473143,
+      "reduction": 0.06306736741519348,
+      "minimumDeterminant": 3.109517252365918e-12,
+      "minimumQuality": 0.056487023136440766,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.3155289005633805,
+      "maximumSkewness": 0.9400729375971377,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136440766,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066862791,
+          "minimumMetricQuality": 0.0503935533299776
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530011604,
+          "minimumMetricQuality": 0.028964014035793174
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2877759970314347,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443985,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.074990940668627,
+          "minimumMetricQuality": 0.050393553329975437
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.159908785300113,
+          "minimumMetricQuality": 0.028964014035794416
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.28777599703143814,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.056487023136443944,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 128,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.07499094066863009,
+          "minimumMetricQuality": 0.05039355332997758
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 128,
+          "outer": 84,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530010674,
+          "minimumMetricQuality": 0.028964014035794315
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 84,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.28777599703143153,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 59778,
+        "cells": 101972,
+        "matrixNonzeros": 1144710,
+        "freeNonzeros": 1057770,
+        "setupSeconds": 0.8660943370000211,
+        "medianAssemblySeconds": 0.5866479670000047,
+        "amgSetupSeconds": 0.1382438420000085,
+        "solveSeconds": 0.37303124100000673,
+        "iterations": 30,
+        "cgInfo": 0,
+        "relativeResidual": 9.77018535235075e-09,
+        "relativeFieldError": 7.515860858904385e-09,
+        "volume": 1.071678861028358e-05,
+        "quadraturePoints": 611832
+      }
+    },
+    {
+      "name": "inflation85",
+      "settings": {
+        "transitionFraction": 0.8,
+        "inflationFraction": 0.85,
+        "directQuads": true,
+        "alignFraction": 0.0,
+        "adaptiveCounts": true
+      },
+      "nodes": 58239,
+      "sourceNodes": 63342,
+      "sourcePrisms": 108836,
+      "hexes": 0,
+      "wedges": 99008,
+      "mixedCells": 99008,
+      "sourceVolume": 1.0716788610283599e-05,
+      "mixedVolume": 1.0716788610283597e-05,
+      "nodeReduction": 0.08056265984654731,
+      "reduction": 0.09030100334448166,
+      "minimumDeterminant": 2.191265383540298e-12,
+      "minimumQuality": 0.044064218963977934,
+      "minimumMetricQuality": 0.028346260014336024,
+      "minimumScaledJacobian": 0.11506758386624551,
+      "maximumSkewness": 0.9914445456213645,
+      "ringStrips": [
+        {
+          "pin": "pin-r1-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.044064218963978725,
+          "minimumMetricQuality": 0.028346260014336086
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 1,
+          "inner": 109,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.07341312977608633,
+          "minimumMetricQuality": 0.04045730180651319
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 2,
+          "inner": 109,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530011604,
+          "minimumMetricQuality": 0.029792156422260695
+        },
+        {
+          "pin": "pin-r1-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.27134854226938104,
+          "minimumMetricQuality": 0.07981139476958223
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 0,
+          "inner": 128,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.044064218963977934,
+          "minimumMetricQuality": 0.028346260014336024
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 1,
+          "inner": 109,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.07341312977608722,
+          "minimumMetricQuality": 0.04045730180651483
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 2,
+          "inner": 109,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.159908785300113,
+          "minimumMetricQuality": 0.029792156422259138
+        },
+        {
+          "pin": "pin-r2-p1",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422694044,
+          "minimumMetricQuality": 0.07981139476961019
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 0,
+          "inner": 128,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.04406421896397987,
+          "minimumMetricQuality": 0.028346260014336596
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 1,
+          "inner": 109,
+          "outer": 109,
+          "kind": "wedge",
+          "minimumQuality": 0.07341312977608892,
+          "minimumMetricQuality": 0.040457301806513205
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 2,
+          "inner": 109,
+          "outer": 103,
+          "kind": "wedge",
+          "minimumQuality": 0.15990878530010674,
+          "minimumMetricQuality": 0.02979215642226098
+        },
+        {
+          "pin": "pin-r2-p2",
+          "strip": 3,
+          "inner": 103,
+          "outer": 128,
+          "kind": "wedge",
+          "minimumQuality": 0.2713485422693962,
+          "minimumMetricQuality": 0.07981139476963131
+        }
+      ],
+      "shapeGate": false,
+      "performance": {
+        "nodes": 58239,
+        "cells": 99008,
+        "matrixNonzeros": 1113189,
+        "freeNonzeros": 1028643,
+        "setupSeconds": 0.8343006030000026,
+        "medianAssemblySeconds": 0.5731956939999918,
+        "amgSetupSeconds": 0.11191827199999693,
+        "solveSeconds": 0.4002202769999883,
+        "iterations": 32,
+        "cgInfo": 0,
+        "relativeResidual": 6.215660966978609e-09,
+        "relativeFieldError": 4.868641237214499e-09,
+        "volume": 1.0716788610283585e-05,
+        "quadraturePoints": 594048
+      }
+    }
+  ],
+  "baseline": {
+    "nodes": 63342,
+    "cells": 108836,
+    "matrixNonzeros": 1217706,
+    "freeNonzeros": 1125222,
+    "setupSeconds": 0.961457947999989,
+    "medianAssemblySeconds": 0.6259972080000011,
+    "amgSetupSeconds": 0.17338096400000325,
+    "solveSeconds": 0.40691445600000975,
+    "iterations": 32,
+    "cgInfo": 0,
+    "relativeResidual": 6.978014247437895e-09,
+    "relativeFieldError": 5.0382983757235255e-09,
+    "volume": 1.0716788610283584e-05,
+    "quadraturePoints": 653016
+  },
+  "curvedVolume": [
+    {
+      "alpha": 0.0,
+      "sampledMinimumDeterminant": 3.1095172523659073e-12,
+      "sampledScaledJacobian": 0.13722310130541734,
+      "sampledNonpositiveCells": 0,
+      "volume": 1.0716788610283602e-05,
+      "samplesPerCell": 75,
+      "solutionNodes": 63342,
+      "geometryEdges": 20040,
+      "wall": {
+        "rmsUm": 15.46584069307774,
+        "p99Um": 45.45198027635686,
+        "maxUm": 115.00073337832397
+      }
+    },
+    {
+      "alpha": 1.0,
+      "sampledMinimumDeterminant": -4.685056185494686e-13,
+      "sampledScaledJacobian": -0.024078772124408385,
+      "sampledNonpositiveCells": 66,
+      "volume": 1.0690288918791406e-05,
+      "samplesPerCell": 75,
+      "solutionNodes": 63342,
+      "geometryEdges": 20040,
+      "wall": {
+        "rmsUm": 5.8348348939355565,
+        "p99Um": 18.697820834335598,
+        "maxUm": 66.44970053670774
+      }
+    },
+    {
+      "alpha": 0.75,
+      "sampledMinimumDeterminant": 1.1985924980412558e-12,
+      "sampledScaledJacobian": 0.06033652462890471,
+      "sampledNonpositiveCells": 0,
+      "volume": 1.0696911671847187e-05,
+      "samplesPerCell": 75,
+      "solutionNodes": 63342,
+      "geometryEdges": 20040,
+      "wall": {
+        "rmsUm": 5.81342162564458,
+        "p99Um": 24.75988138452923,
+        "maxUm": 77.81064574165697
+      }
+    },
+    {
+      "alpha": 0.5,
+      "sampledMinimumDeterminant": 2.492628422310984e-12,
+      "sampledScaledJacobian": 0.13203129977079095,
+      "sampledNonpositiveCells": 0,
+      "volume": 1.0703535871447807e-05,
+      "samplesPerCell": 75,
+      "solutionNodes": 63342,
+      "geometryEdges": 20040,
+      "wall": {
+        "rmsUm": 8.249835849503732,
+        "p99Um": 32.27605863177836,
+        "maxUm": 89.74354726951007
+      }
+    },
+    {
+      "alpha": 0.25,
+      "sampledMinimumDeterminant": 2.93884346262204e-12,
+      "sampledScaledJacobian": 0.13799985805336235,
+      "sampledNonpositiveCells": 0,
+      "volume": 1.0710161517593277e-05,
+      "samplesPerCell": 75,
+      "solutionNodes": 63342,
+      "geometryEdges": 20040,
+      "wall": {
+        "rmsUm": 11.692257041809974,
+        "p99Um": 38.965929864886675,
+        "maxUm": 101.98457729080796
+      }
+    }
+  ]
+}
