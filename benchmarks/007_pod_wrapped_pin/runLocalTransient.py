@@ -66,7 +66,7 @@ def evolve(solver,initial,physical,folder,time=TIME):
     solver.progress=progress
     initialPath=folder/"step000000.npz"
     if not initialPath.exists():snapshot(initialPath,solver.initial(**initial),{})
-    files=sorted(folder.glob("step*.npz"));history=[]
+    files=sorted(p for p in folder.glob("step*.npz") if p.stem[4:].isdigit());history=[]
     for i,p in enumerate(files):
         if p.name!=f"step{i:06d}.npz":raise RuntimeError("Non-contiguous checkpoint sequence")
         state,row=loadState(p)
@@ -127,12 +127,15 @@ def compatibleFields(folder,mesh,time=TIME):
 
 def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    if time.steps<2 or len(set([0,*range(time.outputEvery,time.steps+1,time.outputEvery),time.steps]))<3:
+        raise ValueError("At least three saved time states required for training and holdout")
     config=dict(mesh=asdict(meshSettings),time=asdict(time),flow=asdict(flow),pod=asdict(pod),linear=asdict(reuse))
     # Normalize tuples to JSON lists before checking restart compatibility.
     config=json.loads(json.dumps(config))
     manifest=output/"settings.json"
     if manifest.exists() and json.loads(manifest.read_text())!=config:raise RuntimeError("Settings changed. Choose a new OUTPUT directory.")
     atomicJson(manifest,config)
+    (output/"failure.txt").unlink(missing_ok=True)
     try:
         full=ReusedLinearSystems(reuse)
         model,solver,initial,physical=B["prepare"](meshSettings,flow,full)
@@ -173,6 +176,18 @@ def run(output=OUTPUT,meshSettings=MESH,time=TIME,flow=FLOW,pod=POD,reuse=REUSE)
         return report
     except BaseException:
         (output/"failure.txt").write_text(traceback.format_exc())
+        # Partial matched-time field errors are useful even when the reduced
+        # trajectory stops at a rejected or nonconverged physical step.
+        try:
+            if "solver" in locals() and "ntrain" in locals():
+                aa=dict(sampled(output/"cartesian",time))
+                bb=dict(sampled(output/"pod",time))
+                partial=[]
+                for i in sorted(aa.keys() & bb.keys()):
+                    partial+=B["compare"](solver,[B["fields"](loadState(aa[i])[0])],[B["fields"](loadState(bb[i])[0])],[i],files[ntrain-1][0])
+                atomicJson(output/"partialErrors.json",partial)
+        except Exception:
+            (output/"postprocessFailure.txt").write_text(traceback.format_exc())
         raise
     finally:export(output)
 
