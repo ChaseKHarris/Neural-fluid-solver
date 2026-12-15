@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numericalResearch.geometry import (Cylinder, HelicalWire, PolygonSurface,
     FluidDomain, StructuralDomain, RingPositionGrid)
-from numericalResearch.meshing.refinedHelix import RefinedSingleHelixSettings
+from numericalResearch.meshing.gapSingleHelix import GapSingleHelixSettings
 from numericalResearch.meshing import (SingleHelixMeshSettings, VolumeMeshSettings,
     SurfaceSeed, InflationZone, RefinementSettings)
 
@@ -75,20 +75,13 @@ def meshCandidates(case):
     """
     _,pins,wires,_=case.geometry()
     if len(pins)==1:
-        # The first independently re-seeded fine meshes failed the triangle
-        # quality gate. Start with the demonstrated valid section and refine
-        # conformingly, projecting analytic circular boundary midpoints.
-        scale=case.spanFraction/.5
-        base=SingleHelixMeshSettings(sizeCandidates=(.0012,.00108),
-            offsetCandidates=(.00020,.00022,.00024),gapRatios=(.8,1.),
-            axialIntervalCandidates=tuple(sorted(set(int(np.ceil(24*scale*f))
-                for f in (1,1.25,1.5,1.75,2,2.5,3)))),
-            chordTolerance=35e-6,minQuality=.30,minTriangleQuality=.30,
-            maxWallResidual=75e-6,maxElements=900_000)
-        return tuple((f"L{i}",RefinedSingleHelixSettings(base=base,
-            transverseLevels=i,axialFactor=2**i,minimumQuality=.30,
-            maxElements=900_000,projectBoundary=True,optimizeAxial=True))
-            for i in range(4))
+        return tuple((f"L{i}",GapSingleHelixSettings(gapTarget=gap,
+            angularPoints=angular,axialSpacing=dz,chordTolerance=chord,
+            inflationLayers=layers,pinInflationThickness=.00012,
+            wireInflationThickness=.00005,maxElements=900_000))
+            for i,(gap,angular,dz,chord,layers) in enumerate((
+                (4,64,.001,35e-6,2),(6,96,.0007,22e-6,3),
+                (8,128,.0005,12e-6,4),(10,160,.00035,7e-6,5))))
     levels=((.0012,32,12,16,96,3,1.e-3,20e-6),
             (.00085,44,16,22,120,4,.7e-3,14e-6),
             (.00060,64,24,32,160,5,.5e-3,9e-6),
@@ -96,14 +89,15 @@ def meshCandidates(case):
     return tuple((f"L{i}",VolumeMeshSettings(size=h,algorithm="qualityRadial",
         axialPlanes=5,axialSpacing=dz,optimizeAxialQuality=True,
         angularPoints=angular,radialCells=radial,supportFraction=.8,
+        gapTarget=(4,6,8,10)[i],coreSizeFactor=1.5,
         surfaceSeeds=(SurfaceSeed("duct",pointsPerFace=faceN),
                       *(SurfaceSeed(p,circumferentialPoints=pinN) for p in pins),
                       *(SurfaceSeed(w,circumferentialPoints=wireN) for w in wires)),
-        inflation=tuple(InflationZone.fromThickness(w.name,totalThickness=.05e-3,
-            layers=3,growth=1.35,tangentialSpacing=h*.3) for w in wires),
+        inflation=tuple(InflationZone.fromThickness(w.name,totalThickness=.05e-3 if w in wires else .12e-3,
+            layers=(2,3,4,5)[i],growth=1.35,tangentialSpacing=h*.5) for w in (*pins,*wires)),
         refinement=RefinementSettings(iterations=3,targetQuality=.35,maxSizeRatio=4.,
             maxSplitFraction=.12,maxSplits=300,maxSmooth=1000,maxFlips=300,
             maxCollapses=100,maxElementSize=h),
-        chordTolerance=chord,minimumGapCells=2,maximumGapCells=4,
+        chordTolerance=chord,minimumGapCells=(4,6,8,10)[i],maximumGapCells=(4,6,8,10)[i],
         gradingLevels=2,sizeGrowth=1.5,minQuality=.30,maxElements=900_000))
         for i,(h,pinN,wireN,faceN,angular,radial,dz,chord) in enumerate(levels))

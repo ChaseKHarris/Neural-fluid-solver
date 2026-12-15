@@ -88,7 +88,7 @@ class RingPlan:
 
 
 def _planRing(pin,limit,h,seeds,zones,angularPoints,radialCells,supportFraction,
-              target,chordTolerance):
+              target,chordTolerance,gapTarget=None):
     """Search angular resolution, row count and support radius jointly.
 
     For each candidate, test both diagonal choices over a complete ray-phase
@@ -108,7 +108,8 @@ def _planRing(pin,limit,h,seeds,zones,angularPoints,radialCells,supportFraction,
         sp=seeds.seedFor(name).surfaceSpacing
         if sp: count=max(count,int(np.ceil(2*np.pi*desired/sp)))
     for zone in zones: count=max(count,int(np.ceil(2*np.pi*desired/zone.tangentialSpacing)))
-    rows=max(radialCells,1+max([0]+[z.layers for z in zones]))
+    rows=max(radialCells,1+max([0]+[z.layers for z in zones]),
+             int(np.ceil(gapTarget/2)) if gapTarget is not None else 1)
     profile=_radialProfile(pin,0.,chordTolerance)
     best=None; feasible=[]
     # Match support edge lengths across neighbors and retain sufficient
@@ -141,7 +142,7 @@ def _planRing(pin,limit,h,seeds,zones,angularPoints,radialCells,supportFraction,
 
 def qualityRadialLayers(g,seeds,zones,refinement,chordTolerance,angularPoints,
                         radialCells,supportFraction,minQuality,maxElements,
-                        gradingLevels,sizeGrowth, optimizeAxial=False):
+                        gradingLevels,sizeGrowth, optimizeAxial=False, gapTarget=None, coreSizeFactor=1.):
     """Build stationary core plus quality-balanced radial annular blocks.
 
     Inflation is a target under this algorithm, not an exact prescribed
@@ -159,9 +160,9 @@ def qualityRadialLayers(g,seeds,zones,refinement,chordTolerance,angularPoints,
         distances=np.linalg.norm(centers-centers[i],axis=1); distances[i]=np.inf
         limit=min(distances.min()/2,duct.boundary.distance(sh.Point(pin.center)))
         local=tuple(zoneMap[n] for n in (pin.name,pin.wire.name if pin.wire else "") if n in zoneMap)
-        plans.append(_planRing(pin,limit,h,seeds,local,angularPoints,radialCells,supportFraction,target,chordTolerance))
+        plans.append(_planRing(pin,limit,h,seeds,local,angularPoints,radialCells,supportFraction,target,chordTolerance,gapTarget))
     rings=[plan.coords([0.],blend=0.)[0,-1] for plan in plans]
-    points,core,outerIds,coreStats=qualityCore(duct,rings,h,seeds.ductSpacing(g.duct,h),
+    points,core,outerIds,coreStats=qualityCore(duct,rings,h*coreSizeFactor,seeds.ductSpacing(g.duct,h),
         target,gradingLevels,sizeGrowth)
     elements=[core]; strips=[]; blocks=[]; offset=len(core)
     for plan,outer in zip(plans,outerIds):
@@ -244,6 +245,7 @@ def qualityRadialLayers(g,seeds,zones,refinement,chordTolerance,angularPoints,
         minimumTriangleArea=float(d["measure"].min()),qualityP01=float(np.quantile(d["quality"],.01)),
         meshArea=float(d["measure"].sum()),inflationZones=stats,coreElements=len(core),coreQuality=coreStats,
         ringDesign=design,sectionMinimumQualities=sectionMin,intervalMinimumQualities=prismMin,
+        gapTarget=gapTarget,coreSizeFactor=coreSizeFactor,
         finalLayerWorstCell=int(np.argmin(elementQuality(xy[-1],tri)["quality"])),
         finalLayerWorstCentroid=xy[-1][tri[np.argmin(elementQuality(xy[-1],tri)["quality"])]].mean(axis=0).tolist(),
         finalAnnulusMinimumQuality=float(elementQuality(xy[-1],tri[len(core):])["quality"].min()),

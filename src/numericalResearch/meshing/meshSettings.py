@@ -154,8 +154,12 @@ class MeshLayerSettings(MeshSizing):
     radialCells: int = 3
     supportFraction: float = .8
     optimizeAxialQuality: bool = False
+    gapTarget: int | None = None
+    coreSizeFactor: float = 1.
 
     def generate(self, geometry):
+        if (self.gapTarget is not None and (not isinstance(self.gapTarget,int) or self.gapTarget<2)) or not np.isfinite(self.coreSizeFactor) or self.coreSizeFactor<1:
+            raise ValueError('Invalid gap/core resolution controls')
         if self.algorithm not in ("fitted","radial","qualityRadial"):
             raise ValueError("Select fitted or radial matching layer algorithm")
         if self.axialPlanes < 2 or (self.axialSpacing is not None and self.axialSpacing <= 0):
@@ -172,7 +176,7 @@ class MeshLayerSettings(MeshSizing):
             from .qualityRadial import qualityRadialLayers
             s, sections, z = qualityRadialLayers(profile,seeds,zones,self.refinement,
                 self.chordTolerance,self.angularPoints,self.radialCells,self.supportFraction,
-                self.minQuality,self.maxElements,self.gradingLevels,self.sizeGrowth,self.optimizeAxialQuality)
+                self.minQuality,self.maxElements,self.gradingLevels,self.sizeGrowth,self.optimizeAxialQuality,self.gapTarget,self.coreSizeFactor)
             return matchingLayers(geometry,profile,s,sections,z)
         if self.algorithm == 'radial':
             from .radialPrisms import radialMeshLayers
