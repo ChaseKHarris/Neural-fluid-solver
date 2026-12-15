@@ -1,0 +1,123 @@
+name: targeted mesh-only qualification
+on:
+  push:
+    paths:
+      - 'src/numericalResearch/meshing/targeted*.py'
+      - 'src/numericalResearch/meshing/metricQuality.py'
+      - 'src/numericalResearch/meshing/targetMeshPlots.py'
+      - 'src/numericalResearch/verification/targetMeshStudy.py'
+      - 'src/numericalResearch/verification/coolingCase.py'
+      - 'tests/testTargetedMesh.py'
+      - '.github/workflows/targetedMesh.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: targeted-mesh-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q -s tests/testTargetedMesh.py
+  mesh:
+    # Always preserve any measured geometry even if a different case fails tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [single,three]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e ".[dev]"
+      - name: Generate mesh and quality figures only
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          from numericalResearch.verification.coolingCase import CoolingCase
+          from numericalResearch.verification.targetMeshStudy import runMeshStudy
+          case=CoolingCase(((1,1),) if '${{ matrix.case }}'=='single' else ((1,1),(2,1),(2,2)))
+          report=runMeshStudy(case,Path('mesh-only-${{ matrix.case }}'))
+          print('MESH_ONLY_STATUS',[(r['level'],r.get('cells'),r['meshAccepted'],r.get('error')) for r in report['levels']],flush=True)
+          assert any('cells' in r for r in report['levels']), 'No generated mesh'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: targeted-mesh-${{ matrix.case }}
+          path: mesh-only-${{ matrix.case }}/**
+  publish:
+    needs: mesh
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: targeted-mesh-*
+          path: generated
+      - name: Publish measured mesh-only README and figures
+        run: |
+          set -eu
+          if ! git diff --quiet "$GITHUB_SHA" HEAD -- src benchmarks/008_single_pin_cooling_reference/run.py benchmarks/009_three_pin_cooling_reference/run.py; then
+            echo 'Computational source changed; preserve artifact instead'
+            exit 0
+          fi
+          python - <<'PY'
+          from pathlib import Path
+          import json, shutil
+          for name,d in [('single','008_single_pin_cooling_reference'),('three','009_three_pin_cooling_reference')]:
+              src=Path('generated')/('targeted-mesh-'+name)
+              if not (src/'study.json').exists():continue
+              dest=Path('benchmarks')/d
+              review=dest/'targetedMeshReview'
+              if review.exists():shutil.rmtree(review)
+              review.mkdir()
+              for p in src.rglob('*'):
+                  if p.is_file() and p.suffix in ('.png','.json','.md'):
+                      q=review/p.relative_to(src);q.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,q)
+              study=json.loads((review/'study.json').read_text())
+              rows=study['levels']
+              lines=['<!-- targeted-mesh-review:start -->','', '**Measured mesh-only results (no CFD solve).**','',
+                     '| Level | Prisms | Min physical q | Min metric q | Min scaled J | Shape gate |','|---|---:|---:|---:|---:|---|']
+              for r in rows:
+                  q=r.get('quality',{})
+                  lines.append('| '+' | '.join(str(x) for x in [r['level'],r.get('cells','—'),round(q.get('quality',{}).get('min',0),5) if q else '—',round(q.get('metricQuality',{}).get('min',0),5) if q else '—',round(q.get('scaledJacobian',{}).get('min',0),5) if q else '—',r['meshAccepted']])+' |')
+              if (review/'qualityTrends.png').exists():lines+=['','![Mesh refinement quality trends](targetedMeshReview/qualityTrends.png)']
+              actual=[r for r in rows if (review/r['level']/'gapPlanes.png').exists()]
+              if actual:
+                  r=next((r for r in reversed(actual) if r['meshAccepted']),actual[-1])
+                  lines+=['',f"### Measured candidate {r['level']} (shape gate: {r['meshAccepted']})"]
+                  for f,title in [('gapPlanes.png','Actual transverse layers'),('inflationDetail.png','Near-wall nodes'),('metricPlanes.png','Spatial quality metrics'),('hotspots3D.png','3D quality hotspots')]:
+                      if (review/r['level']/f).exists():lines+=['',f"![{title}](targetedMeshReview/{r['level']}/{f})"]
+              lines+=['','[All levels and measured gap/inflation details](targetedMeshReview/README.md).','','<!-- targeted-mesh-review:end -->']
+              p=dest/'README.md';s=p.read_text()
+              p.write_text(s.split('<!-- targeted-mesh-review:start -->',1)[0]+'\n'.join(lines)+s.split('<!-- targeted-mesh-review:end -->',1)[1])
+          PY
+          git add benchmarks/008_single_pin_cooling_reference benchmarks/009_three_pin_cooling_reference
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Publish measured targeted mesh-only galleries [skip ci]'
+          git push origin HEAD:main

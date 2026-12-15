@@ -1,0 +1,55 @@
+"""Mesh-only regression tests; no flow solver instantiated."""
+from dataclasses import replace
+import numpy as np
+import pytest
+from numericalResearch.meshing.targetedSizing import AngularDistribution,GapGrading
+from numericalResearch.meshing.metricQuality import metricPrismQuality
+from numericalResearch.verification.coolingCase import CoolingCase,meshCandidates
+
+
+def testMonotoneAngularDensity():
+    policy=AngularDistribution()
+    a=np.linspace(-np.pi,np.pi,5001)
+    b=policy.map(a,0.)
+    assert np.all(np.diff(b)>0)
+    np.testing.assert_allclose(b[-1]-b[0],2*np.pi)
+    assert policy.derivative(np.array([0.]),0.)[0]<policy.derivative(np.array([np.pi]),0.)[0]
+    np.testing.assert_allclose(policy.map(a+1.2,1.2)-1.2,b)
+
+
+def testGapGrading():
+    policy=GapGrading(1.35)
+    f=policy.fractions(10)
+    assert len(f)==11 and np.isclose(f[-1],1.)
+    np.testing.assert_allclose(np.diff(f),np.diff(f)[::-1])
+    for gap in (.0004,.00508):
+        d=policy.distances(np.array(gap),np.array(1e-5),3,10)
+        assert np.all(np.diff(d)>0) and np.isclose(d[-1],gap)
+        np.testing.assert_allclose(d[1],1e-5)
+
+
+def testMetricQualityDoesNotConfuseAspectWithDistortion():
+    # Equilateral triangle stretched by 100x in one direction.
+    p=np.array([[0.,0.,0.],[1.,0.,0.],[.5,np.sqrt(3)/2,0.],[0.,0.,1.],[1.,0.,1.],[.5,np.sqrt(3)/2,1.]])
+    p[:,0]*=100
+    q=metricPrismQuality(p,np.arange(6).reshape(1,6),np.eye(3)[None],np.array([[100.,1.,1.]]))
+    assert q["quality"][0]<.1 and q["metricQuality"][0]>.999
+    assert q["minimumDeterminant"][0]>0
+    # The physical distortion is unchanged by the target metric.
+    assert q["scaledJacobian"][0]>.999
+
+
+@pytest.mark.parametrize("addresses",[((1,1),),((1,1),(2,1),(2,2))])
+def testTargetedGeometry(addresses):
+    case=CoolingCase(addresses);geometry,*_=case.geometry()
+    settings=meshCandidates(case)[0][1]
+    mesh=settings.generate(geometry)
+    assert mesh.metrics["targetedMesh"]
+    assert mesh.metrics["minimumJacobian"]>0
+    assert mesh.faceTopology().componentCount==1
+    assert np.isclose(mesh.points[:,2].max(),case.length)
+    assert len(mesh.metrics["ringDesign"])==len(addresses)
+    assert all(p["normalBlend"]>0 for p in mesh.metrics["ringDesign"])
+    assert all(len(mesh.surface(p.name).facets)>0 for p in (*case.geometry()[1],*case.geometry()[2]))
+    assert np.all(mesh.targetQualityValues["minimumDeterminant"]>0)
+    print("TARGETED_GEOMETRY_TEST",len(addresses),mesh.cellCount,mesh.metrics["qualityTargetMet"],flush=True)

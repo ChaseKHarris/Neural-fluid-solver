@@ -10,8 +10,8 @@ from numericalResearch.verification.coolingStudy import ReferenceSettings,runTra
 HERE=Path(__file__).resolve().parent
 CASE=CoolingCase(addresses=((1,1),(2,1),(2,2)))
 SETTINGS=ReferenceSettings(initializeFromSteady=True,strouhal=.2,samplesPerShedding=50)
-STEADY=HERE/"steadyHighHeatResults"
-OUTPUT=HERE/"transientHighHeatResults"
+STEADY=HERE/"steadyTargetedResults"
+OUTPUT=HERE/"transientTargetedResults"
 
 if __name__=="__main__":
     runTransientReference(CASE,STEADY,OUTPUT,SETTINGS,EXECUTION)

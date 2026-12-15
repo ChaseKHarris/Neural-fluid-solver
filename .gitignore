@@ -26,3 +26,6 @@ benchmarks/007_pod_wrapped_pin/localConservative*TransientResults*/
 
 benchmarks/008_single_pin_cooling_reference/*Results*/
 benchmarks/009_three_pin_cooling_reference/*Results*/
+
+benchmarks/008_single_pin_cooling_reference/targetedMeshResults/
+benchmarks/009_three_pin_cooling_reference/targetedMeshResults/

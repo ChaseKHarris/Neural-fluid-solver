@@ -1,15 +1,10 @@
-"""Half-pitch three-pin triangular lattice cooling reference. Edit controls here; no CLI."""
-from numericalResearch.execution import ExecutionSettings
-EXECUTION=ExecutionSettings.macOS(assemblyThreads=4,blasThreads=4)
-if __name__=="__main__": EXECUTION.configureEnvironment()
-
+"""Mesh-only targeted refinement for three pins. No CFD solve."""
 from pathlib import Path
 from numericalResearch.verification.coolingCase import CoolingCase
-from numericalResearch.verification.coolingStudy import ReferenceSettings,run
+from numericalResearch.verification.targetMeshStudy import runMeshStudy
 
 CASE=CoolingCase(addresses=((1,1),(2,1),(2,2)))
-SETTINGS=ReferenceSettings(runTransient=False)
-OUTPUT=Path(__file__).resolve().parent/"steadyHighHeatResults"
+OUTPUT=Path(__file__).resolve().parent/"targetedMeshResults"
 
 if __name__=="__main__":
-    run(CASE,OUTPUT,SETTINGS,EXECUTION)
+    runMeshStudy(CASE,OUTPUT)
