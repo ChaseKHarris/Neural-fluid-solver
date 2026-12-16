@@ -421,6 +421,86 @@
       }
     },
     {
+      "run": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "ciJobId": null,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": true,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": true,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r20_z24_mixed_ci",
+      "ciJobId": 153118316206,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": true,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r20_z24_mixed_ci",
+      "ciJobId": 153118316206,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": true,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
       "run": "developed-traction_n8_r8_z8_mixed",
       "ciJobId": null,
       "scheme": "conservative-galerkin",
@@ -479,6 +559,14 @@
         "mean": true,
         "bulk": true
       }
+    },
+    {
+      "run": "exact-velocity_n8_r20_z16_mixed_radial_confirm",
+      "ciJobId": null,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": false
+      }
     }
   ],
   "independentRefinement": [
@@ -518,6 +606,97 @@
         "peakWallRise_K": 0.0010501185332066898,
         "wallMeanRise_K": 0.0015125293204116819,
         "bulkRise_K": 2.752827492624732e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z16_mixed_ci",
+      "b": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "aJobId": 153117836282,
+      "bJobId": null,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0007271399484545249,
+        "wallMeanRise_K": 0.00034919685997725214,
+        "bulkRise_K": 2.017771522311307e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z16_mixed_ci",
+      "b": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "aJobId": 153117836282,
+      "bJobId": null,
+      "scheme": "conservative-galerkin",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0010280156948753172,
+        "wallMeanRise_K": 0.00033690888114756845,
+        "bulkRise_K": 4.5497632916724484e-07
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z24_mixed_ci",
+      "b": "developed-traction_n8_r20_z24_mixed_ci",
+      "aJobId": 153118316177,
+      "bJobId": 153118316206,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0008353202268425175,
+        "wallMeanRise_K": 0.00035461063558128725,
+        "bulkRise_K": 1.1076609877092025e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z24_mixed_ci",
+      "b": "developed-traction_n8_r20_z24_mixed_ci",
+      "aJobId": 153118316177,
+      "bJobId": 153118316206,
+      "scheme": "conservative-galerkin",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0010235015448372131,
+        "wallMeanRise_K": 0.0003370874735684204,
+        "bulkRise_K": 3.1241390030523064e-07
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r12_z16_mixed_graded",
+      "b": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "aJobId": null,
+      "bJobId": null,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0003233181070885216,
+        "wallMeanRise_K": 0.0018589145176768351,
+        "bulkRise_K": 4.770585882329925e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "b": "developed-traction_n8_r20_z24_mixed_ci",
+      "aJobId": null,
+      "bJobId": 153118316206,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0001073443883230496,
+        "wallMeanRise_K": 9.120208671031804e-05,
+        "bulkRise_K": 3.0419116544555536e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r20_z16_mixed_radial_confirm",
+      "b": "developed-traction_n8_r20_z24_mixed_ci",
+      "aJobId": null,
+      "bJobId": 153118316206,
+      "scheme": "conservative-galerkin",
+      "relativeChanges": {
+        "peakWallRise_K": 6.011002513672814e-05,
+        "wallMeanRise_K": 2.684915335171567e-06,
+        "bulkRise_K": 6.1273595723942975e-06
       },
       "passed": true
     }

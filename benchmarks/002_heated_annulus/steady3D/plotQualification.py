@@ -32,3 +32,41 @@ for a0 in ax[1]:a0.set_xticks(ids,[x[2] for x in cases],rotation=20,ha='right',f
 for a0 in ax.flat:a0.grid(alpha=.2,axis='y')
 fig.suptitle('002 steady annulus — mixed pressure, physical qualification checks')
 fig.savefig(H/'mixed_qualification.jpg',dpi=150);plt.close(fig)
+
+# Selected accepted matched-traction volume solution, acquired from the CI artifact.
+from numericalResearch.meshing.quadraticBasis import q8Basis
+from run import uexact
+p=O/'developed-traction_n8_r20_z24_mixed_ci_conservative-supg.npz'
+if p.exists():
+    d=np.load(p);xy=d['sectionPoints'];zz=d['z'];rad=np.linalg.norm(xy,axis=1)
+    ids=np.flatnonzero((abs(xy[:,1])<1e-10)&(xy[:,0]>0));ids=ids[np.argsort(rad[ids])]
+    wall=np.flatnonzero(np.isclose(rad,a,atol=1e-10))
+    T=d['temperature'].reshape(len(zz),len(xy))-293.15
+    v=d['velocity'].reshape(len(zz),len(xy),3)
+    pr=d['pressure'].reshape(len(zz),len(xy))
+    fig,ax=plt.subplots(2,3,figsize=(15,8),layout='constrained')
+    t=np.linspace(-1,1,10)
+    for c in d['quads']:
+        for rs in [(-np.ones(len(t)),t),(np.ones(len(t)),t),(t,-np.ones(len(t))),(t,np.ones(len(t)))]:
+            w=np.array([q8Basis(r,s) for r,s in zip(*rs)])@xy[c]
+            ax[0,0].plot(w[:,0]*1e3,w[:,1]*1e3,c='#1c5775',lw=.35)
+    ax[0,0].set(aspect='equal',xlabel='x (mm)',ylabel='y (mm)',title='Selected curved transverse mesh')
+    for rr in rad[ids][::2]:ax[0,1].plot([0,L*1e3],[rr*1e3]*2,c='#1c5775',lw=.4)
+    for uz in zz[::2]:ax[0,1].plot([uz*1e3]*2,[a*1e3,b*1e3],c='#1c5775',lw=.4)
+    ax[0,1].set(xlim=(0,2),ylim=(a*1e3,(a+.0005)*1e3),xlabel='z (mm)',ylabel='r (mm)',title='Inlet / pin refinement')
+    im=ax[0,2].pcolormesh(zz*1e3,rad[ids]*1e3,T[:,ids].T,shading='auto',cmap='inferno')
+    fig.colorbar(im,ax=ax[0,2],label='Temperature rise (K)')
+    ax[0,2].set(xlabel='z (mm)',ylabel='r (mm)',title='Solved 3D temperature field')
+    rr,rz,rt,_,_,_=reference()
+    ax[1,0].plot(rz*1e3,rt[:,0],'k-',lw=2,label='2D reference')
+    ax[1,0].plot(zz*1e3,T[:,wall].max(axis=1),'--',c='#25877a',label='3D peak circumferential')
+    ax[1,0].set(xlabel='z (mm)',ylabel='Pin rise (K)',title='Wall temperature');ax[1,0].legend()
+    ax[1,1].plot(rr*1e3,uexact(np.column_stack((rr,0*rr,0*rr)))[:,2]*1e3,'k-',label='Analytical')
+    ax[1,1].plot(rad[ids]*1e3,v[np.argmin(abs(zz-L/2)),ids,2]*1e3,'--',c='#25877a',label='3D solved')
+    ax[1,1].set(xlabel='r (mm)',ylabel='Axial velocity (mm/s)',title='Midspan velocity');ax[1,1].legend()
+    ax[1,2].plot(zz*1e3,.860336112*(1-zz/L),'k-',lw=2,label='Analytical')
+    ax[1,2].plot(zz*1e3,pr[:,ids].mean(axis=1),'--',c='#25877a',label='3D radial-node mean')
+    ax[1,2].set(xlabel='z (mm)',ylabel='Pressure (Pa)',title='Axial pressure');ax[1,2].legend()
+    for a0 in ax[1]:a0.grid(alpha=.2)
+    fig.suptitle('Accepted matched-traction 3D benchmark — 8 × 20 × 24 quadratic cells')
+    fig.savefig(H/'selected_matched_reference.jpg',dpi=150);plt.close(fig)

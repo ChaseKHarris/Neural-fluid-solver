@@ -1,6 +1,6 @@
 # 002 — steady 3D quadratic annulus versus accepted 2D reference
 
-**Partial verification, not a qualified 3D reference.** This is a full 360° Cartesian volume mesh and steady Navier–Stokes/energy calculation on the same heated bare annulus as [002 steady axisymmetric reference](../steadyReference/README.md). The original hydraulic outlet traction is retained for the primary comparison. No wire, turbulence closure, transient marching, symmetry reduction or external CFD solver is used.
+**Qualified for the steady, laminar, matched-developed-traction 3D annulus (see Section 7). The zero-total-traction outlet variant remains unqualified.** This is a full 360° Cartesian volume mesh and steady Navier–Stokes/energy calculation on the same heated bare annulus as [002 steady axisymmetric reference](../steadyReference/README.md). The original hydraulic outlet traction is retained for the primary comparison. No wire, turbulence closure, transient marching, symmetry reduction or external CFD solver is used.
 
 ## Geometry, physics and boundary equivalence
 
@@ -104,3 +104,29 @@ python benchmarks/002_heated_annulus/steady3D/qualification.py
 For the original equal-order diagnostic use `--no-mixed --consistent` (or omit `--consistent` for the discarded residual). The earlier table used that original operator; the new mixed formulation is the default. [Machine-readable physical gates](qualification_gates.json) and [refinement CI run](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49707107770). A completed algebraic solve or a green unit test alone is not a physical qualification.
 
 **Continuation results:** 8×16×24 matched traction (CI) independently refined axial resolution: pressure 0.860992 Pa, peak rise 4.374542 K, wall mean 3.292116 K, bulk rise 0.09343321 K, gradient error 0.466%, energy error 0.0194%, undershoot 1.397 mK. Peak/mean/bulk changes relative to 8×16×16 are all under 0.03%. The 8×16×20 original zero traction with two-end grading gives 0.856819 Pa, 4.440567 K peak, 0.513% gradient, 0.168% physical heat imbalance and 1.390 mK undershoot; still rejected. The tighter physical flux/temperature criteria are not replaced by the algebraic energy residual. Remaining resolution checks are tracked by CI, with the exact original boundary condition retained. Full measured numerical diagnostics are in [mixed_results.json](mixed_results.json).
+
+## 7. Selected matched-traction 3D reference — PASS
+
+The CI job [matched-radial](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49707107770/job/153118316206) completed and passed all individual gates. The actual solved fields and diagnostic CSV are available in [matched-radial artifact](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49707107770/artifacts/16958765255). Select the **8 × 20 × 24** curved quadratic mesh (24,304 velocity/temperature nodes; 3,840 volume cells), radial tanh grading 3.5, axial exponent 3, mixed pressure and conservative SUPG. No temperature clipping, imposed interior velocity or analytic pressure solution is used; the analytical fields are the initial guess and comparator only.
+
+![Selected solved 3D mesh and fields, compared with the independent axisymmetric solution](selected_matched_reference.jpg)
+
+| Metric | Accepted axisymmetric reference | Selected 3D | Requirement / status |
+|---|---:|---:|---|
+| Pressure drop Pa | 0.860336112 | 0.861014722 | <1% relative difference; PASS (0.0789%) |
+| Velocity L2 (%) | analytical | 0.263566 | <1%; PASS |
+| Peak wall rise K | 4.37350097 | 4.37819897 | <1% difference; PASS (0.1074%) |
+| Mean wall rise K | 3.294054 | 3.29328391 | <1% difference; PASS |
+| Bulk rise K | 0.09339656 | 0.09343331 | <1% difference; PASS |
+| Recovered wall gradient L2 (%) | 0.304 | 0.40443 | <1%; PASS |
+| Recovered physical heat imbalance (%) | 0.01585 | 0.01948 | <0.1%; PASS |
+| Minimum rise K | roundoff | -0.000417011 | ≥ -0.001 K; PASS |
+| Mass imbalance | — | 7.85e-15 | <2e-6; PASS |
+| Strict momentum algebraic residual | — | 2.81e-13 | <1e-9; PASS |
+| Scalar algebraic residual | — | 2.95e-13 | <1e-9; PASS |
+
+Independent refinement demonstrates peak/mean/bulk changes below 1%: radial 8×12×16→8×16×16 (0.105%, 0.151%, 0.00028%); axial 8×16×16→8×16×24 (0.0216%, 0.0097%, 0.00040%); radial 8×16×24→8×20×24 (0.0835%, 0.0355%, 0.00011%). Coarse grids are intentionally not accepted because of the undershoot gates. The selected 3D run took 197.43 s total (182.62 s hydraulic) on the GitHub runner using cached LU/GMRES. This is not a timing comparison against 2D or linear-prism meshes.
+
+**Qualification scope:** numerical verification of the steady laminar 3D momentum and scalar energy solver for the analytical developed annulus with matched outlet traction. The zero-total-traction variant remains a separate boundary-value problem and has not met the original heat-balance/undershoot gates; the next two-ended outlet tests are running. The wrapped-pin benchmark, SST/turbulence, transient solution, and general high-Reynolds-number stability are not qualified by this result.
+
+A separate local **8×20×16** matched-traction solve (16,368 nodes / 2,560 cells) also passed every individual gate with the optimized direct mixed-block assembly: pressure 0.860992417 Pa, peak rise 4.37866895 K, mean 3.29358427 K, bulk 0.09343303 K, gradient 0.5622%, heat imbalance 0.01969%, minimum rise −0.000503 K. Independent axial refinement at the selected radial resolution (8×20×16→8×20×24) changes peak/mean/bulk by **0.01073%, 0.00912%, 0.00030%**, respectively. Thus both radial and axial checks directly connect to the selected fine mesh. Local Schur-GMRES/ILU on 8×20×16 did not meet the 1e−9 momentum residual criterion (480 iterations, true residual 1.58e−6); LU is the qualified linear solution path. The optimized mixed block assembly was cross-checked against the original pressure-condensation assembly on the 8×8×8 grid to roundoff.
