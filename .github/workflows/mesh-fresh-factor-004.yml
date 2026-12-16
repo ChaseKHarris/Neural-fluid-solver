@@ -1,0 +1,54 @@
+name: Steady 004 quadratic fresh-factor recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/mesh-fresh-factor-004.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testSteadyNewton004.py tests/testAxialMixed004.py tests/testBounded004.py tests/testExtremumNewton004.py
+  coarse-quadratic:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49878538414
+          name: newton-quadratic_t0_a18_inlet
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Strict steady original case, fresh exact geometric factors
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family quadratic --level 0 --intervals 18
+          --mesh-policy wall_inlet_graded --tag _inlet
+          --method geometric-lu --equilibration 4 --no-reuse
+          --warm --from-state initial-state/quadratic_t0_a18_inlet_seed.npz
+          --anderson --maxit 160 --cycles 30 --restart 100
+          --newton-initialize --newton-iterations 40 --newton-wall-limit 3600
+          --checkpoint --wall-limit 6600 --linear-console --schemes extremum_supg --mixed-pressure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-factor-quadratic_t0_a18_inlet
+          path: benchmarks/meshConvergence004/results/quadratic_t0_a18_inlet*

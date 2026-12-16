@@ -448,3 +448,26 @@ Two local synthetic regressions passed: central directional differentiation of t
 The T2 residual falls by 23.27%, but accepted line-search steps shrink to 1/2048 and the generalized derivative solve alone does not overcome stagnation. The T1 replay has no accepted Newton step, and the current diagnostic does not distinguish a failed derivative linear solve from failed line search. Its thermal field is effectively unchanged. The next investigation should expose attempted-step failure reasons, compare generalized derivative and directional residual on the actual active sets, and test a safeguarded continuation or trust-region strategy before claiming convergence. Do not relax the acceptance criterion. No replay time is a matched total solve-time measurement. No family is yet qualified.
 
 Artifacts: T1 [17046766720](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49896459854/artifacts/17046766720), reported SHA256 386c72f103dbb94854bf7470ba2658b45d9d90d79aa7a9f8135fa65eaa4cafac; T2 [17045686701](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49896459854/artifacts/17045686701), reported SHA256 9ec4f723ddfe46b675c85541184ac269b0e127dcfec873392efbf6ba244fbe45. Checksums are GitHub-reported metadata, not independently recomputed in this snapshot.
+
+
+## 18. Quadratic coarse hydraulic recovery — intermediate result
+
+The original strict Newton workflow [49878538414](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414) returned its first mixed-pressure quadratic checkpoint (T0/20°, 29,050 nodes, 4,992 elements). Its job exited successfully to preserve data, but **the hydraulic verification still failed**. The wall-budget checkpoint is initialization only; no scalar field was produced. The [actual case JSON](archive/run-49878538414/quadratic_t0_a18_inlet.json) is retained. The artifact ZIP [17047613059](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414/artifacts/17047613059) was downloaded and independently SHA256 verified: `2e354a70b56a874c8d295c827708a6b75d26a5df2e2183ea4fe098c33f1faafb`. Its full progress CSV and exact mesh seed remain in that artifact.
+
+| Newton/Picard hydraulic metric | Value |
+|---|---:|
+| Minimum scaled Jacobian | 0.214867 |
+| Initial scaled steady residual | 1.94945e-2 |
+| Best scaled Newton residual | 1.86322e-2 |
+| Last strict Picard relative field update | 3.94304e-2 |
+| Required independent relative field update | 2e-4 |
+| Maximum original strict linear residual | 4.81839e-10 |
+| Momentum solves | 28 |
+| Reused-factor Krylov callbacks | 27,395 |
+| Total wall budget elapsed (s) | 6,631.47 |
+| Krylov seconds | 6,343.39 |
+| Fresh-factor setup seconds (one factor) | 58.28 |
+
+The progress record shows that the first Picard solve needed 172 preconditioned iterations and the last two consumed 3,000 each. Reuse of the first Newton factor for subsequent, substantially changed matrices dominated the elapsed time (95.7% in Krylov). The exact linear equations were solved to tolerance, so this is a cost/stagnation issue rather than a reason to accept a loose linear solution. The Newton line search also stalled with tiny accepted steps; refreshing factors alone does not guarantee a nonlinear root.
+
+A narrowly targeted coarse quadratic retry disables factor reuse, using a fresh geometric LU factor for each original coupled matrix and the exact unqualified checkpoint only as an initializer. The Newton iteration cap is raised to 40 within the same time budget; the original strict independent fixed-point, linear residual, conservation, scalar, and mesh gates remain unchanged. This is not a timing benchmark. No other in-progress refinement is restarted or canceled, and the physical case files remain identical. The entrance variants remain separate and unqualified.
