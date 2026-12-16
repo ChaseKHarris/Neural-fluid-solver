@@ -429,3 +429,22 @@ For T2/20°, the steady Newton initializer took 11 steps and reduced the scaled 
 A matrix-free generalized Newton recovery is now attempted **only if** the original Picard/Anderson continuation has failed its final scalar residual. It differentiates the exact unfloored extremum detector, the symmetric edge viscosity, and the resulting FE residual. The existing frozen corrected FE matrix preconditions the derivative; the original-system derivative residual is strictly checked, fixed temperatures are preserved, and each accepted line-search step decreases the actual nonlinear residual. The previous scalar LU is released before constructing the Newton preconditioner. No clipping, source change, residual threshold change, or geometry change is introduced. The independent physical acceptance and mesh convergence gates remain mandatory.
 
 Two local synthetic regressions passed: central directional differentiation of the assembled nonlinear residual and zero-sum correction derivative; deliberate one-iteration Picard truncation followed by residual-decreasing recovery with unchanged Dirichlet datum, strict linear residual and conservative correction. The original three-node limiter regression was also exercised locally. The dedicated CI replay uses the exact two completed hydraulic artifacts from the active workflow, without repeating momentum or mixing physical cases. It is a scalar numerical experiment, not a timing or mesh-convergence claim. The remaining active workflow is neither canceled nor duplicated.
+
+
+## 17. Scalar Newton replay completed
+
+[Run 49896459854](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49896459854) passed six focused tests and both replay jobs completed, but both thermal fields failed the strict 1e-8 nonlinear scalar threshold. The [actual CI result log excerpts](archive/run-49896459854/) and artifact identifiers are preserved. The original full hydraulic/refinement workflow [49878538414](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414) was still active at this snapshot.
+
+| Quantity | Legacy T1/5° | Legacy T2/20° |
+|---|---:|---:|
+| Prior scalar residual | 2.3571254930e-8 | 5.5884947362e-5 |
+| Recovered scalar residual | 2.3571254932e-8 | 4.2879221402e-5 |
+| Accepted Newton steps | 0 | 12 |
+| Peak pin rise (K) | 1.7238170023 | 1.3679049032 |
+| Full pin gradient L2 error (%) | 3.38590 | 8.51779 |
+| Heat imbalance (%) | 0.01000 | 0.13717 |
+| Thermal accepted | no | no |
+
+The T2 residual falls by 23.27%, but accepted line-search steps shrink to 1/2048 and the generalized derivative solve alone does not overcome stagnation. The T1 replay has no accepted Newton step, and the current diagnostic does not distinguish a failed derivative linear solve from failed line search. Its thermal field is effectively unchanged. The next investigation should expose attempted-step failure reasons, compare generalized derivative and directional residual on the actual active sets, and test a safeguarded continuation or trust-region strategy before claiming convergence. Do not relax the acceptance criterion. No replay time is a matched total solve-time measurement. No family is yet qualified.
+
+Artifacts: T1 [17046766720](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49896459854/artifacts/17046766720), reported SHA256 386c72f103dbb94854bf7470ba2658b45d9d90d79aa7a9f8135fa65eaa4cafac; T2 [17045686701](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49896459854/artifacts/17045686701), reported SHA256 9ec4f723ddfe46b675c85541184ac269b0e127dcfec873392efbf6ba244fbe45. Checksums are GitHub-reported metadata, not independently recomputed in this snapshot.
