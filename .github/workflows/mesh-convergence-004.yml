@@ -1,0 +1,60 @@
+name: Matched steady 004 mesh convergence
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'benchmarks/meshConvergence004/**'
+      - 'src/numericalResearch/solvers/thermalAFC.py'
+      - '.github/workflows/mesh-convergence-004.yml'
+jobs:
+  refine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        family: [legacy, quadratic]
+        transverse: [0, 1, 2]
+        intervals: [18, 36, 72]
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - name: Matched physical model and strict steady-state residuals
+        run: python -u benchmarks/meshConvergence004/run.py --family ${{ matrix.family }} --level ${{ matrix.transverse }} --intervals ${{ matrix.intervals }} --method schur-bicgstab --pressure ilu --warm --anderson --pseudo 8 --maxit 120 --cycles 8 --velocity-drop 0.0003 --velocity-fill 12 --pressure-drop 0.0003 --pressure-fill 12 --schemes graph,supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: convergence-${{ matrix.family }}-t${{ matrix.transverse }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.transverse }}_a${{ matrix.intervals }}*
+  gate:
+    runs-on: ubuntu-latest
+    needs: refine
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: convergence-*
+          path: benchmark-results
+          merge-multiple: true
+      - run: python benchmarks/meshConvergence004/assess.py benchmark-results
+      - run: cat benchmark-results/ASSESSMENT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-convergence-assessment
+          path: |
+            benchmark-results/ASSESSMENT.md
+            benchmark-results/assessment.json
+      - name: Require both mesh families to qualify
+        run: python -c 'import json; r=json.load(open("benchmark-results/assessment.json")); assert r["legacy"]["qualified"] and r["quadratic"]["qualified"] and r["crossFamily"]["passed"], "Mesh convergence or cross-family agreement not established"'

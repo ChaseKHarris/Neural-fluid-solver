@@ -31,3 +31,6 @@ The active IDs are stable because they appear in run scripts, saved checkpoints,
 - `node benchmarks/shared/renderArchivedFigures.mjs` regenerates the additional SVG figures from the retained JSON evidence without running CFD. Node is optional for documentation only. Active cooling studies generate their PNG/README galleries with the Python solver workflow.
 
 [Model API](../src/numericalResearch/MODEL.md) · [Solver documentation](../src/numericalResearch/solvers/README.md) · [Meshing documentation](../src/numericalResearch/meshing/README.md)
+
+
+[Quadratic offset mesh regression for 002 and 004](offsetRegression/README.md): measured bare analytical checks, biased wrapped-pin meshes and steady hydraulic/thermal sensitivity. No developing 3D qualification yet.

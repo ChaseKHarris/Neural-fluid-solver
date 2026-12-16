@@ -1,0 +1,52 @@
+{
+  "error": "ilu-bicgstab failed true residual gate for temperature",
+  "seconds": 38.51803125300006,
+  "linear": {
+    "momentum": {
+      "solves": 17,
+      "iterations": 568,
+      "attempts": 17,
+      "setups": 1,
+      "setupSeconds": 0.944976736000001,
+      "krylovSeconds": 14.017329124999947,
+      "preparationSeconds": 1.2908997909998448,
+      "maximumResidual": 5.489874491964307e-09,
+      "reusedSolves": 16,
+      "warmStarts": 17,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 17,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 5.489874491964307e-09,
+      "maximumInexactResidual": 0.0,
+      "velocityUnknowns": 14784,
+      "pressureUnknowns": 10335,
+      "schurNonzeros": 582175,
+      "pressureMethod": "ilu",
+      "schurAssemblySeconds": 0.027011911999977656,
+      "velocitySetupSeconds": 0.20408644299999423,
+      "pressureSetupSeconds": 0.71373651600004
+    },
+    "temperature": {
+      "solves": 1,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 0,
+      "setupSeconds": 0.0,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 0.0046698969999852125,
+      "maximumResidual": 0.0,
+      "reusedSolves": 0,
+      "warmStarts": 0,
+      "directFallbacks": 0,
+      "failedSolves": 1,
+      "strictSolves": 1,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 0.0,
+      "maximumInexactResidual": 0.0
+    }
+  },
+  "method": "schur-bicgstab",
+  "pressure": "ilu",
+  "warm": true
+}

@@ -1,0 +1,299 @@
+"""Matched 004 steady mesh verification. No performance comparisons before gates pass."""
+import argparse, hashlib, json, sys, time, os
+from pathlib import Path
+from dataclasses import replace
+from types import SimpleNamespace
+import numpy as np
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+H=Path(__file__).resolve().parent; O=H/'results';O.mkdir(exist_ok=True)
+OLD=H.parent/'steadyQuadratic3D'
+sys.path.insert(0,str(OLD))
+from local_bootstrap import activate
+activate()
+from fixture import pin
+from numericalResearch.meshing.topology import CellTopology
+from numericalResearch.meshing.circularOffset import buildCircularSection,CircularOffsetPolicy
+from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+from numericalResearch.meshing.quality import prismQuality
+from numericalResearch.solvers.incompressible import FlowSettings,IncompressibleSolver
+from numericalResearch.solvers.flowBoundary import Boundary
+from numericalResearch.solvers.flowIteration import FlowIteration
+from numericalResearch.solvers.blockSchur import SchurSettings
+from numericalResearch.solvers.sparseSystems import ReuseSettings,ReusedLinearSystems
+from numericalResearch.solvers.conservation import ConservationSettings
+from numericalResearch.solvers.thermalGraph import conservativeTemperature
+from numericalResearch.solvers.thermalAFC import correctedTemperature
+from numericalResearch.solvers.flowElements import constrainedSolve
+from numericalResearch.solvers.nonlinear import AndersonSettings
+from numericalResearch.diagnostics.progress import SolverProgress
+from numericalResearch.materials import Water
+from numericalResearch.execution import ExecutionSettings
+CONFIG=json.loads((H/'case.json').read_text())
+G=CONFIG['geometry']; B=CONFIG['boundary']; M=CONFIG['material']; L=G['length_m']; R=G['ductRadius_m']; Tin=B['inletTemperature_K']; Q=B['pinHeatFlux_W_m2']
+CASE=hashlib.sha256(json.dumps(CONFIG,sort_keys=True).encode()).hexdigest()
+def raw(x):
+    from numericalResearch.geometry.secondary import bridgeField
+    P=pin(True);assert np.isclose(2*P.radius,G['pinDiameter_m']) and np.isclose(P.wire.diameter,G['wireDiameter_m']) and np.isclose(P.wire.pitchLength,G['pitch_m'])
+    y=rotate(x[:,:2],-2*np.pi*x[:,2]/L)
+    d=np.minimum(R-np.linalg.norm(y,axis=1),np.linalg.norm(y,axis=1)-P.radius)
+    d=np.minimum(d,np.linalg.norm(y-P.wire.center(P,0),axis=1)-P.wire.diameter/2)
+    d=np.minimum(d,bridgeField(y,P.wire.bridge(P,0)))
+    return np.clip(d/.00020,0,1)*(1+.5*x[:,0]/R)
+def write(path, data):
+    path.write_text(json.dumps(data,indent=2,default=lambda x:x.item() if hasattr(x,'item') else str(x),allow_nan=False))
+def rotate(x, ang):
+    c,s=np.cos(ang),np.sin(ang)
+    return np.column_stack((c*x[:,0]-s*x[:,1],s*x[:,0]+c*x[:,1]))
+def legacy_section(level):
+    d=json.loads((OLD/'referenceSection.json').read_text())
+    s=dict(points=np.array(d['points']),tri=np.array(d['cells']),edges=np.array(d['edges']),tags=np.array(d['tags']),pitch=L)
+    # Nested red refinement of original six-node-prism reference section.
+    # Boundary midpoints follow original circles / tangent bridge rather than
+    # perpetuating the polygon's chord error. Interior midpoint subdivision
+    # retains the original triangulation family, not the new radial-first mesh.
+    P=pin(True);center=P.wire.center(P,0);rw=P.wire.diameter/2
+    for _ in range(level):
+        pts=list(s['points']);edges=s['edges'];tags=s['tags'];bd={tuple(sorted(e)):tag for e,tag in zip(edges,tags)};mid={}
+        def node(a,b):
+            key=tuple(sorted((a,b)))
+            if key not in mid:
+                x=(pts[a]+pts[b])/2;tag=bd.get(key)
+                if tag in ('pin','duct'):
+                    x*= (P.radius if tag=='pin' else R)/np.linalg.norm(x)
+                elif tag=='wire' and all(abs(np.linalg.norm(pts[j]-center)-rw)<1e-9 for j in key):
+                    x=center+rw*(x-center)/np.linalg.norm(x-center)
+                mid[key]=len(pts);pts.append(x)
+            return mid[key]
+        t=[]
+        for a,b,c in s['tri']:
+            d,e,f=node(a,b),node(b,c),node(c,a)
+            t.extend(((a,d,f),(d,b,e),(f,e,c),(d,e,f)))
+        new=[];lab=[]
+        for (a,b),tag in zip(edges,tags):
+            d=node(a,b);new.extend(((a,d),(d,b)));lab.extend((tag,tag))
+        s=dict(points=np.array(pts),tri=np.array(t),edges=np.array(new),tags=np.array(lab),pitch=L)
+    return s
+class PrismSweep:
+    cellType='prism'
+    def __init__(self,s,intervals):
+        self.section=s; self.nSection=n=len(s['points']);self.fieldZ=np.linspace(0,L,intervals+1)
+        self.points=np.vstack([np.column_stack((rotate(s['points'],2*np.pi*z/L),np.full(n,z))) for z in self.fieldZ])
+        t=s['tri'];self.cells=np.vstack([np.column_stack((t+j*n,t+(j+1)*n)) for j in range(intervals)])
+        self.nodeCount=len(self.points);self.cellCount=len(self.cells);self.metrics={'method':'legacy_refined_prism','sectionNodeCount':n,'axialStations':len(self.fieldZ)}
+        self._top=CellTopology.fromCells(self.cells,'prism',self.nodeCount)
+        wall={tuple(sorted(e)):str(tag) for e,tag in zip(s['edges'],s['tags'])};patch={}
+        for fi in self._top.boundaryIds:
+            f=self._top.faces[fi];z=self.points[f,2]
+            if np.allclose(z,0,atol=1e-12):tag='inlet'
+            elif np.allclose(z,L,atol=1e-12):tag='outlet'
+            else:tag=wall[tuple(sorted(set(f%n)))]
+            patch.setdefault(tag,[]).append(f)
+        self._surfaces={k:np.asarray(x) for k,x in patch.items()}
+    def surface(self,name):
+        f=self._surfaces[name];return SimpleNamespace(facets=f,nodeIds=np.unique(f))
+    def faceTopology(self):return self._top
+    def nodeCoordinates(self,i):return self.points[i]
+    def fingerprint(self):return hashlib.sha256(self.points.tobytes()+self.cells.tobytes()).hexdigest()
+def quadratic_section(level):
+    # 285 um total inflation thickness retained while adjusting the layer count,
+    # first offset and circumferential/core density separately from axial sweep.
+    n,l,g,core,bias=[(32,3,1.35,2,2),(64,4,1.35,3,3),(128,5,1.35,4,6),(192,6,1.35,5,6)][level]
+    first=.000285/sum(g**j for j in range(l))
+    return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5))
+def build(family,level,intervals):
+    if intervals<18 or intervals%2:raise ValueError('Maximum 20 deg between field planes; even interval count required')
+    s=legacy_section(level) if family=='legacy' else quadratic_section(level)
+    return PrismSweep(s,intervals) if family=='legacy' else QuadraticSweepMesh(s,np.linspace(0,L,intervals//2+1))
+def setup(mesh,args):
+    scale=1.
+    def inlet(x,t):
+        v=scale*raw(x);return np.column_stack((v*0,v*0,v))
+    # Same physics, discretization policy, thresholds, and initializer in both
+    # families. Iterative or direct linear solve must pass the same residual gate.
+    settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',conservation=ConservationSettings(massImbalanceTolerance=5e-7))
+    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=True,allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount)
+    prog=SolverProgress(console=False)
+    solver=IncompressibleSolver(mesh,{'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)},Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly))
+    u=inlet(mesh.points,0.);u[solver.bc.wallNodes]=0.
+    rules=solver.bc.patches[0][2];area=sum(np.linalg.norm(A) for _,_,_,A in rules)
+    scale=B['meanInletVelocity_m_s']*area/(-sum((N@u[i])@A for i,N,_,A in rules))
+    return solver,reducer,prog,inlet,dict(inletArea_m2=area,inletScale=scale)
+def initial(s,inlet,args):
+    m=s.fe.mesh;state=s.initial(velocity=inlet,temperature=Tin)
+    if not args.warm:return state
+    a=np.load(args.from_state or OLD/'oldLaminar.npz');p=a['points'];n=int(np.count_nonzero(p[:,2]==0));z=p[::n,2];base=p[:n,:2]
+    v=np.column_stack((rotate(a['velocity'][:,:2],-2*np.pi*p[:,2]/L),a['velocity'][:,2],a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
+    out=np.zeros((m.nodeCount,4));xy=rotate(m.points[:,:2],-2*np.pi*m.points[:,2]/L)
+    for zz in m.fieldZ:
+        ids=np.flatnonzero(m.points[:,2]==zz);j=np.clip(np.searchsorted(z,zz)-1,0,len(z)-2);f=(zz-z[j])/(z[j+1]-z[j])
+        w=LinearNDInterpolator(base,(1-f)*v[j]+f*v[j+1])(xy[ids]);bad=~np.isfinite(w).all(axis=1)
+        if bad.any():w[bad]=NearestNDInterpolator(base,(1-f)*v[j]+f*v[j+1])(xy[ids][bad])
+        out[ids]=w
+    out[:,:2]=rotate(out[:,:2],2*np.pi*m.points[:,2]/L);i,b=s.bc.fixed('velocity',0);out[i,:3]=b
+    return replace(state,velocity=out[:,:3],pressure=out[:,3])
+def sample_wall(mesh,T):
+    # Evaluate axial P1/P2 basis and actual section boundary shape functions.
+    # Common physical coordinates: co-rotating pin angle and z/L; not nearest nodes.
+    sec=mesh.section; p=sec['points'];edges=sec['edges'][sec['tags']=='pin'];zz=np.linspace(0,L,145)
+    P=pin(True);theta0=np.arctan2(P.wire.bridge(P,0)[0,1],P.wire.bridge(P,0)[0,0])
+    theta=np.linspace(theta0+1e-7,2*np.pi-theta0-1e-7,721)
+    field=T.reshape(len(mesh.fieldZ),mesh.nSection);qx=np.zeros((len(zz),mesh.nSection))
+    quadratic=edges.shape[1]==3
+    step=2 if quadratic else 1
+    for k,z in enumerate(zz):
+        j=min(int(np.floor(z/L*((len(mesh.fieldZ)-1)//step)+1e-10)),(len(mesh.fieldZ)-1)//step-1)
+        i=j*step;r=(z-mesh.fieldZ[i])/(mesh.fieldZ[i+step]-mesh.fieldZ[i])
+        qx[k]=((1-r)*field[i]+r*field[i+1]) if not quadratic else ((1-r)*(1-2*r)*field[i]+4*r*(1-r)*field[i+1]+r*(2*r-1)*field[i+2])
+    out=np.full((len(zz),len(theta)),np.nan)
+    for e in edges:
+        r=np.linspace(0,1,129)
+        N=np.column_stack((1-r,r)) if not quadratic else np.column_stack(((1-r)*(1-2*r),r*(2*r-1),4*r*(1-r)))
+        xy=N@p[e];a=np.mod(np.arctan2(xy[:,1],xy[:,0]),2*np.pi);order=np.argsort(a);a=a[order];r=r[order]
+        ids=np.flatnonzero((theta>=a[0]-1e-10)&(theta<=a[-1]+1e-10))
+        t=np.interp(theta[ids],a,r)
+        n=np.column_stack((1-t,t)) if not quadratic else np.column_stack(((1-t)*(1-2*t),t*(2*t-1),4*t*(1-t)))
+        out[:,ids]=qx[:,e]@n.T
+    if not np.isfinite(out).all():raise RuntimeError('Pin sampling does not cover the common analytic arc')
+    return theta,zz,out
+
+def axial_heat(s,T):
+    """Physical Fourier heat flow through both end faces using FE gradients."""
+    f=s.fe;m=f.mesh;k=M['conductivity_W_mK'];cond=0.
+    from numericalResearch.solvers.quadraticFlowElements import cellRule,transverseRule
+    from numericalResearch.solvers.flowElements import rule
+    gt=np.array([[-1.,-1.],[1.,0.],[0.,1.]])
+    for name,sign in [('inlet',-1),('outlet',1)]:
+        for face in f.topology.faceIds(m.surface(name).facets,True):
+            i=f.topology.owner[face]
+            if m.cellType=='quadraticSweep':
+                n=int(m.widths[i]);c=m.cells[i,:3*n].reshape(3,n);x=m.section['points'][c[0]%m.nSection][None];zz=m.points[c[[0,2],0],2][None]
+                for r,s0,w in transverseRule(n):
+                    _,grad,_,_,J=cellRule(x,zz,L,r,s0,float(sign));da=np.cross(J[0,:,0],J[0,:,1])*w*sign
+                    cond-=k*(T[c.ravel()]@grad[0])@da
+            else:
+                ids=m.cells[i];X=m.points[ids];a=0. if sign<0 else 1.
+                for N,_,w in rule('triangle'):
+                    d=np.column_stack((np.vstack(((1-a)*gt,a*gt)),np.r_[-N,N]));J=X.T@d
+                    grad=d@np.linalg.inv(J);da=np.cross(J[:,0],J[:,1])*w*sign
+                    cond-=k*(T[ids]@grad)@da
+    return float(cond)
+def pin_gradient(s,T):
+    """Physical outward normal temperature gradient on the heated pin face."""
+    f=s.fe;m=f.mesh;g=[];da=[]
+    from numericalResearch.solvers.quadraticFlowElements import cellRule
+    ab=np.array([[-1,-1],[1,-1],[1,1],[-1,1]])
+    tr=np.array([[0,0],[1,0],[0,1]])
+    gt=np.array([[-1.,-1.],[1.,0.],[0.,1.]])
+    for face in f.topology.faceIds(m.surface('pin').facets,True):
+        i=f.topology.owner[face]
+        if m.cellType=='quadraticSweep':
+            n=int(m.widths[i]);j=int(f.topology.local[face])-2;ref=ab if n==8 else tr;d=(ref[(j+1)%len(ref)]-ref[j])/2;c=m.cells[i,:3*n].reshape(3,n);x=m.section['points'][c[0]%m.nSection][None];zz=m.points[c[[0,2],0],2][None]
+            a,w=np.polynomial.legendre.leggauss(3)
+            for u,wu in zip(a,w):
+                r,t=(ref[j]+ref[(j+1)%len(ref)])/2+d*u
+                for v,wv in zip(a,w):
+                    _,G0,_,_,J=cellRule(x,zz,L,r,t,v);A=np.cross(J[0,:,:2]@d,J[0,:,2]);area=np.linalg.norm(A);g.append((T[c.ravel()]@G0[0])@A/area);da.append(area*wu*wv)
+        else:
+            ids=m.cells[i];X=m.points[ids];edge=np.unique(f.topology.faces[face]%m.nSection);loc=[j for j in range(3) if ids[j]%m.nSection in edge];j=next(j for j in range(3) if j in loc and (j+1)%3 in loc);k=(j+1)%3
+            for u in ((1-1/np.sqrt(3))/2,(1+1/np.sqrt(3))/2):
+                N=np.zeros(3);N[j]=1-u;N[k]=u
+                for a in ((1-1/np.sqrt(3))/2,(1+1/np.sqrt(3))/2):
+                    d=np.column_stack((np.vstack(((1-a)*gt,a*gt)),np.r_[-N,N]));J=X.T@d;G0=d@np.linalg.inv(J);A=np.cross(J[:,:2]@(tr[k]-tr[j]),J[:,2]);area=np.linalg.norm(A);g.append((T[ids]@G0)@A/area);da.append(area/4)
+    g=np.asarray(g);da=np.asarray(da);target=Q/M['conductivity_W_mK'];mean=np.dot(g,da)/da.sum();rms=np.sqrt(np.dot(g*g,da)/da.sum())
+    return dict(pinGradientMean_K_m=float(mean),pinGradientRms_K_m=float(rms),pinGradientRelativeL2Error=float(np.sqrt(np.dot((g-target)**2,da)/da.sum())/target))
+
+def sample_velocity(mesh,u):
+    # Interpolation-based comparison on a common interior sample grid, in a
+    # rotating coordinate system. Exclude near-wall interpolation ambiguity.
+    from scipy.spatial import Delaunay
+    p=mesh.section['points'];grid=np.linspace(-R,R,41);x,y=np.meshgrid(grid,grid)
+    xy=np.column_stack((x.ravel(),y.ravel()));P=pin(True)
+    from numericalResearch.geometry.secondary import bridgeField
+    d=np.minimum(R-np.linalg.norm(xy,axis=1),np.linalg.norm(xy,axis=1)-P.radius)
+    d=np.minimum(d,np.linalg.norm(xy-P.wire.center(P,0),axis=1)-P.wire.diameter/2)
+    d=np.minimum(d,bridgeField(xy,P.wire.bridge(P,0)))
+    xy=xy[d>.00015];tri=Delaunay(p);z=np.linspace(0,L,37)
+    v=u.copy();v[:,:2]=rotate(v[:,:2],-2*np.pi*mesh.points[:,2]/L);v=v.reshape(len(mesh.fieldZ),mesh.nSection,3)
+    a=LinearNDInterpolator(tri,v.transpose(1,0,2))(xy).transpose(1,0,2)
+    if not np.isfinite(a).all():raise ValueError('Velocity grid outside section')
+    out=[];step=2 if mesh.cellType=='quadraticSweep' else 1
+    for zz in z:
+        j=min(int(np.floor(zz/L*((len(mesh.fieldZ)-1)//step)+1e-10)),(len(mesh.fieldZ)-1)//step-1)
+        i=j*step;r=(zz-mesh.fieldZ[i])/(mesh.fieldZ[i+step]-mesh.fieldZ[i])
+        out.append((1-r)*a[i]+r*a[i+1] if step==1 else (1-r)*(1-2*r)*a[i]+4*r*(1-r)*a[i+1]+r*(2*r-1)*a[i+2])
+    return xy,z,np.asarray(out)
+
+def metrics(s,u,p,T):
+    f=s.fe
+    def face(name):
+        a=v=h=pp=tw=0.
+        for i in f.topology.faceIds(f.mesh.surface(name).facets,True):
+            for ids,N,_,A in f.faceRule(i):
+                da=np.linalg.norm(A);vv=float((N@u[ids])@A);temp=N@(T[ids]-Tin);a+=da;v+=vv;h+=vv*temp;pp+=da*(N@p[ids]);tw+=da*temp
+        return a,v,h,pp/a,tw/a
+    ai,vi,hi,pi,_=face('inlet');ao,vo,ho,po,_=face('outlet');ap,_,_,_,meanPin=face('pin')
+    th,z,wall=sample_wall(f.mesh,T);rise=wall-Tin;peak=np.unravel_index(np.argmax(rise),rise.shape)
+    speed=np.linalg.norm(f.at(u),axis=-1);W=f.W;vavg=float(np.sum(W*speed)/W.sum())
+    cond=axial_heat(s,T);adv=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'];power=ap*Q
+    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(T.min())),(th,z,rise)
+def thermal(s,u,scheme):
+    # Solve temperature RISE for the consistent SUPG operator. The graph
+    # alternative is a screening result only because its diffusion must be
+    # independently verified. Both use unchanged flux and inlet datum.
+    f=s.fe;ii,v=s.bc.fixed('temperature',0);_,q=s.bc.loads(0,M['density_kg_m3'],M['cp_J_kgK'])
+    diff=np.full(f.W.shape,M['conductivity_W_mK']/(M['density_kg_m3']*M['cp_J_kgK']));z=np.zeros_like(diff)
+    if scheme=='graph':return conservativeTemperature(s,u,diff,0.,np.full(f.n,Tin),q,ii,v)
+    if scheme=='afc':return correctedTemperature(s,u,diff,q,ii,v)
+    # Scalar direct solve is independently verified, avoiding failed momentum preconditioner reuse.
+    adv=np.einsum('eqad,eqd->eqa',f.G,f.at(u));test=f.shape+f.tau(f.at(u),diff,0.,s.settings.stabilization)[...,None]*adv
+    A=f.bilinear(test,adv)+f.diffusion(diff)
+    T=constrainedSolve(A,q,ii,v-Tin,s.settings.linearTolerance)
+    s.thermalDiagnostics={'scalarResidualRelative':float(np.linalg.norm((A@T-q)[np.setdiff1d(np.arange(f.n),ii)])/max(np.linalg.norm(q),1e-30))}
+    return Tin+T
+def run(a):
+    name=f'{a.family}_t{a.level}_a{a.intervals}'+a.tag
+    row=dict(caseHash=CASE,family=a.family,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False)
+    start=time.perf_counter();progress=None;reducer=None
+    try:
+        m=build(a.family,a.level,a.intervals);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=a.intervals if a.family=='legacy' else a.intervals//2,nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        if a.family=='legacy':
+            q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
+        if a.mesh_only:
+            row.update(meshOnly=True,elapsed_s=time.perf_counter()-start)
+            np.savez_compressed(O/(name+'_mesh.npz'),**m.section,fieldZ=m.fieldZ)
+            write(O/(name+'.json'),row);print(name,row,flush=True);return row
+        s,reducer,progress,inlet,bc=setup(m,a);row.update(bc);row['meshAndSetup_s']=time.perf_counter()-start
+        if a.family=='quadratic':row['minimumScaledJacobian']=float(s.fe.scaledJacobian.min())
+        init=initial(s,inlet,a);progress.console=True;progress.every=10
+        print('MESH_READY',name,row['nodes'],row['sectionNodes'],row['fieldPlanes'],flush=True)
+        ts=time.perf_counter();it=FlowIteration(s,init,None,None);progress.begin(0,0);fields,n,conv,update,_=it.solve(np.zeros((m.nodeCount,3)),0.)
+        row.update(hydraulicConverged=bool(conv),nonlinearIterations=n,nonlinearUpdate=float(update),hydraulic_s=time.perf_counter()-ts,nonlinearDiagnostics=it.diagnostics)
+        if conv:
+            u,p=fields['velocity'],fields['pressure']
+            np.savez_compressed(O/(name+'_hydraulic.npz'),velocity=u,pressure=p,points=m.points)
+            try:
+                xy,z,uv=sample_velocity(m,u);np.savez_compressed(O/(name+'_velocity_samples.npz'),xy=xy,z=z,velocity=uv)
+            except Exception as exc:row['velocitySamplingError']=str(exc)
+            for scheme in a.schemes.split(','):
+                ts=time.perf_counter()
+                try:
+                    T=thermal(s,u,scheme);r,w=metrics(s,u,p,T);r['thermal_s']=time.perf_counter()-ts
+                    r['thermalAccepted']=bool(r['minTemperature_K']>=Tin-.001 and r['massImbalanceFraction']<5e-7 and r['peakPinRise_K']>0. and r['energyImbalanceFraction']<=.02)
+                    r['thermalDiagnostics']=s.thermalDiagnostics.copy()
+                    if scheme=='afc':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['afcConverged'] and r['thermalDiagnostics']['afcResidualRelative']<1e-6)
+                    if scheme=='supg':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['scalarResidualRelative']<1e-7)
+                    row[scheme]=r
+                    np.savez_compressed(O/(name+'_'+scheme+'_wall.npz'),theta=w[0],z=w[1],rise=w[2])
+                    np.savez_compressed(O/(name+'_'+scheme+'_fields.npz'),temperature=T,velocity=u,pressure=p,points=m.points)
+                except Exception as exc:row[scheme]={'error':str(exc)}
+            # A graph-only solution is not sufficient to establish a common
+            # continuum answer. The consistent SUPG check must pass.
+            row['accepted']=bool(row.get('supg',{}).get('thermalAccepted',False))
+        else:row['error']='Nonlinear steady-state gate failed; no thermal solution accepted'
+    except Exception as exc:row['error']=str(exc)
+    row['elapsed_s']=time.perf_counter()-start
+    if reducer:row['linear']=reducer.statistics
+    if progress:progress.save(O/(name+'_progress.csv'))
+    write(O/(name+'.json'),row);print('BENCHMARK_RESULT',name,json.dumps(row,default=str),flush=True);return row
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())

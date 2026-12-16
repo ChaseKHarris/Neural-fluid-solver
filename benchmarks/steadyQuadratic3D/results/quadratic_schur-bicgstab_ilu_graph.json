@@ -1,0 +1,41 @@
+{
+  "method": "schur-bicgstab",
+  "pressure": "ilu",
+  "warm": true,
+  "thermalScheme": "graph",
+  "nodes": 3040,
+  "cells": 448,
+  "converged": false,
+  "iterations": 25,
+  "update": 0.027283099927758254,
+  "hydraulicSeconds": 41.09209593100002,
+  "thermalError": "Skipped: hydraulic nonlinear convergence not achieved",
+  "seconds": 41.09638132700002,
+  "linear": {
+    "momentum": {
+      "solves": 25,
+      "iterations": 2638,
+      "attempts": 25,
+      "setups": 1,
+      "setupSeconds": 0.4096100839999508,
+      "krylovSeconds": 26.01904848400011,
+      "preparationSeconds": 1.7652253369994924,
+      "maximumResidual": 4.219436543696936e-09,
+      "reusedSolves": 24,
+      "warmStarts": 25,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 25,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 4.219436543696936e-09,
+      "maximumInexactResidual": 0.0,
+      "velocityUnknowns": 5760,
+      "pressureUnknowns": 3040,
+      "schurNonzeros": 650050,
+      "pressureMethod": "ilu",
+      "schurAssemblySeconds": 0.0660230619999993,
+      "velocitySetupSeconds": 0.15540741300003447,
+      "pressureSetupSeconds": 0.1879789960000835
+    }
+  }
+}

@@ -230,3 +230,8 @@ The bundle strategy compares independent reference contour arc-length maps with 
 ### Continuous cubic sweep research
 
 `CubicSweep` retains the transverse geometry nodes and uses cubic axial trajectories. The degree-six planar-wedge determinant is bounded using Bernstein coefficients and local de Casteljau subdivision. `coherentCurvature` projects axial wall samples and propagates displacements into the adjacent radial rows without moving the original geometry planes or stationary support interface. `sweptGeometryAudit` evaluates the unchanged source metric on curved derivatives. The current three-pin geometry has positive determinant bounds and improved wall residual, but fails the independent metric gate. `AxialOrderStudy` provides direct scalar P1/P2 manufactured diffusion assembly over fine geometry, not a production flow solver.
+
+
+## Research: curved quadratic offset meshes
+
+`offsetContourMesh.buildPinPatch` accepts a Pin with or without a Wire and optional angular bias; `circularOffset.buildCircularSection` builds conforming mixed Q8/T6 in a concentric circular duct, with exact screw sweep via `buildSweptSection`. Independent axial P2 yields 24/18 field-node volume cells. The production linear CFD solver does not yet consume this mesh. See [regression](../../../benchmarks/offsetRegression/README.md).

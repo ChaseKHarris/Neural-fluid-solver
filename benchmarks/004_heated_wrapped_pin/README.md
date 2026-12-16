@@ -57,3 +57,8 @@ python -u benchmarks/004_heated_wrapped_pin/run.py
 
 
 Use `python benchmarks/004_heated_wrapped_pin/runHelical.py` for the fully developed helical comparison.
+
+
+## Quadratic offset mesh regression
+
+[Biased circumferential Q8/T6 mesh, spatial quality figures, matched developed steady comparison and rejected SST result](../offsetRegression/README.md). Hydraulic screening is promising; thermal equivalence and developing 3D speedup remain open.

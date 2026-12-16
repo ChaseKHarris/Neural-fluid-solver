@@ -1,0 +1,91 @@
+# 004 — matched three-dimensional steady single heated wire-wrapped pin
+
+**Status: verification in progress; neither mesh family is qualified.** This is a new mesh-convergence benchmark, not a comparison to the archived unconverged solution. `case.json` is the shared physical specification; the canonical case hash is `fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6`.
+
+## 1. Geometry
+
+| Quantity | Value |
+|---|---:|
+| Pin outside diameter | 7.62 mm |
+| Wire diameter | 1.50 mm |
+| Pin/wire overlap | 0.10 mm |
+| Tangent bridge fraction | 0.70 |
+| Duct inside diameter | 11.22 mm |
+| Minimum wire tip–duct clearance | 0.40 mm |
+| Wire pitch and model length | 50.80 mm each |
+
+Both geometries use the same pin, wire, bridge and duct analytic dimensions. The legacy linear surface is a polygonal approximation, refined toward the same curved geometry; the quadratic cross-section uses curved Q8/T6 faces with exact screw geometry in the axial direction. No reduced screw-periodic flow solution or end-to-end periodic condition is used. The scalar and velocity fields are functions of all three spatial coordinates.
+
+## 2. Boundary conditions and material
+
+| Boundary or property | Identical specification |
+|---|---|
+| Inlet | 0.8 m/s area-mean axial velocity, wall-clearance taper 0.20 mm, skew factor `1+0.5 x/R` |
+| Inlet temperature | 293.15 K |
+| Outlet | 0 gauge pressure traction; natural thermal boundary |
+| Pin | No slip, 5,000 W/m² into fluid |
+| Wire, duct | No slip, adiabatic |
+| Density | 1,000 kg/m³ |
+| Dynamic viscosity | 0.001 Pa·s |
+| Conductivity | 0.6 W/(m K) |
+| Specific heat | 4,180 J/(kg K) |
+| Physics | Steady laminar incompressible Navier–Stokes and energy, constant properties |
+
+No change in heat flux, inlet profile, or length between families. The inlet profile is normalized on each mesh's discretized inlet area. The archived velocity/pressure may initialize nonlinear iteration but never supply a reference answer. The wall gradient target is `q/k = 8333.33 K/m` (outward normal of the fluid on the heated boundary). Verify physical integrated end conduction and advective heat balance separately.
+
+## 3. Mesh and refinement
+
+| Family | Transverse levels 0 / 1 / 2 | Axial field planes at 20° / 10° / 5° |
+|---|---|---|
+| Original six-node prisms | 159 / 554 / 2,052 section nodes; 236 / 944 / 3,776 triangles | 19 / 37 / 73 |
+| Quadratic | 608 / 1,664 / 4,224 section nodes; Q8 envelope plus T6 core | 19 / 37 / 73 |
+
+One **nodal interval** is 20°, 10°, or 5° of wire wrap; linear axial elements have two planes, quadratic elements have three planes, so quadratic has 9, 18, or 36 axial elements for these same nodal spacings. Section level refinements independently increase legacy triangle subdivision or quadratic angular sectors/radial layers/core rows. For the latter, requested angular sectors are 32/64/128, inflation layers 3/4/5, core rows 2/3/4, total inflation thickness 285 µm, growth 1.35, wire angular bias 2/3/6, and first-layer factor 0.5 at the wire. The current 3×3 matrix is the *first* refinement window; extend it if the checks fail. Actual total nodes are counted, including all quadratic midside and mid-height nodes.
+
+![Transverse mesh quality](figures/section_quality.jpg)
+
+![Wire junction enlargement](figures/wire_detail.jpg)
+
+![Spatial mesh and nodal planes](figures/spatial_mesh.jpg)
+
+The section plots show sampled scaled Jacobian, not element aspect-ratio or solution error. Boundary refinement uses projected circle midpoints for the linear family and shared curved midside nodes for the quadratic family. The spatial plot shows actual nodal-plane wire/pin intersections and mesh lines connecting them. The existing circular-offset routine also handles a bare pin but this revision does not claim the separate bare-pin benchmark has been converged.
+
+## 4. Steady-state convergence procedure
+
+- Same stabilized full-order momentum equations and boundary conditions in both families. All returned steady nonlinear field updates must be ≤2e-4; no pseudo-time term remains in the accepted equations. True relative linear residual target 1e-9, mass imbalance ≤5e-7.
+- Solve the same consistent SUPG energy equation using **temperature excess** rather than absolute temperature. Check positivity (no unheated sink), heat closure ≤2%, and thermal algebraic residual <1e-7. Graph and experimental AFC temperature solves are diagnostics only, not substitutes for a mesh-converged consistent energy solution.
+- Independently converge transverse and axial resolutions on the finest cross lines. Require two successive refinement differences, and a diagonal joint refinement. Peak and average wall rise ≤1%, P99 ≤2%, bulk rise, pressure and mean/RMS velocity ≤1%, wall field maximum difference ≤2% of fine peak rise, velocity field RMS difference ≤1%. Wall-normal gradient mean and RMS ≤2% successive differences and independent area-weighted relative L2 error ≤10% from q/k. The prescribed inlet/wall corner discontinuity is included in this test. A tighter wall-gradient metric can be studied once these gates pass.
+- Evaluate the pin temperature over a shared 721×145 co-rotating physical surface grid (rather than relying on mesh nodal extrema alone). Compare the common velocity diagnostic grid in the interior, excluding a 0.15 mm wall band; it uses nodal interpolation and is not exact higher-order spatial interpolation.
+- Apply `assess.py` to the complete refinement output. Only if both families qualify independently, compare peak temperature, maps, gradients, bulk rise, pressure drop and velocity. After both qualify, repeat the selected meshes on one hardware configuration with identical initialization and solver settings for timing, and separately measure AMG-Schur/BiCGSTAB settings against ILU. Current ILU-Schur work is a robustness diagnostic, not an AMG performance claim.
+
+## 5. Results to date — rejected thermal solutions
+
+| Legacy transverse level 0 | 20° | 10° | 5° |
+|---|---:|---:|---:|
+| Total nodes | 3,021 | 5,883 | 11,607 |
+| Nonlinear hydraulic update | 0.00423 (fail) | 0.000182 | 0.000185 |
+| Mass imbalance | — | 3.46e-11 | 2.91e-11 |
+| Pressure drop (Pa) | — | 1,470.42 | 1,366.51 |
+| Volume-mean speed (m/s) | — | 0.84282 | 0.84155 |
+| Consistent SUPG energy balance error | — | 8.72% | 990.4% |
+| Minimum SUPG temperature (K) | — | 290.05 | 7.80 |
+| AFC gradient relative L2 error | — | 97.39% | 98.43% |
+
+The 10° to 5° legacy hydraulic pressure drop changes by 7.6% relative to the finer result, so the legacy mesh has not independently converged. SUPG is algebraically solved on these two meshes, but its temperatures are physically inadmissible. The AFC alternative was positive and the heat balance was near 1%, but it reached the iteration limit and badly missed the physical wall gradient. These are failed verification runs, not approximations to true peak temperature. A coarse graph solution may conserve bulk heat while missing the thermal boundary layer.
+
+![Rejected thermal fields (not reference)](figures/rejected_thermal.jpg)
+
+See JSON/CSV output and `results/ASSESSMENT.md` for per-run status; the GitHub Actions job downloads the complete refinement matrix and applies the gate. The workflow is marked failed if either family fails convergence or cross-family agreement. It may exhaust runner memory/time at fine resolutions; that is a computational limitation, not evidence of convergence. No final cross-family temperature comparison or speedup is reported until both qualify.
+
+## 6. Reproduce
+
+```bash
+pip install -e '.[dev,amg]'
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+python benchmarks/meshConvergence004/run.py --family legacy --level 0 --intervals 36 --method schur-bicgstab --pressure ilu --warm --anderson --pseudo 8
+python benchmarks/meshConvergence004/run.py --family quadratic --level 0 --intervals 18 --method schur-bicgstab --pressure ilu --warm --anderson --pseudo 8
+python benchmarks/meshConvergence004/assess.py
+python benchmarks/meshConvergence004/plot.py
+```
+
+`rethermal.py` independently re-solves the scalar operator on verified saved hydraulic fields (not suitable for total solve timing). `plot.py` generates PNG figures; reduced JPEGs are committed for convenient README viewing. No transient case is run.

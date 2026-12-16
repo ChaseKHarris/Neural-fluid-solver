@@ -75,7 +75,16 @@ class FlowBoundaries:
         p=self.fe.points; wall=self.wallNodes; d=np.full(len(p),np.inf); omega=np.zeros(len(p))
         if not len(wall): return d,omega
         facets=[]
-        for bc,_,rules in self.patches:
+        if hasattr(self.fe,"wallTriangles"):
+            # A curved side is a 3x3 lattice; split it into eight triangles
+            # for the same nearest-facet distance machinery as linear meshes.
+            wallFaces=[]
+            for bc,_,rules in self.patches:
+                if bc.wall:
+                    for ids in {tuple(r[0]) for r in rules}:
+                        wallFaces.extend(self.fe.topology.faceIds(np.asarray([ids]),boundaryOnly=True))
+            facets=self.fe.wallTriangles(wallFaces).tolist()
+        for bc,_,rules in self.patches if not hasattr(self.fe,"wallTriangles") else []:
             if bc.wall:
                 for ids in {tuple(r[0]) for r in rules}:
                     facets.append(ids[:3] if len(ids)==4 else ids)
@@ -93,3 +102,4 @@ class FlowBoundaries:
         if not len(interior): raise ValueError('SST requires off-wall nodes')
         spacing=cKDTree(p[interior]).query(p[wall])[0]; omega[wall]=60*nu/(.075*spacing**2)
         return d,omega
+

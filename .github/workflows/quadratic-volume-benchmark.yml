@@ -1,0 +1,39 @@
+name: Developing quadratic volume verification
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/numericalResearch/meshing/quadraticSweep.py'
+      - 'src/numericalResearch/solvers/quadraticFlowElements.py'
+      - 'benchmarks/steadyQuadratic3D/**'
+      - '.github/workflows/quadratic-volume-benchmark.yml'
+jobs:
+  amg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Legacy / original 4- and 8-slab configurations recorded in
+          # workflow run 49670462401. Target the failing 4-slab system
+          # with the existing stronger velocity ILU controls.
+          - label: quadratic4strong
+            args: '--mesh quadratic --sectors 32 --axial 4 --velocity-drop 0.001 --velocity-fill 8'
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testQuadraticSweep.py
+      - name: Run matched 004 warm-start diagnostic
+        run: python benchmarks/steadyQuadratic3D/developing.py ${{ matrix.args }} --method schur-bicgstab --pressure amg --scheme graph --assembly csr --maxit 100 --warm --tag _ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: developing-amg-${{ matrix.label }}
+          path: benchmarks/steadyQuadratic3D/results/*_ci*
