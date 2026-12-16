@@ -1,0 +1,115 @@
+"""Damped Newton initializer for the existing steady laminar FE equations.
+
+Analytic derivative of the skew Galerkin convection, outlet flux, grad-div
+coefficient and equal-order SUPG/PSPG terms. The final original fixed-point
+and conservation gate is still evaluated by FlowIteration; a Newton root
+candidate alone cannot qualify a benchmark.
+"""
+import numpy as np
+from scipy.sparse import bmat, coo_matrix, csr_matrix
+from time import perf_counter
+
+def extraJacobian(s,u,p,force,time=0.):
+    f=s.fe;d=f.dim;N=f.shape;G=f.G;w=f.at(u);gu=f.grad(u);gp=f.grad(p)
+    mixed=s.settings.quadraticMixedPressure and hasattr(f,'pressureProlongation')
+    if not s.settings.skewConvection:raise ValueError("Newton initializer requires skew convection")
+    if not mixed and s.settings.quadraticStrongResidual and hasattr(f,'ensureHessian'):
+        raise ValueError("Strong residual equal-order Newton not implemented")
+    nu=np.full(f.W.shape,s.liquid.nu)
+    speed=np.linalg.norm(w,axis=-1)
+    adv=np.einsum('eqad,eqd->eqa',G,w)
+    div=np.trace(gu,axis1=-2,axis2=-1)
+    dg=s.settings.gradDiv*f.h[:,None,None]*np.divide(w,speed[...,None],out=np.zeros_like(w),where=speed[...,None]>0)
+    tau=f.tau(w,nu,0.,s.settings.stabilization)
+    dtau=-4*tau[...,None]**3*w/(s.settings.stabilization**2*f.h[:,None,None]**2)
+    strong=np.einsum('eqk,eqik->eqi',w,gu)+gp-f.at(force)
+    # Face derivatives for the original positive-outflow flux in the Oseen form.
+    rr=[];cc=[];vv=[]
+    for bc,_,rules in s.bc.patches:
+        if bc.wall:continue
+        for ids,shape,_,area in rules:
+            vel=shape@u[ids];flux=vel@area
+            if bc.pressure is not None and flux<=0:continue
+            outer=.5*np.outer(shape,shape)
+            for i in range(d):
+                for k in range(d):
+                    rr.extend(np.repeat(ids+i*f.n,len(ids)));cc.extend(np.tile(ids+k*f.n,len(ids)))
+                    vv.extend((outer*vel[i]*area[k]).ravel())
+    face=coo_matrix((vv,(rr,cc)),shape=(d*f.n,d*f.n)).tocsr()
+    blocks=[]
+    for i in range(d):
+        row=[]
+        for k in range(d):
+            J=.5*(f.bilinear(N,N*gu[...,i,k,None])-f.bilinear(G[...,k],N*w[...,i,None]))
+            if s.settings.gradDiv:
+                J+=f.bilinear(G[...,i],N*(dg[...,k]*div)[...,None])
+            if not mixed:
+                # Differentiate both the streamline test and the strong
+                # advective term. Physical diffusion is constant.
+                J+=f.bilinear((dtau[...,k,None]*adv+tau[...,None]*G[...,k])*strong[...,i,None],N)
+                J+=f.bilinear(tau[...,None]*adv,N*gu[...,i,k,None])
+            row.append(J+face[i*f.n:(i+1)*f.n,k*f.n:(k+1)*f.n])
+        row.append(csr_matrix((f.n,f.pressureProlongation().shape[1] if mixed else f.n)))
+        blocks.append(row)
+    prow=[]
+    for k in range(d):
+        if mixed:prow.append(csr_matrix((f.pressureProlongation().shape[1],f.n)))
+        else:
+            J=sum(f.bilinear(G[...,i],N*(dtau[...,k]*strong[...,i]+tau*gu[...,i,k])[...,None]) for i in range(d))
+            prow.append(J)
+    npres=f.pressureProlongation().shape[1] if mixed else f.n
+    blocks.append(prow+[csr_matrix((npres,npres))])
+    return bmat(blocks,format='csr')
+
+def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
+    from dataclasses import replace
+    from .turbulence import Laminar
+    if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
+    f=s.fe;n=f.n;d=f.dim;mixed=s.settings.quadraticMixedPressure and hasattr(f,'pressureProlongation')
+    P=f.pressureProlongation() if mixed else None
+    force=np.zeros((n,d));nut=np.zeros(f.W.shape)
+    def pack(u,p):return np.r_[u.T.ravel(),p[f.pressureCornerIds] if mixed else p]
+    def unpack(x):
+        return x[:d*n].reshape(d,n).T, P@x[d*n:] if mixed else x[d*n:]
+    def assemble(x):
+        u,p=unpack(x)
+        A,b,fixed,values=s._momentum(u,nut,0.,u,state.time,force,assembleOnly=True)
+        return A,b,fixed,values,A@x-b
+    x=pack(state.velocity,state.pressure/s.liquid.density)
+    A,b,fixed,values,res=assemble(x);x[fixed]=values
+    A,b,fixed,values,res=assemble(x)
+    free=np.ones(len(x),bool);free[fixed]=False
+    # A fixed initial row scale for line-search merit; original residual
+    # and final strict Oseen gate are separately retained.
+    scale=1/np.maximum(np.asarray(abs(A[free][:,free]).max(axis=1).toarray()).ravel(),1e-30)
+    ref=max(np.linalg.norm(scale*(b-A@np.where(free,0.,x))[free]),1e-30)
+    def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
+    history=[];start=perf_counter()
+    for k in range(maximumIterations):
+        err=merit(res)
+        u,p=unpack(x)
+        if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
+        if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
+        J=A+extraJacobian(s,u,p,force,state.time)
+        # Solve for new absolute state, not a zero-RHS correction, so warm
+        # guesses and BC treatment use the exact existing reducer interface.
+        rhs=J@x-res
+        try:
+            candidate=s.solveLinearSystem(J,rhs,fixed,values,stage='steady Newton',field='momentum')
+        except (RuntimeError,ValueError) as exc:
+            history.append(dict(iteration=k+1,merit=err,error=str(exc)))
+            break
+        del J
+        step=1.;accepted=False
+        for _ in range(12):
+            v=x+step*(candidate-x);v[fixed]=values
+            B,g,fi,va,r=assemble(v);e=merit(r)
+            if np.isfinite(e) and e<err*(1-1e-4*step):
+                x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
+            step*=.5
+        history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted))
+        if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
+        if not accepted:break
+    u,p=unpack(x)
+    if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
+    return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res))

@@ -17,7 +17,7 @@ from scipy.sparse import coo_matrix, triu, diags
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 
 
-def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=180,
+def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
                          tolerance=1e-8, exponent=2):
     H=H.tocsr()
     q=np.asarray(source)

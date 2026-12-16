@@ -1,0 +1,153 @@
+name: Steady 004 strict Newton recovery and scalar continuation
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/mesh-newton-004.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testSteadyNewton004.py tests/testBounded004.py tests/testEntrance004.py tests/testAxialMixed004.py tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
+  legacy:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {level: 2, intervals: 18, seed: legacy_t2_a18_inlet}
+          - {level: 2, intervals: 36, seed: legacy_t2_a36_inlet}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49827434413
+          name: refinement-${{ matrix.seed }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Independent full 3D axial and transverse refinements
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family legacy --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --mesh-policy wall_inlet_graded --tag _inlet
+          --method axial-gmres --equilibration 4 --schwarz-block-planes 2 --schwarz-overlap 1
+          --warm --from-state initial-state/${{ matrix.seed }}_seed.npz
+          --anderson --maxit 160 --cycles 20 --restart 80
+          --newton-initialize --newton-iterations 16 --newton-wall-limit 3600 --checkpoint --wall-limit 6600 --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newton-legacy_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet
+          path: benchmarks/meshConvergence004/results/legacy_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet*
+  quadratic:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - {level: 0, intervals: 18, seed: quadratic_t0_a18_inlet, method: geometric-lu, extra: '--mixed-pressure', tag: _inlet}
+          - {level: 0, intervals: 36, seed: quadratic_t0_a18_inlet, method: geometric-lu, extra: '--mixed-pressure', tag: _inlet}
+          - {level: 1, intervals: 18, seed: quadratic_t1_a18_inlet, method: geometric-lu, extra: '--mixed-pressure', tag: _inlet}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49827434413
+          name: refinement-${{ matrix.seed }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Full 3D mixed quadratic with geometric sparse factor recovery
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family quadratic --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --mesh-policy wall_inlet_graded --tag ${{ matrix.tag }}
+          --method ${{ matrix.method }} --equilibration 4 --schwarz-block-planes 2 --schwarz-overlap 1
+          --warm --from-state initial-state/${{ matrix.seed }}_seed.npz
+          --anderson --maxit 160 --cycles 30 --restart 100
+          --newton-initialize --newton-iterations 16 --newton-wall-limit 3600 --checkpoint --wall-limit 6600 --linear-console --schemes extremum_supg ${{ matrix.extra }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newton-quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}${{ matrix.tag }}
+          path: benchmarks/meshConvergence004/results/quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}${{ matrix.tag }}*
+  rethermal:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49827434413
+          name: refinement-legacy_t1_a72_inlet
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: benchmarks/meshConvergence004/results
+      - run: python -u benchmarks/meshConvergence004/rethermal.py legacy_t1_a72_inlet --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newton-legacy_t1_a72_inlet
+          path: benchmarks/meshConvergence004/results/legacy_t1_a72_inlet*
+  gate:
+    needs: [legacy,quadratic,rethermal]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49827434413
+          name: refinement-verification-gate
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: newton-*
+          path: downloaded
+      - name: Merge original case history only; ignore all unqualified seeds
+        run: |
+          mkdir -p assessment
+          cp previous/* assessment/
+          for d in downloaded/newton-*; do
+            if [ -d "$d" ]; then cp "$d"/* assessment/; fi
+          done
+          python benchmarks/meshConvergence004/assess.py assessment --scheme extremum_supg --mesh-policy wall_inlet_graded --quadratic-pressure mixed
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newton-verification-gate
+          path: assessment

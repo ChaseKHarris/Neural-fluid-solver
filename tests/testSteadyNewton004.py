@@ -1,0 +1,49 @@
+import numpy as np
+
+def check(s,u,p):
+    from numericalResearch.solvers.steadyNewton import extraJacobian
+    f=s.fe;n=f.n;d=f.dim;mixed=s.settings.quadraticMixedPressure and hasattr(f,'pressureProlongation')
+    P=f.pressureProlongation() if mixed else None
+    rng=np.random.default_rng(932)
+    x=np.r_[u.T.ravel(),p[f.pressureCornerIds] if mixed else p]
+    def assemble(v):
+        w=v[:d*n].reshape(d,n).T;q=P@v[d*n:] if mixed else v[d*n:]
+        A,b,ids,val=s._momentum(w,np.zeros(f.W.shape),0.,w,0.,np.zeros_like(w),assembleOnly=True)
+        return A,b,ids,val
+    A,b,ids,val=assemble(x);x[ids]=val
+    A,b,ids,val=assemble(x)
+    direction=rng.normal(size=len(x));direction[ids]=0.
+    u=x[:d*n].reshape(d,n).T;p=P@x[d*n:] if mixed else x[d*n:]
+    J=A+extraJacobian(s,u,p,np.zeros_like(u))
+    h=1e-6
+    Ap,bp,*_=assemble(x+h*direction);Am,bm,*_=assemble(x-h*direction)
+    fd=(Ap@(x+h*direction)-bp-Am@(x-h*direction)+bm)/(2*h)
+    assert np.linalg.norm(J@direction-fd)/np.linalg.norm(fd)<2e-6
+
+def test_quadratic_steady_newton_derivative():
+    from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+    from numericalResearch.solvers.incompressible import IncompressibleSolver,FlowSettings
+    from numericalResearch.solvers.flowBoundary import Boundary
+    from numericalResearch.execution import ExecutionSettings
+    pts=np.array([[1.,0.],[2.,0.],[2.,1.],[1.,1.],[1.5,0.],[2.,.5],[1.5,1.],[1.,.5]])*.001
+    sec=dict(points=pts,quads=np.array([[0,1,2,3,4,5,6,7]]),tri=np.empty((0,6),int),
+        edges=np.array([[0,1,4],[1,2,5],[2,3,6],[3,0,7]]),tags=np.array(['pin','wire','duct','pin']),pitch=.05)
+    m=QuadraticSweepMesh(sec,np.array([0.,.005,.01]))
+    bc=dict(inlet=Boundary.inlet((0.,0.,.1)),outlet=Boundary.outlet(),pin=Boundary.noSlip(),wire=Boundary.noSlip(),duct=Boundary.noSlip())
+    for mixed in (True,False):
+        s=IncompressibleSolver(m,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,quadraticMixedPressure=mixed),execution=ExecutionSettings('csr'))
+        rng=np.random.default_rng(1)
+        u=rng.normal(size=(m.nodeCount,3))*.02;u[:,2]+=.1;p=rng.normal(size=m.nodeCount)*.01
+        check(s,u,p)
+
+def test_legacy_steady_newton_derivative():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'benchmarks'/'meshConvergence004'))
+    from run import build,setup
+    from types import SimpleNamespace
+    m=build('legacy',0,18,'wall_inlet_graded')
+    a=SimpleNamespace(method='lu',pressure='ilu',assembly='csr',nonlinear_tol=2e-4,maxit=100,pseudo=0,cycles=4,restart=40,no_reuse=False,direct_fallback=False)
+    s,*_=setup(m,a)
+    rng=np.random.default_rng(2);u=rng.normal(size=(m.nodeCount,3))*.04;u[:,2]+=.5;p=rng.normal(size=m.nodeCount)*.01
+    check(s,u,p)

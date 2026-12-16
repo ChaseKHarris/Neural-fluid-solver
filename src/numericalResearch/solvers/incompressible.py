@@ -133,7 +133,7 @@ class IncompressibleSolver:
         mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
         return self.solveLinearSystem(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,stage='SST transport',field=field)
 
-    def _momentum(self,u,nut,rate,old,time,force):
+    def _momentum(self,u,nut,rate,old,time,force,*,assembleOnly=False):
         assemblyStart = perf_counter()
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
         mixed=self.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
@@ -200,6 +200,7 @@ class IncompressibleSolver:
             self.progress.emit('momentum/pressure', 'assembly seconds', perf_counter()-assemblyStart)
         if mixed:
             if self.bc.closed and (P[0,0]!=1 or P[0].nnz!=1):raise ValueError('Mixed pressure gauge requires corner node zero')
+        if assembleOnly:return A,b,fixed,vals
         x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum')
         p=P@x[d*n:] if mixed else x[d*n:]
         return x[:d*n].reshape(d,n).T,p*self.liquid.density
