@@ -5,13 +5,13 @@ is retained, and the outer Krylov residual is evaluated on the original
 global equations. Subdomain factors include all coupled fields.
 """
 import numpy as np
-from scipy.sparse.linalg import splu, LinearOperator
+from scipy.sparse.linalg import splu, spilu, LinearOperator
 
 class AxialSchwarz:
-    def __init__(self, A, planes, *, blockPlanes=6, overlap=2):
+    def __init__(self, A, planes, *, blockPlanes=6, overlap=2, localDrop=None, localFill=8.):
         A=A.tocsr()
         planes=np.asarray(planes)
-        if planes.shape!=(A.shape[0],) or blockPlanes<2 or overlap<1:
+        if planes.shape!=(A.shape[0],) or blockPlanes<2 or overlap<1 or (localDrop is not None and (localDrop<=0 or localFill<1)):
             raise ValueError('Invalid axial decomposition')
         unique=np.unique(planes)
         self.shape=A.shape
@@ -20,7 +20,8 @@ class AxialSchwarz:
         for start in range(0,len(unique),blockPlanes):
             ids=np.flatnonzero(np.isin(planes,unique[max(start-overlap,0):start+blockPlanes+overlap]))
             local=A[ids][:,ids].tocsc()
-            factor=splu(local,permc_spec='COLAMD')
+            factor=(splu(local,permc_spec='COLAMD') if localDrop is None else
+                    spilu(local,drop_tol=localDrop,fill_factor=localFill,permc_spec='COLAMD'))
             self.factorNonzeros+=factor.L.nnz+factor.U.nnz
             # Only store rows affected by this subdomain to avoid multiplying
             # the entire 3D matrix on each local correction.
@@ -39,3 +40,4 @@ class AxialSchwarz:
         return x
     def asPreconditioner(self):
         return LinearOperator(self.shape,matvec=self.apply,dtype=float)
+

@@ -42,7 +42,7 @@ def projectSkewTransport(C, D, B):
                        projectionRelativeCorrection=correctionRatio)
 
 
-def projectedSUPGTemperature(solver,u,diffusivity,source,fixed,values, *, streamline=False, crosswind=False, strong=False):
+def projectedSUPGTemperature(solver,u,diffusivity,source,fixed,values, *, streamline=False, crosswind=False, strong=False, extremum=False):
     if not len(values) or not np.allclose(values,values[0]):
         raise ValueError("Uniform inlet temperature required")
     f=solver.fe
@@ -77,7 +77,12 @@ def projectedSUPGTemperature(solver,u,diffusivity,source,fixed,values, *, stream
     A=(H+D+S).tocsr()
     err=float(np.linalg.norm(np.asarray(A.sum(axis=0)).ravel()-flux)/max(np.linalg.norm(flux),1e-30))
     if err>1e-8:raise RuntimeError("Projected SUPG flux identity failed")
-    x=constrainedSolve(A,source,fixed,np.zeros_like(values),solver.settings.linearTolerance)
+    if extremum:
+        from .extremumSUPG import solveExtremumLimited
+        x,A,limiterInfo=solveExtremumLimited(A,source,fixed,solver.settings.linearTolerance)
+    else:
+        x=constrainedSolve(A,source,fixed,np.zeros_like(values),solver.settings.linearTolerance)
+        limiterInfo={}
     # Residual-based crosswind shock capturing: artificial diffusivity
     # scales with the local gradient-direction mesh length and the local
     # advective residual. It vanishes under mesh refinement and at zero flow.
@@ -113,11 +118,14 @@ def projectedSUPGTemperature(solver,u,diffusivity,source,fixed,values, *, stream
         shockInfo=dict(crosswindIterations=iteration,crosswindConverged=bool(converged),
                        crosswindUpdate=float(update),maxArtificialDiffusivity=float(nu.max()),
                        volumeMeanArtificialDiffusivity=float(np.sum(nu*f.W)/np.sum(f.W)))
+    err=float(np.linalg.norm(np.asarray(A.sum(axis=0)).ravel()-flux)/max(np.linalg.norm(flux),1e-30))
+    if err>1e-8:raise RuntimeError("Final projected SUPG flux identity failed")
     residual=A@x-source
     free=np.ones(len(x),bool);free[fixed]=False
-    solver.thermalDiagnostics=dict(**diagnostics,**shockInfo,conservativeColumnError=err,
+    solver.thermalDiagnostics=dict(**diagnostics,**shockInfo,**limiterInfo,conservativeColumnError=err,
         scalarResidualRelative=float(np.linalg.norm(residual[free])/max(np.linalg.norm(source),1e-30)),
         advectiveExcessTransport=float(flux@x),inletDirichletReaction=float(residual[fixed].sum()),
         outletBackflowFraction=float(backflow/max(outflow,1e-30)),streamlineMetric=bool(streamline),strongResidual=bool(strong))
     return x+values[0]
+
 

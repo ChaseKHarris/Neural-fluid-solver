@@ -1,0 +1,135 @@
+name: Steady 004 bounded FE scalar and quadratic recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/mesh-bounded-004.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testBounded004.py tests/testEntrance004.py tests/testAxialMixed004.py tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
+  replay:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {run: 49801601708, artifact: inlet-legacy_t0_a18, seed: legacy_t0_a18_inlet, case: case.json, group: original}
+          - {run: 49801601708, artifact: inlet-legacy_t0_a36, seed: legacy_t0_a36_inlet, case: case.json, group: original}
+          - {run: 49801601708, artifact: inlet-legacy_t0_a72, seed: legacy_t0_a72_inlet, case: case.json, group: original}
+          - {run: 49801601708, artifact: inlet-legacy_t1_a18, seed: legacy_t1_a18_inlet, case: case.json, group: original}
+          - {run: 49801601708, artifact: inlet-legacy_t1_a36, seed: legacy_t1_a36_inlet, case: case.json, group: original}
+          - {run: 49802992530, artifact: entrance-1-legacy, seed: legacy_t0_a18_entrance1, case: caseEntrance1.json, group: entrance1}
+          - {run: 49802992530, artifact: entrance-2-legacy, seed: legacy_t0_a18_entrance2, case: caseEntrance2.json, group: entrance2}
+          - {run: 49801601708, artifact: strong-quadratic_t0_a18, seed: quadratic_t0_a18, case: case.json, group: original}
+          - {run: 49801601708, artifact: strong-quadratic_t0_a36, seed: quadratic_t0_a36, case: case.json, group: original}
+    env:
+      NR_004_CASE: benchmarks/meshConvergence004/${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ matrix.run }}
+          name: ${{ matrix.artifact }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: benchmarks/meshConvergence004/results
+      - name: Replay exact hashed steady hydraulics; new FE candidate only
+        run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.seed }} --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-${{ matrix.group }}-${{ matrix.seed }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.seed }}*
+  quadratic:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - {level: 0, intervals: 36, artifact: strong-quadratic_t0_a36, seed: quadratic_t0_a36, case: case.json, group: original, tag: _inlet}
+          - {level: 1, intervals: 18, artifact: strong-quadratic_t0_a18, seed: quadratic_t0_a18, case: case.json, group: original, tag: _inlet}
+          - {level: 0, intervals: 18, artifact: strong-quadratic_t0_a18, seed: quadratic_t0_a18, case: caseEntrance1.json, group: entrance1, tag: _entrance1}
+    env:
+      NR_004_CASE: benchmarks/meshConvergence004/${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49801601708
+          name: ${{ matrix.artifact }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Retry full 3D mixed quadratic with memory-limited local factors
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family quadratic --mesh-policy wall_inlet_graded
+          --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --tag ${{ matrix.tag }}
+          --method axial-gmres --equilibration 4 --mixed-pressure
+          --schwarz-block-planes 2 --schwarz-overlap 1
+          --schwarz-local-drop 0.0001 --schwarz-local-fill 5 --restart 40 --cycles 24
+          --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
+          --anderson --pseudo 0 --maxit 160 --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-${{ matrix.group }}-quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}${{ matrix.tag }}
+          path: benchmarks/meshConvergence004/results/quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}${{ matrix.tag }}*
+  gate:
+    needs: [replay,quadratic]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bounded-*
+          path: downloaded
+      - name: Apply unchanged gate separately to three physical cases
+        run: |
+          set -e
+          for group in original entrance1 entrance2; do
+            casefile=case.json
+            if [ "$group" = entrance1 ]; then casefile=caseEntrance1.json; fi
+            if [ "$group" = entrance2 ]; then casefile=caseEntrance2.json; fi
+            mkdir -p "assessment/$group"
+            for d in downloaded/bounded-"$group"-*; do
+              if [ -d "$d" ]; then cp "$d"/* "assessment/$group/"; fi
+            done
+            NR_004_CASE=benchmarks/meshConvergence004/"$casefile" python benchmarks/meshConvergence004/assess.py "assessment/$group" --scheme extremum_supg --mesh-policy wall_inlet_graded --quadratic-pressure mixed
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-verification-gates
+          path: assessment

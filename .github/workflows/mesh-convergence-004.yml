@@ -1,19 +1,6 @@
 name: Matched steady 004 inlet-graded mixed-pressure recovery
 on:
   workflow_dispatch:
-  push:
-    branches: [mesh/selective-sweep-refinement]
-    paths:
-      - '.github/workflows/mesh-convergence-004.yml'
-      - 'src/numericalResearch/meshing/quadraticSweep.py'
-      - 'tests/testAxialMixed004.py'
-      - 'src/numericalResearch/solvers/projectedSUPG.py'
-      - 'src/numericalResearch/solvers/axialSchwarz.py'
-      - 'src/numericalResearch/solvers/sparseSystems.py'
-      - 'src/numericalResearch/solvers/quadraticFlowElements.py'
-      - 'src/numericalResearch/solvers/incompressible.py'
-      - 'benchmarks/meshConvergence004/run.py'
-      - 'benchmarks/meshConvergence004/assess.py'
 permissions:
   contents: read
   actions: read
@@ -135,3 +122,4 @@ jobs:
           name: inlet-assessment
           path: inlet-results/*_ASSESSMENT.md
       - run: python -c 'import glob,json; r=[json.load(open(p)) for p in glob.glob("inlet-results/*_assessment.json")]; assert any(m["legacy"]["qualified"] and m["quadratic"]["qualified"] and m["crossFamily"]["passed"] for m in r), "No qualified pair"'
+

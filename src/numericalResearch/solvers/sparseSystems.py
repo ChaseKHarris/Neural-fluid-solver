@@ -25,13 +25,15 @@ class ReuseSettings:
     equilibrationPasses: int = 0
     schwarzBlockPlanes: int = 6
     schwarzOverlap: int = 2
+    schwarzLocalDrop: float = 0.
+    schwarzLocalFill: float = 8.
 
     def __post_init__(self):
         if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
-                or self.absoluteTolerance < 0 or self.equilibrationPasses < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1 or self.schwarzBlockPlanes < 2 or self.schwarzOverlap < 1):
+                or self.absoluteTolerance < 0 or self.equilibrationPasses < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1 or self.schwarzBlockPlanes < 2 or self.schwarzOverlap < 1 or self.schwarzLocalDrop < 0 or self.schwarzLocalFill < 1):
             raise ValueError("Invalid linear reuse settings")
 
 
@@ -279,9 +281,9 @@ class ReusedLinearSystems:
                             stat[name] = stat.get(name, 0.) + getattr(factor, name)
                     elif method=="axial-gmres":
                         if planes is None:raise ValueError("Axial Schwarz needs plane ID per original DOF")
-                        factor=AxialSchwarz(C,planes,blockPlanes=self.settings.schwarzBlockPlanes,overlap=self.settings.schwarzOverlap)
+                        factor=AxialSchwarz(C,planes,blockPlanes=self.settings.schwarzBlockPlanes,overlap=self.settings.schwarzOverlap,localDrop=self.settings.schwarzLocalDrop or None,localFill=self.settings.schwarzLocalFill)
                         pre=factor.asPreconditioner()
-                        stat.update(schwarzSubdomains=len(factor.blocks),schwarzFactorNonzeros=factor.factorNonzeros)
+                        stat.update(schwarzSubdomains=len(factor.blocks),schwarzFactorNonzeros=factor.factorNonzeros,schwarzLocalDrop=self.settings.schwarzLocalDrop,schwarzLocalFill=self.settings.schwarzLocalFill)
                     else:
                         factor = spilu(C, drop_tol=self.settings.dropTolerance,
                                        fill_factor=self.settings.fillFactor, permc_spec="COLAMD")
@@ -308,5 +310,6 @@ class ReusedLinearSystems:
         return dict(factorizations=self.factorizations, reusedSolves=self.reuses,
                     factorSeconds=self.factorSeconds, linearSeconds=self.solveSeconds,
                     systems=self.statistics)
+
 
 

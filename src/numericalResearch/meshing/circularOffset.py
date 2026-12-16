@@ -193,9 +193,38 @@ def buildCircularSection(pin, ductRadius, policy=CircularOffsetPolicy()):
         # Remove abandoned fine-core nodes and retain all shared IDs.
         active=np.unique(np.r_[np.asarray(quads).ravel(),np.asarray(tri).ravel()]);remap=np.full(len(points),-1,int);remap[active]=np.arange(len(active))
         points=np.asarray(points)[active];quads=remap[np.asarray(quads)];tri=remap[np.asarray(tri)];wall=remap[np.asarray(wall)]
+        points=repairCoreMidsides(points,quads,tri,wall)
     return dict(points=np.asarray(points),quads=np.asarray(quads,int),tri=np.asarray(tri,int),
                 edges=np.asarray(wall,int),tags=np.asarray(tags),angles=a,distances=ds,localDistances=np.array([np.broadcast_to(localOffset(d,a),a.shape) for d in ds]),
                 pitch=np.inf if wire is None else wire.pitchLength/wire.handedness)
+
+def repairCoreMidsides(points, quads, tri, wall):
+    """Repair only failed T6 core cells, leaving walls/inflation and corners fixed.
+
+    Trial motion of shared interior midside nodes toward their straight-edge
+    positions is accepted only when every quadratic triangle and quad passes
+    the original exact/conservative section certification. No determinant
+    tolerance or geometry boundary is changed.
+    """
+    from .quadraticBasis import certifyQ8, certifyT6
+    points=np.asarray(points)
+    if not len(tri):return points
+    bad=np.flatnonzero(certifyT6(points,tri)<=0)
+    if not len(bad):return points
+    protected=set(np.r_[np.asarray(wall).ravel(),np.asarray(quads).ravel()])
+    targets={}
+    for k in bad:
+        row=tri[k]
+        for a,b,m in zip(row[:3],np.roll(row[:3],-1),row[3:]):
+            if m not in protected:targets[m]=.5*(points[a]+points[b])
+    if not targets:return points
+    ids=np.asarray(list(targets),int); target=np.asarray(list(targets.values()))
+    for fraction in (.125,.25,.5,.75,1.):
+        trial=points.copy()
+        trial[ids]=(1-fraction)*points[ids]+fraction*target
+        if np.min(certifyT6(trial,tri))>0 and (not len(quads) or np.min(certifyQ8(trial,quads))>0):
+            return trial
+    return points  # caller retains the original rejection gate
 
 def sweepSection(section,z):
     p=section["points"];z=np.asarray(z);a=2*np.pi*z/section["pitch"]
@@ -216,3 +245,4 @@ def buildSweptSection(section,z):
     def conn(c):
         return np.vstack([np.hstack([c+(2*j+k)*n for k in range(3)]) for j in range(len(z)-1)])
     return dict(points=p.reshape(-1,3),hex24=conn(section["quads"]),wedge18=conn(section["tri"]),fieldZ=fieldZ,elementZ=z)
+
