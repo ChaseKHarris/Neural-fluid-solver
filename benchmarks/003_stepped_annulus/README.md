@@ -1,6 +1,6 @@
 # 003 — Stepped heated annulus: mesh and dimensional fidelity
 
-**Executed research:** useful axisymmetric, full 3D and compact periodic comparisons. Latest completed result uses 2,027,520 full-equivalent prisms; thermal spatial convergence remains open.
+**Current steady verification:** [76.2 mm matched independent 2D and mixed quadratic 3D study](steadyVerification/README.md). Fine fields agree within 0.1%, but sharp-corner gradient and final independent refinement gates remain open. Earlier axisymmetric, full 3D and compact periodic research is retained below.
 
 ## 1. Geometry and boundary conditions
 

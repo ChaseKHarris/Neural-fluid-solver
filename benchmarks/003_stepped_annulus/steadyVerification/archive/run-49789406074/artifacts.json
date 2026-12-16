@@ -1,0 +1,134 @@
+[
+  {
+    "id": 17000227639,
+    "name": "long-assessment",
+    "size": 90922,
+    "reportedSha256": "sha256:edbfcb186c94d9cba56b386e688b44f75321229e009cb159700dcda53e8d881e"
+  },
+  {
+    "id": 16999726138,
+    "name": "3d-fine",
+    "size": 5570808,
+    "reportedSha256": "sha256:08f64ad605df775a5885ad7bc54090dc565f1ab75a8391eaf4e8b9c490602f9a"
+  },
+  {
+    "id": 16998491680,
+    "name": "3d-theta16",
+    "size": 3373370,
+    "reportedSha256": "sha256:55e5323a92c0835b28b808d737df2daddf5adf4f6cfa0fc5f4788d18f3d89b35"
+  },
+  {
+    "id": 16998446585,
+    "name": "3d-theta12",
+    "size": 3368971,
+    "reportedSha256": "sha256:f944900fbd4b4c018d105030a9d5b4a03bfbc2f691fe56593437efe460b394ab"
+  },
+  {
+    "id": 16998011669,
+    "name": "3d-r32-z64",
+    "size": 3350297,
+    "reportedSha256": "sha256:f0c526e65700a18c8ce811366d3b6cb8d8b940cf77170833d8fabcff5b12cdac"
+  },
+  {
+    "id": 16997278427,
+    "name": "3d-corner3",
+    "size": 3837747,
+    "reportedSha256": "sha256:88fccf661b0aa82c5fbb8e320ab1ee4917fdb10df121dbd5b47e81cdf735738c"
+  },
+  {
+    "id": 16996307567,
+    "name": "3d-r24-z40",
+    "size": 1597380,
+    "reportedSha256": "sha256:1c741ccf96ec38043478b831dfb8dd87d2cece3beb1fc549f40ab332ff3cf2df"
+  },
+  {
+    "id": 16996305597,
+    "name": "2d-r64-z64",
+    "size": 2945979,
+    "reportedSha256": "sha256:ff6c3f733325245fc365ed96043197645a4e8ef42b69e50834146d2264d3f69f"
+  },
+  {
+    "id": 16996300994,
+    "name": "3d-full-orbit",
+    "size": 362077,
+    "reportedSha256": "sha256:bc2c1f6099f4d8a8972c29567d6cb4aedf8d7f448c0e9cb7ba8784fd5daf2fac"
+  },
+  {
+    "id": 16996110334,
+    "name": "2d-corner5",
+    "size": 2611563,
+    "reportedSha256": "sha256:bbd4e4a52543f82542cc26c3c7d014e4f77cf17bdcd38b819df46dd84e3da24c"
+  },
+  {
+    "id": 16995922589,
+    "name": "3d-sector-check",
+    "size": 177658,
+    "reportedSha256": "sha256:9c314a955d569ae9ad7d28b8a688c410799a28d613b81d41d7f7776277894586"
+  },
+  {
+    "id": 16995651873,
+    "name": "long-seed",
+    "size": 576389,
+    "reportedSha256": "sha256:25c0f14462ac0dd1f60fd7d530cb09d94a48f398500505ef218df3586a22d1be"
+  },
+  {
+    "id": 16995439563,
+    "name": "3d-r32-z40",
+    "size": 2123708,
+    "reportedSha256": "sha256:6c4d004fb9e111710cbecbbcae28cdcbf909de5da868e8847432d36ad0a292be"
+  },
+  {
+    "id": 16995417487,
+    "name": "2d-corner3",
+    "size": 2463423,
+    "reportedSha256": "sha256:c9130241556b3beb2773789afadfd4d90e61ba855ef9168657e5a7ae34213ae3"
+  },
+  {
+    "id": 16995409643,
+    "name": "3d-r24-z64",
+    "size": 2524031,
+    "reportedSha256": "sha256:fd9c9cd1769113b79b77dd8d54e9f4250a37c2bf20b13cade6789fed679d29b4"
+  },
+  {
+    "id": 16995372308,
+    "name": "2d-r48-z40",
+    "size": 1382522,
+    "reportedSha256": "sha256:2251360abd5c8c164a51d4cc79b4f3b81b90210af503a7105bf6aa78577162cb"
+  },
+  {
+    "id": 16995287719,
+    "name": "2d-r48-z80",
+    "size": 2760582,
+    "reportedSha256": "sha256:271f16e20b516b2a1f98f4befc54c451a4d4c80a47220439983be3db8c3985ef"
+  },
+  {
+    "id": 16994333348,
+    "name": "2d-r32-z64",
+    "size": 1483477,
+    "reportedSha256": "sha256:4f906f1fced955c9a850fca7539fb35ecc1a37b37a99b28150e68d05645e44be"
+  },
+  {
+    "id": 16994313632,
+    "name": "3d-r16-z24",
+    "size": 659425,
+    "reportedSha256": "sha256:2b7227d16a4bb7c31ab04842b21ae795134e68c9f0f07fe076fa8a2645337f4c"
+  },
+  {
+    "id": 16994269819,
+    "name": "3d-full-lu",
+    "size": 241500,
+    "reportedSha256": "sha256:75dcabeb6d0ee303ae1d74ec194e9a9d398feeb786135c043b2f5f7d0fb1c7fe"
+  },
+  {
+    "id": 16994078665,
+    "name": "2d-r48-z64",
+    "size": 2211181,
+    "reportedSha256": "sha256:41d61459a5c8b7cef5a10ce4d0acf5b5ad4ce128cf01da13c8258facf3252dc2"
+  },
+  {
+    "id": 16993558852,
+    "name": "2d-r32-z40",
+    "size": 926847,
+    "reportedSha256": "sha256:2bf532adab86c5202a32ef582f2760e2918026af47839680315929756e7aa81a"
+  }
+]

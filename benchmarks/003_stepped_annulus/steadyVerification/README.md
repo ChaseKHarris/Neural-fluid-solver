@@ -152,3 +152,14 @@ CI also completed the independent r48/z80 baseline grid (85,249 nodes): peak ris
 ![Independent mesh grading and downstream step detail](results/long_mesh_grading.jpg)
 
 The displayed Q2 plotting subdivisions are not additional solved triangular elements.
+
+
+## Completed long-outlet campaign and final refinement candidate
+
+[Run 49789406074](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49789406074) completed all 19 numerical refinement jobs, but its verification gate correctly failed. The [exact assessment excerpt](archive/run-49789406074/LONG_ASSESSMENT.md) preserves the actual results, historical failed intervals and artifact metadata.
+
+The finest measured 3D cyclic grid (r48/z64/θ16/corner3, 191,026 nodes) converged momentum and energy, with maximum strict momentum residual 3.24e−12, scalar residual 1.34e−11, zero backflow, mass mismatch 5.69e−13 and heat imbalance 0.00319%. Peak rise 77.84522 K, pressure drop 4.22908 Pa and bulk rise 1.183415 K. The cross-family comparison against r48/z64 2D corner5 gives 0.03298% velocity L2, 0.06408% temperature L2 and 0.02928% peak difference. **Not qualified**: the 3D full-wall gradient error is 1.7385% and the 2D corner5 error is 1.1039%, both exceeding 1%. Approximately 98.93% of the squared gradient error is concentrated in the 100 µm sharp-corner neighborhood (0.6464% of area), which remains included in the physical gate.
+
+The next campaign targets six corner layers, matching the earlier measured 2D corner6 physical pass. Candidate selected grids are r48/z80/corner6 (2D) and r48/z80/θ16/corner6 (3D cyclic). Independent axial, radial, angular and corner paths are explicitly checked against or leading to those candidates. The same-discretization full orbit/sector and unrestricted/orbit coarse checks remain mandatory. The old failed coarse intervals remain visible but cannot permanently veto a successful subsequent finer independent interval; the same 1% threshold applies to every final path. The gate now explicitly requires successful strict algebraic/steady solves on final paths and both selected physical gates; it cannot qualify a fallback diagnostic field. All domain geometry, thermal BCs, material, temperature undershoot and full-wall gradient thresholds are unchanged. Sharp-corner layers are a mathematical idealization at nanometre scale, **not a recommended physical manufacturing mesh**. Cyclic restriction still cannot establish that no nonaxisymmetric steady branch exists. No timing comparison until qualification.
+
+The earlier scientific test subset passed; the general CI at 51bd2c4 reported 222 passed, 6 failed, 4 skipped (four benchmark CLI/configuration tests and two unrelated mesh API mismatch tests). This targeted run repeats the specific stepped geometry, mixed sweep, steady scalar and rotational reducer tests; it does not claim the entire repository test suite passes.
