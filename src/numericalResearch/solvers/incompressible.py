@@ -32,6 +32,7 @@ class FlowSettings:
     pseudoTimeStep: float = .001
     pseudoGrowth: float = 1.5
     adaptiveRelaxation: bool = False
+    quadraticStrongResidual: bool = False
     thermalScheme: str = 'supg'
     anderson: AndersonSettings = AndersonSettings()
     inexactLinear: InexactLinearSettings = InexactLinearSettings()
@@ -151,15 +152,28 @@ class IncompressibleSolver:
         else:
             base=f.bilinear(test,op)+diffusion
         gamma=self.settings.gradDiv*(nu+f.h[:,None]*np.linalg.norm(w,axis=-1))
+        strong=self.settings.quadraticStrongResidual and hasattr(f,'ensureHessian')
+        if strong:
+            if not isinstance(self.model,Laminar):raise NotImplementedError('Strong residual assumes constant laminar viscosity')
+            H=f.ensureHessian();lap=np.trace(H,axis1=-2,axis2=-1)
+            # -div[nu(grad u + grad u.T)] in SUPG and PSPG strong residual.
+            viscous=lambda i,j: -nu[...,None]*(H[...,i,j]+(lap if i==j else 0.))
         blocks=[]
         for i in range(d):
             row=[]
             for j in range(d):
                 v=f.bilinear(G[...,j]*nu[...,None],G[...,i])
                 if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
+                if strong:v=v+f.bilinear(tau[...,None]*adv,viscous(i,j))
                 row.append(v+base if i==j else v)
             row.append(-f.bilinear(G[...,i],N)+f.bilinear(tau[...,None]*adv,G[...,i])); blocks.append(row)
-        blocks.append([f.bilinear(N,G[...,i])+f.bilinear(tau[...,None]*G[...,i],op) for i in range(d)]+[f.diffusion(tau)]); A=bmat(blocks,format='csr')
+        prow=[]
+        for j in range(d):
+            v=f.bilinear(N,G[...,j])+f.bilinear(tau[...,None]*G[...,j],op)
+            if strong:
+                for i in range(d):v=v+f.bilinear(tau[...,None]*G[...,i],viscous(i,j))
+            prow.append(v)
+        blocks.append(prow+[f.diffusion(tau)]); A=bmat(blocks,format='csr')
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))]); ids,v=self.bc.fixed('velocity',time)
         fixed=np.concatenate([ids+i*n for i in range(d)]); vals=v.T.ravel() if len(ids) else np.empty(0)

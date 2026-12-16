@@ -3,7 +3,7 @@ import numpy as np
 
 def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.00020,
                          growth=1.28, coreRows=12, ductLayers=5, ductThickness=0.00008,
-                         wireDensity=2.0, coreNormalBlend=.5, coreGrading=0., adaptiveCore=False):
+                         wireDensity=2.0, coreNormalBlend=.5, coreGrading=0., adaptiveCore=False, radialEdges=None):
     """Use exact shifted pin/bridge intersection, tangent wire and two-sided inflation.
 
     Each half contour is parameterized by physical primitive arclength, not polar
@@ -52,7 +52,14 @@ def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.0002
     ds=np.r_[0,thickness*np.cumsum(growth**np.arange(layers))/np.sum(growth**np.arange(layers))]
     os=np.r_[0,ductThickness*np.cumsum(growth**np.arange(ductLayers))/np.sum(growth**np.arange(ductLayers))]
     nr=layers+coreRows+ductLayers
+    if radialEdges is not None:
+        if wire is not None:raise ValueError("Explicit radial faces require bare pin")
+        radii=np.asarray(radialEdges,float)
+        if radii.ndim!=1 or len(radii)<3 or np.any(np.diff(radii)<=0) or not np.isclose(radii[0],R,atol=1e-12) or not np.isclose(radii[-1],ductRadius,atol=1e-12):
+            raise ValueError("Invalid radial face coordinates")
+        nr=len(radii)-1;ds=radii-R;os=ductRadius-radii[::-1]
     def p(j,t):
+        if radialEdges is not None:return contour(radii[j]-R,np.asarray(t))
         t=np.asarray(t);inner=contour(thickness,t); unit=inner/np.linalg.norm(inner,axis=1)[:,None]
         if np.max(np.linalg.norm(inner,axis=1))>=ductRadius-ductThickness:raise ValueError("Inflation exhausts gap")
         if j<=layers:return contour(ds[j],t)
@@ -81,7 +88,7 @@ def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.0002
         return midpoints[k]
     for j in range(nr):
         lo=p(j,tm);hi=p(j+1,tm);rad=(p(j,t)+p(j+1,t))/2
-        if j<layers:rad=contour((ds[j]+ds[j+1])/2,t)
+        if radialEdges is None and j<layers:rad=contour((ds[j]+ds[j+1])/2,t)
         for i in range(n):
             k=(i+1)%n;A=j*n+i;B=(j+1)*n+i;C=(j+1)*n+k;D=j*n+k
             M=[mid(A,B,rad[i]),mid(B,C,hi[i]),mid(C,D,rad[k]),mid(D,A,lo[i])]

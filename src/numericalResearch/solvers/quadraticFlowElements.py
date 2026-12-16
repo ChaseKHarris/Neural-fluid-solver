@@ -45,6 +45,32 @@ class QuadraticFlowElements:
                     self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],D/np.prod(np.linalg.norm(J,axis=1),axis=1));it+=1
         self.measure=self.W.sum(axis=1);self.h=self.measure**(1/3)
         self.assembly=createAssembly(self.cells,self.n,execution)
+    def ensureHessian(self):
+        """Physical shape Hessians from derivatives of the exact curved map.
+
+        Central differences differentiate reference-coordinate physical
+        gradients; multiplication by inv(J) converts to Cartesian derivatives.
+        Only needed for quadratic strong-residual stabilization.
+        """
+        if hasattr(self,'Hessian'):return self.Hessian
+        m=self.mesh;H=np.zeros((*self.G.shape,3));eps=1e-5
+        for n,ids in ((8,np.flatnonzero(m.widths==8)),(6,np.flatnonzero(m.widths==6))):
+            if not len(ids):continue
+            c=self.cells[ids,:3*n];x=m.section['points'][c[:,:n]%m.nSection]
+            z=self.points[c[:,[0,2*n]],2];pitch=float(m.section['pitch']);it=0
+            for r,q,_ in transverseRule(n):
+                for t,_ in zip(*np.polynomial.legendre.leggauss(3)):
+                    xi=np.array([r,q,t]);_,_,_,_,J=cellRule(x,z,pitch,*xi)
+                    d=[]
+                    for k in range(3):
+                        shift=np.eye(3)[k]*eps
+                        gp=cellRule(x,z,pitch,*(xi+shift))[1]
+                        gm=cellRule(x,z,pitch,*(xi-shift))[1]
+                        d.append((gp-gm)/(2*eps))
+                    h=np.einsum('eajk,eki->eaji',np.stack(d,axis=-1),np.linalg.inv(J))
+                    H[ids,it,:3*n]=.5*(h+h.swapaxes(-1,-2));it+=1
+        self.Hessian=H
+        return H
     @property
     def shape(self):return self.N
     def at(self,x):return np.einsum("eqa,ea...->eq...",self.N,np.asarray(x)[self.cells])

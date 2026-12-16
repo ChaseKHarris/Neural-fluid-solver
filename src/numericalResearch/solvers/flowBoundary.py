@@ -19,9 +19,11 @@ class Boundary:
     wall: bool = False
     k: object = None # m²/s²
     omega: object = None # 1/s
+    traction: object = None # additional prescribed traction vector, Pa (pressure outlet only)
 
     def __post_init__(self):
         if (self.velocity is None)==(self.pressure is None) or self.wall and self.velocity is None or self.temperature is not None and self.heatFlux is not None: raise ValueError('Specify velocity or pressure traction, and at most one thermal condition')
+        if self.traction is not None and self.pressure is None:raise ValueError('Additional traction requires pressure outlet')
 
     @classmethod
     def noSlip(cls,dimension=3,**kwargs): return cls(velocity=(0.,)*dimension,wall=True,**kwargs)
@@ -63,6 +65,7 @@ class FlowBoundaries:
         for bc,_,rules in self.patches:
             for ids,N,xyz,A in rules:
                 if bc.pressure is not None: f[ids]-=N[:,None]*A*valueAt(bc.pressure,xyz[None],time)[0]/density
+                if bc.traction is not None: f[ids]+=N[:,None]*np.linalg.norm(A)*valueAt(bc.traction,xyz[None],time,(self.fe.dim,))[0]/density
                 if bc.heatFlux is not None: q[ids]+=N*np.linalg.norm(A)*valueAt(bc.heatFlux,xyz[None],time)[0]/(density*heatCapacity)
         return f,q
 
