@@ -1,82 +1,63 @@
-# 003 — Stepped heated annulus: mesh and dimensional fidelity
+# Benchmark 003 — Steady heated stepped annulus
 
-**Current steady verification:** [76.2 mm matched independent 2D and mixed quadratic 3D study](steadyVerification/README.md). Fine fields agree within 0.1%, but sharp-corner gradient and final independent refinement gates remain open. Earlier axisymmetric, full 3D and compact periodic research is retained below.
+**Current status: independent 2D reference not yet qualified; full-volume 3D convergence pending.** This benchmark is steady state only. There are no transient events, timestep studies or turbulence-model comparisons in its active verification procedure. Earlier investigations are preserved separately in [historical studies](HISTORICAL_README.md).
 
-## 1. Geometry and boundary conditions
+## 1. Geometry and common physics
 
-![Annular contraction, expansion and heated shoulders](case.svg)
+![Actual adopted geometry and boundary conditions](steadyVerification/referenceCheckpoint/steady_geometry.png)
 
-| Radius: pin / step / duct | Span / step length | Mean inlet speed | Pin + shoulder heat flux |
-|---|---|---:|---:|
-| 7.62 / 10.16 / 12.70 mm | 25.4 / 5.08 mm | 0.05 m/s | 20 kW/m² (graded) |
+| Input | Common value |
+|---|---:|
+| Pin / step / duct radius | 7.62 / 10.16 / 12.70 mm |
+| Step axial start / end | 10.16 / 15.24 mm |
+| Domain length | 76.2 mm |
+| Mean inlet velocity | 0.05 m/s |
+| Inlet temperature | 293.15 K |
+| Heat flux, all pin/collar/shoulder surfaces | 20,000 W/m² |
+| Water density / dynamic viscosity | 1,000 kg/m³ / 0.001 Pa·s |
+| Thermal conductivity / heat capacity | 0.6 W/(m·K) / 4,180 J/(kg·K) |
 
-Water; developed inlet at 293.15 K, adiabatic duct, no slip, zero outlet modified pressure. The original orthogonal study used **5 kW/m²**, so its temperatures are not directly interchangeable with the later studies.
+Developed annular velocity, no-slip walls, adiabatic duct, pressure outlet with developed tangential traction. The longer outlet is deliberately retained from the successful steady diagnostic; the original 25.4 mm geometry is a distinct, unqualified historical case. The two active formulations use identical geometry, material, equations and boundary conditions.
 
-## 2. Mesh and spatial quality
+## 2. Stage 1 — independent axisymmetric reference
 
-![Actual graded meridional mesh](graded/plots/mesh-meridional.svg)
+Independent Q2/Q1 finite elements on the meridional section with exact cylindrical weighting and hoop stress. The full-convection steady incompressible laminar momentum and energy equations are solved, without imposing an interior solution from 3D.
 
-![Actual graded transverse prism section](graded/plots/mesh-transverse.svg)
+![Actual candidate meridional mesh and step refinement](steadyVerification/referenceCheckpoint/axisymmetric_mesh.png)
 
-![Angular spacing effect on prism quality](graded/plots/angular-quality.svg)
+![Actual candidate steady velocity and temperature fields](steadyVerification/referenceCheckpoint/axisymmetric_fields.jpg)
 
-![Measured minimum prism shape quality across mesh and angular refinement](graded/refined/next/plots/quality-minQ.svg)
+| Mesh (r/z/corner layers) | Nodes | Peak rise K | Pressure Pa | Bulk rise K | Full gradient error | Physical gate |
+|---|---:|---:|---:|---:|---:|---|
+| 32/80/6 | 73,109 | 77.87014 | 4.228469 | 1.183446 | 0.8261% | FAIL: −1.184 mK minimum |
+| 48/64/6 | 84,565 | 77.82242 | 4.228646 | 1.183446 | 0.8830% | PASS |
+| 48/80/6 | 103,669 | 77.87451 | 4.228745 | 1.183446 | 0.8348% | PASS |
 
-![First-percentile quality across refinements](graded/refined/next/plots/quality-q01.svg)
+The current candidate has physical energy imbalance 0.002531%, relative mass imbalance 5.43e−15, nonlinear residual 5.52e−11, linear residual 3.61e−10, thermal residual 4.78e−10, and no outlet backflow. Minimum temperature rise is −0.0647 mK. However, independent full-field convergence is a separate requirement.
 
-![Spatial location and shape of worst prism triangle](graded/refined/next/plots/worstTriangle.svg)
+![Independently measured convergence of scalar and field quantities](steadyVerification/referenceCheckpoint/axisymmetric_convergence.png)
 
-Inflation thickness 0.35 mm, growth 1.25. Latest L4 has five layers, 42.65 µm first height, 40 radial and 148 axial subdivisions. L5 is a **mesh-only** screen. Angular A192 L4 minimum q = 0.1170; positive Jacobians. The periodic formulation restricts allowed azimuthal modes.
+| Independent change | Peak rise | Pressure | Velocity field L2 | Temperature field L2 | Status |
+|---|---:|---:|---:|---:|---|
+| Radial 32→48, z80/c6 | 0.00561% | 0.00653% | 0.01816% | 0.06036% | PASS |
+| Axial 64→80, r48/c6 | 0.06688% | 0.00236% | 0.09031% | 1.54347% | **FAIL** |
+| Corner 5→6, r48/z64 | <0.000001% | <0.000001% | <0.000001% | <0.000001% | PASS |
 
-## 3. Mesh convergence — latest 20 kW/m² study
+All listed scalar changes are <1%; **the axial temperature field is not yet independently converged.** We retain the 1% criterion and refine z96→120, r48→64 and corner 5→6 around the predeclared r64/z120/c6 candidate. The gate checks actual 2D quadrature-weighted velocity and temperature differences and every scalar figure of merit, plus all final physical and residual criteria. Data: [measured assessment JSON](steadyVerification/referenceCheckpoint/axisymmetric_assessment.json), [run 49910344515](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49910344515), [prior corner data](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49789406074).
 
-![Pressure sensitivity](graded/refined/next/plots/mesh-dp.svg)
+## 3. Stage 2 — full 360° mixed quadratic volume
 
-![Outlet heating sensitivity](graded/refined/next/plots/mesh-bulkRise.svg)
+![Actual prior coarse full-domain quadratic mesh; original shorter geometry, diagnostic only](steadyVerification/mixed_mesh.jpg)
 
-![Peak heated wall sensitivity](graded/refined/next/plots/mesh-wallMax.svg)
+The applicable current quadratic mesher is `normalContourSection` + `QuadraticSweepMesh` + `steppedQuadraticMesh`, using curved Q8×P2 (24-node hex) and T6×P2 (18-node prism) with mixed Q1/P1×P1 pressure. The step removes whole conforming cells at exact axial stations. The standalone helical/bisection refinement on the other research branch is for six-node swept triangles, not this stepped quadratic geometry.
 
-![RMS velocity sensitivity](graded/refined/next/plots/mesh-rmsU.svg)
+After Stage 1 passes, the [reference-first workflow](../../.github/workflows/stepped-annulus-reference-first.yml) launches only complete 360° meshes (no cyclic seam faces). It includes unrestricted LU and Schur-BiCGSTAB pilots and full-assembled rotational-orbit acceleration with independent original full-system residual checks. The orbit solution is a symmetric-subspace accelerator, not a demonstration of unrestricted nonaxisymmetric stability; fine sector diagnostics from the earlier campaign do not qualify as full 3D. No final 3D mesh has been accepted. The full pilot matrix measures actual peak memory, checks positive Jacobians, physical balances, local peak, heated-wall gradient, residuals and actual full-domain field differences against the qualified 2D result. Any failed pilot is kept.
 
-![Spatial versus temporal full-field sensitivity](graded/refined/next/plots/fieldConvergence.svg)
+## 4. Final verification and deliverables
 
-![Spatial temperature difference between meshes](graded/refined/next/plots/meshTemperatureDifference.svg)
+- [ ] Independently converge 2D scalar **and full field** metrics and all final physical gates.
+- [ ] Independently converge the full-domain quadratic 3D radial, axial, angular and corner refinement paths without periodic boundary shortcuts.
+- [ ] Compare final 2D/3D fields and all physical figures of merit within 1%; include actual meshes, field plots and local wall temperature.
+- [ ] Record timings only after qualification, with matched hardware and documented initialization.
 
-L3→L4 at fixed 192 angular divisions: velocity field changes ≈7.5%; thermal-rise field ≈13.6%; outlet rise ≈19%. No accepted thermally converged mesh.
-
-## 4. Solver comparisons and transient fields
-
-![Matched meridional and full 3D solution comparison](graded/plots/dimension-comparison.svg)
-
-![Spatial velocity difference by formulation](graded/plots/dimension-velocity.svg)
-
-![Spatial temperature difference by formulation](graded/plots/dimension-temperature.svg)
-
-![Heated wall temperature histories](graded/refined/next/plots/history-wallMean.svg)
-
-![Pressure loss histories](graded/refined/next/plots/history-dp.svg)
-
-![Laminar versus SST velocity fields](graded/refined/next/plots/modelVelocityDifference.svg)
-
-![Laminar versus SST temperature fields](graded/refined/next/plots/modelTemperatureDifference.svg)
-
-## 5. Retained study sequence
-
-| Study | Evidence |
-|---|---|
-| Original orthogonal FV, 5 kW/m² | [Original figures and detailed report](DETAILS.md#original-orthogonal-grid-study) |
-| Graded 2D and full 3D, 20 kW/m² | [Mesh and field gallery](graded/README.md) |
-| Compact periodic refinement | [Angular and timestep gallery](graded/refined/README.md) |
-| Latest compact periodic extension | [Full mesh, convergence and results gallery](graded/refined/next/README.md) |
-
-## Reproduce and inspect data
-
-```bash
-python -m pip install -e '.[dev,amg,compiled]'
-python -u benchmarks/003_stepped_annulus/run.py
-```
-
-[Current runner](run.py) · [Original input](case.json) · [Latest quality CSV](graded/refined/next/meshQuality.csv) · [Latest results CSV](graded/refined/next/finalResults.csv) · [Detailed numerical record](DETAILS.md)
-
-
-Set the editable solver controls in `run.py`; the original orthogonal runner remains under `orthogonal/`. Historical command-line examples in detailed records may predate the current Python settings.
+The 1% full-wall gradient, 0.1% energy balance, 2e−6 mass mismatch, 1 mK minimum temperature allowance, and strict algebraic/steady criteria are unchanged. The extremely small corner cells are a numerical sharp-corner idealization. Timings and final 3D figures remain withheld until qualified. [Detailed prior steady research](steadyVerification/README.md).

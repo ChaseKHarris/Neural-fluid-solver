@@ -1,11 +1,5 @@
 name: Long-outlet stepped annulus convergence
 on:
-  push:
-    branches: [research/stepped-annulus-verification]
-    paths:
-      - '.github/workflows/stepped-annulus-long-outlet.yml'
-      - 'benchmarks/003_stepped_annulus/steadyVerification/**'
-      - 'src/numericalResearch/**'
   workflow_dispatch:
 permissions:
   contents: read

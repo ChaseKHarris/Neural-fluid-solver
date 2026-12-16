@@ -6,10 +6,33 @@ is accepted. This symmetric-subspace accelerator is not a general helical
 solver or a test for symmetry-breaking branches.
 """
 import numpy as np
-from scipy.sparse import coo_matrix,block_diag
+from scipy.sparse import coo_matrix,block_diag,diags
 from scipy.sparse.linalg import splu
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
+
+def equilibratedSolve(A,b):
+    """Row/column equilibration and defect correction of the unchanged system.
+
+    Keep the best unscaled residual; the caller still checks the original
+    full-domain equations at its original tolerance.
+    """
+    row=np.asarray(abs(A).max(axis=1).toarray()).ravel()
+    if np.any(row<=0):raise ValueError('Zero row in orbit system')
+    B=(diags(1/row)@A).tocsc()
+    col=np.asarray(abs(B).max(axis=0).toarray()).ravel()
+    if np.any(col<=0):raise ValueError('Zero column in orbit system')
+    scale=1/col
+    factor=splu((B@diags(scale)).tocsc())
+    def solve(rhs):return scale*factor.solve(rhs/row)
+    x=solve(b)
+    residual=b-A@x;best=np.linalg.norm(residual)
+    for _ in range(4):
+        candidate=x+solve(residual)
+        r=b-A@candidate;err=np.linalg.norm(r)
+        if not np.isfinite(err) or err>=best:break
+        x,residual,best=candidate,r,err
+    return x
 
 class RotationalOrbitReducer:
     supportsInexact=True
@@ -50,7 +73,7 @@ class RotationalOrbitReducer:
         R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
         if not len(active):return x
         reduced=(R.T@B@R).tocsc();rr=R.T@rhs
-        if self.reducedSolver is None:solution=splu(reduced).solve(rr)
+        if self.reducedSolver is None:solution=equilibratedSolve(reduced,rr)
         else:
             # Normalize the system so the reusable solver's absolute floor is
             # well below the strict relative target. Same reduced equations.

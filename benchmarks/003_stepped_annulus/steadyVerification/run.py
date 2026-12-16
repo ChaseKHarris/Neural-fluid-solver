@@ -65,6 +65,11 @@ def run(args):
         else:
             m,r,z=steppedQuadraticMesh(a,c,b,z0,z1,L,nt=args.nt,sector=args.method=="sector",**grid)
             row.update(minRadial_um=float(np.diff(r).min()*1e6),minAxial_um=float(np.diff(z).min()*1e6),radialCells=len(r)-1,axialCells=len(z)-1)
+            # Preserve physical mesh metadata before allocating quadrature and
+            # sparse assembly, even if the runner is killed by a memory limit.
+            row.update(sector=args.method=="sector",nodes=m.nodeCount,cells=m.cellCount,hex24=len(m.hex24),wedge18=len(m.wedge18),meshFingerprint=m.fingerprint(),physicalSurfaces=list(m.surfaceNames),meshSetup_s=time.perf_counter()-start,quadratureCacheLowerBound_bytes=int(m.cellCount*27*(24+24*3+1+9)*8),status="mesh-built")
+            (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float))
+            print("MESH CHECKPOINT",row,flush=True)
             scale=1.
             def inlet(x,t=0):
                 v=scale*velocity(np.linalg.norm(x[:,:2],axis=1));return np.column_stack((0*v,0*v,v))
@@ -114,6 +119,7 @@ def run(args):
     if "gradientRelativeL2" in row:
         row["gates"]={k:bool(v) for k,v in dict(mass=row["massError"]<2e-6,gradient=row["gradientRelativeL2"]<.01,energy=row["energyError"]<.001,minimum=row["minimumRise_K"]>=-.001,backflow=row["outletBackflowFraction"]<1e-5).items()}
         row["physicalPassed"]=all(row["gates"].values())
+    row['status']='failed' if 'error' in row else 'solved'
     row['elapsed_s']=time.perf_counter()-start
     (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float));print("RESULT",name,row,flush=True)
     if 'error' in row:raise RuntimeError(row['error'])

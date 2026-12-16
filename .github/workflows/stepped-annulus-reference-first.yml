@@ -1,0 +1,109 @@
+name: Benchmark 003 steady axisymmetric reference then full quadratic volume
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-reference-first.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py tests/testRotationalOrbit.py
+  axisymmetric:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {name: 2d-r48-z120-c6, args: '--nr 48 --nz 120 --corner-layers 6'}
+          - {name: 2d-r64-z96-c6, args: '--nr 64 --nz 96 --corner-layers 6'}
+          - {name: 2d-r64-z120-c5, args: '--nr 64 --nz 120 --corner-layers 5'}
+          - {name: 2d-r64-z120-c6, args: '--nr 64 --nz 120 --corner-layers 6'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49910344515
+          name: 2d-axial-corner6
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: seed
+      - run: python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 2 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial seed/2d_r48_z80_t8_2d-axial-corner6.npz ${{ matrix.args }} --tag _${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_${{ matrix.name }}*
+  axisymmetric_gate:
+    needs: axisymmetric
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev]'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: 2d-*
+          path: axisymmetric
+      - run: python -m numericalResearch.diagnostics.axisymmetricVerification axisymmetric assessment --radial 2d-r48-z120-c6 --axial 2d-r64-z96-c6 --corner 2d-r64-z120-c5 --corner-fine 2d-r64-z120-c6 --selected 2d-r64-z120-c6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: axisymmetric-assessment
+          path: assessment
+  full_volume:
+    needs: axisymmetric_gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {name: full-lu-r4-z6-t8, args: '--nr 4 --nz 6 --nt 8 --method lu --corner-layers 0'}
+          - {name: full-schur-r8-z12-t8, args: '--nr 8 --nz 12 --nt 8 --method schur-bicgstab --pressure amg --reuse --corner-layers 3'}
+          - {name: full-orbit-r8-z12-t8, args: '--nr 8 --nz 12 --nt 8 --method orbit --corner-layers 3'}
+          - {name: full-orbit-r16-z24-t8, args: '--nr 16 --nz 24 --nt 8 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r16-z24-t12, args: '--nr 16 --nz 24 --nt 12 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r24-z40-t8, args: '--nr 24 --nz 40 --nt 8 --method orbit --corner-layers 6'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: 2d-r64-z120-c6
+          path: reference
+      - run: |
+          free -h
+          cat /sys/fs/cgroup/memory.max || true
+          /usr/bin/time -v python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial reference/2d_r64_z120_t8_2d-r64-z120-c6.npz ${{ matrix.args }} --tag _${{ matrix.name }}
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/compareFullPilot.py reference/2d_r64_z120_t8_2d-r64-z120-c6.npz ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_${{ matrix.name }}*
