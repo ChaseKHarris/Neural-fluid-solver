@@ -1,0 +1,188 @@
+{
+  "run": 49758699232,
+  "commit": "0a4d3dceaa8ed4c9709a187e1e206da67d73df89",
+  "artifacts": [
+    {
+      "id": 16981041433,
+      "name": "metric-quadratic_t0_a72",
+      "bytes": 2754,
+      "digest": "sha256:b95899d03903e9bc391441a1d8e9e18ecba6d29d906e005e85f3af0d6c57c742",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16981041433"
+    },
+    {
+      "id": 16981035223,
+      "name": "metric-quadratic_t1_a18",
+      "bytes": 16838,
+      "digest": "sha256:d6a6cc54646a56df629fcab2bde5418ff1c7fc2980ab36c78c010b67178f9979",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16981035223"
+    },
+    {
+      "id": 16980785209,
+      "name": "metric-quadratic_t0_a18",
+      "bytes": 7030308,
+      "digest": "sha256:d4e04eadb93cba2d793f43c2fc2f8ff173202c591d823653a61e2970005e54a1",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980785209"
+    },
+    {
+      "id": 16980735112,
+      "name": "metric-legacy_t0_a72",
+      "bytes": 6433510,
+      "digest": "sha256:7c757a1c0a43eb3a119eeb3112943ab2ca46f719e7a6b2d9545ae7d0b3112653",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980735112"
+    },
+    {
+      "id": 16980675133,
+      "name": "metric-legacy_t1_a72",
+      "bytes": 14605320,
+      "digest": "sha256:0f2ad8549d30213126a60bd726015c0b38c780171ff38fc26bff1d6ccae88bb7",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980675133"
+    },
+    {
+      "id": 16980496258,
+      "name": "metric-legacy_t0_a18",
+      "bytes": 3555828,
+      "digest": "sha256:405bf195bf7c2fb4a88cf719e1ccecf25dfc951f72785842cbb8b84bf10042e0",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980496258"
+    },
+    {
+      "id": 16980297255,
+      "name": "metric-assessment",
+      "bytes": 1742,
+      "digest": "sha256:de2727c4b4eb3e9b885c9308ca9782207b0b29bb6b07660f67e15b35cd13393a",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980297255"
+    },
+    {
+      "id": 16980291528,
+      "name": "metric-legacy_t1_a36",
+      "bytes": 9203422,
+      "digest": "sha256:5f668a33823613c7e4840f6ff95fb8cc74c2d38523682a038bf7aaa98e9a04eb",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980291528"
+    },
+    {
+      "id": 16980073062,
+      "name": "metric-legacy_t1_a18",
+      "bytes": 6585443,
+      "digest": "sha256:623e239efae5e41a7aad10cd9c007855bce768ad822b2150dbfd5df6a58496ad",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16980073062"
+    },
+    {
+      "id": 16979798934,
+      "name": "metric-legacy_t2_a18",
+      "bytes": 16390,
+      "digest": "sha256:b36802db4177aefbbe702a4ff351ea9b66bbb05d51204e6265b3f3103e1f407a",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16979798934"
+    },
+    {
+      "id": 16979459621,
+      "name": "metric-quadratic_t0_a36",
+      "bytes": 10000310,
+      "digest": "sha256:4c46b0998049514a95453cafea4286fb5d7aa389d8517efccd96c6b17c3ede34",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16979459621"
+    },
+    {
+      "id": 16978723021,
+      "name": "metric-legacy_t0_a36",
+      "bytes": 4964958,
+      "digest": "sha256:99bf4d998c774d88c234d860d77565ca483d68fb6292a7c6af3d38c74aa8d142",
+      "expires": "2027-03-16T08:58:23Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/artifacts/16978723021"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 153287902583,
+      "name": "retry (legacy, 2, 18, legacy_t1_a18, recovery-legacy_t1_a18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287902583"
+    },
+    {
+      "id": 153287902906,
+      "name": "replay (quadratic_t0_a36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287902906"
+    },
+    {
+      "id": 153287903110,
+      "name": "replay (legacy_t0_a36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903110"
+    },
+    {
+      "id": 153287903121,
+      "name": "replay (legacy_t0_a18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903121"
+    },
+    {
+      "id": 153287903162,
+      "name": "retry (quadratic, 0, 72, quadratic_t0_a36, recovery-quadratic_t0_a36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903162"
+    },
+    {
+      "id": 153287903168,
+      "name": "replay (legacy_t1_a18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903168"
+    },
+    {
+      "id": 153287903198,
+      "name": "replay (legacy_t1_a36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903198"
+    },
+    {
+      "id": 153287903237,
+      "name": "replay (legacy_t0_a72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903237"
+    },
+    {
+      "id": 153287903282,
+      "name": "retry (quadratic, 1, 18, quadratic_t0_a18, recovery-quadratic_t0_a18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903282"
+    },
+    {
+      "id": 153287903304,
+      "name": "replay (legacy_t1_a72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903304"
+    },
+    {
+      "id": 153287903326,
+      "name": "replay (quadratic_t0_a18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153287903326"
+    },
+    {
+      "id": 153293616895,
+      "name": "gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232/job/153293616895"
+    }
+  ]
+}

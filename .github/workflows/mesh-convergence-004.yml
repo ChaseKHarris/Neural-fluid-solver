@@ -1,14 +1,13 @@
-name: Matched steady 004 metric recovery
+name: Matched steady 004 wall-graded recovery
 on:
   workflow_dispatch:
   push:
     branches: [mesh/selective-sweep-refinement]
     paths:
       - '.github/workflows/mesh-convergence-004.yml'
-      - 'src/numericalResearch/solvers/conservativeSUPG.py'
+      - 'src/numericalResearch/meshing/linearWallSection.py'
+      - 'src/numericalResearch/solvers/projectedSUPG.py'
       - 'src/numericalResearch/solvers/sparseSystems.py'
-      - 'src/numericalResearch/solvers/blockSchur.py'
-      - 'src/numericalResearch/solvers/limitedSUPG.py'
       - 'benchmarks/meshConvergence004/run.py'
       - 'benchmarks/meshConvergence004/rethermal.py'
       - 'benchmarks/meshConvergence004/assess.py'
@@ -41,23 +40,21 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,amg]'
-      - run: pytest -q tests/testConservativeSUPG.py tests/testSteady004Recovery.py
-      - name: Obtain original hydraulic fields and preserve original diagnostics
-        uses: actions/download-artifact@v4
+      - run: pytest -q tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
+      - uses: actions/download-artifact@v4
         with:
-          pattern: recovery-*
-          run-id: 49748759914
+          pattern: metric-*
+          run-id: 49758699232
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: benchmarks/meshConvergence004/results
           merge-multiple: true
-      - name: Re-solve metric and flux-limited conservative energy equations
-        run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes metric_supg,limited_supg
+      - run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes projected_supg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metric-${{ matrix.case }}
+          name: projected-${{ matrix.case }}
           path: benchmarks/meshConvergence004/results/${{ matrix.case }}*
-  retry:
+  wall:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -66,20 +63,30 @@ jobs:
       matrix:
         include:
           - family: legacy
-            level: 2
+            level: 0
             intervals: 18
-            seed: legacy_t1_a18
-            artifact: recovery-legacy_t1_a18
-          - family: quadratic
+            seed: legacy_t0_a18
+            method: lu
+          - family: legacy
+            level: 0
+            intervals: 36
+            seed: legacy_t1_a36
+            method: lu
+          - family: legacy
             level: 1
             intervals: 18
-            seed: quadratic_t0_a18
-            artifact: recovery-quadratic_t0_a18
+            seed: legacy_t1_a18
+            method: lu
           - family: quadratic
             level: 0
-            intervals: 72
+            intervals: 18
+            seed: quadratic_t0_a18
+            method: lu
+          - family: quadratic
+            level: 0
+            intervals: 36
             seed: quadratic_t0_a36
-            artifact: recovery-quadratic_t0_a36
+            method: ilu-gmres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -88,25 +95,26 @@ jobs:
       - run: pip install -e '.[dev,amg]'
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
-          run-id: 49748759914
+          name: metric-${{ matrix.seed }}
+          run-id: 49758699232
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: initial-state
-      - name: Retry true steady linear and nonlinear convergence with equilibrated block Schur-GMRES/ILU
+      - name: Independently screen wall-graded steady full 3D meshes
         run: >-
           python -u benchmarks/meshConvergence004/run.py
+          --mesh-policy wall_graded --tag _wall
           --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
-          --method schur-gmres --pressure ilu --equilibration 4 --schur-block 3 --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
-          --anderson --pseudo 0 --maxit 160 --cycles 10 --restart 80
-          --velocity-drop 0.0001 --velocity-fill 12 --pressure-drop 0.0001 --pressure-fill 12 --schemes metric_supg,limited_supg
+          --method ${{ matrix.method }} --equilibration 4 --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
+          --anderson --pseudo 4 --maxit 160 --cycles 8 --restart 80
+          --schemes projected_supg,supg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metric-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}
-          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}*
+          name: wall-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}_wall*
   gate:
     runs-on: ubuntu-latest
-    needs: [replay, retry]
+    needs: [replay,wall]
     if: always()
     steps:
       - uses: actions/checkout@v4
@@ -116,23 +124,32 @@ jobs:
       - run: pip install numpy
       - uses: actions/download-artifact@v4
         with:
-          pattern: metric-*
-          path: benchmark-results
+          pattern: projected-*
+          path: original-results
           merge-multiple: true
-      - name: Assess each common candidate independently
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wall-*
+          path: wall-results
+          merge-multiple: true
+      - name: Separate verification by mesh policy
         run: |
-          for scheme in metric_supg limited_supg; do
-            python benchmarks/meshConvergence004/assess.py benchmark-results --scheme "$scheme"
-            cp benchmark-results/ASSESSMENT.md "benchmark-results/${scheme}_ASSESSMENT.md"
-            cp benchmark-results/assessment.json "benchmark-results/${scheme}_assessment.json"
-            cat "benchmark-results/${scheme}_ASSESSMENT.md" >> "$GITHUB_STEP_SUMMARY"
-          done
+          python benchmarks/meshConvergence004/assess.py original-results --scheme projected_supg
+          python benchmarks/meshConvergence004/assess.py wall-results --scheme projected_supg --mesh-policy wall_graded
+          cp original-results/ASSESSMENT.md original-results/projected_original_ASSESSMENT.md
+          cp original-results/assessment.json original-results/projected_original_assessment.json
+          cp wall-results/ASSESSMENT.md wall-results/projected_wall_ASSESSMENT.md
+          cp wall-results/assessment.json wall-results/projected_wall_assessment.json
+          python benchmarks/meshConvergence004/assess.py wall-results --scheme supg --mesh-policy wall_graded
+          cp wall-results/ASSESSMENT.md wall-results/supg_wall_ASSESSMENT.md
+          cp wall-results/assessment.json wall-results/supg_wall_assessment.json
       - uses: actions/upload-artifact@v4
         with:
-          name: metric-assessment
+          name: wall-assessment
           path: |
-            benchmark-results/*_ASSESSMENT.md
-            benchmark-results/*_assessment.json
-      - name: Require both independent families and cross-family agreement with a single common scheme
-        run: python -c 'import json; r=[json.load(open("benchmark-results/"+s+"_assessment.json")) for s in ("metric_supg","limited_supg")]; assert any(m["legacy"]["qualified"] and m["quadratic"]["qualified"] and m["crossFamily"]["passed"] for m in r), "Neither candidate qualified"'
-
+            original-results/*_ASSESSMENT.md
+            original-results/*_assessment.json
+            wall-results/*_ASSESSMENT.md
+            wall-results/*_assessment.json
+      - name: Require a common scheme and policy to pass both families and agreement
+        run: python -c 'import glob,json; r=[json.load(open(p)) for p in glob.glob("*-results/*_assessment.json")]; assert any(m["legacy"]["qualified"] and m["quadratic"]["qualified"] and m["crossFamily"]["passed"] for m in r), "No candidate qualified"'

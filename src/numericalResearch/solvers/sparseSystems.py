@@ -47,6 +47,15 @@ def equilibrate(A, rhs, passes):
     return C, d, columns
 
 
+class EquilibratedLU:
+    """Factor a balanced matrix, but expose an inverse in physical coordinates."""
+    def __init__(self, A, passes):
+        C,self.rows,self.columns=equilibrate(A,np.ones(A.shape[0]),passes)
+        self.factor=splu(C)
+    def solve(self, rhs):
+        return self.columns*self.factor.solve(self.rows*rhs)
+
+
 class ReusedLinearSystems:
     """Checked sparse solves with cached preconditioners and initial guesses.
 
@@ -143,9 +152,15 @@ class ReusedLinearSystems:
             if self.settings.console:
                 print(f"  {field}: direct LU {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
             t = perf_counter()
-            lu = splu(B)
+            lu = EquilibratedLU(B,self.settings.equilibrationPasses) if self.settings.equilibrationPasses else splu(B)
             self._recordSetup(stat, perf_counter() - t)
             v = lu.solve(rhs)
+            # Correct original-system roundoff after factoring the scaled system.
+            if self.settings.equilibrationPasses:
+                for _ in range(3):
+                    correction=rhs-B@v
+                    if np.linalg.norm(correction)<=target: break
+                    v += lu.solve(correction)
             if method == "lu" and self.settings.reuse:
                 self.cache[key] = lu
         residual = np.linalg.norm(B @ v - rhs)

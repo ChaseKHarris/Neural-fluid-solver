@@ -177,3 +177,46 @@ Next candidates, not yet validated on the 3D problem:
   preconditioning; no transient or timing comparisons are attempted.
 
 Neither family qualifies, and the original common case.json is unchanged.
+
+## 9. Metric recovery and wall-graded follow-up — December 16, 2026
+
+[Run 49758699232](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49758699232)
+failed both candidate gates. The twelve actual artifact ZIPs were downloaded
+and checksummed; [case JSON and both gate outputs](archive/run-49758699232/)
+are preserved. None of the three new hydraulics passed the true residual
+gate (all failed their first momentum solve). Metric SUPG produced a
+catastrophically unstable legacy T0/10° field (peak rise 1.35e6 K; rejected).
+Limited SUPG stalled after two iterations on seven cases (relative residuals
+0.73–0.97) and reported a nonpositive low-order diagonal on the eighth.
+These are failed numerical screens, not physical temperature predictions.
+The added quadrature positivity scan also inadvertently counted inactive
+padded integration slots as zero Kelvin in quadratic T6 cells. Those slots
+are now excluded; actual positive-weight integration points, wall samples,
+and nodes are still checked. The prior rejected results remain unchanged.
+
+The next stage adds two deliberately separate improvements:
+
+1. A wall-graded transverse policy uses circular analytic offsets with
+   5/7/9 layers and 48/72/108 requested sectors, nominal first offsets
+   21.6/11.95/7.18 micrometres, total inflation 285 micrometres, and
+   graded/coarsened outer core. The six-node prism family uses only
+   analytically sampled corner nodes and conforming P1 triangles;
+   quadratic retains curved Q8/T6 and P2 axial field geometry.
+   Local geometry-only sampling (standalone analytic fixture) found
+   positive transverse quadrature determinants at all three levels.
+   This does not establish swept volume quality or solution convergence.
+2. The experimental projected FE SUPG operator retains physical diffusion,
+   positive streamline diffusion, and signed FE face flux, correcting the
+   skew advection matrix to satisfy discrete nodal mass balance. It is
+   distinct from graph-only diffusion. Saved velocities exhibit some outlet
+   reverse flow; no thermal datum is added there. A separate balanced sparse
+   LU path checks and refines the original-system residual, not the scaled
+   one, to test whether failure is preconditioning rather than the full
+   discrete equations.
+
+The wall-graded lineage is assessed separately from original meshes
+(no mixing between convergence sequences). Its initial jobs screen
+separate axial and transverse refinements, and the projected scalar replay
+tests the new equation on the eight existing hydraulic fields. The shared
+case hash and all verification tolerances remain unchanged. No timing
+comparison or transient case is authorized before the full gate passes.

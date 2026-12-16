@@ -25,6 +25,8 @@ from numericalResearch.solvers.thermalGraph import conservativeTemperature
 from numericalResearch.solvers.thermalAFC import correctedTemperature
 from numericalResearch.solvers.conservativeSUPG import conservativeSUPGTemperature
 from numericalResearch.solvers.limitedSUPG import limitedSUPGTemperature
+from numericalResearch.solvers.projectedSUPG import projectedSUPGTemperature
+from numericalResearch.meshing.linearWallSection import linearWallSection
 from numericalResearch.solvers.flowElements import constrainedSolve
 from numericalResearch.solvers.nonlinear import AndersonSettings
 from numericalResearch.diagnostics.progress import SolverProgress
@@ -102,9 +104,20 @@ def quadratic_section(level):
     n,l,g,core,bias=[(32,3,1.35,2,2),(64,4,1.35,3,3),(128,5,1.35,4,6),(192,6,1.35,5,6)][level]
     first=.000285/sum(g**j for j in range(l))
     return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5))
-def build(family,level,intervals):
+def wall_section(level):
+    # Refine wall-normal layers and circumferential resolution together;
+    # independently sweep at the requested axial nodal angular spacing.
+    n,l,g,core,bias=[(48,5,1.5,2,3),(72,7,1.4,3,4),(108,9,1.35,4,5),(144,11,1.3,5,6)][level]
+    first=.000285/sum(g**j for j in range(l))
+    return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5,coarsenCore=True))
+
+def build(family,level,intervals,policy='original'):
     if intervals<18 or intervals%2:raise ValueError('Maximum 20 deg between field planes; even interval count required')
-    s=legacy_section(level) if family=='legacy' else quadratic_section(level)
+    if policy=='wall_graded':
+        s=wall_section(level)
+        if family=='legacy':s=linearWallSection(s)
+    elif policy=='original':s=legacy_section(level) if family=='legacy' else quadratic_section(level)
+    else:raise ValueError('Unknown mesh policy')
     return PrismSweep(s,intervals) if family=='legacy' else QuadraticSweepMesh(s,np.linspace(0,L,intervals//2+1))
 def setup(mesh,args):
     scale=1.
@@ -237,7 +250,7 @@ def metrics(s,u,p,T):
     th,z,wall=sample_wall(f.mesh,T);rise=wall-Tin;peak=np.unravel_index(np.argmax(rise),rise.shape)
     speed=np.linalg.norm(f.at(u),axis=-1);W=f.W;vavg=float(np.sum(W*speed)/W.sum())
     cond=axial_heat(s,T);adv=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'];power=ap*Q
-    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T).min(),wall.min()))),(th,z,rise)
+    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T)[f.W>0].min(),wall.min()))),(th,z,rise)
 def thermal(s,u,scheme):
     # Solve temperature RISE for the consistent SUPG operator. The graph
     # alternative is a screening result only because its diffusion must be
@@ -249,6 +262,7 @@ def thermal(s,u,scheme):
     if scheme=='conservative_supg':return conservativeSUPGTemperature(s,u,diff,q,ii,v)
     if scheme=='metric_supg':return conservativeSUPGTemperature(s,u,diff,q,ii,v,directional=True)
     if scheme=='limited_supg':return limitedSUPGTemperature(s,u,diff,q,ii,v)
+    if scheme=='projected_supg':return projectedSUPGTemperature(s,u,diff,q,ii,v)
     if scheme!='supg':raise ValueError(f'Unknown thermal scheme: {scheme}')
     # Scalar direct solve is independently verified, avoiding failed momentum preconditioner reuse.
     adv=np.einsum('eqad,eqd->eqa',f.G,f.at(u));test=f.shape+f.tau(f.at(u),diff,0.,s.settings.stabilization)[...,None]*adv
@@ -258,10 +272,10 @@ def thermal(s,u,scheme):
     return Tin+T
 def run(a):
     name=f'{a.family}_t{a.level}_a{a.intervals}'+a.tag
-    row=dict(caseHash=CASE,family=a.family,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False)
+    row=dict(caseHash=CASE,family=a.family,meshPolicy=a.mesh_policy,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False)
     start=time.perf_counter();progress=None;reducer=None
     try:
-        m=build(a.family,a.level,a.intervals);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=a.intervals if a.family=='legacy' else a.intervals//2,nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=a.intervals if a.family=='legacy' else a.intervals//2,nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
         if a.family=='legacy':
             q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
         if a.mesh_only:
@@ -287,7 +301,7 @@ def run(a):
                     r['thermalAccepted']=bool(r['minTemperature_K']>=Tin-.001 and r['massImbalanceFraction']<5e-7 and r['peakPinRise_K']>0. and r['energyImbalanceFraction']<=.02)
                     r['thermalDiagnostics']=s.thermalDiagnostics.copy()
                     if scheme=='afc':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['afcConverged'] and r['thermalDiagnostics']['afcResidualRelative']<1e-6)
-                    if scheme in ('supg','conservative_supg','metric_supg','limited_supg'):r['thermalAccepted'] &= bool(r['thermalDiagnostics']['scalarResidualRelative']<1e-7)
+                    if scheme in ('supg','conservative_supg','metric_supg','limited_supg','projected_supg'):r['thermalAccepted'] &= bool(r['thermalDiagnostics']['scalarResidualRelative']<1e-7)
                     if scheme=='limited_supg':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['limiterConverged'])
                     row[scheme]=r
                     np.savez_compressed(O/(name+'_'+scheme+'_wall.npz'),theta=w[0],z=w[1],rise=w[2])
@@ -304,5 +318,5 @@ def run(a):
     if progress:progress.save(O/(name+'_progress.csv'))
     write(O/(name+'.json'),row);print('BENCHMARK_RESULT',name,json.dumps(row,default=str),flush=True);return row
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())
 
