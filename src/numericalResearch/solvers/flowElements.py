@@ -52,6 +52,36 @@ class FlowElements:
     @property
     def shape(self): return np.broadcast_to(self.N,self.G.shape[:-1])
 
+    def ensureLaplacian(self):
+        """Physical shape Laplacian for linearly mapped prism elements.
+
+        The trilinear physical map can have nonzero second derivatives even
+        though the transverse triangle basis is linear. Differentiate the
+        physical gradients in reference coordinates and contract with J^-1.
+        """
+        if hasattr(self,"Laplacian"):return self.Laplacian
+        kind=self.mesh.cellType
+        out=np.zeros(self.G.shape[:-1])
+        if kind in ("triangle","tetrahedron"):
+            self.Laplacian=out;return out
+        if kind!="prism":raise NotImplementedError(kind)
+        X=self.points[self.cells];gt=np.array([[-1.,-1.],[1.,0.],[0.,1.]])
+        def gradient(r,s,t):
+            N=np.array([1-r-s,r,s])
+            d=np.column_stack((np.vstack(((1-t)*gt,t*gt)),np.r_[-N,N]))
+            J=np.einsum("eai,aj->eij",X,d)
+            inv=np.linalg.inv(J)
+            return np.einsum("aj,eji->eai",d,inv),inv
+        eps=1e-5
+        for q,(N,_,_) in enumerate(rule("prism")):
+            t=N[3:].sum();tri=N[:3]/(1-t);xi=np.array([tri[1],tri[2],t])
+            _,K=gradient(*xi)
+            for k in range(3):
+                delta=np.eye(3)[k]*eps
+                gp=gradient(*(xi+delta))[0];gm=gradient(*(xi-delta))[0]
+                out[:,q]+=np.einsum("eaj,ej->ea",(gp-gm)/(2*eps),K[:,k,:])
+        self.Laplacian=out;return out
+
     def faceRule(self,face):
         """Owner-oriented physical quadrature (ids, shape, xyz, outward area vector)."""
         ids=self.topology.faces[face]; ids=np.array(list(dict.fromkeys(ids.tolist())))
@@ -82,3 +112,4 @@ def constrainedSolve(A,b,fixed,values,rtol=1e-9, *, progress=None, stage='linear
         if progress is not None:
             progress.emit(stage, 'relative algebraic residual', result.relativeResidual, method='LU')
     return x
+

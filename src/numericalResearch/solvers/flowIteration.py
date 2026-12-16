@@ -54,12 +54,17 @@ class FlowIteration:
             if solver.bc.closed:
                 fixed = np.r_[fixed,f.dim*f.n]
                 prescribed = np.r_[prescribed,0.]
+            mixed=solver.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
+            pressure=self.fields["pressure"]/solver.liquid.density
+            if mixed:
+                P=f.pressureProlongation()
+                pressure=pressure[f.pressureCornerIds]
             uv = solver.linearReducer.projectInitial(
                 "momentum",np.r_[self.fields["velocity"].T.ravel(),
-                                  self.fields["pressure"]/solver.liquid.density],
+                                  pressure],
                 fixed,prescribed)
             self.fields["velocity"] = uv[:f.dim*f.n].reshape(f.dim,f.n).T
-            self.fields["pressure"] = uv[f.dim*f.n:]*solver.liquid.density
+            self.fields["pressure"] = (P@uv[f.dim*f.n:] if mixed else uv[f.dim*f.n:])*solver.liquid.density
         self._enforce(self.fields)
 
     def _enforce(self, fields):
@@ -287,3 +292,4 @@ class FlowIteration:
             self.diagnostics["returnedMass"]=solver.massFlux.measure(fields["velocity"],s.conservation)
         self.diagnostics.update(converged=converged,relativeUpdate=float(error) if np.isfinite(error) else None)
         return fields,it,converged,error,clipped
+

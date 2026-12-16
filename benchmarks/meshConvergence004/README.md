@@ -220,3 +220,84 @@ separate axial and transverse refinements, and the projected scalar replay
 tests the new equation on the eight existing hydraulic fields. The shared
 case hash and all verification tolerances remain unchanged. No timing
 comparison or transient case is authorized before the full gate passes.
+
+
+## 10. Completed wall recovery: localized inlet error and mixed-pressure follow-up
+
+[Run 49769616773](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49769616773)
+completed with a failed verification gate. The wall-graded quadratic T0/20°
+LU job was cancelled; T0/10° (42,994 nodes) failed the strict true residual
+gate on its third momentum solve, after 1,306 s of ILU setup. Both independent
+families remain unqualified. All 13 available ZIPs were downloaded, the
+original case JSONs and gate reports retained, and ZIP SHA256 checksums
+recorded in [the run archive](archive/run-49769616773/). Full original field
+and progress files remain in the linked Actions artifacts; no accepted field
+or timing comparison is asserted.
+
+| Wall-graded legacy diagnostic (projected SUPG) | T0/20° | T0/10° | T1/20° |
+|---|---:|---:|---:|
+| Nodes | 7,087 | 13,801 | 14,402 |
+| Hydraulic steady | yes | yes | yes |
+| Peak pin rise (K) | 1.27293 | 1.63409 | 2.66765 |
+| Pressure drop (Pa) | 898.219 | 777.474 | 764.348 |
+| Minimum temperature minus inlet (K) | −0.063870 | −0.169442 | −0.136894 |
+| Physical heat imbalance (%) | 0.9192 | 0.7081 | 0.1878 |
+| Full pin gradient L2 error (%) | 15.33 | 11.25 | 13.66 |
+| Squared gradient error in first 5% of length (%) | 73.95 | 67.40 | 86.54 |
+| Squared gradient error in last 5% of length (%) | 0.905 | 1.270 | 0.353 |
+| Qualified | no | no | no |
+
+![Physical wall gradient error localization: all three solutions are rejected](archive/run-49769616773/gradient-localization.png)
+
+The discontinuity between uniform inlet temperature and nonzero heated-pin
+flux is the primary resolved gradient-error concentration. The next
+`wall_inlet_graded` mesh policy preserves every base axial station and
+subdivides the first element at fractions 1/64, 1/16 and 1/4. This retains
+maximum 20°, 10° or 5° field-node spacing, with minimum 0.3125°, 0.15625°
+or 0.078125°, respectively, and the same wall-normal inflation policy.
+Geometry-only T0/20° local builds have 8,206 P1-prism nodes/13,776 cells
+and 29,050 curved quadratic nodes/4,992 cells (not solved). Axial field
+sampling now locates the true nonuniform element by its actual station
+coordinates, not an assumed uniform index. The pin gradient still includes
+the entire heated surface; no corner or entrance exclusion enters the gate.
+
+The prior quadratic family used equal-order pressure with stabilization.
+The new optional mixed formulation uses linear Q1/P1 × P1 pressure with
+the existing curved Q8/T6 × P2 velocity elements, following the verified
+annulus formulation. This reduces pressure DOFs without changing continuum
+physics, heat flux, inlet profile or outlet traction. The gate separates
+mixed-pressure results from prior equal-order meshes; legacy remains its
+original equal-order stabilized P1-prism formulation. New overlapping
+axial Schwarz-GMRES solves the global unchanged coupled matrix with local
+coupled LU factors and two directional correction sweeps, retaining all
+degrees of freedom. It checks the original unscaled residual at 1e−9,
+not merely the preconditioned residual. A small 11,552-node actual mixed
+quadratic pilot progressed through three momentum solves on the original
+coarse mesh; its full nonlinear result is pending. The 22,078-node
+equal-order wall-graded local Schwarz pilot was killed (exit 137) during
+the first solve; neither run establishes performance. Subsequent CI uses
+smaller overlapping blocks to limit memory. Nine focused test functions
+passed locally (direct invocation; pytest is unavailable locally).
+
+Thermal replay on the exact hashed saved mesh connectivity found
+streamline-only stabilization insufficient; on the 22,496-node original
+quadratic mesh the minimum dropped to 254.54 K, a rejected field. A
+residual-driven crosswind FE diffusion screen on wall legacy T0/20°
+reduced the undershoot to 4.85 mK but increased gradient error to 25.51%
+and failed its nonlinear residual (5.68e−4). Neither is selected.
+The strong-residual candidate adds the physical element shape Laplacian
+to the projected FE SUPG residual, analogous to the annulus energy
+operator; local T0/20° replay still fails the original undershoot and
+gradient gates. This is an experimental discretization, not a reference.
+The local screening JSON is archived alongside the original CI records.
+
+The next CI campaign is staged: re-evaluate the strong-residual scalar
+scheme on saved hydraulic fields, then solve both mesh families with
+inlet grading at independent axial and transverse resolutions. The
+mixed-pressure path is explicitly identified in the case records. Existing
+full-wall, hotspot, temperature, pressure, velocity, heat, mass and
+strict residual tolerances are unchanged, and the original case.json
+is unchanged. If these screens establish admissible fields, additional
+T2 and fine-cross-line jobs are required before the original two-successive-
+refinement gate can qualify either family. No transient or timing
+comparison is initiated.

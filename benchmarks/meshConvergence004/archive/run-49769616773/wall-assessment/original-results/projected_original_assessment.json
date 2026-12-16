@@ -1,0 +1,12 @@
+{
+  "scheme": "projected_supg",
+  "meshPolicy": "original",
+  "legacy": {
+    "qualified": false,
+    "checks": []
+  },
+  "quadratic": {
+    "qualified": false,
+    "checks": []
+  }
+}

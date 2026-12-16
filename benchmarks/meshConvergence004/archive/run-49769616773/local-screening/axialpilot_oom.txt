@@ -1,0 +1,1 @@
+Equal-order wall-graded T0/20° axial Schwarz local process was killed (exit status 137) before first algebraic solve completed. No solution accepted.

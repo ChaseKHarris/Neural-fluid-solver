@@ -5,6 +5,7 @@ import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import splu, spilu, gmres, bicgstab, LinearOperator
 from .blockSchur import BlockSchurPreconditioner, SchurSettings
+from .axialSchwarz import AxialSchwarz
 
 
 @dataclass(frozen=True)
@@ -22,13 +23,15 @@ class ReuseSettings:
     schur: SchurSettings = SchurSettings()
     absoluteTolerance: float = 1e-12
     equilibrationPasses: int = 0
+    schwarzBlockPlanes: int = 6
+    schwarzOverlap: int = 2
 
     def __post_init__(self):
-        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab"):
+        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
-                or self.absoluteTolerance < 0 or self.equilibrationPasses < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
+                or self.absoluteTolerance < 0 or self.equilibrationPasses < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1 or self.schwarzBlockPlanes < 2 or self.schwarzOverlap < 1):
             raise ValueError("Invalid linear reuse settings")
 
 
@@ -65,9 +68,10 @@ class ReusedLinearSystems:
 
     supportsInexact = True
 
-    def __init__(self, settings=ReuseSettings(), *, velocityUnknowns=None):
+    def __init__(self, settings=ReuseSettings(), *, velocityUnknowns=None, dofPlanes=None):
         self.settings = settings
         self.velocityUnknowns = velocityUnknowns
+        self.dofPlanes = None if dofPlanes is None else np.asarray(dofPlanes)
         self.cache = {}
         self.guesses = {}
         self.factorizations = 0
@@ -135,7 +139,7 @@ class ReusedLinearSystems:
         v = None
         if method != "lu":
             v = self._iterative(B, rhs, key, target, tol, method, split,
-                                guess, stat, progress, stage)
+                                guess, stat, progress, stage, planes=(self.dofPlanes[free] if method=="axial-gmres" and self.dofPlanes is not None and len(self.dofPlanes)==len(free) else None))
             if v is None:
                 if not self.settings.allowDirectFallback:
                     stat["failedSolves"] += 1
@@ -242,7 +246,7 @@ class ReusedLinearSystems:
         return v if np.isfinite(v).all() and np.isfinite(residual) and residual<=target else None
 
     def _iterative(self, B, rhs, key, target, tol, method, split,
-                   guess, stat, progress, stage):
+                   guess, stat, progress, stage, planes=None):
         start = perf_counter()
         scale = np.maximum(np.asarray(abs(B).max(axis=1).toarray()).ravel(), 1e-30)
         C = (diags(1. / scale) @ B).tocsc()
@@ -255,7 +259,7 @@ class ReusedLinearSystems:
             if guess is not None:
                 guess = guess / columnScale
         stat["preparationSeconds"] += perf_counter() - start
-        label = ("Schur-" if method.startswith("schur-") else "ILU-") + ("BiCGSTAB" if method.endswith("bicgstab") else "GMRES")
+        label = ("Axial-Schwarz-" if method=="axial-gmres" else "Schur-" if method.startswith("schur-") else "ILU-") + ("BiCGSTAB" if method.endswith("bicgstab") else "GMRES")
         for fresh in (False, True):
             if not fresh and (not self.settings.reuse or key not in self.cache):
                 continue
@@ -273,6 +277,11 @@ class ReusedLinearSystems:
                                     pressureMethod=self.settings.schur.pressureMethod)
                         for name in ("schurAssemblySeconds", "velocitySetupSeconds", "pressureSetupSeconds"):
                             stat[name] = stat.get(name, 0.) + getattr(factor, name)
+                    elif method=="axial-gmres":
+                        if planes is None:raise ValueError("Axial Schwarz needs plane ID per original DOF")
+                        factor=AxialSchwarz(C,planes,blockPlanes=self.settings.schwarzBlockPlanes,overlap=self.settings.schwarzOverlap)
+                        pre=factor.asPreconditioner()
+                        stat.update(schwarzSubdomains=len(factor.blocks),schwarzFactorNonzeros=factor.factorNonzeros)
                     else:
                         factor = spilu(C, drop_tol=self.settings.dropTolerance,
                                        fill_factor=self.settings.fillFactor, permc_spec="COLAMD")
@@ -299,4 +308,5 @@ class ReusedLinearSystems:
         return dict(factorizations=self.factorizations, reusedSolves=self.reuses,
                     factorSeconds=self.factorSeconds, linearSeconds=self.solveSeconds,
                     systems=self.statistics)
+
 

@@ -34,7 +34,7 @@ def examine(rows,scheme):
         if all(x['passed'] for x in c):return good[l,a],checks
     return None,checks
 
-def main(directory,scheme="supg",policy="original"):
+def main(directory,scheme="supg",policy="original",quadraticPressure="equal_order"):
     rows=[]
     for p in sorted(directory.rglob('*.json')):
         try:r=json.loads(p.read_text())
@@ -42,10 +42,10 @@ def main(directory,scheme="supg",policy="original"):
         if 'caseHash' in r and 'family' in r:rows.append((p,r))
     expected=hashlib.sha256(json.dumps(json.loads((ROOT/'case.json').read_text()),sort_keys=True).encode()).hexdigest()
     assert all(r['caseHash']==expected and hashlib.sha256(json.dumps(r['case'],sort_keys=True).encode()).hexdigest()==expected for _,r in rows),'Mismatched physical cases'
-    rows=[(p,r) for p,r in rows if r.get('meshPolicy','original')==policy]
-    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG | Metric SUPG | Limited SUPG | Projected SUPG |','|---|---:|---:|---:|---|---|---|---|---|---|---|']
-    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} | {r.get('conservative_supg',{}).get('thermalAccepted',False)} | {r.get('metric_supg',{}).get('thermalAccepted',False)} | {r.get('limited_supg',{}).get('thermalAccepted',False)} | {r.get('projected_supg',{}).get('thermalAccepted',False)} |")
-    result={'scheme':scheme,'meshPolicy':policy};chosen={};lines+=['',f'Common assessed scheme: {scheme}; mesh policy: {policy}. Strict relative momentum residual <= 1e-9.']
+    rows=[(p,r) for p,r in rows if r.get('meshPolicy','original')==policy and (r['family']!='quadratic' or r.get('pressureDiscretization','equal_order')==quadraticPressure)]
+    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG | Metric SUPG | Limited SUPG | Projected SUPG | Strong SUPG |','|---|---:|---:|---:|---|---|---|---|---|---|---|']
+    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} | {r.get('conservative_supg',{}).get('thermalAccepted',False)} | {r.get('metric_supg',{}).get('thermalAccepted',False)} | {r.get('limited_supg',{}).get('thermalAccepted',False)} | {r.get('projected_supg',{}).get('thermalAccepted',False)} | {r.get('strong_supg',{}).get('thermalAccepted',False)} |")
+    result={'scheme':scheme,'meshPolicy':policy,'quadraticPressure':quadraticPressure};chosen={};lines+=['',f'Common assessed scheme: {scheme}; mesh policy: {policy}. Quadratic pressure: {quadraticPressure}. Strict relative momentum residual <= 1e-9.']
     for f in ('legacy','quadratic'):
         # SUPG is the original common consistent scalar method. AFC is not
         # promoted solely because it is bounded: both families must also
@@ -60,5 +60,6 @@ def main(directory,scheme="supg",policy="original"):
     else:lines+=['','**Cross-family result and solve-time comparison withheld.**']
     directory.mkdir(parents=True,exist_ok=True);(directory/'ASSESSMENT.md').write_text('\n'.join(lines)+'\n');(directory/'assessment.json').write_text(json.dumps(result,indent=2));print('\n'.join(lines))
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=ROOT/'results');p.add_argument('--scheme',choices=['supg','conservative_supg','metric_supg','limited_supg','projected_supg'],default='supg');p.add_argument('--mesh-policy',choices=['original','wall_graded'],default='original');a=p.parse_args();main(a.directory,a.scheme,a.mesh_policy)
+    p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=ROOT/'results');p.add_argument('--scheme',choices=['supg','conservative_supg','metric_supg','limited_supg','projected_supg','streamline_supg','crosswind_supg','strong_supg'],default='supg');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--quadratic-pressure',choices=['equal_order','mixed'],default='equal_order');a=p.parse_args();main(a.directory,a.scheme,a.mesh_policy,a.quadratic_pressure)
+
 

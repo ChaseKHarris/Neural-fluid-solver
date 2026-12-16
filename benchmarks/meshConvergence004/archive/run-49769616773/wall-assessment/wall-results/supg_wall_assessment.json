@@ -1,0 +1,12 @@
+{
+  "scheme": "supg",
+  "meshPolicy": "wall_graded",
+  "legacy": {
+    "qualified": false,
+    "checks": []
+  },
+  "quadratic": {
+    "qualified": false,
+    "checks": []
+  }
+}

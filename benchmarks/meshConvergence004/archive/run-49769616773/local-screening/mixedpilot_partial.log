@@ -1,0 +1,35 @@
+MESH_READY quadratic_t0_a18_mixedpilot 11552 608 19
+[step 1] t=0 s, dt=0 s
+  momentum/pressure: assembly seconds=1.113499e+00 
+  momentum/pressure iter=10: relative preconditioned residual=2.886867e-03 Axial-Schwarz-GMRES
+  momentum/pressure iter=20: relative preconditioned residual=8.636688e-06 Axial-Schwarz-GMRES
+  momentum/pressure iter=30: relative preconditioned residual=1.137687e-08 Axial-Schwarz-GMRES
+  momentum/pressure: assembly seconds=1.021229e+00 
+  momentum/pressure iter=10: relative preconditioned residual=2.668268e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=20: relative preconditioned residual=3.057811e-04 Axial-Schwarz-GMRES
+  momentum/pressure iter=30: relative preconditioned residual=1.946363e-06 Axial-Schwarz-GMRES
+  momentum/pressure iter=40: relative preconditioned residual=1.047997e-08 Axial-Schwarz-GMRES
+  momentum/pressure: assembly seconds=9.171545e-01 
+  momentum/pressure iter=10: relative preconditioned residual=2.263714e-01 Axial-Schwarz-GMRES
+  momentum/pressure iter=20: relative preconditioned residual=3.188355e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=30: relative preconditioned residual=2.068185e-03 Axial-Schwarz-GMRES
+  momentum/pressure iter=40: relative preconditioned residual=1.124225e-04 Axial-Schwarz-GMRES
+  momentum/pressure iter=50: relative preconditioned residual=5.594069e-06 Axial-Schwarz-GMRES
+  momentum/pressure iter=60: relative preconditioned residual=1.682160e-07 Axial-Schwarz-GMRES
+  momentum/pressure iter=70: relative preconditioned residual=3.826673e-09 Axial-Schwarz-GMRES
+  momentum/pressure iter=80: relative preconditioned residual=4.251711e-10 Axial-Schwarz-GMRES
+  momentum/pressure: assembly seconds=1.048976e+00 
+  momentum/pressure iter=10: relative preconditioned residual=7.354525e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=20: relative preconditioned residual=1.253529e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=30: relative preconditioned residual=1.478328e-03 Axial-Schwarz-GMRES
+  momentum/pressure iter=40: relative preconditioned residual=1.488278e-04 Axial-Schwarz-GMRES
+  momentum/pressure iter=50: relative preconditioned residual=8.750442e-06 Axial-Schwarz-GMRES
+  momentum/pressure iter=60: relative preconditioned residual=4.280803e-07 Axial-Schwarz-GMRES
+  momentum/pressure iter=70: relative preconditioned residual=1.023507e-08 Axial-Schwarz-GMRES
+  momentum/pressure iter=80: relative preconditioned residual=4.423601e-10 Axial-Schwarz-GMRES
+  momentum/pressure: assembly seconds=9.403624e-01 
+  momentum/pressure iter=10: relative preconditioned residual=1.679255e-01 Axial-Schwarz-GMRES
+  momentum/pressure iter=20: relative preconditioned residual=4.077616e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=30: relative preconditioned residual=1.103272e-02 Axial-Schwarz-GMRES
+  momentum/pressure iter=40: relative preconditioned residual=1.393481e-03 Axial-Schwarz-GMRES
+  momentum/pressure iter=50: relative preconditioned residual=1.233904e-04 Axial-Schwarz-GMRES

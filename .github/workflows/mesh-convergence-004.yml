@@ -1,15 +1,16 @@
-name: Matched steady 004 wall-graded recovery
+name: Matched steady 004 inlet-graded mixed-pressure recovery
 on:
   workflow_dispatch:
   push:
     branches: [mesh/selective-sweep-refinement]
     paths:
       - '.github/workflows/mesh-convergence-004.yml'
-      - 'src/numericalResearch/meshing/linearWallSection.py'
       - 'src/numericalResearch/solvers/projectedSUPG.py'
+      - 'src/numericalResearch/solvers/axialSchwarz.py'
       - 'src/numericalResearch/solvers/sparseSystems.py'
+      - 'src/numericalResearch/solvers/quadraticFlowElements.py'
+      - 'src/numericalResearch/solvers/incompressible.py'
       - 'benchmarks/meshConvergence004/run.py'
-      - 'benchmarks/meshConvergence004/rethermal.py'
       - 'benchmarks/meshConvergence004/assess.py'
 permissions:
   contents: read
@@ -18,75 +19,29 @@ env:
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
 jobs:
-  replay:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      max-parallel: 3
-      matrix:
-        case:
-          - legacy_t0_a18
-          - legacy_t0_a36
-          - legacy_t0_a72
-          - legacy_t1_a18
-          - legacy_t1_a36
-          - legacy_t1_a72
-          - quadratic_t0_a18
-          - quadratic_t0_a36
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,amg]'
-      - run: pytest -q tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: metric-*
-          run-id: 49758699232
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: benchmarks/meshConvergence004/results
-          merge-multiple: true
-      - run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes projected_supg
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: projected-${{ matrix.case }}
-          path: benchmarks/meshConvergence004/results/${{ matrix.case }}*
-  wall:
+      - run: pytest -q tests/testAxialMixed004.py tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
+  replay:
+    needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         include:
-          - family: legacy
-            level: 0
-            intervals: 18
-            seed: legacy_t0_a18
-            method: lu
-          - family: legacy
-            level: 0
-            intervals: 36
-            seed: legacy_t1_a36
-            method: lu
-          - family: legacy
-            level: 1
-            intervals: 18
-            seed: legacy_t1_a18
-            method: lu
-          - family: quadratic
-            level: 0
-            intervals: 18
-            seed: quadratic_t0_a18
-            method: lu
-          - family: quadratic
-            level: 0
-            intervals: 36
-            seed: quadratic_t0_a36
-            method: ilu-gmres
+          - {artifact: wall-legacy_t0_a18, case: legacy_t0_a18_wall}
+          - {artifact: wall-legacy_t0_a36, case: legacy_t0_a36_wall}
+          - {artifact: wall-legacy_t1_a18, case: legacy_t1_a18_wall}
+          - {artifact: projected-quadratic_t0_a18, case: quadratic_t0_a18}
+          - {artifact: projected-quadratic_t0_a36, case: quadratic_t0_a36}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -95,27 +50,65 @@ jobs:
       - run: pip install -e '.[dev,amg]'
       - uses: actions/download-artifact@v4
         with:
-          name: metric-${{ matrix.seed }}
-          run-id: 49758699232
+          name: ${{ matrix.artifact }}
+          run-id: 49769616773
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: initial-state
-      - name: Independently screen wall-graded steady full 3D meshes
-        run: >-
-          python -u benchmarks/meshConvergence004/run.py
-          --mesh-policy wall_graded --tag _wall
-          --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
-          --method ${{ matrix.method }} --equilibration 4 --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
-          --anderson --pseudo 4 --maxit 160 --cycles 8 --restart 80
-          --schemes projected_supg,supg
+          path: benchmarks/meshConvergence004/results
+      - run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes strong_supg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: wall-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}
-          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}_wall*
-  gate:
+          name: strong-${{ matrix.case }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.case }}*
+  refine:
+    needs: tests
     runs-on: ubuntu-latest
-    needs: [replay,wall]
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - {family: legacy, level: 0, intervals: 18, artifact: wall-legacy_t0_a18, seed: legacy_t0_a18_wall, method: lu, extra: ''}
+          - {family: legacy, level: 0, intervals: 36, artifact: wall-legacy_t0_a36, seed: legacy_t0_a36_wall, method: axial-gmres, extra: ''}
+          - {family: legacy, level: 0, intervals: 72, artifact: wall-legacy_t0_a36, seed: legacy_t0_a36_wall, method: axial-gmres, extra: ''}
+          - {family: legacy, level: 1, intervals: 18, artifact: wall-legacy_t1_a18, seed: legacy_t1_a18_wall, method: axial-gmres, extra: ''}
+          - {family: legacy, level: 1, intervals: 36, artifact: wall-legacy_t1_a18, seed: legacy_t1_a18_wall, method: axial-gmres, extra: ''}
+          - {family: quadratic, level: 0, intervals: 18, artifact: projected-quadratic_t0_a18, seed: quadratic_t0_a18, method: axial-gmres, extra: '--mixed-pressure'}
+          - {family: quadratic, level: 0, intervals: 36, artifact: projected-quadratic_t0_a36, seed: quadratic_t0_a36, method: axial-gmres, extra: '--mixed-pressure'}
+          - {family: quadratic, level: 0, intervals: 72, artifact: projected-quadratic_t0_a36, seed: quadratic_t0_a36, method: axial-gmres, extra: '--mixed-pressure'}
+          - {family: quadratic, level: 1, intervals: 18, artifact: projected-quadratic_t0_a18, seed: quadratic_t0_a18, method: axial-gmres, extra: '--mixed-pressure'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 49769616773
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Solve the same full steady 3D case on inlet-graded mesh
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --mesh-policy wall_inlet_graded --tag _inlet
+          --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --method ${{ matrix.method }} --equilibration 4
+          --schwarz-block-planes 2 --schwarz-overlap 1
+          --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
+          --anderson --pseudo 0 --maxit 160 --cycles 12 --restart 80
+          --schemes projected_supg,strong_supg ${{ matrix.extra }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inlet-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet*
+  gate:
+    needs: [replay,refine]
     if: always()
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -124,32 +117,19 @@ jobs:
       - run: pip install numpy
       - uses: actions/download-artifact@v4
         with:
-          pattern: projected-*
-          path: original-results
+          pattern: inlet-*
+          path: inlet-results
           merge-multiple: true
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: wall-*
-          path: wall-results
-          merge-multiple: true
-      - name: Separate verification by mesh policy
-        run: |
-          python benchmarks/meshConvergence004/assess.py original-results --scheme projected_supg
-          python benchmarks/meshConvergence004/assess.py wall-results --scheme projected_supg --mesh-policy wall_graded
-          cp original-results/ASSESSMENT.md original-results/projected_original_ASSESSMENT.md
-          cp original-results/assessment.json original-results/projected_original_assessment.json
-          cp wall-results/ASSESSMENT.md wall-results/projected_wall_ASSESSMENT.md
-          cp wall-results/assessment.json wall-results/projected_wall_assessment.json
-          python benchmarks/meshConvergence004/assess.py wall-results --scheme supg --mesh-policy wall_graded
-          cp wall-results/ASSESSMENT.md wall-results/supg_wall_ASSESSMENT.md
-          cp wall-results/assessment.json wall-results/supg_wall_assessment.json
+      - run: |
+          for scheme in projected_supg strong_supg; do
+            python benchmarks/meshConvergence004/assess.py inlet-results --scheme "$scheme" --mesh-policy wall_inlet_graded --quadratic-pressure mixed
+            cp inlet-results/ASSESSMENT.md "inlet-results/${scheme}_ASSESSMENT.md"
+            cp inlet-results/assessment.json "inlet-results/${scheme}_assessment.json"
+            cat "inlet-results/${scheme}_ASSESSMENT.md" >> "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: wall-assessment
-          path: |
-            original-results/*_ASSESSMENT.md
-            original-results/*_assessment.json
-            wall-results/*_ASSESSMENT.md
-            wall-results/*_assessment.json
-      - name: Require a common scheme and policy to pass both families and agreement
-        run: python -c 'import glob,json; r=[json.load(open(p)) for p in glob.glob("*-results/*_assessment.json")]; assert any(m["legacy"]["qualified"] and m["quadratic"]["qualified"] and m["crossFamily"]["passed"] for m in r), "No candidate qualified"'
+          name: inlet-assessment
+          path: inlet-results/*_ASSESSMENT.md
+      - run: python -c 'import glob,json; r=[json.load(open(p)) for p in glob.glob("inlet-results/*_assessment.json")]; assert any(m["legacy"]["qualified"] and m["quadratic"]["qualified"] and m["crossFamily"]["passed"] for m in r), "No qualified pair"'
