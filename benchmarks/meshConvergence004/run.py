@@ -27,18 +27,21 @@ from numericalResearch.solvers.conservativeSUPG import conservativeSUPGTemperatu
 from numericalResearch.solvers.limitedSUPG import limitedSUPGTemperature
 from numericalResearch.solvers.projectedSUPG import projectedSUPGTemperature
 from numericalResearch.meshing.linearWallSection import linearWallSection
+from numericalResearch.meshing.axialGrading import gradedStations, partitionAxialFacets
 from numericalResearch.solvers.flowElements import constrainedSolve
 from numericalResearch.solvers.nonlinear import AndersonSettings
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.materials import Water
 from numericalResearch.execution import ExecutionSettings
-CONFIG=json.loads((H/'case.json').read_text())
+CONFIG=json.loads(Path(os.environ.get('NR_004_CASE',H/'case.json')).read_text())
 G=CONFIG['geometry']; B=CONFIG['boundary']; M=CONFIG['material']; L=G['length_m']; R=G['ductRadius_m']; Tin=B['inletTemperature_K']; Q=B['pinHeatFlux_W_m2']
+PITCH=G['pitch_m']; HEATED_START=B.get('pinHeatingStart_m',0.)
+if not 0 <= HEATED_START < L:raise ValueError('Invalid heated start')
 CASE=hashlib.sha256(json.dumps(CONFIG,sort_keys=True).encode()).hexdigest()
 def raw(x):
     from numericalResearch.geometry.secondary import bridgeField
     P=pin(True);assert np.isclose(2*P.radius,G['pinDiameter_m']) and np.isclose(P.wire.diameter,G['wireDiameter_m']) and np.isclose(P.wire.pitchLength,G['pitch_m'])
-    y=rotate(x[:,:2],-2*np.pi*x[:,2]/L)
+    y=rotate(x[:,:2],-2*np.pi*x[:,2]/PITCH)
     d=np.minimum(R-np.linalg.norm(y,axis=1),np.linalg.norm(y,axis=1)-P.radius)
     d=np.minimum(d,np.linalg.norm(y-P.wire.center(P,0),axis=1)-P.wire.diameter/2)
     d=np.minimum(d,bridgeField(y,P.wire.bridge(P,0)))
@@ -50,7 +53,7 @@ def rotate(x, ang):
     return np.column_stack((c*x[:,0]-s*x[:,1],s*x[:,0]+c*x[:,1]))
 def legacy_section(level):
     d=json.loads((OLD/'referenceSection.json').read_text())
-    s=dict(points=np.array(d['points']),tri=np.array(d['cells']),edges=np.array(d['edges']),tags=np.array(d['tags']),pitch=L)
+    s=dict(points=np.array(d['points']),tri=np.array(d['cells']),edges=np.array(d['edges']),tags=np.array(d['tags']),pitch=PITCH)
     # Nested red refinement of original six-node-prism reference section.
     # Boundary midpoints follow original circles / tangent bridge rather than
     # perpetuating the polygon's chord error. Interior midpoint subdivision
@@ -75,13 +78,13 @@ def legacy_section(level):
         new=[];lab=[]
         for (a,b),tag in zip(edges,tags):
             d=node(a,b);new.extend(((a,d),(d,b)));lab.extend((tag,tag))
-        s=dict(points=np.array(pts),tri=np.array(t),edges=np.array(new),tags=np.array(lab),pitch=L)
+        s=dict(points=np.array(pts),tri=np.array(t),edges=np.array(new),tags=np.array(lab),pitch=PITCH)
     return s
 class PrismSweep:
     cellType='prism'
     def __init__(self,s,intervals,stations=None):
         self.section=s; self.nSection=n=len(s['points']);self.fieldZ=np.linspace(0,L,intervals+1) if stations is None else np.asarray(stations);intervals=len(self.fieldZ)-1
-        self.points=np.vstack([np.column_stack((rotate(s['points'],2*np.pi*z/L),np.full(n,z))) for z in self.fieldZ])
+        self.points=np.vstack([np.column_stack((rotate(s['points'],2*np.pi*z/PITCH),np.full(n,z))) for z in self.fieldZ])
         t=s['tri'];self.cells=np.vstack([np.column_stack((t+j*n,t+(j+1)*n)) for j in range(intervals)])
         self.nodeCount=len(self.points);self.cellCount=len(self.cells);self.metrics={'method':'legacy_refined_prism','sectionNodeCount':n,'axialStations':len(self.fieldZ)}
         self._top=CellTopology.fromCells(self.cells,'prism',self.nodeCount)
@@ -118,13 +121,18 @@ def build(family,level,intervals,policy='original'):
         if family=='legacy':s=linearWallSection(s)
     elif policy=='original':s=legacy_section(level) if family=='legacy' else quadratic_section(level)
     else:raise ValueError('Unknown mesh policy')
+    order=1 if family=='legacy' else 2
+    n=round(L/PITCH*intervals/order)
     if policy=='wall_inlet_graded':
-        stations=np.linspace(0,L,intervals+1 if family=='legacy' else intervals//2+1)
-        # Geometric inlet-local subdivisions. Preserve all base stations,
-        # so maximum field-plane spacing remains the requested 20/10/5°.
-        stations=np.sort(np.r_[stations,stations[1]*np.array([1/64,1/16,1/4])])
-        return PrismSweep(s,intervals,stations) if family=='legacy' else QuadraticSweepMesh(s,stations)
-    return PrismSweep(s,intervals) if family=='legacy' else QuadraticSweepMesh(s,np.linspace(0,L,intervals//2+1))
+        stations=gradedStations(L,PITCH,intervals,order,(HEATED_START,) if HEATED_START else ())
+    else:
+        stations=np.linspace(0,L,n+1)
+    mesh=PrismSweep(s,n,stations) if family=='legacy' else QuadraticSweepMesh(s,stations)
+    if HEATED_START:
+        entrance,heated=partitionAxialFacets(mesh.points,mesh.surface('pin').facets,HEATED_START)
+        mesh._surfaces['pin']=heated
+        mesh._surfaces['pinEntrance']=entrance
+    return mesh
 def setup(mesh,args):
     scale=1.
     def inlet(x,t):
@@ -134,7 +142,9 @@ def setup(mesh,args):
     settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',quadraticMixedPressure=getattr(args,'mixed_pressure',False),conservation=ConservationSettings(massImbalanceTolerance=5e-7))
     reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,equilibrationPasses=getattr(args,"equilibration",0),schwarzBlockPlanes=getattr(args,"schwarz_block_planes",6),schwarzOverlap=getattr(args,"schwarz_overlap",2),maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,schurVelocityBlockSize=getattr(args,"schur_block",1),velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=True,allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount,dofPlanes=np.tile(np.searchsorted(mesh.fieldZ,mesh.points[:,2]),4))
     prog=SolverProgress(console=False)
-    solver=IncompressibleSolver(mesh,{'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)},Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly))
+    boundaries={'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)}
+    if HEATED_START:boundaries['pinEntrance']=Boundary.noSlip(heatFlux=0.)
+    solver=IncompressibleSolver(mesh,boundaries,Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly))
     if settings.quadraticMixedPressure and hasattr(solver.fe,'pressureProlongation'):
         solver.fe.pressureProlongation()
         planes=np.searchsorted(mesh.fieldZ,mesh.points[:,2])
@@ -147,19 +157,25 @@ def initial(s,inlet,args):
     m=s.fe.mesh;state=s.initial(velocity=inlet,temperature=Tin)
     if not args.warm:return state
     a=np.load(args.from_state or OLD/'oldLaminar.npz');p=a['points'];n=int(np.count_nonzero(p[:,2]==0));z=p[::n,2];base=p[:n,:2]
-    v=np.column_stack((rotate(a['velocity'][:,:2],-2*np.pi*p[:,2]/L),a['velocity'][:,2],a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
-    out=np.zeros((m.nodeCount,4));xy=rotate(m.points[:,:2],-2*np.pi*m.points[:,2]/L)
+    v=np.column_stack((rotate(a['velocity'][:,:2],-2*np.pi*p[:,2]/PITCH),a['velocity'][:,2],a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
+    out=np.zeros((m.nodeCount,4));xy=rotate(m.points[:,:2],-2*np.pi*m.points[:,2]/PITCH)
     for zz in m.fieldZ:
-        ids=np.flatnonzero(m.points[:,2]==zz);j=np.clip(np.searchsorted(z,zz)-1,0,len(z)-2);f=(zz-z[j])/(z[j+1]-z[j])
+        ids=np.flatnonzero(m.points[:,2]==zz)
+        # A shorter archive is only an initialization: reuse its phase
+        # without extrapolating beyond the stored axial field.
+        seedz=zz
+        if HEATED_START and z[-1]<L-1e-12:
+            seedz=np.mod(zz,PITCH) if zz<HEATED_START else zz-HEATED_START
+        seedz=np.clip(seedz,z[0],z[-1]);j=np.clip(np.searchsorted(z,seedz)-1,0,len(z)-2);f=(seedz-z[j])/(z[j+1]-z[j])
         w=LinearNDInterpolator(base,(1-f)*v[j]+f*v[j+1])(xy[ids]);bad=~np.isfinite(w).all(axis=1)
         if bad.any():w[bad]=NearestNDInterpolator(base,(1-f)*v[j]+f*v[j+1])(xy[ids][bad])
         out[ids]=w
-    out[:,:2]=rotate(out[:,:2],2*np.pi*m.points[:,2]/L);i,b=s.bc.fixed('velocity',0);out[i,:3]=b
+    out[:,:2]=rotate(out[:,:2],2*np.pi*m.points[:,2]/PITCH);i,b=s.bc.fixed('velocity',0);out[i,:3]=b
     return replace(state,velocity=out[:,:3],pressure=out[:,3])
 def sample_wall(mesh,T):
     # Evaluate axial P1/P2 basis and actual section boundary shape functions.
     # Common physical coordinates: co-rotating pin angle and z/L; not nearest nodes.
-    sec=mesh.section; p=sec['points'];edges=sec['edges'][sec['tags']=='pin'];zz=np.linspace(0,L,145)
+    sec=mesh.section; p=sec['points'];edges=sec['edges'][sec['tags']=='pin'];zz=np.linspace(HEATED_START,L,145)
     P=pin(True);theta0=np.arctan2(P.wire.bridge(P,0)[0,1],P.wire.bridge(P,0)[0,0])
     theta=np.linspace(theta0+1e-7,2*np.pi-theta0-1e-7,721)
     field=T.reshape(len(mesh.fieldZ),mesh.nSection);qx=np.zeros((len(zz),mesh.nSection))
@@ -193,7 +209,7 @@ def axial_heat(s,T):
             if m.cellType=='quadraticSweep':
                 n=int(m.widths[i]);c=m.cells[i,:3*n].reshape(3,n);x=m.section['points'][c[0]%m.nSection][None];zz=m.points[c[[0,2],0],2][None]
                 for r,s0,w in transverseRule(n):
-                    _,grad,_,_,J=cellRule(x,zz,L,r,s0,float(sign));da=np.cross(J[0,:,0],J[0,:,1])*w*sign
+                    _,grad,_,_,J=cellRule(x,zz,PITCH,r,s0,float(sign));da=np.cross(J[0,:,0],J[0,:,1])*w*sign
                     cond-=k*(T[c.ravel()]@grad[0])@da
             else:
                 ids=m.cells[i];X=m.points[ids];a=0. if sign<0 else 1.
@@ -217,13 +233,13 @@ def pin_gradient(s,T, *, returnSamples=False):
             for u,wu in zip(a,w):
                 r,t=(ref[j]+ref[(j+1)%len(ref)])/2+d*u
                 for v,wv in zip(a,w):
-                    _,G0,_,xyz,J=cellRule(x,zz,L,r,t,v);locz.append(xyz[0,2]);theta.append(np.mod(np.arctan2(xyz[0,1],xyz[0,0])-2*np.pi*xyz[0,2]/L,2*np.pi));A=np.cross(J[0,:,:2]@d,J[0,:,2]);area=np.linalg.norm(A);g.append((T[c.ravel()]@G0[0])@A/area);da.append(area*wu*wv)
+                    _,G0,_,xyz,J=cellRule(x,zz,PITCH,r,t,v);locz.append(xyz[0,2]);theta.append(np.mod(np.arctan2(xyz[0,1],xyz[0,0])-2*np.pi*xyz[0,2]/PITCH,2*np.pi));A=np.cross(J[0,:,:2]@d,J[0,:,2]);area=np.linalg.norm(A);g.append((T[c.ravel()]@G0[0])@A/area);da.append(area*wu*wv)
         else:
             ids=m.cells[i];X=m.points[ids];edge=np.unique(f.topology.faces[face]%m.nSection);loc=[j for j in range(3) if ids[j]%m.nSection in edge];j=next(j for j in range(3) if j in loc and (j+1)%3 in loc);k=(j+1)%3
             for u in ((1-1/np.sqrt(3))/2,(1+1/np.sqrt(3))/2):
                 N=np.zeros(3);N[j]=1-u;N[k]=u
                 for a in ((1-1/np.sqrt(3))/2,(1+1/np.sqrt(3))/2):
-                    d=np.column_stack((np.vstack(((1-a)*gt,a*gt)),np.r_[-N,N]));xyz=np.r_[(1-a)*N,a*N]@X;locz.append(xyz[2]);theta.append(np.mod(np.arctan2(xyz[1],xyz[0])-2*np.pi*xyz[2]/L,2*np.pi));J=X.T@d;G0=d@np.linalg.inv(J);A=np.cross(J[:,:2]@(tr[k]-tr[j]),J[:,2]);area=np.linalg.norm(A);g.append((T[ids]@G0)@A/area);da.append(area/4)
+                    d=np.column_stack((np.vstack(((1-a)*gt,a*gt)),np.r_[-N,N]));xyz=np.r_[(1-a)*N,a*N]@X;locz.append(xyz[2]);theta.append(np.mod(np.arctan2(xyz[1],xyz[0])-2*np.pi*xyz[2]/PITCH,2*np.pi));J=X.T@d;G0=d@np.linalg.inv(J);A=np.cross(J[:,:2]@(tr[k]-tr[j]),J[:,2]);area=np.linalg.norm(A);g.append((T[ids]@G0)@A/area);da.append(area/4)
     g=np.asarray(g);da=np.asarray(da);target=Q/M['conductivity_W_mK'];mean=np.dot(g,da)/da.sum();rms=np.sqrt(np.dot(g*g,da)/da.sum())
     if returnSamples:return np.column_stack((locz,theta,g,da))
     return dict(pinGradientMean_K_m=float(mean),pinGradientRms_K_m=float(rms),pinGradientRelativeL2Error=float(np.sqrt(np.dot((g-target)**2,da)/da.sum())/target))
@@ -238,8 +254,8 @@ def sample_velocity(mesh,u):
     d=np.minimum(R-np.linalg.norm(xy,axis=1),np.linalg.norm(xy,axis=1)-P.radius)
     d=np.minimum(d,np.linalg.norm(xy-P.wire.center(P,0),axis=1)-P.wire.diameter/2)
     d=np.minimum(d,bridgeField(xy,P.wire.bridge(P,0)))
-    xy=xy[d>.00015];tri=Delaunay(p);z=np.linspace(0,L,37)
-    v=u.copy();v[:,:2]=rotate(v[:,:2],-2*np.pi*mesh.points[:,2]/L);v=v.reshape(len(mesh.fieldZ),mesh.nSection,3)
+    xy=xy[d>.00015];tri=Delaunay(p);z=np.linspace(0,L,round(36*L/PITCH)+1)
+    v=u.copy();v[:,:2]=rotate(v[:,:2],-2*np.pi*mesh.points[:,2]/PITCH);v=v.reshape(len(mesh.fieldZ),mesh.nSection,3)
     a=LinearNDInterpolator(tri,v.transpose(1,0,2))(xy).transpose(1,0,2)
     if not np.isfinite(a).all():raise ValueError('Velocity grid outside section')
     out=[];step=2 if mesh.cellType=='quadraticSweep' else 1
@@ -261,7 +277,7 @@ def metrics(s,u,p,T):
     th,z,wall=sample_wall(f.mesh,T);rise=wall-Tin;peak=np.unravel_index(np.argmax(rise),rise.shape)
     speed=np.linalg.norm(f.at(u),axis=-1);W=f.W;vavg=float(np.sum(W*speed)/W.sum())
     cond=axial_heat(s,T);adv=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'];power=ap*Q
-    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T)[f.W>0].min(),wall.min()))),(th,z,rise)
+    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),peakZ_over_heated_length=float((z[peak[0]]-HEATED_START)/(L-HEATED_START)),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T)[f.W>0].min(),wall.min()))),(th,z,rise)
 def thermal(s,u,scheme):
     # Solve temperature RISE for the consistent SUPG operator. The graph
     # alternative is a screening result only because its diffusion must be
@@ -289,7 +305,7 @@ def run(a):
     row=dict(caseHash=CASE,family=a.family,meshPolicy=a.mesh_policy,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False,pressureDiscretization=("mixed" if a.mixed_pressure and a.family=="quadratic" else "equal_order"))
     start=time.perf_counter();progress=None;reducer=None
     try:
-        m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/L),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/L),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
         if a.family=='legacy':
             q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
         if a.mesh_only:

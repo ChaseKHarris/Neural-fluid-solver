@@ -1,5 +1,5 @@
 """Strict two-direction convergence gate. Never compare rejected solutions."""
-import argparse,hashlib,json,sys
+import argparse,hashlib,json,sys,os
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parent
@@ -40,7 +40,7 @@ def main(directory,scheme="supg",policy="original",quadraticPressure="equal_orde
         try:r=json.loads(p.read_text())
         except Exception:continue
         if 'caseHash' in r and 'family' in r:rows.append((p,r))
-    expected=hashlib.sha256(json.dumps(json.loads((ROOT/'case.json').read_text()),sort_keys=True).encode()).hexdigest()
+    expected=hashlib.sha256(json.dumps(json.loads(Path(os.environ.get('NR_004_CASE',ROOT/'case.json')).read_text()),sort_keys=True).encode()).hexdigest()
     assert all(r['caseHash']==expected and hashlib.sha256(json.dumps(r['case'],sort_keys=True).encode()).hexdigest()==expected for _,r in rows),'Mismatched physical cases'
     rows=[(p,r) for p,r in rows if r.get('meshPolicy','original')==policy and (r['family']!='quadratic' or r.get('pressureDiscretization','equal_order')==quadraticPressure)]
     lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG | Metric SUPG | Limited SUPG | Projected SUPG | Strong SUPG |','|---|---:|---:|---:|---|---|---|---|---|---|---|']
