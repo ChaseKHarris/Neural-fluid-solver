@@ -30,3 +30,7 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 python benchmarks/002_heated_annulus/steadyReference/run.py
 python benchmarks/002_heated_annulus/steadyReference/plotConvergence.py
 ```
+
+## 3D cross-verification
+
+[Measured full Cartesian quadratic-volume benchmark](../steady3D/README.md), including original and analytically matched traction cases, energy-only element verification and the outstanding wall-gradient gate. This does not change the accepted 2D reference.

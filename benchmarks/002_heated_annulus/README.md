@@ -67,3 +67,7 @@ python -u benchmarks/002_heated_annulus/run.py
 ## Steady laminar reference
 
 [Measured independent steady axisymmetric reference, wall-gradient convergence and mesh detail](steadyReference/README.md). The original transient/SST study above remains preliminary.
+
+## Steady 3D quadratic-volume verification
+
+[Measured 3D versus accepted 2D steady reference, mesh planes, field comparisons and solver correction](steady3D/README.md). The original zero-traction calculation and analytically matched outlet diagnostic are distinguished. The full 3D reference remains unqualified pending refinement.
