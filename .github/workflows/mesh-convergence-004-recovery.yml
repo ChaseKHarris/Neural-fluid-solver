@@ -1,0 +1,128 @@
+name: Matched steady 004 conservative recovery
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/mesh-convergence-004-recovery.yml'
+      - 'src/numericalResearch/solvers/conservativeSUPG.py'
+      - 'src/numericalResearch/solvers/sparseSystems.py'
+      - 'benchmarks/meshConvergence004/run.py'
+      - 'benchmarks/meshConvergence004/rethermal.py'
+      - 'benchmarks/meshConvergence004/assess.py'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        case:
+          - legacy_t0_a18
+          - legacy_t0_a36
+          - legacy_t0_a72
+          - legacy_t1_a18
+          - legacy_t1_a36
+          - legacy_t1_a72
+          - quadratic_t0_a18
+          - quadratic_t0_a36
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testConservativeSUPG.py
+      - name: Obtain original hydraulic fields and preserve original diagnostics
+        uses: actions/download-artifact@v4
+        with:
+          pattern: convergence-*
+          run-id: 49699541896
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: benchmarks/meshConvergence004/results
+          merge-multiple: true
+      - name: Re-solve candidate conservative energy equation
+        run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes conservative_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-${{ matrix.case }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.case }}*
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - family: legacy
+            level: 2
+            intervals: 18
+            seed: legacy_t1_a18
+            artifact: convergence-legacy-t1-a18
+          - family: quadratic
+            level: 1
+            intervals: 18
+            seed: quadratic_t0_a18
+            artifact: convergence-quadratic-t0-a18
+          - family: quadratic
+            level: 0
+            intervals: 72
+            seed: quadratic_t0_a36
+            artifact: convergence-quadratic-t0-a36
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 49699541896
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Retry true steady linear and nonlinear convergence with GMRES/AMG
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --method schur-gmres --pressure amg --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
+          --anderson --pseudo 8 --maxit 160 --cycles 10 --restart 80
+          --velocity-drop 0.0003 --velocity-fill 12 --schemes conservative_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovery-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}*
+  gate:
+    runs-on: ubuntu-latest
+    needs: [replay, retry]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: recovery-*
+          path: benchmark-results
+          merge-multiple: true
+      - run: python benchmarks/meshConvergence004/assess.py benchmark-results --scheme conservative_supg
+      - run: cat benchmark-results/ASSESSMENT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-assessment
+          path: |
+            benchmark-results/ASSESSMENT.md
+            benchmark-results/assessment.json
+      - name: Require both independent families and cross-family agreement
+        run: python -c 'import json; r=json.load(open("benchmark-results/assessment.json")); assert r["legacy"]["qualified"] and r["quadratic"]["qualified"] and r["crossFamily"]["passed"], "Candidate not qualified"'

@@ -20,13 +20,14 @@ class ReuseSettings:
     console: bool = False
     warmStart: bool = True
     schur: SchurSettings = SchurSettings()
+    absoluteTolerance: float = 1e-12
 
     def __post_init__(self):
         if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab"):
             raise ValueError("Unknown sparse solution method")
-        if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor]).all()
+        if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
-                or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
+                or self.absoluteTolerance < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
             raise ValueError("Invalid linear reuse settings")
 
 
@@ -78,7 +79,7 @@ class ReusedLinearSystems:
         # Only the explicitly requested inexact path may exceed the final cap.
         tol = rtol if inexact else min(rtol, self.settings.relativeTolerance)
         scale = max(np.linalg.norm(rhs), 1e-30)
-        target = max(tol * scale, 1e-12)
+        target = max(tol * scale, self.settings.absoluteTolerance)
         method = self.settings.method
         split = None
         if method.startswith("schur-"):
@@ -253,3 +254,4 @@ class ReusedLinearSystems:
         return dict(factorizations=self.factorizations, reusedSolves=self.reuses,
                     factorSeconds=self.factorSeconds, linearSeconds=self.solveSeconds,
                     systems=self.statistics)
+

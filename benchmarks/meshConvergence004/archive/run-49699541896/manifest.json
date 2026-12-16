@@ -1,0 +1,269 @@
+{
+  "run": 49699541896,
+  "commit": "3b46e130e96b0da756454b8609d7a63bafb59fc1",
+  "artifacts": [
+    {
+      "name": "convergence-quadratic-t2-a36",
+      "id": 16965020580,
+      "bytes": 3441,
+      "digest": "sha256:a240332d57241067a3c036a80adebf8b1fd18e0e2fe36da795117c3a800a0ae6",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16965020580"
+    },
+    {
+      "name": "mesh-convergence-assessment",
+      "id": 16964337354,
+      "bytes": 754,
+      "digest": "sha256:edacc622509a794538a24f9055e0e2343785107f3e29ac2b298925564bfc3d76",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16964337354"
+    },
+    {
+      "name": "convergence-quadratic-t0-a72",
+      "id": 16962252461,
+      "bytes": 12751,
+      "digest": "sha256:899427b822d85fba9cd1d462aefddad81ba5716ebced57a45d27be7c21c4b0e3",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16962252461"
+    },
+    {
+      "name": "convergence-quadratic-t0-a36",
+      "id": 16961835787,
+      "bytes": 4829318,
+      "digest": "sha256:959d32d92bc69f4b9c52ca93821a3d0684da33501efb5c1e308cf4fba920f3a2",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16961835787"
+    },
+    {
+      "name": "convergence-quadratic-t1-a72",
+      "id": 16961792030,
+      "bytes": 2630,
+      "digest": "sha256:4a4bae7cbc629431709523b2610b8561b64a196df9a4820d634d1f19abb8765e",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16961792030"
+    },
+    {
+      "name": "convergence-quadratic-t2-a18",
+      "id": 16961147069,
+      "bytes": 2694,
+      "digest": "sha256:9930720d459b51ced457d734382082c8e18b47afbd6027277a4605e34ebfc8c7",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16961147069"
+    },
+    {
+      "name": "convergence-quadratic-t1-a36",
+      "id": 16959749583,
+      "bytes": 2454,
+      "digest": "sha256:b1da3878f0298e955be465a5f9c13e98b5f57320473b7c34383c7275557a4869",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16959749583"
+    },
+    {
+      "name": "convergence-quadratic-t1-a18",
+      "id": 16959493368,
+      "bytes": 2242,
+      "digest": "sha256:fd9d47d2b186a29003139200e4705cb183ee611b153c32854479e12e2a0d0861",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16959493368"
+    },
+    {
+      "name": "convergence-quadratic-t0-a18",
+      "id": 16958653823,
+      "bytes": 3368882,
+      "digest": "sha256:c96dd4ef669cea4b0c8c39307d7850e0d865f334c0b16912dfb70ca19d6a656c",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16958653823"
+    },
+    {
+      "name": "convergence-legacy-t1-a72",
+      "id": 16958282552,
+      "bytes": 7050177,
+      "digest": "sha256:20a59c59d7edf06995311d69c8e623f031b000cb50c71b768095d3f1734f2f70",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16958282552"
+    },
+    {
+      "name": "convergence-legacy-t2-a36",
+      "id": 16957274489,
+      "bytes": 14403,
+      "digest": "sha256:e1f62c04721efbd62b71bc8f81878fb83d780059b89c677d3e60582a8f3aafac",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16957274489"
+    },
+    {
+      "name": "convergence-legacy-t1-a36",
+      "id": 16955158308,
+      "bytes": 4406521,
+      "digest": "sha256:d56abaee0982c5025cf971c4a4fac28ceac87bfb55ae69b868c10f0436ffb454",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16955158308"
+    },
+    {
+      "name": "convergence-legacy-t0-a72",
+      "id": 16955046807,
+      "bytes": 2995443,
+      "digest": "sha256:5e145830bedf736fd1097496bfc18e2c7b056c7e224a8e4d86371f3608a24ba7",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16955046807"
+    },
+    {
+      "name": "convergence-legacy-t0-a18",
+      "id": 16954986947,
+      "bytes": 2034478,
+      "digest": "sha256:c0732e57a4d522f7e76f23f0097c9bdf9b14fb8580efe4ac4c44a713d83195bc",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16954986947"
+    },
+    {
+      "name": "convergence-legacy-t0-a36",
+      "id": 16954911130,
+      "bytes": 2295955,
+      "digest": "sha256:20135da0588cea21455de80fa9c381bed99fc2a0c219a3876b153220477b707d",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16954911130"
+    },
+    {
+      "name": "convergence-legacy-t1-a18",
+      "id": 16954573415,
+      "bytes": 3134601,
+      "digest": "sha256:ee1c9ca6de59a3dc3e7cc5727e599666ce9e42715beba73f5505d101598a98a6",
+      "expires": "2027-03-16T02:13:13Z",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/artifacts/16954573415"
+    }
+  ],
+  "jobs": [
+    {
+      "id": 153093200869,
+      "name": "refine (quadratic, 0, 18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093200869"
+    },
+    {
+      "id": 153093201231,
+      "name": "refine (legacy, 0, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201231"
+    },
+    {
+      "id": 153093201250,
+      "name": "refine (quadratic, 1, 18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201250"
+    },
+    {
+      "id": 153093201296,
+      "name": "refine (legacy, 2, 18)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201296"
+    },
+    {
+      "id": 153093201311,
+      "name": "refine (legacy, 0, 72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201311"
+    },
+    {
+      "id": 153093201331,
+      "name": "refine (legacy, 1, 72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201331"
+    },
+    {
+      "id": 153093201355,
+      "name": "refine (quadratic, 0, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201355"
+    },
+    {
+      "id": 153093201392,
+      "name": "refine (legacy, 0, 18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201392"
+    },
+    {
+      "id": 153093201407,
+      "name": "refine (legacy, 1, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201407"
+    },
+    {
+      "id": 153093201424,
+      "name": "refine (legacy, 2, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201424"
+    },
+    {
+      "id": 153093201499,
+      "name": "refine (quadratic, 1, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201499"
+    },
+    {
+      "id": 153093201522,
+      "name": "refine (legacy, 1, 18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201522"
+    },
+    {
+      "id": 153093201557,
+      "name": "refine (quadratic, 0, 72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201557"
+    },
+    {
+      "id": 153093201869,
+      "name": "refine (legacy, 2, 72)",
+      "status": "completed",
+      "conclusion": "cancelled",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093201869"
+    },
+    {
+      "id": 153093203589,
+      "name": "refine (quadratic, 1, 72)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093203589"
+    },
+    {
+      "id": 153093203874,
+      "name": "refine (quadratic, 2, 72)",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093203874"
+    },
+    {
+      "id": 153093203875,
+      "name": "refine (quadratic, 2, 36)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093203875"
+    },
+    {
+      "id": 153093203974,
+      "name": "refine (quadratic, 2, 18)",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153093203974"
+    },
+    {
+      "id": 153170257295,
+      "name": "gate",
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896/job/153170257295"
+    }
+  ]
+}

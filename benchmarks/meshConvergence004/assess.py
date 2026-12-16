@@ -1,5 +1,5 @@
 """Strict two-direction convergence gate. Never compare rejected solutions."""
-import json,sys
+import argparse,hashlib,json,sys
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parent
@@ -20,7 +20,7 @@ def examine(rows,scheme):
     for path,r in rows:
         m=r.get(scheme,{})
         # Gate wall-gradient consistency independently of temperature convergence.
-        if r.get('hydraulicConverged') and m.get('thermalAccepted') and m.get('pinGradientRelativeL2Error',1e9)<=.10 and m.get('pinGradientMean_K_m',0)>0 and r.get('minimumScaledJacobian',0)>0:
+        if r.get('hydraulicConverged') and r.get('nonlinearUpdate',1e9)<=2e-4 and r.get('linear',{}).get('momentum',{}).get('maximumStrictResidual',1e9)<=1e-9 and m.get('thermalAccepted') and m.get('pinGradientRelativeL2Error',1e9)<=.10 and m.get('pinGradientMean_K_m',0)>0 and r.get('minimumScaledJacobian',0)>0:
             if all(path.with_name(path.stem+x).exists() for x in ('_'+scheme+'_wall.npz','_velocity_samples.npz')):good[r['transverseLevel'],r['nodeIntervals']]=(path,r)
     checks=[]
     for l,a in sorted(good,reverse=True):
@@ -34,27 +34,30 @@ def examine(rows,scheme):
         if all(x['passed'] for x in c):return good[l,a],checks
     return None,checks
 
-def main(directory):
+def main(directory,scheme="supg"):
     rows=[]
     for p in sorted(directory.rglob('*.json')):
         try:r=json.loads(p.read_text())
         except Exception:continue
         if 'caseHash' in r and 'family' in r:rows.append((p,r))
-    hashes={r['caseHash'] for _,r in rows};assert len(hashes)<=1,'Mismatched physical cases'
-    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal |','|---|---:|---:|---:|---|---|---|']
-    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} |")
-    result={};chosen={}
+    expected=hashlib.sha256(json.dumps(json.loads((ROOT/'case.json').read_text()),sort_keys=True).encode()).hexdigest()
+    assert all(r['caseHash']==expected and hashlib.sha256(json.dumps(r['case'],sort_keys=True).encode()).hexdigest()==expected for _,r in rows),'Mismatched physical cases'
+    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG |','|---|---:|---:|---:|---|---|---|---|']
+    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} | {r.get('conservative_supg',{}).get('thermalAccepted',False)} |")
+    result={'scheme':scheme};chosen={};lines+=['',f'Common assessed scheme: {scheme}. Strict relative momentum residual <= 1e-9.']
     for f in ('legacy','quadratic'):
         # SUPG is the original common consistent scalar method. AFC is not
         # promoted solely because it is bounded: both families must also
         # converge independently and the same scheme must be used.
-        selected,checks=examine([(p,r) for p,r in rows if r['family']==f],'supg');chosen[f]=selected;result[f]={'qualified':selected is not None,'checks':checks};lines+=['',f"**{f}: {'qualified' if selected else 'NOT mesh converged'}**"]
+        selected,checks=examine([(p,r) for p,r in rows if r['family']==f],scheme);chosen[f]=selected;result[f]={'qualified':selected is not None,'checks':checks};lines+=['',f"**{f}: {'qualified' if selected else 'NOT mesh converged'}**"]
     if all(chosen.values()):
-        cross=compare(chosen['legacy'],chosen['quadratic'],'supg');result['crossFamily']=cross
+        cross=compare(chosen['legacy'],chosen['quadratic'],scheme);result['crossFamily']=cross
         lines+=['','## Independently converged comparison','', '| Quantity | Six-node prism | Quadratic | Relative difference |','|---|---:|---:|---:|']
         for k in TOL:
-            x,y=(chosen[f][1]['supg'][k] for f in ('legacy','quadratic'));lines.append(f'| {k} | {x:.7g} | {y:.7g} | {relative(x,y):.2%} |')
+            x,y=(chosen[f][1][scheme][k] for f in ('legacy','quadratic'));lines.append(f'| {k} | {x:.7g} | {y:.7g} | {relative(x,y):.2%} |')
         lines+=['',f"Field agreement: {'PASS' if cross['passed'] else 'FAIL — investigate discretization/model mismatch'}. Timing requires separate matched-hardware/initialization runs, not heterogeneous refinement-job times."]
     else:lines+=['','**Cross-family result and solve-time comparison withheld.**']
     directory.mkdir(parents=True,exist_ok=True);(directory/'ASSESSMENT.md').write_text('\n'.join(lines)+'\n');(directory/'assessment.json').write_text(json.dumps(result,indent=2));print('\n'.join(lines))
-if __name__=='__main__':main(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'results')
+if __name__=='__main__':
+    p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=ROOT/'results');p.add_argument('--scheme',choices=['supg','conservative_supg'],default='supg');a=p.parse_args();main(a.directory,a.scheme)
+

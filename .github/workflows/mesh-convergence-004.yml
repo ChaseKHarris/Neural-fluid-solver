@@ -1,11 +1,7 @@
 name: Matched steady 004 mesh convergence
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'benchmarks/meshConvergence004/**'
-      - 'src/numericalResearch/solvers/thermalAFC.py'
-      - '.github/workflows/mesh-convergence-004.yml'
+  # Full Cartesian matrix is now manual; targeted recovery is a separate workflow.
 jobs:
   refine:
     runs-on: ubuntu-latest
@@ -58,3 +54,4 @@ jobs:
             benchmark-results/assessment.json
       - name: Require both mesh families to qualify
         run: python -c 'import json; r=json.load(open("benchmark-results/assessment.json")); assert r["legacy"]["qualified"] and r["quadratic"]["qualified"] and r["crossFamily"]["passed"], "Mesh convergence or cross-family agreement not established"'
+

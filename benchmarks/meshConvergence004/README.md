@@ -89,3 +89,46 @@ python benchmarks/meshConvergence004/plot.py
 ```
 
 `rethermal.py` independently re-solves the scalar operator on verified saved hydraulic fields (not suitable for total solve timing). `plot.py` generates PNG figures; reduced JPEGs are committed for convenient README viewing. No transient case is run.
+
+
+## 7. First full CI matrix — December 16, 2026
+
+[Run 49699541896](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49699541896)
+completed with a **failed verification gate**. The actual gate files and every
+available case JSON are preserved in [the archive](archive/run-49699541896/).
+Field arrays and logs remain available in the original Actions artifacts
+(artifact IDs and checksums in the archive manifest). The archived data are
+rejected verification evidence, not a reference solution.
+
+| Family | Hydraulic steady states returned | Consistent SUPG accepted | Missing cases |
+|---|---:|---:|---|
+| Six-node prism | 6 / 9 | 0 / 9 | T2 / 20° and 5° (cancelled) |
+| Quadratic | 2 / 9 | 0 / 9 | T2 / 5° (runner shutdown, exit 143) |
+
+The other seven returned cases did not meet the momentum linear residual gate
+(one legacy and six quadratic). Some jobs returned success because the driver
+records a failed solve in JSON instead of raising; the workflow gate correctly
+rejected both families. The initial matrix has no qualifying thermal solution.
+
+The original SUPG advection uses the strong form of the transported scalar
+with the stabilized finite element velocity, which need not be pointwise
+divergence-free. An algebraically tiny scalar residual does not establish a
+physical heat balance: the quadratic T0/20° heat balance error was 50.0%,
+and the legacy T0/5° error was 1,017%. The new **experimental conservative
+weak advection + streamline stabilization** formulation explicitly integrates
+the convective boundary flux and verifies its matrix column-sum identity;
+it is not yet a thermal reference. It retains the shared case and existing
+physical positivity, energy, wall-gradient, and refinement gates. A focused
+unit-segment test with nonzero discrete divergence verifies the conservative
+matrix identity; the real 3D replay is a separate test. Candidate metrics are
+recorded under `conservative_supg`, leaving original SUPG results intact.
+The original momentum relative tolerance (1e-9) is now enforced without the
+previous absolute residual floor for these benchmark solves; archived runs
+with relative residuals exceeding 1e-9 cannot qualify.
+
+The recovery workflow uses the eight saved hydraulic fields only for scalar
+diagnostics, and retries three unresolved lower-cost hydraulic meshes with
+Schur-GMRES/AMG initialized from adjacent saved solutions. No timing comparison
+will use replay results or these differently initialized cases. More levels
+and/or finer axial spacing are required if these screens fail; no transient
+or graph-only substitute is introduced.

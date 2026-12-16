@@ -23,6 +23,7 @@ from numericalResearch.solvers.sparseSystems import ReuseSettings,ReusedLinearSy
 from numericalResearch.solvers.conservation import ConservationSettings
 from numericalResearch.solvers.thermalGraph import conservativeTemperature
 from numericalResearch.solvers.thermalAFC import correctedTemperature
+from numericalResearch.solvers.conservativeSUPG import conservativeSUPGTemperature
 from numericalResearch.solvers.flowElements import constrainedSolve
 from numericalResearch.solvers.nonlinear import AndersonSettings
 from numericalResearch.diagnostics.progress import SolverProgress
@@ -111,7 +112,7 @@ def setup(mesh,args):
     # Same physics, discretization policy, thresholds, and initializer in both
     # families. Iterative or direct linear solve must pass the same residual gate.
     settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',conservation=ConservationSettings(massImbalanceTolerance=5e-7))
-    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=True,allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount)
+    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=True,allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount)
     prog=SolverProgress(console=False)
     solver=IncompressibleSolver(mesh,{'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)},Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly))
     u=inlet(mesh.points,0.);u[solver.bc.wallNodes]=0.
@@ -244,6 +245,8 @@ def thermal(s,u,scheme):
     diff=np.full(f.W.shape,M['conductivity_W_mK']/(M['density_kg_m3']*M['cp_J_kgK']));z=np.zeros_like(diff)
     if scheme=='graph':return conservativeTemperature(s,u,diff,0.,np.full(f.n,Tin),q,ii,v)
     if scheme=='afc':return correctedTemperature(s,u,diff,q,ii,v)
+    if scheme=='conservative_supg':return conservativeSUPGTemperature(s,u,diff,q,ii,v)
+    if scheme!='supg':raise ValueError(f'Unknown thermal scheme: {scheme}')
     # Scalar direct solve is independently verified, avoiding failed momentum preconditioner reuse.
     adv=np.einsum('eqad,eqd->eqa',f.G,f.at(u));test=f.shape+f.tau(f.at(u),diff,0.,s.settings.stabilization)[...,None]*adv
     A=f.bilinear(test,adv)+f.diffusion(diff)
@@ -281,7 +284,7 @@ def run(a):
                     r['thermalAccepted']=bool(r['minTemperature_K']>=Tin-.001 and r['massImbalanceFraction']<5e-7 and r['peakPinRise_K']>0. and r['energyImbalanceFraction']<=.02)
                     r['thermalDiagnostics']=s.thermalDiagnostics.copy()
                     if scheme=='afc':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['afcConverged'] and r['thermalDiagnostics']['afcResidualRelative']<1e-6)
-                    if scheme=='supg':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['scalarResidualRelative']<1e-7)
+                    if scheme in ('supg','conservative_supg'):r['thermalAccepted'] &= bool(r['thermalDiagnostics']['scalarResidualRelative']<1e-7)
                     row[scheme]=r
                     np.savez_compressed(O/(name+'_'+scheme+'_wall.npz'),theta=w[0],z=w[1],rise=w[2])
                     np.savez_compressed(O/(name+'_'+scheme+'_fields.npz'),temperature=T,velocity=u,pressure=p,points=m.points)
@@ -289,6 +292,7 @@ def run(a):
             # A graph-only solution is not sufficient to establish a common
             # continuum answer. The consistent SUPG check must pass.
             row['accepted']=bool(row.get('supg',{}).get('thermalAccepted',False))
+            # Preserve the original acceptance flag; candidate scheme has its own gate.
         else:row['error']='Nonlinear steady-state gate failed; no thermal solution accepted'
     except Exception as exc:row['error']=str(exc)
     row['elapsed_s']=time.perf_counter()-start
@@ -297,3 +301,4 @@ def run(a):
     write(O/(name+'.json'),row);print('BENCHMARK_RESULT',name,json.dumps(row,default=str),flush=True);return row
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())
+
