@@ -1,0 +1,80 @@
+name: Steady 004 entrance-length sensitivity pilots
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/mesh-entrance-004.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testEntrance004.py tests/testAxialMixed004.py tests/testWallGradedRecovery.py tests/testSteady004Recovery.py
+  pilot:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {family: legacy, lead: 1, artifact: wall-legacy_t0_a18, seed: legacy_t0_a18_wall, extra: ''}
+          - {family: quadratic, lead: 1, artifact: projected-quadratic_t0_a18, seed: quadratic_t0_a18, extra: '--mixed-pressure'}
+          - {family: legacy, lead: 2, artifact: wall-legacy_t0_a18, seed: legacy_t0_a18_wall, extra: ''}
+          - {family: quadratic, lead: 2, artifact: projected-quadratic_t0_a18, seed: quadratic_t0_a18, extra: '--mixed-pressure'}
+    env:
+      NR_004_CASE: benchmarks/meshConvergence004/caseEntrance${{ matrix.lead }}.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 49769616773
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: initial-state
+      - name: Full steady 3D entrance pilot (not qualification)
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --mesh-policy wall_inlet_graded --tag _entrance${{ matrix.lead }}
+          --family ${{ matrix.family }} --level 0 --intervals 18
+          --method axial-gmres --equilibration 4
+          --schwarz-block-planes 2 --schwarz-overlap 1
+          --warm --from-state initial-state/${{ matrix.seed }}_hydraulic.npz
+          --anderson --pseudo 0 --maxit 160 --cycles 12 --restart 80
+          --schemes projected_supg,strong_supg ${{ matrix.extra }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: entrance-${{ matrix.lead }}-${{ matrix.family }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t0_a18_entrance${{ matrix.lead }}*
+      - name: Record pilot assessment (no cross-family or timing claims)
+        if: always()
+        run: |
+          python - <<'PY'
+          import glob,json,os
+          rows=glob.glob('benchmarks/meshConvergence004/results/*_entrance*.json')
+          assert rows, 'No pilot record produced'
+          r=json.load(open(rows[0]))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('Pilot only; not independently mesh-converged.\n\n')
+              f.write(f"Hydraulic converged: {r.get('hydraulicConverged',False)}\n\n")
+              for s in ('projected_supg','strong_supg'):
+                  m=r.get(s,{})
+                  f.write(f"{s}: thermal admissibility {m.get('thermalAccepted',False)}, gradient L2 {m.get('pinGradientRelativeL2Error')}, minimum T {m.get('minTemperature_K')}, error {m.get('error',r.get('error'))}\n\n")
+          PY
