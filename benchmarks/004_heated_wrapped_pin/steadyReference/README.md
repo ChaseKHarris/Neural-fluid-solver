@@ -20,3 +20,26 @@ Next qualification: full 3D positive volume-Jacobian gate, independently converg
 ```bash
 python benchmarks/004_heated_wrapped_pin/steadyReference/meshReview.py
 ```
+
+## Further measured checks
+
+The historical P1 prism half-pitch pilot (3,339 nodes, 9° nodal planes) converged momentum in 23 iterations, with relative update 1.59e-4 and mass imbalance 2.78e-10. **Rejected thermal result:** energy imbalance 2.69%, local minimum temperature 281.76 K (below inlet 293.15 K), and wall-normal gradient relative L2 error 100.67%. Mere algebraic convergence is not sufficient. [Raw pilot](legacy_pilot_rejected.json).
+
+![Rejected historical linear-prism wall temperature, not reference](legacy_rejected.jpg)
+
+Further radial size-transition experiments are in [core_grading.json](core_grading.json). At 96 sectors, adaptive core blend 0.8 reduces maximum adjacent radial corner-edge ratio 6.76→3.34 and P95 2.97→1.87, while min SJ decreases 0.540→0.507. At 24 and 48 sectors the same blend pushes the SJ below the section threshold, so it remains an opt-in experimental option, not the default in the ongoing 3D refinement matrix. The source also provides P1 triangle linearization of the normal contour (positive corner areas in all measured candidates), a separate wall-fitted linear mesh baseline distinct from the original unstructured triangles.
+
+## Fully developed helical diagnostic
+
+This independent 2D3C screw-invariant calculation solves momentum and energy at each section resolution. It does **not** impose the developing inlet profile and cannot establish the developing half-pitch reference. Its arbitrary thermal bulk datum is chosen so the bulk rise over 25.4 mm is consistent with the applied flux. Peak wall rise below is integrated/evaluated on pin edges, not a developing inlet-to-outlet maximum.
+
+| Sectors | Section nodes | Nonlinear update | Pressure drop over half pitch Pa | Peak wall rise K | Recovered pin gradient relative L2 |
+|---:|---:|---:|---:|---:|---:|
+| 24 | 912 | 1.13e-4 | 144.239 | 5.18774 | 2.802% |
+| 48 | 2,544 | 1.11e-4 | 141.015 | 5.53708 | 1.785% |
+
+Peak rise increases 6.31% relative to finer field, so these are **not** thermally converged. [Measured diagnostic rows](helical_diagnostic.json). The 96-sector case and the developing 3D blended-core retries are still in progress at this checkpoint.
+
+## Continuing work
+
+[Experimental solver branch and half-pitch runner](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/research/steady-normal-contour/benchmarks/meshConvergence004) · [GitHub Actions refinement workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49703303543). The branch retains the earlier quadratic-volume solver snapshot rather than replacing later main-branch source. The workflow gates the refinement matrix after pilot checks; the hosted-runner cap is 110,000 nodes and a capped candidate is explicitly not solved. Larger resources or a more memory-efficient preconditioner may be necessary. No selected developing reference, cross-family solution agreement, or speedup is claimed.

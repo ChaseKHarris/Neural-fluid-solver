@@ -1,0 +1,134 @@
+[
+  {
+    "sectors": 24,
+    "adaptiveCore": 0,
+    "minimumSJ": 0.5133021395354358,
+    "certificate": 9.421559638176077e-10,
+    "maxRadialSizeRatio": 11.528573169544913,
+    "p95RadialSizeRatio": 11.371862603743837,
+    "linearNodes": 312,
+    "linearTriangles": 576,
+    "linearMinTwiceArea_m2": 4.099817586968216e-09
+  },
+  {
+    "sectors": 24,
+    "adaptiveCore": 0.4,
+    "minimumSJ": 0.5007127684178831,
+    "certificate": 9.421559638176077e-10,
+    "maxRadialSizeRatio": 10.009242001219636,
+    "p95RadialSizeRatio": 9.908942878956742,
+    "linearNodes": 312,
+    "linearTriangles": 576,
+    "linearMinTwiceArea_m2": 4.099817586968216e-09
+  },
+  {
+    "sectors": 24,
+    "adaptiveCore": 0.8,
+    "minimumSJ": 0.4866873600610117,
+    "certificate": 9.421559638176077e-10,
+    "maxRadialSizeRatio": 8.492957885424389,
+    "p95RadialSizeRatio": 8.446231225038796,
+    "linearNodes": 312,
+    "linearTriangles": 576,
+    "linearMinTwiceArea_m2": 4.099817586968216e-09
+  },
+  {
+    "sectors": 48,
+    "adaptiveCore": 0,
+    "minimumSJ": 0.5199760998878179,
+    "certificate": 4.103779164057045e-10,
+    "maxRadialSizeRatio": 9.181149247903907,
+    "p95RadialSizeRatio": 5.861370212167879,
+    "linearNodes": 864,
+    "linearTriangles": 1632,
+    "linearMinTwiceArea_m2": 1.7340315616649605e-09
+  },
+  {
+    "sectors": 48,
+    "adaptiveCore": 0.4,
+    "minimumSJ": 0.5054849941179694,
+    "certificate": 4.103779164057045e-10,
+    "maxRadialSizeRatio": 7.3844325758630704,
+    "p95RadialSizeRatio": 4.708879768526647,
+    "linearNodes": 864,
+    "linearTriangles": 1632,
+    "linearMinTwiceArea_m2": 1.7340315616649605e-09
+  },
+  {
+    "sectors": 48,
+    "adaptiveCore": 0.8,
+    "minimumSJ": 0.491486603340573,
+    "certificate": 4.103779164057045e-10,
+    "maxRadialSizeRatio": 5.594203681650145,
+    "p95RadialSizeRatio": 3.594023495902151,
+    "linearNodes": 864,
+    "linearTriangles": 1632,
+    "linearMinTwiceArea_m2": 1.7340315616649605e-09
+  },
+  {
+    "sectors": 96,
+    "adaptiveCore": 0,
+    "minimumSJ": 0.5395188016428629,
+    "certificate": 1.0193341855152077e-10,
+    "maxRadialSizeRatio": 6.756633272011316,
+    "p95RadialSizeRatio": 2.9731178678760983,
+    "linearNodes": 2496,
+    "linearTriangles": 4800,
+    "linearMinTwiceArea_m2": 4.188012873774218e-10
+  },
+  {
+    "sectors": 96,
+    "adaptiveCore": 0.4,
+    "minimumSJ": 0.5228723891503805,
+    "certificate": 1.0193341855152077e-10,
+    "maxRadialSizeRatio": 5.038890381341202,
+    "p95RadialSizeRatio": 2.4220368005665835,
+    "linearNodes": 2496,
+    "linearTriangles": 4800,
+    "linearMinTwiceArea_m2": 4.188012873774218e-10
+  },
+  {
+    "sectors": 96,
+    "adaptiveCore": 0.8,
+    "minimumSJ": 0.5066062208554553,
+    "certificate": 1.0193341855152077e-10,
+    "maxRadialSizeRatio": 3.341690330868148,
+    "p95RadialSizeRatio": 1.8710936827571774,
+    "linearNodes": 2496,
+    "linearTriangles": 4800,
+    "linearMinTwiceArea_m2": 4.188012873774218e-10
+  },
+  {
+    "sectors": 192,
+    "adaptiveCore": 0,
+    "minimumSJ": 0.5449112258890003,
+    "certificate": 2.7929141264477255e-11,
+    "maxRadialSizeRatio": 6.151350711427104,
+    "p95RadialSizeRatio": 1.7012737366226118,
+    "linearNodes": 7104,
+    "linearTriangles": 13824,
+    "linearMinTwiceArea_m2": 1.132052891796569e-10
+  },
+  {
+    "sectors": 192,
+    "adaptiveCore": 0.4,
+    "minimumSJ": 0.5234673455088904,
+    "certificate": 2.7929141264477255e-11,
+    "maxRadialSizeRatio": 5.437658087449624,
+    "p95RadialSizeRatio": 1.4734675378537891,
+    "linearNodes": 7104,
+    "linearTriangles": 13824,
+    "linearMinTwiceArea_m2": 1.132052891796569e-10
+  },
+  {
+    "sectors": 192,
+    "adaptiveCore": 0.8,
+    "minimumSJ": 0.5005160882136214,
+    "certificate": 2.7929141264477255e-11,
+    "maxRadialSizeRatio": 4.872356999150137,
+    "p95RadialSizeRatio": 1.3871947197269092,
+    "linearNodes": 7104,
+    "linearTriangles": 13824,
+    "linearMinTwiceArea_m2": 1.132052891796569e-10
+  }
+]
