@@ -3,7 +3,7 @@ import numpy as np
 
 def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.00020,
                          growth=1.28, coreRows=12, ductLayers=5, ductThickness=0.00008,
-                         wireDensity=2.0, coreNormalBlend=.5):
+                         wireDensity=2.0, coreNormalBlend=.5, coreGrading=0., adaptiveCore=False):
     """Use exact shifted pin/bridge intersection, tangent wire and two-sided inflation.
 
     Each half contour is parameterized by physical primitive arclength, not polar
@@ -11,7 +11,7 @@ def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.0002
     Restricted to a centered pin and symmetric tangent-filled wire at phase zero.
     """
     R=pin.radius; wire=pin.wire
-    if sectors<8 or sectors%2 or min(layers,coreRows,ductLayers)<1 or min(thickness,ductThickness)<=0 or growth<1 or wireDensity<=0 or not 0<=coreNormalBlend<=1 or np.linalg.norm(pin.center)>1e-12: raise ValueError("Invalid resolution")
+    if sectors<8 or sectors%2 or min(layers,coreRows,ductLayers)<1 or min(thickness,ductThickness)<=0 or growth<1 or wireDensity<=0 or coreGrading<0 or not 0<=adaptiveCore<=1 or not 0<=coreNormalBlend<=1 or np.linalg.norm(pin.center)>1e-12: raise ValueError("Invalid resolution")
     if wire:
         c=np.asarray(wire.center(pin,0)); bridge=wire.bridge(pin,0)
         if bridge is None:raise ValueError("Tangent bridge required")
@@ -58,10 +58,17 @@ def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.0002
         if j<=layers:return contour(ds[j],t)
         if j>=layers+coreRows:return (ductRadius-os[nr-j])*unit
         f=(j-layers)/coreRows
+        if coreGrading:f=.5+.5*np.tanh(coreGrading*(2*f-1))/np.tanh(coreGrading)
         outer=(ductRadius-ductThickness)*unit
         # Cubic Hermite transition: carry wall-normal orientation into core,
         # progressively recover radial orientation at the outer inflation.
         delta=outer-inner
+        if adaptiveCore:
+            gap=np.linalg.norm(delta,axis=1)
+            a=np.clip(coreRows*np.linalg.norm(inner-contour(ds[-2],t),axis=1)/gap,.15,2.5)
+            b=np.clip(coreRows*(os[-1]-os[-2])/gap,.15,2.5)
+            scale=np.minimum(1.,2.8/(a+b));a*=scale;b*=scale
+            f=((1-adaptiveCore)*f+adaptiveCore*(3*f*f-2*f*f*f+a*f*(1-f)**2-b*f*f*(1-f)))[:,None]
         v=(contour(thickness+1e-8,t)-inner)/1e-8
         v/=np.linalg.norm(v,axis=1)[:,None]
         tang=np.linalg.norm(delta,axis=1)[:,None]*v
@@ -84,3 +91,20 @@ def normalContourSection(pin, ductRadius, sectors=96, layers=8, thickness=0.0002
             if j==nr-1:edges.append([B,C,M[1]]);tags.append('duct')
     return dict(points=np.array(pts),quads=np.array(quads),tri=np.empty((0,6),int),edges=np.array(edges),tags=np.array(tags),
                 distances=ds,ductDistances=os,pitch=np.inf if not wire else wire.pitchLength/wire.handedness)
+
+def linearizeNormalContourSection(section):
+    """Independent P1 triangle section from the wall-fitted Q8 corner lattice.
+
+    Keeps two-sided inflation and junction-aligned corners. The linear wall
+    geometry is chordal; this is not the historical unstructured mesh.
+    """
+    p=section['points'];q=section['quads'][:,:4]
+    def areaRatio(a,b,c):
+        x,y,z=p[np.stack((a,b,c),axis=1)].transpose(1,0,2);e=y-x;f=z-x
+        return (e[:,0]*f[:,1]-e[:,1]*f[:,0])/np.maximum(np.sum(e*e+f*f+(e-f)**2,axis=1),1e-30)
+    a,b,c,d=q.T
+    ac=np.minimum(areaRatio(a,b,c),areaRatio(a,c,d))>=np.minimum(areaRatio(a,b,d),areaRatio(b,c,d))
+    t=np.vstack((np.column_stack((a[ac],b[ac],c[ac])),np.column_stack((a[ac],c[ac],d[ac])),
+                 np.column_stack((a[~ac],b[~ac],d[~ac])),np.column_stack((b[~ac],c[~ac],d[~ac]))))
+    active=np.unique(t);remap=np.full(len(p),-1,int);remap[active]=np.arange(len(active))
+    return dict(points=p[active],tri=remap[t],edges=remap[section['edges'][:,:2]],tags=section['tags'].copy(),pitch=section['pitch'])

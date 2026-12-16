@@ -39,7 +39,7 @@ def main(directory):
     for p in sorted(directory.rglob('*.json')):
         try:r=json.loads(p.read_text())
         except Exception:continue
-        if 'caseHash' in r and 'family' in r:rows.append((p,r))
+        if 'caseHash' in r and 'family' in r and r.get('sectionStrategy')!='linear_wall_fitted':rows.append((p,r))
     hashes={r['caseHash'] for _,r in rows};assert len(hashes)<=1,'Mismatched physical cases'
     lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal |','|---|---:|---:|---:|---|---|---|']
     for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} |")

@@ -110,7 +110,10 @@ def quadratic_section(level):
     return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5))
 def build(family,level,intervals):
     if intervals<round(18*L/PITCH) or intervals%2:raise ValueError('Maximum 20 deg between field planes; even interval count required')
-    s=legacy_section(level) if family=='legacy' else quadratic_section(level)
+    if family=='legacy' and os.getenv('LINEAR_WALL_FITTED')=='1':
+        from numericalResearch.meshing.normalContourSection import linearizeNormalContourSection
+        s=linearizeNormalContourSection(quadratic_section(level))
+    else:s=legacy_section(level) if family=='legacy' else quadratic_section(level)
     return PrismSweep(s,intervals) if family=='legacy' else QuadraticSweepMesh(s,np.linspace(0,L,intervals//2+1))
 def setup(mesh,args):
     scale=1.
@@ -261,7 +264,7 @@ def thermal(s,u,scheme):
     return Tin+T
 def run(a):
     name=f'{a.family}_t{a.level}_a{a.intervals}'+a.tag
-    row=dict(caseHash=CASE,family=a.family,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360*L/PITCH/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False)
+    row=dict(caseHash=CASE,family=a.family,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360*L/PITCH/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False,sectionStrategy='linear_wall_fitted' if a.family=='legacy' and os.getenv('LINEAR_WALL_FITTED')=='1' else 'historical_legacy' if a.family=='legacy' else 'normal_contour' if os.getenv('NORMAL_CONTOUR')=='1' else 'radial_ray')
     start=time.perf_counter();progress=None;reducer=None
     try:
         m=build(a.family,a.level,a.intervals);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=a.intervals if a.family=='legacy' else a.intervals//2,nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())

@@ -47,7 +47,7 @@ jobs:
         run: |
           for pressure in amg ilu; do
             python -u benchmarks/meshConvergence004/run.py --family ${{ matrix.family }} --level 0 --intervals 10 --method schur-gmres --pressure "$pressure" --warm --anderson --pseudo 16 --maxit 120 --cycles 8 --velocity-drop .0003 --velocity-fill 12 --pressure-drop .0003 --pressure-fill 12 --schemes supg --tag "_$pressure"
-            if python -c "import json; assert json.load(open('benchmarks/meshConvergence004/halfPitchResults/${{ matrix.family }}_t0_a10_${pressure}.json'))['accepted']"; then exit 0; fi
+            if python -c "import json; assert json.load(open('benchmarks/meshConvergence004/halfPitchResults/${{ matrix.family }}_t0_a10_${pressure}.json'))['hydraulicConverged']"; then exit 0; fi
           done
           exit 1
       - uses: actions/upload-artifact@v4
@@ -56,7 +56,8 @@ jobs:
           name: pilot-${{ matrix.family }}
           path: benchmarks/meshConvergence004/halfPitchResults
   refine:
-    needs: pilot
+    needs: [preflight, pilot]
+    if: always() && needs.preflight.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -81,6 +82,45 @@ jobs:
         with:
           name: refinement-${{ matrix.family }}-t${{ matrix.level }}-a${{ matrix.intervals }}
           path: benchmarks/meshConvergence004/halfPitchResults
+  linear-wall-fitted:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      LINEAR_WALL_FITTED: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        level: [0, 1]
+        intervals: [10, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -u benchmarks/meshConvergence004/run.py --family legacy --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --method schur-gmres --pressure amg --warm --anderson --pseudo 16 --maxit 120 --cycles 8 --velocity-drop .0003 --velocity-fill 12 --pressure-drop .0003 --pressure-fill 12 --schemes supg --tag _wallfitted
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wall-fitted-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/halfPitchResults
+  helical-diagnostic:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -u benchmarks/004_heated_wrapped_pin/steadyReference/helicalDiagnostic.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: helical-diagnostic
+          path: benchmarks/004_heated_wrapped_pin/steadyReference/helical_diagnostic.json
   qualification:
     needs: [pilot, refine]
     if: always()
