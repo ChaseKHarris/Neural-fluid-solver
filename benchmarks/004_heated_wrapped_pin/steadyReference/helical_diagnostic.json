@@ -54,5 +54,33 @@
     "layers": 7,
     "gradientRelativeL2": 0.017851280272017926,
     "wallPeakRise": 5.537079233388283
+  },
+  {
+    "case": "laminar",
+    "quads": 2400,
+    "triangles": 0,
+    "velocityNodes": 7392,
+    "pressureNodes": 2496,
+    "iterations": 23,
+    "converged": true,
+    "relativeUpdate": 9.327164090230383e-05,
+    "pressureDropPa": 138.71830368891818,
+    "bulkRiseK": 0.016364905067577963,
+    "maxPinTemperatureK": 298.92869085919875,
+    "maxPinExcessK": 5.762325954131221,
+    "meanPinExcessK": 2.4891421174526065,
+    "maxCrossflow": 0.6197802204430325,
+    "maxSpeed": 1.3829660984628993,
+    "massFlowKgS": 0.04098856716071613,
+    "heatInputW": 2.803835363644063,
+    "fluxRelativeError": 1.363933505313385e-16,
+    "thermalAlgebraicResidual": 1.6502902982722259e-12,
+    "heatBalanceRelativeError": 1.4740445105991253e-16,
+    "divergenceRMS": 2.5738659695958632,
+    "elapsedSeconds": 157.31491959999994,
+    "sectors": 96,
+    "layers": 9,
+    "gradientRelativeL2": 0.008198883040494891,
+    "wallPeakRise": 5.781153984057198
   }
 ]

@@ -6,7 +6,7 @@ from numericalResearch.meshing.normalContourSection import normalContourSection
 from numericalResearch.meshing.quadraticBasis import q8Basis,derivative
 from numericalResearch.solvers.quadraticHelical import solveQuadraticHelical
 H=Path(__file__).resolve().parent
-def run(pin,initial=None,levels=((24,5,4,3),(48,7,6,4),(96,9,10,6))):
+def run(pin,initial=None,levels=((24,5,4,3),(48,7,6,4),(96,9,10,6),(192,12,16,8)),output=H/'helical_diagnostic.json'):
     rows=[]
     for n,l,c,d in levels:
         s=normalContourSection(pin,.00561,sectors=n,layers=l,coreRows=c,ductLayers=d)
@@ -21,7 +21,8 @@ def run(pin,initial=None,levels=((24,5,4,3),(48,7,6,4),(96,9,10,6))):
                 g.append(-dy@p/np.linalg.norm(p));w.append(ww*np.linalg.norm(J[:,1]));T.append(N@f['temperature'][cell])
         g,w,T=map(np.asarray,(g,w,T));target=5000/.6
         r.update(sectors=n,layers=l,gradientRelativeL2=float(np.sqrt(np.average((g-target)**2,weights=w))/target),wallPeakRise=float(T.max()-293.15))
-        rows.append(r);(H/'helical_diagnostic.json').write_text(json.dumps(rows,indent=2));print(r,flush=True)
+        rows.append(r);Path(output).write_text(json.dumps(rows,indent=2));print(r,flush=True)
+        np.savez_compressed(H/f'helical_{n}_fields.npz',**f,quads=s['quads'],edges=s['edges'],tags=s['tags'])
         if r['converged']:initial=f
 if __name__=='__main__':
     from numericalResearch.geometry.components import Pin,Wire
