@@ -21,14 +21,30 @@ class ReuseSettings:
     warmStart: bool = True
     schur: SchurSettings = SchurSettings()
     absoluteTolerance: float = 1e-12
+    equilibrationPasses: int = 0
 
     def __post_init__(self):
         if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
-                or self.absoluteTolerance < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
+                or self.absoluteTolerance < 0 or self.equilibrationPasses < 0 or self.fillFactor < 1 or self.maxCycles < 1 or self.restart < 1):
             raise ValueError("Invalid linear reuse settings")
+
+
+def equilibrate(A, rhs, passes):
+    """Two-sided max-norm equilibration preserving the physical linear system."""
+    C = A.tocsc()
+    d = rhs.copy()
+    columns = np.ones(C.shape[1])
+    for _ in range(passes):
+        cs = 1. / np.sqrt(np.maximum(np.asarray(abs(C).max(axis=0).toarray()).ravel(), 1e-30))
+        C = (C @ diags(cs)).tocsc()
+        columns *= cs
+        rs = 1. / np.sqrt(np.maximum(np.asarray(abs(C).max(axis=1).toarray()).ravel(), 1e-30))
+        C = (diags(rs) @ C).tocsc()
+        d *= rs
+    return C, d, columns
 
 
 class ReusedLinearSystems:
@@ -87,6 +103,11 @@ class ReusedLinearSystems:
                 if self.velocityUnknowns is None or not 0 < self.velocityUnknowns < len(b):
                     raise ValueError("Schur momentum solve requires original velocity DOF count")
                 split = int(free[:self.velocityUnknowns].sum())
+                block = self.settings.schur.schurVelocityBlockSize
+                if block > 1:
+                    masks = free[:self.velocityUnknowns].reshape(block,-1)
+                    if not np.all(masks == masks[0]):
+                        raise ValueError("Velocity blocks require identical component masks")
                 if split == 0 or split == B.shape[0]:
                     method = "ilu-" + method.split("-",1)[1]
             else:
@@ -152,7 +173,7 @@ class ReusedLinearSystems:
         stat["reusedSolves"] += 1
 
     def _gmres(self, B, rhs, C, d, pre, guess, tol, target,
-               stat, progress, stage, label):
+               stat, progress, stage, label, columnScale=None):
         count = 0
 
         def callback(value):
@@ -169,6 +190,7 @@ class ReusedLinearSystems:
         stat["krylovSeconds"] += perf_counter() - start
         stat["iterations"] += count
         stat["attempts"] += 1
+        v = v if columnScale is None else columnScale * v
         residual = np.linalg.norm(B @ v - rhs)
         relative = float(residual / max(np.linalg.norm(rhs), 1e-30))
         if progress is not None:
@@ -178,7 +200,7 @@ class ReusedLinearSystems:
         return v if np.isfinite(v).all() and residual <= target else None
 
     def _bicgstab(self, B, rhs, C, d, pre, guess, tol, target,
-                  stat, progress, stage, label):
+                  stat, progress, stage, label, columnScale=None):
         """Short-recurrence Krylov alternative; identical unscaled residual gate."""
         count = 0
         def callback(x):
@@ -187,7 +209,7 @@ class ReusedLinearSystems:
             # Only compute a monitoring residual at the requested interval.
             # Always verify the final unscaled residual independently below.
             if progress is not None and count % progress.every == 0:
-                value = np.linalg.norm(B @ x - rhs) / max(np.linalg.norm(rhs), 1e-30)
+                value = np.linalg.norm(B @ (x if columnScale is None else columnScale*x) - rhs) / max(np.linalg.norm(rhs), 1e-30)
                 progress.emit(stage, "relative algebraic residual (iteration)", value, count, label)
         start = perf_counter()
         v, info = bicgstab(C,d,x0=guess,M=pre,rtol=tol*.1,atol=0.,
@@ -195,6 +217,7 @@ class ReusedLinearSystems:
         stat["krylovSeconds"] += perf_counter()-start
         stat["iterations"] += count
         stat["attempts"] += 1
+        v = v if columnScale is None else columnScale * v
         residual = np.linalg.norm(B @ v-rhs)
         relative = float(residual/max(np.linalg.norm(rhs),1e-30))
         if progress is not None:
@@ -209,6 +232,13 @@ class ReusedLinearSystems:
         scale = np.maximum(np.asarray(abs(B).max(axis=1).toarray()).ravel(), 1e-30)
         C = (diags(1. / scale) @ B).tocsc()
         d = rhs / scale
+        columnScale = None
+        if self.settings.equilibrationPasses:
+            # C = R B S, d = R rhs, x = S y. Physical residual is
+            # always checked on B and x, never the balanced system.
+            C, d, columnScale = equilibrate(C, d, self.settings.equilibrationPasses)
+            if guess is not None:
+                guess = guess / columnScale
         stat["preparationSeconds"] += perf_counter() - start
         label = ("Schur-" if method.startswith("schur-") else "ILU-") + ("BiCGSTAB" if method.endswith("bicgstab") else "GMRES")
         for fresh in (False, True):
@@ -239,7 +269,7 @@ class ReusedLinearSystems:
                     pre = self.cache[key]
                 kernel = self._bicgstab if method.endswith("bicgstab") else self._gmres
                 v = kernel(B, rhs, C, d, pre, guess, tol, target,
-                           stat, progress, stage, label)
+                           stat, progress, stage, label, columnScale)
                 if v is not None:
                     if not fresh:
                         self._recordReuse(stat)

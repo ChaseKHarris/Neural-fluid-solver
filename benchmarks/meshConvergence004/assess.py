@@ -42,8 +42,8 @@ def main(directory,scheme="supg"):
         if 'caseHash' in r and 'family' in r:rows.append((p,r))
     expected=hashlib.sha256(json.dumps(json.loads((ROOT/'case.json').read_text()),sort_keys=True).encode()).hexdigest()
     assert all(r['caseHash']==expected and hashlib.sha256(json.dumps(r['case'],sort_keys=True).encode()).hexdigest()==expected for _,r in rows),'Mismatched physical cases'
-    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG |','|---|---:|---:|---:|---|---|---|---|']
-    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} | {r.get('conservative_supg',{}).get('thermalAccepted',False)} |")
+    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal | Candidate conservative SUPG | Metric SUPG | Limited SUPG |','|---|---:|---:|---:|---|---|---|---|---|---|']
+    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} | {r.get('conservative_supg',{}).get('thermalAccepted',False)} | {r.get('metric_supg',{}).get('thermalAccepted',False)} | {r.get('limited_supg',{}).get('thermalAccepted',False)} |")
     result={'scheme':scheme};chosen={};lines+=['',f'Common assessed scheme: {scheme}. Strict relative momentum residual <= 1e-9.']
     for f in ('legacy','quadratic'):
         # SUPG is the original common consistent scalar method. AFC is not
@@ -59,5 +59,5 @@ def main(directory,scheme="supg"):
     else:lines+=['','**Cross-family result and solve-time comparison withheld.**']
     directory.mkdir(parents=True,exist_ok=True);(directory/'ASSESSMENT.md').write_text('\n'.join(lines)+'\n');(directory/'assessment.json').write_text(json.dumps(result,indent=2));print('\n'.join(lines))
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=ROOT/'results');p.add_argument('--scheme',choices=['supg','conservative_supg'],default='supg');a=p.parse_args();main(a.directory,a.scheme)
+    p=argparse.ArgumentParser();p.add_argument('directory',type=Path,nargs='?',default=ROOT/'results');p.add_argument('--scheme',choices=['supg','conservative_supg','metric_supg','limited_supg'],default='supg');a=p.parse_args();main(a.directory,a.scheme)
 

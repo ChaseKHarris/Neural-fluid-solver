@@ -15,7 +15,8 @@ for scheme in a.schemes.split(','):
         T=r.thermal(s,u,scheme);metric,w=r.metrics(s,u,p,T);metric.update(thermal_s=time.perf_counter()-t,thermalDiagnostics=s.thermalDiagnostics.copy(),thermalReplay=True)
         ok=metric['minTemperature_K']>=r.Tin-.001 and metric['energyImbalanceFraction']<=.02 and metric['massImbalanceFraction']<5e-7 and metric['peakPinRise_K']>0.
         if scheme=='afc':ok=ok and metric['thermalDiagnostics']['afcConverged'] and metric['thermalDiagnostics']['afcResidualRelative']<1e-6
-        if scheme in ('supg','conservative_supg'):ok=ok and metric['thermalDiagnostics']['scalarResidualRelative']<1e-7
+        if scheme in ('supg','conservative_supg','metric_supg','limited_supg'):ok=ok and metric['thermalDiagnostics']['scalarResidualRelative']<1e-7
+        if scheme=='limited_supg':ok=ok and metric['thermalDiagnostics']['limiterConverged']
         metric['thermalAccepted']=bool(ok);row[scheme]=metric
         np.savez_compressed(r.O/(a.case+'_'+scheme+'_wall.npz'),theta=w[0],z=w[1],rise=w[2]);np.savez_compressed(r.O/(a.case+'_'+scheme+'_fields.npz'),temperature=T,velocity=u,pressure=p,points=m.points)
     except Exception as e:row[scheme]={'error':str(e)}

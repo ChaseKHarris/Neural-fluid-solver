@@ -13,7 +13,7 @@ from scipy.sparse import coo_matrix
 from .flowElements import constrainedSolve
 
 
-def assembleConservativeSUPG(solver, u, diffusivity):
+def assembleConservativeSUPG(solver, u, diffusivity, *, directional=False):
     f = solver.fe
     velocity = f.at(u)
     adv = np.einsum("eqad,eqd->eqa", f.G, velocity)
@@ -22,7 +22,15 @@ def assembleConservativeSUPG(solver, u, diffusivity):
     # As in the existing SUPG implementation, the stabilization uses the
     # first-order advective residual (not an element strong diffusion residual).
     strong = adv + div[..., None] * f.shape
-    tau = f.tau(velocity, diffusivity, 0., solver.settings.stabilization)
+    if directional:
+        # Metric-aware length: the long axial and short wall-normal
+        # scales must not be replaced by a volume-equivalent isotropic h.
+        # For 1D P1, denominators reduce to 2|u|/h and 4 alpha/h^2.
+        conv = np.sum(np.abs(adv), axis=-1)
+        diff = diffusivity * np.sum(np.linalg.norm(f.G, axis=-1), axis=-1)**2
+        tau = solver.settings.stabilization / np.maximum(np.hypot(conv, diff), 1e-30)
+    else:
+        tau = f.tau(velocity, diffusivity, 0., solver.settings.stabilization)
     A = -f.bilinear(adv, f.shape) + f.diffusion(diffusivity)
     A += f.bilinear(tau[..., None] * adv, strong)
     rows, cols, data = [], [], []
@@ -42,10 +50,10 @@ def assembleConservativeSUPG(solver, u, diffusivity):
     return A, flux, float(np.linalg.norm(defect) / scale)
 
 
-def conservativeSUPGTemperature(solver, u, diffusivity, source, fixed, values):
+def conservativeSUPGTemperature(solver, u, diffusivity, source, fixed, values, *, directional=False):
     if not np.allclose(values, values[0]):
         raise ValueError("Conservative SUPG excess temperature requires a uniform inlet")
-    A, flux, columnError = assembleConservativeSUPG(solver, u, diffusivity)
+    A, flux, columnError = assembleConservativeSUPG(solver, u, diffusivity, directional=directional)
     if columnError > 1e-8:
         raise RuntimeError("Conservative SUPG boundary flux identity failed")
     x = constrainedSolve(A, source, fixed, np.zeros_like(values), solver.settings.linearTolerance)

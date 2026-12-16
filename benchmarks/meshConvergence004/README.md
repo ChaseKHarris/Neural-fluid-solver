@@ -132,3 +132,48 @@ Schur-GMRES/AMG initialized from adjacent saved solutions. No timing comparison
 will use replay results or these differently initialized cases. More levels
 and/or finer axial spacing are required if these screens fail; no transient
 or graph-only substitute is introduced.
+
+## 8. Conservative recovery — December 16, 2026
+
+[Run 49748759914](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49748759914)
+also failed the strict gate. All twelve available artifact ZIP hashes were
+verified; the exact case summaries and gate are [archived here](archive/run-49748759914/).
+The following are **rejected diagnostics**, not a reference comparison.
+
+| Mesh | Physical heat imbalance | Minimum rise relative to inlet (K) | Wall gradient L2 relative error |
+|---|---:|---:|---:|
+| Legacy T1 / 20° | 0.415% | -33.86 | 61.64% |
+| Legacy T1 / 10° | 0.139% | -3.91 | 136.68% |
+| Legacy T1 / 5° | 0.826% | -85.52 | 279.77% |
+| Quadratic T0 / 20° | 0.835% | -8.78 | 221.68% |
+| Quadratic T0 / 10° | 0.253% | -3.13 | 225.39% |
+
+Conservative weak advection restored integrated heat closure on several
+meshes but produced nonphysical undershoot on every replay. Legacy T0/5°
+was catastrophically unstable (peak rise 92,094 K; heat imbalance 9,721%).
+The three Schur-GMRES/AMG hydraulic retries failed the true residual
+gate: quadratic T1/20° failed at a relative residual of 3.235e-2 on the
+first solve; legacy T2/20° failed at 2.067e-6; quadratic T0/5° eventually
+failed after prior strict solves. A job's successful exit is not numerical
+qualification.
+
+Next candidates, not yet validated on the 3D problem:
+
+- Two-sided equilibration and a same-node 3x3 velocity block inverse
+  for the Schur approximation retain local coupling discarded by scalar
+  diagonal Schur. The original unscaled linear residual gate is unchanged.
+- Metric-aware conservative SUPG uses directional shape derivatives rather
+  than the volume-equivalent element length. An additional experimental
+  flux-limited variant starts from this same high-order FE matrix and
+  conservatively limits pairwise antidiffusion; it must converge its own
+  nonlinear residual and pass the independent physical gradient and mesh
+  refinement gates. A bounded low-order result is insufficient.
+- Positivity now includes quadrature points and the sampled wall in addition
+  to nodal values. All existing physical thresholds remain unchanged.
+- The focused numerical tests verify exact same-node inverse, original-
+  system Krylov residual after balancing, conservative edge diffusion and
+  transport column identity. The next workflow screens the same saved
+  hydraulics and retries the unresolved hydraulic cases with stronger
+  preconditioning; no transient or timing comparisons are attempted.
+
+Neither family qualifies, and the original common case.json is unchanged.

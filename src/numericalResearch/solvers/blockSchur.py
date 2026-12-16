@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from time import perf_counter
 import numpy as np
-from scipy.sparse import diags
+from scipy.sparse import diags, coo_matrix
 from scipy.sparse.linalg import LinearOperator, spilu
 
 
@@ -14,14 +14,39 @@ class SchurSettings:
     pressureDropTolerance: float = 1e-3
     pressureFillFactor: float = 8.
     pressureMethod: str = "ilu"
+    schurVelocityBlockSize: int = 1
 
     def __post_init__(self):
+        if self.schurVelocityBlockSize not in (1, 2, 3):
+            raise ValueError("Expected scalar or same-node velocity block")
         if self.pressureMethod not in ("ilu", "amg"):
             raise ValueError("pressureMethod must be ilu or amg")
         for drop, fill in ((self.velocityDropTolerance, self.velocityFillFactor),
                            (self.pressureDropTolerance, self.pressureFillFactor)):
             if not np.isfinite([drop, fill]).all() or drop <= 0 or fill < 1:
                 raise ValueError("Invalid block ILU controls")
+
+
+def velocityBlockInverse(a, size):
+    """Sparse inverse of velocity blocks (component-major, identical masks)."""
+    n = a.shape[0]
+    if n % size or a.shape != (n, n):
+        raise ValueError("Velocity block masks/order incompatible with same-node inverse")
+    if size == 1:
+        return diags(1. / a.diagonal())
+    m = n // size
+    block = np.empty((m, size, size))
+    for i in range(size):
+        for j in range(size):
+            block[:, i, j] = a[i*m:(i+1)*m, j*m:(j+1)*m].diagonal()
+    inv = np.linalg.inv(block)
+    if not np.isfinite(inv).all():
+        raise ValueError("Invalid velocity block inverse")
+    nodes = np.arange(m)
+    rows = (nodes[:,None,None] + m*np.arange(size)[None,:,None])
+    cols = (nodes[:,None,None] + m*np.arange(size)[None,None,:])
+    r,c = np.broadcast_arrays(rows,cols)
+    return coo_matrix((inv.ravel(),(r.ravel(),c.ravel())),shape=a.shape).tocsr()
 
 
 class BlockSchurPreconditioner:
@@ -44,8 +69,13 @@ class BlockSchurPreconditioner:
         diagonal = a.diagonal()
         if not np.isfinite(diagonal).all() or np.any(diagonal == 0):
             raise ValueError("Invalid velocity diagonal")
-        # Stabilization permits C != 0 and D != -G.T.
-        schur = (c - self.divergence @ diags(1. / diagonal) @ self.gradient).tocsc()
+        # Stabilization permits C != 0 and D != -G.T. A same-node block
+        # retains local component coupling from grad-div/diffusion, which a
+        # scalar diagonal drops in highly stretched wall elements. The
+        # momentum ordering is component-major with identical fixed nodes.
+        blockSize = settings.schurVelocityBlockSize
+        inverse = velocityBlockInverse(a, blockSize)
+        schur = (c - self.divergence @ inverse @ self.gradient).tocsc()
         schur.sum_duplicates()
         schur.eliminate_zeros()
         self.schurAssemblySeconds = perf_counter() - start
@@ -87,3 +117,4 @@ class BlockSchurPreconditioner:
 
     def asPreconditioner(self):
         return LinearOperator(self.shape, matvec=self.apply, dtype=float)
+
