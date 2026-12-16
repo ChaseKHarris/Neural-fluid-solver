@@ -67,3 +67,4 @@ def conservativeTemperature(solver,u,diff,rate,old,source,fixed,values):
         graphNumericalDiffusionRatio=float(np.linalg.norm(edge.data)/max(np.linalg.norm(D.data),1e-30)),
     )
     return theta+reference
+

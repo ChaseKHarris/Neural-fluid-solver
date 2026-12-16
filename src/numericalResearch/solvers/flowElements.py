@@ -82,3 +82,4 @@ def constrainedSolve(A,b,fixed,values,rtol=1e-9, *, progress=None, stage='linear
         if progress is not None:
             progress.emit(stage, 'relative algebraic residual', result.relativeResidual, method='LU')
     return x
+

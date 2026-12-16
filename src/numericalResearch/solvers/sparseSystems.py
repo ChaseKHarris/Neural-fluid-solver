@@ -253,3 +253,4 @@ class ReusedLinearSystems:
         return dict(factorizations=self.factorizations, reusedSolves=self.reuses,
                     factorSeconds=self.factorSeconds, linearSeconds=self.solveSeconds,
                     systems=self.statistics)
+

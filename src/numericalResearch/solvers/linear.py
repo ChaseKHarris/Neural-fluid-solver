@@ -4,6 +4,7 @@ The caller supplies a well-posed A x = b. No physical equation assembly,
 boundary conditions, nullspace handling, or coupled physics is provided.
 """
 from dataclasses import dataclass
+from functools import cached_property
 from time import perf_counter
 import numpy as np
 from scipy import sparse
@@ -149,9 +150,13 @@ class SparseFactorization:
         self._matrix.sort_indices()
         self._factor = splu(self._matrix)
         self.setupSeconds = perf_counter()-start
-        self.storedBytes = sum(a.data.nbytes+a.indices.nbytes+a.indptr.nbytes
-                               for a in (self._matrix,self._factor.L,self._factor.U))
-        self.storedBytes += self._factor.perm_r.nbytes + self._factor.perm_c.nbytes
+
+    @cached_property
+    def storedBytes(self):
+        """Count storage only when requested, since SuperLU exports both factors."""
+        sparseBytes = sum(a.data.nbytes+a.indices.nbytes+a.indptr.nbytes
+                          for a in (self._matrix,self._factor.L,self._factor.U))
+        return sparseBytes + self._factor.perm_r.nbytes + self._factor.perm_c.nbytes
 
     def solve(self, rhs, *, rtol=1e-9, atol=0.0, raiseOnFailure=True):
         """Solve one RHS [B], return LinearResult with solution [X].

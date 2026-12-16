@@ -87,3 +87,4 @@ class BlockSchurPreconditioner:
 
     def asPreconditioner(self):
         return LinearOperator(self.shape, matvec=self.apply, dtype=float)
+

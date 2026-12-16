@@ -1,0 +1,112 @@
+name: Half-pitch steady reference continuation
+on:
+  push:
+    branches: [research/steady-normal-contour]
+  workflow_dispatch:
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  HALF_PITCH: '1'
+  NORMAL_CONTOUR: '1'
+  MAX_STEADY_NODES: '110000'
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testNormalContourSection.py tests/testSteadyAnnularEnergy.py tests/testQuadraticSweep.py
+      - run: python benchmarks/004_heated_wrapped_pin/steadyReference/meshReview.py
+      - run: python benchmarks/002_heated_annulus/steadyReference/run.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-and-bare-reference
+          path: |
+            benchmarks/002_heated_annulus/steadyReference
+            benchmarks/004_heated_wrapped_pin/steadyReference
+  pilot:
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [legacy, quadratic]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - name: Strict hydraulic and scalar pilots, retry stronger ILU if needed
+        shell: bash
+        run: |
+          for pressure in amg ilu; do
+            python -u benchmarks/meshConvergence004/run.py --family ${{ matrix.family }} --level 0 --intervals 10 --method schur-gmres --pressure "$pressure" --warm --anderson --pseudo 16 --maxit 120 --cycles 8 --velocity-drop .0003 --velocity-fill 12 --pressure-drop .0003 --pressure-fill 12 --schemes supg --tag "_$pressure"
+            if python -c "import json; assert json.load(open('benchmarks/meshConvergence004/halfPitchResults/${{ matrix.family }}_t0_a10_${pressure}.json'))['accepted']"; then exit 0; fi
+          done
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilot-${{ matrix.family }}
+          path: benchmarks/meshConvergence004/halfPitchResults
+  refine:
+    needs: pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        family: [legacy, quadratic]
+        level: [0, 1, 2]
+        intervals: [10, 20, 40]
+        exclude:
+          - level: 0
+            intervals: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -u benchmarks/meshConvergence004/run.py --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --method schur-gmres --pressure amg --warm --anderson --pseudo 16 --maxit 120 --cycles 8 --velocity-drop .0003 --velocity-fill 12 --pressure-drop .0003 --pressure-fill 12 --schemes supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refinement-${{ matrix.family }}-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/halfPitchResults
+  qualification:
+    needs: [pilot, refine]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pilot-*
+          path: collected
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.refine.result != 'skipped'
+        with:
+          pattern: refinement-*
+          path: collected
+          merge-multiple: true
+      - run: |
+          python benchmarks/meshConvergence004/assess.py collected
+          cat collected/ASSESSMENT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qualification
+          path: collected/ASSESSMENT.md
+      - run: python -c "import json; r=json.load(open('collected/assessment.json')); assert r['legacy']['qualified'] and r['quadratic']['qualified'] and r['crossFamily']['passed']"

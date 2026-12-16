@@ -1,0 +1,3 @@
+# Experimental solver branch
+
+This branch retains the earlier quadratic volume solver source snapshot alongside the new normal-contour sections and half-pitch benchmark runner. It is not a merge-ready replacement for the later main branch solver development. The 002 steady laminar continuum reference and 004 measured mesh review are already documented on main. The half-pitch workflow uses a warm archived velocity only as initialization, checks updated geometry quality and strict residuals, and only attempts the refinement matrix after both pilot solves qualify. Resource cap is 110,000 nodes on hosted runners; a capped run is not convergence evidence. Do not claim a reference or timing speedup until the independent cross-line gate passes.

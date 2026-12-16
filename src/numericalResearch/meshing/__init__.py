@@ -52,3 +52,5 @@ from .singleHelix import SingleHelixMeshSettings
 
 from .targetedSizing import AngularDistribution, GapGrading, WakeSizing
 from .targetedSweep import TargetedSweepSettings, TargetMeshQuality
+
+from .quadraticSweep import QuadraticSweepMesh

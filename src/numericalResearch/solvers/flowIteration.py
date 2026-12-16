@@ -287,3 +287,4 @@ class FlowIteration:
             self.diagnostics["returnedMass"]=solver.massFlux.measure(fields["velocity"],s.conservation)
         self.diagnostics.update(converged=converged,relativeUpdate=float(error) if np.isfinite(error) else None)
         return fields,it,converged,error,clipped
+

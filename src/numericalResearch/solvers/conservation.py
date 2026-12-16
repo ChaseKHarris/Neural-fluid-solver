@@ -49,3 +49,4 @@ class BoundaryFluxMonitor:
                  else relative<tolerance))
         return dict(netVolumeFlux=signed,inflowVolumeFlux=inflow,
                     massImbalanceFraction=relative,passed=bool(passed))
+

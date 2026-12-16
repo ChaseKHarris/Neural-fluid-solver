@@ -163,3 +163,4 @@ class AndersonAccelerator:
             self.clear()
             return None
         return current+step
+

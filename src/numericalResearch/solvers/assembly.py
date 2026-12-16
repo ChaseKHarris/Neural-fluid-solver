@@ -172,3 +172,4 @@ class CompiledAssembly(CSRAssembly):
 def createAssembly(cells,n,settings):
     cls={"numpy":NumpyAssembly,"csr":CSRAssembly,"numba":CompiledAssembly}[settings.assemblyBackend]
     return cls(cells,n)
+

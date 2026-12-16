@@ -142,3 +142,4 @@ class TurbulenceIteration:
         self.diagnostics["turbulenceConvergedSubproblems"]+=int(converged)
         self.diagnostics["lastInnerUpdate"]=float(error) if np.isfinite(error) else None
         return current,clipped
+

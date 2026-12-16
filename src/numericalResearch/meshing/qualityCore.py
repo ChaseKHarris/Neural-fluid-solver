@@ -8,7 +8,7 @@ from .sizeField import gradedInteriorPoints
 
 
 def qualityCore(duct, rings, size, ductSpacing, targetQuality, gradingLevels,
-                sizeGrowth, maxPoints=100_000, maxPasses=20, targetField=None):
+                sizeGrowth, maxPoints=100_000, maxPasses=20):
     """Clearance-aware boundary sampling, protected Delaunay edges and refinement.
 
     Support rings are fixed constraints: they must never acquire arbitrary
@@ -46,7 +46,7 @@ def qualityCore(duct, rings, size, ductSpacing, targetQuality, gradingLevels,
         return np.array([all(np.linalg.norm(xi-segmentMid[j])>radius[j]*(1+1e-9)
                              for j in js) for xi,js in zip(x,nearby)],bool)
     levels=min(6,max(gradingLevels,int(np.ceil(np.log2(size/ringSize)))+1,4))
-    interior,_=gradedInteriorPoints(section,points,edges,size,levels,sizeGrowth,2_000_000,targetField=targetField)
+    interior,_=gradedInteriorPoints(section,points,edges,size,levels,sizeGrowth,2_000_000)
     points=np.vstack((points,interior[unencroached(interior)]))
     required={tuple(e) for e in np.sort(edges,axis=1)}
     def triangulate(p):
