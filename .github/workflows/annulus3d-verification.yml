@@ -5,7 +5,7 @@ on:
     paths:
       - '.github/workflows/annulus3d-verification.yml'
       - 'src/numericalResearch/solvers/**'
-      - 'benchmarks/002_heated_annulus/steady3D/**'
+      - 'benchmarks/002_heated_annulus/steady3D/run.py'
   workflow_dispatch:
 jobs:
   solve:
@@ -15,16 +15,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - case: matched-medium
-            args: '--mode developed-traction --nt 8 --nr 16 --nz 16 --radial-grade 3.5 --axial-grade 3'
-          - case: matched-fine
-            args: '--mode developed-traction --nt 12 --nr 20 --nz 24 --radial-grade 3.5 --axial-grade 3'
+          - case: matched-axial
+            args: '--mode developed-traction --nt 8 --nr 16 --nz 24 --radial-grade 3.5 --axial-grade 3'
+          - case: matched-radial
+            args: '--mode developed-traction --nt 8 --nr 20 --nz 24 --radial-grade 3.5 --axial-grade 3'
           - case: original-medium
-            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --grad-div 0.1'
+            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --outlet-grade 2 --grad-div 0.1'
           - case: original-fine
-            args: '--mode coupled --nt 8 --nr 16 --nz 20 --radial-grade 3.5 --axial-grade 3 --grad-div 0.1'
+            args: '--mode coupled --nt 8 --nr 16 --nz 20 --radial-grade 3.5 --axial-grade 3 --outlet-grade 2 --grad-div 0.1'
           - case: original-strong-graddiv
-            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --grad-div 1.0'
+            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --outlet-grade 2 --grad-div 1.0'
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'

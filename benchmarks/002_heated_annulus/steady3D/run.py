@@ -82,9 +82,12 @@ def metrics(s,u,p,T,diag,ref):
                 wallMaxError_K=float(np.max(abs(err[wall]))),inletAreaError=abs(ai/(np.pi*(b*b-a*a))-1),pinAreaError=abs(ap/(2*np.pi*a*L)-1),**diag)
 def run(args):
     name=f'{args.mode}_n{args.nt}_r{args.nr}_z{args.nz}'+("_consistent" if args.consistent else "")+("_mixed" if args.mixed else "")+args.tag;p=SimpleNamespace(radius=a,center=(0.,0.),wire=None)
-    rE=gradedRadius(a,b,args.nr,args.radial_grade);zE=L*np.linspace(0,1,args.nz+1)**args.axial_grade
+    rE=gradedRadius(a,b,args.nr,args.radial_grade);t=np.linspace(0,1,args.nz+1);zE=L*t**args.axial_grade
+    if args.outlet_grade:
+        # Independent refinement of the finite pressure-outlet end layer.
+        zE=L*t**args.axial_grade/(t**args.axial_grade+(1-t)**args.outlet_grade)
     section=normalContourSection(p,b,sectors=args.nt,radialEdges=rE)
-    m=QuadraticSweepMesh(section,zE);row=dict(name=name,mode=args.mode,quadraticStrongResidual=args.consistent,mixedPressure=args.mixed,gradDiv=args.grad_div,axialGrade=args.axial_grade,radialGrade=args.radial_grade,nt=args.nt,nr=args.nr,nz=args.nz,nodes=m.nodeCount,cells=m.cellCount,firstRadial_um=(rE[1]-a)*1e6,firstAxial_um=zE[1]*1e6,minimumSectionSJ=float(auditQ8(section['points'],section['quads'])['scaled'].min()))
+    m=QuadraticSweepMesh(section,zE);row=dict(name=name,mode=args.mode,quadraticStrongResidual=args.consistent,mixedPressure=args.mixed,gradDiv=args.grad_div,axialGrade=args.axial_grade,radialGrade=args.radial_grade,outletGrade=args.outlet_grade,nt=args.nt,nr=args.nr,nz=args.nz,nodes=m.nodeCount,cells=m.cellCount,firstRadial_um=(rE[1]-a)*1e6,firstAxial_um=zE[1]*1e6,minimumSectionSJ=float(auditQ8(section['points'],section['quads'])['scaled'].min()))
     start=time.perf_counter();prog=SolverProgress(console=True,every=10)
     reducer=ReusedLinearSystems(ReuseSettings(method=args.method,reuse=not args.fresh,relativeTolerance=1e-9,maxCycles=6,restart=80,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=.0003,velocityFillFactor=12,pressureDropTolerance=.0003,pressureFillFactor=12)),velocityUnknowns=3*m.nodeCount)
     try:
@@ -111,4 +114,4 @@ def run(args):
     row['elapsed_s']=time.perf_counter()-start;row['linear']=reducer.statistics
     (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=lambda x:x.item() if hasattr(x,'item') else str(x)));prog.save(O/(name+'_progress.csv'));print('RESULT',name,row,flush=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--mode',choices=['coupled','developed-traction','exact-velocity'],default='coupled');p.add_argument('--nt',type=int,default=8);p.add_argument('--nr',type=int,default=8);p.add_argument('--nz',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--pressure',default='ilu');p.add_argument('--schemes',default='conservative-supg');p.add_argument('--tag',default='');p.add_argument('--consistent',action='store_true');p.add_argument('--from-field');p.add_argument('--mixed',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--fresh',action='store_true');p.add_argument('--axial-grade',type=float,default=2.);p.add_argument('--radial-grade',type=float,default=2.5);p.add_argument('--grad-div',type=float,default=0.);run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--mode',choices=['coupled','developed-traction','exact-velocity'],default='coupled');p.add_argument('--nt',type=int,default=8);p.add_argument('--nr',type=int,default=8);p.add_argument('--nz',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--pressure',default='ilu');p.add_argument('--schemes',default='conservative-supg');p.add_argument('--tag',default='');p.add_argument('--consistent',action='store_true');p.add_argument('--from-field');p.add_argument('--mixed',action=argparse.BooleanOptionalAction,default=True);p.add_argument('--fresh',action='store_true');p.add_argument('--axial-grade',type=float,default=2.);p.add_argument('--radial-grade',type=float,default=2.5);p.add_argument('--grad-div',type=float,default=0.);p.add_argument('--outlet-grade',type=float,default=0.);run(p.parse_args())
