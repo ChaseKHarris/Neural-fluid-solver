@@ -1,0 +1,507 @@
+{
+  "run": 49802992530,
+  "commit": "4fddb2efeacd2e7c59fca555b2b8c352e372b447",
+  "artifactSHA256": "a899f2fcab0d902fc02672e1ffece4aa7fbdc790c96cfba90027a1b1199cf316  archive498029/entrance-1-legacy.zip\n3aaa080dd05a64276b67469f0c5472db0e0143f9b6411c03f539d2c4930657c5  archive498029/entrance-2-legacy.zip\n",
+  "legacyCases": {
+    "legacy_t0_a18_entrance2.json": {
+      "caseHash": "04596304f8c697d1532fe8d89b77c3e488a9190e87114b3222d69671d10637cf",
+      "family": "legacy",
+      "meshPolicy": "wall_inlet_graded",
+      "transverseLevel": 0,
+      "nodeIntervals": 18,
+      "phaseStep_deg": 20.0,
+      "case": {
+        "case": "004 entrance sensitivity: 2 unheated lead-in pitch(es), one heated pitch",
+        "geometry": {
+          "pinDiameter_m": 0.00762,
+          "wireDiameter_m": 0.0015,
+          "wireOverlap_m": 0.0001,
+          "junctionFill": 0.7,
+          "pitch_m": 0.0508,
+          "length_m": 0.15239999999999998,
+          "ductRadius_m": 0.00561,
+          "minimumTipClearance_m": 0.0004
+        },
+        "material": {
+          "density_kg_m3": 1000.0,
+          "viscosity_Pa_s": 0.001,
+          "conductivity_W_mK": 0.6,
+          "cp_J_kgK": 4180.0
+        },
+        "boundary": {
+          "meanInletVelocity_m_s": 0.8,
+          "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+          "inletTemperature_K": 293.15,
+          "pinHeatFlux_W_m2": 5000.0,
+          "wireHeatFlux_W_m2": 0.0,
+          "ductHeatFlux_W_m2": 0.0,
+          "outletGaugeTraction_Pa": 0.0,
+          "allSolidWalls": "no slip",
+          "pinHeatingStart_m": 0.1016
+        },
+        "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+      },
+      "method": "axial-gmres",
+      "pressure": "amg",
+      "assembly": "csr",
+      "equilibration": 4,
+      "schurVelocityBlockSize": 1,
+      "initialization": "initial-state/legacy_t0_a18_wall_hydraulic.npz",
+      "accepted": false,
+      "pressureDiscretization": "equal_order",
+      "sectionNodes": 373,
+      "fieldPlanes": 64,
+      "axialElements": 63,
+      "actualMaximumPhaseStep_deg": 20.00000000000003,
+      "minimumPhaseStep_deg": 0.312499999999982,
+      "nodes": 23872,
+      "cells": 41328,
+      "meshHash": "374c7ed971ce7c6e9fce38bea885b53671330d94901e9e6e67aea3718ad75fce",
+      "minimumJacobian": 9.948665928713395e-14,
+      "minimumScaledJacobian": 0.02702047819546755,
+      "inletArea_m2": 5.0963331864049255e-05,
+      "inletScale": 1.1419950330182793,
+      "meshAndSetup_s": 2.419152021000002,
+      "hydraulicConverged": true,
+      "nonlinearIterations": 22,
+      "nonlinearUpdate": 0.0001740505090067882,
+      "hydraulic_s": 429.06867282300004,
+      "nonlinearDiagnostics": {
+        "andersonProposals": 14,
+        "andersonAccepted": 14,
+        "andersonRejected": 0,
+        "predictorFields": [],
+        "evaluations": 22,
+        "strictEvaluations": 22,
+        "inexactEvaluations": 0,
+        "fieldUpdates": {
+          "velocity": 0.0001740505090067882,
+          "pressure": 3.0100914154885246e-05
+        },
+        "predictorLimitedNodes": {},
+        "momentumEvaluations": 22,
+        "turbulenceEvaluations": 0,
+        "turbulenceSeconds": 0.0,
+        "turbulenceSubproblems": 0,
+        "turbulenceConvergedSubproblems": 0,
+        "turbulenceAndersonProposals": 0,
+        "turbulenceAndersonAccepted": 0,
+        "turbulenceAndersonRejected": 0,
+        "turbulenceLimitedNodes": 0,
+        "nestedEnabled": false,
+        "coupledVerification": true,
+        "conservationRejections": 0,
+        "conservationVerified": true,
+        "lastLinearTolerance": 1e-09,
+        "candidateMass": {
+          "netVolumeFlux": 4.243045530812756e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 1.0407103930458231e-10,
+          "passed": true
+        },
+        "strictMapMass": {
+          "netVolumeFlux": 2.5403466765057392e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 6.230819747231242e-11,
+          "passed": true
+        },
+        "returnedMass": {
+          "netVolumeFlux": 4.243045530812756e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 1.0407103930458231e-10,
+          "passed": true
+        },
+        "converged": true,
+        "relativeUpdate": 0.0001740505090067882
+      },
+      "projected_supg": {
+        "pinGradientMean_K_m": 7880.419935629552,
+        "pinGradientRms_K_m": 7896.0203113908,
+        "pinGradientRelativeL2Error": 0.08061007854239391,
+        "conductiveEndHeat_W": -0.0010784170004664874,
+        "energyImbalanceFraction": 0.0001941809739048046,
+        "peakPinRise_K": 1.2526914917709178,
+        "peakPinTemperature_K": 294.4026914917709,
+        "peakNodeTemperature_K": 294.41092647814446,
+        "peakTheta_deg": 317.4137585686816,
+        "peakZ_over_L": 1.0,
+        "peakZ_over_heated_length": 1.0,
+        "wallMeanRise_K": 0.6232835675133989,
+        "wallP99Rise_K": 0.9674980434534558,
+        "bulkRise_K": 0.03258786948556764,
+        "pressureDrop_Pa": 2107.399836986677,
+        "meanInletSpeed_m_s": 0.8000000000000002,
+        "meanVolumeSpeed_m_s": 0.8701138207579867,
+        "maxQuadratureSpeed_m_s": 2.486140726293137,
+        "rmsVolumeSpeed_m_s": 0.9684236811682978,
+        "massImbalanceFraction": 1.0407054069141306e-10,
+        "heatInput_W": 5.553669746706937,
+        "advectiveHeat_W": 5.553669746707243,
+        "volume_m3": 7.615619417123137e-06,
+        "pinArea_m2": 0.0011107339493413874,
+        "minTemperature_K": 293.0808945505058,
+        "thermal_s": 4.586687789000052,
+        "thermalAccepted": false,
+        "thermalDiagnostics": {
+          "projectedRowError": 1.456834428096257e-14,
+          "projectedColumnError": 7.295378794906887e-15,
+          "projectionRelativeCorrection": 0.028466223139255755,
+          "conservativeColumnError": 7.307808398824374e-15,
+          "scalarResidualRelative": 7.801959452791278e-15,
+          "advectiveExcessTransport": 1.3286291260064595e-06,
+          "inletDirichletReaction": 1.8468189025453686e-22,
+          "outletBackflowFraction": 1.402061024718862e-05,
+          "streamlineMetric": false,
+          "strongResidual": false
+        }
+      },
+      "strong_supg": {
+        "pinGradientMean_K_m": 7880.365367963782,
+        "pinGradientRms_K_m": 7895.960154486848,
+        "pinGradientRelativeL2Error": 0.0806064578715966,
+        "conductiveEndHeat_W": -0.0010786060971736018,
+        "energyImbalanceFraction": 0.0001942150228564346,
+        "peakPinRise_K": 1.2527377704962532,
+        "peakPinTemperature_K": 294.40273777049623,
+        "peakNodeTemperature_K": 294.41097265719776,
+        "peakTheta_deg": 317.4137585686816,
+        "peakZ_over_L": 1.0,
+        "peakZ_over_heated_length": 1.0,
+        "wallMeanRise_K": 0.6232704731317575,
+        "wallP99Rise_K": 0.9675296389364184,
+        "bulkRise_K": 0.03258786948556808,
+        "pressureDrop_Pa": 2107.399836986677,
+        "meanInletSpeed_m_s": 0.8000000000000002,
+        "meanVolumeSpeed_m_s": 0.8701138207579867,
+        "maxQuadratureSpeed_m_s": 2.486140726293137,
+        "rmsVolumeSpeed_m_s": 0.9684236811682978,
+        "massImbalanceFraction": 1.0407054069141306e-10,
+        "heatInput_W": 5.553669746706937,
+        "advectiveHeat_W": 5.5536697467073175,
+        "volume_m3": 7.615619417123137e-06,
+        "pinArea_m2": 0.0011107339493413874,
+        "minTemperature_K": 293.08088803863126,
+        "thermal_s": 5.5722102129999485,
+        "thermalAccepted": false,
+        "thermalDiagnostics": {
+          "projectedRowError": 1.456834428096257e-14,
+          "projectedColumnError": 7.295378794906887e-15,
+          "projectionRelativeCorrection": 0.028466223139255755,
+          "conservativeColumnError": 7.308349032234972e-15,
+          "scalarResidualRelative": 8.164201387608348e-15,
+          "advectiveExcessTransport": 1.3286291260064598e-06,
+          "inletDirichletReaction": 1.6843271958737907e-22,
+          "outletBackflowFraction": 1.402061024718862e-05,
+          "streamlineMetric": false,
+          "strongResidual": true
+        }
+      },
+      "elapsed_s": 441.999949641,
+      "linear": {
+        "momentum": {
+          "solves": 22,
+          "iterations": 2269,
+          "attempts": 22,
+          "setups": 1,
+          "setupSeconds": 3.046309155000017,
+          "krylovSeconds": 372.3818633290001,
+          "preparationSeconds": 20.49016441700013,
+          "maximumResidual": 2.8435251701898657e-10,
+          "reusedSolves": 21,
+          "warmStarts": 22,
+          "directFallbacks": 0,
+          "failedSolves": 0,
+          "strictSolves": 22,
+          "inexactSolves": 0,
+          "maximumStrictResidual": 2.8435251701898657e-10,
+          "maximumInexactResidual": 0.0,
+          "schwarzSubdomains": 32,
+          "schwarzFactorNonzeros": 74619320
+        }
+      }
+    },
+    "legacy_t0_a18_entrance1.json": {
+      "caseHash": "8837a62eb8118c1dc58cb10758c978078da0a30e509ce5d73f8ee7897affea3a",
+      "family": "legacy",
+      "meshPolicy": "wall_inlet_graded",
+      "transverseLevel": 0,
+      "nodeIntervals": 18,
+      "phaseStep_deg": 20.0,
+      "case": {
+        "case": "004 entrance sensitivity: 1 unheated lead-in pitch(es), one heated pitch",
+        "geometry": {
+          "pinDiameter_m": 0.00762,
+          "wireDiameter_m": 0.0015,
+          "wireOverlap_m": 0.0001,
+          "junctionFill": 0.7,
+          "pitch_m": 0.0508,
+          "length_m": 0.1016,
+          "ductRadius_m": 0.00561,
+          "minimumTipClearance_m": 0.0004
+        },
+        "material": {
+          "density_kg_m3": 1000.0,
+          "viscosity_Pa_s": 0.001,
+          "conductivity_W_mK": 0.6,
+          "cp_J_kgK": 4180.0
+        },
+        "boundary": {
+          "meanInletVelocity_m_s": 0.8,
+          "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+          "inletTemperature_K": 293.15,
+          "pinHeatFlux_W_m2": 5000.0,
+          "wireHeatFlux_W_m2": 0.0,
+          "ductHeatFlux_W_m2": 0.0,
+          "outletGaugeTraction_Pa": 0.0,
+          "allSolidWalls": "no slip",
+          "pinHeatingStart_m": 0.0508
+        },
+        "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+      },
+      "method": "axial-gmres",
+      "pressure": "amg",
+      "assembly": "csr",
+      "equilibration": 4,
+      "schurVelocityBlockSize": 1,
+      "initialization": "initial-state/legacy_t0_a18_wall_hydraulic.npz",
+      "accepted": false,
+      "pressureDiscretization": "equal_order",
+      "sectionNodes": 373,
+      "fieldPlanes": 46,
+      "axialElements": 45,
+      "actualMaximumPhaseStep_deg": 20.00000000000003,
+      "minimumPhaseStep_deg": 0.312499999999982,
+      "nodes": 17158,
+      "cells": 29520,
+      "meshHash": "c8795bca2281c298d10cf6b81b51cd1e9ff360b9491668209b3ce2c0288a898d",
+      "minimumJacobian": 9.948665928713395e-14,
+      "minimumScaledJacobian": 0.027020478195468985,
+      "inletArea_m2": 5.0963331864049255e-05,
+      "inletScale": 1.1419950330182793,
+      "meshAndSetup_s": 2.8846883809999966,
+      "hydraulicConverged": true,
+      "nonlinearIterations": 19,
+      "nonlinearUpdate": 0.00016319708536750304,
+      "hydraulic_s": 271.380049601,
+      "nonlinearDiagnostics": {
+        "andersonProposals": 11,
+        "andersonAccepted": 11,
+        "andersonRejected": 0,
+        "predictorFields": [],
+        "evaluations": 19,
+        "strictEvaluations": 19,
+        "inexactEvaluations": 0,
+        "fieldUpdates": {
+          "velocity": 0.00016319708536750304,
+          "pressure": 1.5824193156095603e-05
+        },
+        "predictorLimitedNodes": {},
+        "momentumEvaluations": 19,
+        "turbulenceEvaluations": 0,
+        "turbulenceSeconds": 0.0,
+        "turbulenceSubproblems": 0,
+        "turbulenceConvergedSubproblems": 0,
+        "turbulenceAndersonProposals": 0,
+        "turbulenceAndersonAccepted": 0,
+        "turbulenceAndersonRejected": 0,
+        "turbulenceLimitedNodes": 0,
+        "nestedEnabled": false,
+        "coupledVerification": true,
+        "conservationRejections": 0,
+        "conservationVerified": true,
+        "lastLinearTolerance": 1e-09,
+        "candidateMass": {
+          "netVolumeFlux": 2.3296184317560253e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 5.7139573359591124e-11,
+          "passed": true
+        },
+        "strictMapMass": {
+          "netVolumeFlux": 2.191070946639534e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 5.37413584065813e-11,
+          "passed": true
+        },
+        "returnedMass": {
+          "netVolumeFlux": 2.3296184317560253e-15,
+          "inflowVolumeFlux": 4.0770665491239424e-05,
+          "massImbalanceFraction": 5.7139573359591124e-11,
+          "passed": true
+        },
+        "converged": true,
+        "relativeUpdate": 0.00016319708536750304
+      },
+      "projected_supg": {
+        "pinGradientMean_K_m": 7930.277700803311,
+        "pinGradientRms_K_m": 7939.517157430715,
+        "pinGradientRelativeL2Error": 0.06671418581062288,
+        "conductiveEndHeat_W": -0.0010619444593935456,
+        "energyImbalanceFraction": 0.00019121489207379771,
+        "peakPinRise_K": 1.2217590933157112,
+        "peakPinTemperature_K": 294.3717590933157,
+        "peakNodeTemperature_K": 294.3793929858965,
+        "peakTheta_deg": 154.63840026416946,
+        "peakZ_over_L": 1.0,
+        "peakZ_over_heated_length": 1.0,
+        "wallMeanRise_K": 0.6359554225049332,
+        "wallP99Rise_K": 0.9653462059355523,
+        "bulkRise_K": 0.03258786948767129,
+        "pressureDrop_Pa": 1487.1296530781888,
+        "meanInletSpeed_m_s": 0.8000000000000002,
+        "meanVolumeSpeed_m_s": 0.8660790638496141,
+        "maxQuadratureSpeed_m_s": 2.4861296368559973,
+        "rmsVolumeSpeed_m_s": 0.9655535693163543,
+        "massImbalanceFraction": 5.713791131569355e-11,
+        "heatInput_W": 5.553669746706938,
+        "advectiveHeat_W": 5.5536697468051015,
+        "volume_m3": 5.078726165436605e-06,
+        "pinArea_m2": 0.0011107339493413877,
+        "minTemperature_K": 293.0762873802954,
+        "thermal_s": 5.029861907999987,
+        "thermalAccepted": false,
+        "thermalDiagnostics": {
+          "projectedRowError": 2.1429319195315062e-14,
+          "projectedColumnError": 1.0718450204327344e-14,
+          "projectionRelativeCorrection": 0.02887622703083879,
+          "conservativeColumnError": 1.072971448193386e-14,
+          "scalarResidualRelative": 7.56833090709688e-15,
+          "advectiveExcessTransport": 1.3286291260298652e-06,
+          "inletDirichletReaction": 2.3405969674330814e-17,
+          "outletBackflowFraction": 1.825199424242822e-05,
+          "streamlineMetric": false,
+          "strongResidual": false
+        }
+      },
+      "strong_supg": {
+        "pinGradientMean_K_m": 7930.223268355319,
+        "pinGradientRms_K_m": 7939.458650562027,
+        "pinGradientRelativeL2Error": 0.06671183070562739,
+        "conductiveEndHeat_W": -0.0010621313894235828,
+        "energyImbalanceFraction": 0.00019124855053281246,
+        "peakPinRise_K": 1.2218936447408169,
+        "peakPinTemperature_K": 294.3718936447408,
+        "peakNodeTemperature_K": 294.37952756599844,
+        "peakTheta_deg": 154.63840026416946,
+        "peakZ_over_L": 1.0,
+        "peakZ_over_heated_length": 1.0,
+        "wallMeanRise_K": 0.6359426989980586,
+        "wallP99Rise_K": 0.9653356460488748,
+        "bulkRise_K": 0.032587869487683406,
+        "pressureDrop_Pa": 1487.1296530781888,
+        "meanInletSpeed_m_s": 0.8000000000000002,
+        "meanVolumeSpeed_m_s": 0.8660790638496141,
+        "maxQuadratureSpeed_m_s": 2.4861296368559973,
+        "rmsVolumeSpeed_m_s": 0.9655535693163543,
+        "massImbalanceFraction": 5.713791131569355e-11,
+        "heatInput_W": 5.553669746706938,
+        "advectiveHeat_W": 5.5536697468071665,
+        "volume_m3": 5.078726165436605e-06,
+        "pinArea_m2": 0.0011107339493413877,
+        "minTemperature_K": 293.0762951980879,
+        "thermal_s": 6.186206597000023,
+        "thermalAccepted": false,
+        "thermalDiagnostics": {
+          "projectedRowError": 2.1429319195315062e-14,
+          "projectedColumnError": 1.0718450204327344e-14,
+          "projectionRelativeCorrection": 0.02887622703083879,
+          "conservativeColumnError": 1.0724811374219944e-14,
+          "scalarResidualRelative": 7.24219384362528e-15,
+          "advectiveExcessTransport": 1.328629126030327e-06,
+          "inletDirichletReaction": 2.3868235072963407e-17,
+          "outletBackflowFraction": 1.825199424242822e-05,
+          "streamlineMetric": false,
+          "strongResidual": true
+        }
+      },
+      "elapsed_s": 285.88536682800003,
+      "linear": {
+        "momentum": {
+          "solves": 19,
+          "iterations": 1230,
+          "attempts": 19,
+          "setups": 1,
+          "setupSeconds": 3.686657525000001,
+          "krylovSeconds": 208.70341184699996,
+          "preparationSeconds": 27.715209840999876,
+          "maximumResidual": 1.2277601895473895e-10,
+          "reusedSolves": 18,
+          "warmStarts": 19,
+          "directFallbacks": 0,
+          "failedSolves": 0,
+          "strictSolves": 19,
+          "inexactSolves": 0,
+          "maximumStrictResidual": 1.2277601895473895e-10,
+          "maximumInexactResidual": 0.0,
+          "schwarzSubdomains": 23,
+          "schwarzFactorNonzeros": 52768644
+        }
+      }
+    }
+  },
+  "assessments": {
+    "1/strong_supg_assessment.json": {
+      "scheme": "strong_supg",
+      "meshPolicy": "wall_inlet_graded",
+      "quadraticPressure": "mixed",
+      "legacy": {
+        "qualified": false,
+        "checks": []
+      },
+      "quadratic": {
+        "qualified": false,
+        "checks": []
+      }
+    },
+    "1/projected_supg_assessment.json": {
+      "scheme": "projected_supg",
+      "meshPolicy": "wall_inlet_graded",
+      "quadraticPressure": "mixed",
+      "legacy": {
+        "qualified": false,
+        "checks": []
+      },
+      "quadratic": {
+        "qualified": false,
+        "checks": []
+      }
+    },
+    "2/strong_supg_assessment.json": {
+      "scheme": "strong_supg",
+      "meshPolicy": "wall_inlet_graded",
+      "quadraticPressure": "mixed",
+      "legacy": {
+        "qualified": false,
+        "checks": []
+      },
+      "quadratic": {
+        "qualified": false,
+        "checks": []
+      }
+    },
+    "2/projected_supg_assessment.json": {
+      "scheme": "projected_supg",
+      "meshPolicy": "wall_inlet_graded",
+      "quadraticPressure": "mixed",
+      "legacy": {
+        "qualified": false,
+        "checks": []
+      },
+      "quadratic": {
+        "qualified": false,
+        "checks": []
+      }
+    }
+  },
+  "quadraticJobFailures": {
+    "153440198731": {
+      "nodes": 63910,
+      "lastStage": "first momentum/pressure assembly",
+      "log": "The runner has received a shutdown signal. The operation was canceled."
+    },
+    "153440198928": {
+      "nodes": 84826,
+      "lastStage": "first momentum/pressure assembly",
+      "log": "The runner has received a shutdown signal. The operation was canceled."
+    }
+  }
+}
