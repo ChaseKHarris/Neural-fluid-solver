@@ -32,3 +32,24 @@ def test_quadratic_pressure_and_physical_laplacian():
     np.testing.assert_allclose(lap.sum(axis=-1)[active],0.,atol=.05)
     z=m.points[m.cells,2]
     np.testing.assert_allclose(np.einsum('eqa,ea->eq',lap,z)[active],0.,atol=1e-4)
+
+def test_triangular_only_and_empty_quadratic_sections():
+    from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+    from numericalResearch.solvers.quadraticFlowElements import QuadraticFlowElements
+    from numericalResearch.execution import ExecutionSettings
+    points=np.array([[1.,0.],[2.,0.],[1.,1.],[1.5,0.],[1.5,.5],[1.,.5]])*.001
+    section=dict(points=points,quads=np.empty((0,8),int),tri=np.array([[0,1,2,3,4,5]]),
+                 edges=np.array([[0,1,3],[1,2,4],[2,0,5]]),tags=np.array(['pin','wire','duct']),pitch=.05)
+    m=QuadraticSweepMesh(section,np.array([0.,.01]))
+    assert m.nodeCount==18 and m.cellCount==1 and m.widths[0]==6
+    f=QuadraticFlowElements(m,ExecutionSettings('csr'))
+    P=f.pressureProlongation()
+    assert P.shape==(18,6)
+    np.testing.assert_allclose(P@np.ones(6),1.,atol=1e-14)
+    section['tri']=np.empty((0,6),int)
+    try:
+        QuadraticSweepMesh(section,np.array([0.,.01]))
+    except ValueError as exc:
+        assert 'Empty quadratic section' in str(exc)
+    else:
+        raise AssertionError('Empty section was accepted')

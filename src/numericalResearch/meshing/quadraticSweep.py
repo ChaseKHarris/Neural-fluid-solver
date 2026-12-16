@@ -41,11 +41,14 @@ class QuadraticSweepMesh:
     def __init__(self,section,elementZ):
         self.section={k:np.asarray(v).copy() for k,v in section.items()}
         self.elementZ=np.asarray(elementZ,float).copy()
-        if np.min(certifyQ8(section["points"],section["quads"]))<=0 or np.min(certifyT6(section["points"],section["tri"]))<=0:
+        quads,tri=section["quads"],section["tri"]
+        if not len(quads) and not len(tri):raise ValueError("Empty quadratic section")
+        if (len(quads) and np.min(certifyQ8(section["points"],quads))<=0) or (len(tri) and np.min(certifyT6(section["points"],tri))<=0):
             raise ValueError("Nonpositive section Jacobian")
         v=buildSweptSection(section,self.elementZ)
         self.points=v["points"];self.fieldZ=v["fieldZ"];self.hex24=v["hex24"];self.wedge18=v["wedge18"];self.nSection=len(section["points"])
-        self.cells=np.vstack((self.hex24,np.pad(self.wedge18,((0,0),(0,6)),mode="edge")))
+        wedges=np.pad(self.wedge18,((0,0),(0,6)),mode="edge") if len(self.wedge18) else np.empty((0,24),int)
+        self.cells=np.vstack((self.hex24,wedges))
         self.widths=np.r_[np.full(len(self.hex24),8,int),np.full(len(self.wedge18),6,int)]
         self.metrics={"method":"quadratic_screw_volume","sectionNodeCount":self.nSection,"axialStations":len(self.fieldZ)}
         if len(np.unique(self.cells))!=len(self.points):raise ValueError("Inactive mesh nodes")

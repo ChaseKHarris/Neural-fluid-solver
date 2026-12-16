@@ -5,6 +5,8 @@ on:
     branches: [mesh/selective-sweep-refinement]
     paths:
       - '.github/workflows/mesh-convergence-004.yml'
+      - 'src/numericalResearch/meshing/quadraticSweep.py'
+      - 'tests/testAxialMixed004.py'
       - 'src/numericalResearch/solvers/projectedSUPG.py'
       - 'src/numericalResearch/solvers/axialSchwarz.py'
       - 'src/numericalResearch/solvers/sparseSystems.py'

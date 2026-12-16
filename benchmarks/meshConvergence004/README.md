@@ -301,3 +301,10 @@ is unchanged. If these screens establish admissible fields, additional
 T2 and fine-cross-line jobs are required before the original two-successive-
 refinement gate can qualify either family. No transient or timing
 comparison is initiated.
+
+
+## 11. CI preflight correction (2026-12-16)
+
+[Run 49795549129](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49795549129) stopped in the focused test job: eight tests passed, and the Q8-only regression failed because the branch constructor attempted `np.min` on the empty T6 family. Both numerical matrices were skipped and the empty assessment correctly failed. No numerical result was produced by this run. [Gate reports and test failure excerpt](archive/run-49795549129/) are retained.
+
+The mesh constructor now certifies each nonempty cell family, handles an empty wedge array without padding from a nonexistent edge, and explicitly rejects a wholly empty section. The Q8-only, T6-only and empty-section regressions were run against the exact branch constructor locally; all ten focused test functions passed. The original case, mixed-family connectivity, matrix, tolerances and numerical acceptance gate are unchanged. The workflow path filter now includes the constructor and focused test. The full general CI also reported two pre-existing benchmark CLI-configuration tests failing (meshConvergence004 and offsetRegression); those are separate from numerical verification and not waived as part of this correction.

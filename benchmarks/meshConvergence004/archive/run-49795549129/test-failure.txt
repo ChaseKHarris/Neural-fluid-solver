@@ -1,0 +1,53 @@
+=================================== FAILURES ===================================
+2026-12-16T12:23:08.8223197Z ________________ test_quadratic_pressure_and_physical_laplacian ________________
+2026-12-16T12:23:08.8223666Z 
+2026-12-16T12:23:08.8223960Z     def test_quadratic_pressure_and_physical_laplacian():
+2026-12-16T12:23:08.8224633Z         from numericalResearch.solvers.quadraticFlowElements import QuadraticFlowElements
+2026-12-16T12:23:08.8225371Z         from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+2026-12-16T12:23:08.8226140Z         from numericalResearch.execution import ExecutionSettings
+2026-12-16T12:23:08.8226883Z         # One flat Q8 section swept with a very long pitch (valid curved map).
+2026-12-16T12:23:08.8227707Z         points=np.array([[1.,0.],[2.,0.],[2.,1.],[1.,1.],[1.5,0.],[2.,.5],[1.5,1.],[1.,.5]])*.001
+2026-12-16T12:23:08.8228642Z         section=dict(points=points,quads=np.array([[0,1,2,3,4,5,6,7]]),tri=np.empty((0,6),int),
+2026-12-16T12:23:08.8229378Z                      edges=np.array([[0,1,4],[1,2,5],[2,3,6],[3,0,7]]),tags=np.array(['pin','wire','duct','pin']),pitch=.05)
+2026-12-16T12:23:08.8229947Z >       m=QuadraticSweepMesh(section,np.array([0.,.01]))
+2026-12-16T12:23:08.8230354Z           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-16T12:23:08.8230621Z 
+2026-12-16T12:23:08.8230739Z tests/testAxialMixed004.py:23: 
+2026-12-16T12:23:08.8231158Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+2026-12-16T12:23:08.8231640Z src/numericalResearch/meshing/quadraticSweep.py:44: in __init__
+2026-12-16T12:23:08.8232330Z     if np.min(certifyQ8(section["points"],section["quads"]))<=0 or np.min(certifyT6(section["points"],section["tri"]))<=0:
+2026-12-16T12:23:08.8233241Z                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-16T12:23:08.8233874Z /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:3299: in min
+2026-12-16T12:23:08.8234531Z     return _wrapreduction(a, np.minimum, 'min', axis, None, out,
+2026-12-16T12:23:08.8234990Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+2026-12-16T12:23:08.8235256Z 
+2026-12-16T12:23:08.8235478Z obj = array([], dtype=float64), ufunc = <ufunc 'minimum'>, method = 'min'
+2026-12-16T12:23:08.8235930Z axis = None, dtype = None, out = None
+2026-12-16T12:23:08.8236410Z kwargs = {'keepdims': <no value>, 'initial': <no value>, 'where': <no value>}
+2026-12-16T12:23:08.8236702Z 
+2026-12-16T12:23:08.8236947Z     def _wrapreduction(obj, ufunc, method, axis, dtype, out, **kwargs):
+2026-12-16T12:23:08.8237411Z         passkwargs = {k: v for k, v in kwargs.items()
+2026-12-16T12:23:08.8237805Z                       if v is not np._NoValue}
+2026-12-16T12:23:08.8238158Z     
+2026-12-16T12:23:08.8238892Z         if type(obj) is not mu.ndarray:
+2026-12-16T12:23:08.8239252Z             try:
+2026-12-16T12:23:08.8239560Z                 reduction = getattr(obj, method)
+2026-12-16T12:23:08.8239998Z             except AttributeError:
+2026-12-16T12:23:08.8240472Z                 pass
+2026-12-16T12:23:08.8240764Z             else:
+2026-12-16T12:23:08.8241165Z                 # This branch is needed for reductions like any which don't
+2026-12-16T12:23:08.8241572Z                 # support a dtype.
+2026-12-16T12:23:08.8241893Z                 if dtype is not None:
+2026-12-16T12:23:08.8242378Z                     return reduction(axis=axis, dtype=dtype, out=out, **passkwargs)
+2026-12-16T12:23:08.8242951Z                 else:
+2026-12-16T12:23:08.8243366Z                     return reduction(axis=axis, out=out, **passkwargs)
+2026-12-16T12:23:08.8243742Z     
+2026-12-16T12:23:08.8244073Z >       return ufunc.reduce(obj, axis, dtype, out, **passkwargs)
+2026-12-16T12:23:08.8244556Z                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-12-16T12:23:08.8245041Z E       ValueError: zero-size array to reduction operation minimum which has no identity
+2026-12-16T12:23:08.8245375Z 
+2026-12-16T12:23:08.8245721Z /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/numpy/_core/fromnumeric.py:83: ValueError
+2026-12-16T12:23:08.8246338Z =========================== short test summary info ============================
+2026-12-16T12:23:08.8247240Z FAILED tests/testAxialMixed004.py::test_quadratic_pressure_and_physical_laplacian - ValueError: zero-size array to reduction operation minimum which has no identity
+2026-12-16T12:23:08.8248005Z 1 failed, 8 passed in 0.85s
+2026-12-16T12:23:08.9072414Z 
