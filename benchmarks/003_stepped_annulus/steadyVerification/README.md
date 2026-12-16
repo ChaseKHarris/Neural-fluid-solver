@@ -148,3 +148,7 @@ See [numeric convergence assessment](results/LONG_ASSESSMENT.md) and the [runnin
 The volume-weighted diagnostic on the two latest local fields gives 0.4622% velocity L2 and 7.4978% temperature-rise L2 difference (0.00442% excluded quadrature volume from the curved-versus-exact domain mismatch). Thus the velocity field passes the comparison tolerance, but the temperature field does not. This is a stronger check than bulk energy agreement alone.
 
 CI also completed the independent r48/z80 baseline grid (85,249 nodes): peak rise 77.87441 K, pressure drop 4.228686 Pa, full wall gradient error 3.30249%, minimum rise −0.00006466 K. Relative to r48/z64 without corner layers, axial peak changes 0.0670%, mean wall rise changes 0.229%, and all other scalar changes are below 0.01%; the base axial refinement passes the scalar convergence criterion. Six corner layers still need the matching axial check.
+
+![Independent mesh grading and downstream step detail](results/long_mesh_grading.jpg)
+
+The displayed Q2 plotting subdivisions are not additional solved triangular elements.

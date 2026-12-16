@@ -30,5 +30,12 @@ def plot(two,three,output):
         fig.colorbar(im,ax=axs[i,:],label=label)
     fig.suptitle('Measured long-outlet fields — diagnostic until both meshes qualify')
     fig.savefig(output,dpi=150);plt.close(fig)
+    fig,axs=plt.subplots(2,2,figsize=(11,6),layout='constrained')
+    for j,(t,title) in enumerate(((t2,'Independent 2D'),(t3,'3D cyclic meridional slice'))):
+        for i,(xlim,ylim) in enumerate((((0,76.2),(7.62,12.7)),((14.95,15.53),(9.9,10.42)))):
+            ax=axs[i,j];ax.triplot(t,color='#25466a',lw=.24,alpha=.65)
+            ax.set(xlim=xlim,ylim=ylim,xlabel='Axial position (mm)',ylabel='Radius (mm)',title=title+(' — downstream corner detail' if i else ' — full length'))
+    fig.suptitle('Verified mesh partitions and wall-normal / axial grading (Q2 plotting subdivisions)')
+    fig.savefig(Path(output).with_name('long_mesh_grading.jpg'),dpi=160);plt.close(fig)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('two');p.add_argument('three');p.add_argument('output');a=p.parse_args();plot(a.two,a.three,a.output)
