@@ -57,3 +57,7 @@ python -u benchmarks/004_heated_wrapped_pin/run.py
 
 
 Use `python benchmarks/004_heated_wrapped_pin/runHelical.py` for the fully developed helical comparison.
+
+## Current wall-normal mesh refinement
+
+[Measured normal-contour inflation and half-pitch steady reference development](steadyReference/README.md). Developing-flow qualification is still open.

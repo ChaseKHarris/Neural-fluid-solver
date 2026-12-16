@@ -63,3 +63,7 @@ python -u benchmarks/002_heated_annulus/run.py
 
 [Inputs](case.json) · [Histories](histories.csv) · [Measured summary](resultsSummary.json) · [Ring fields](ringFields.json) · [Detailed numerical record](DETAILS.md)
 
+
+## Steady laminar reference
+
+[Measured independent steady axisymmetric reference, wall-gradient convergence and mesh detail](steadyReference/README.md). The original transient/SST study above remains preliminary.
