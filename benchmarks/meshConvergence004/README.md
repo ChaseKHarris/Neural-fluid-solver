@@ -358,3 +358,31 @@ An explicitly optional incomplete local factor within the existing overlapping a
 
 The next bounded FE workflow screens the saved hydraulic fields (including both separate entrance pilots) and retries selected missing mixed quadratic hydraulics with limited local factor fill. It evaluates each physical case under its own hash and full-domain gate; equal-order/other mesh lineages are not mixed into the inlet-graded mixed-pressure comparison. The original thermal reference remains unqualified. Full 5° and transverse fine-cross lines and cross-family consistency still require demonstration; no timing or transient comparison is attempted.
 The previous inlet-graded campaign remains independently available via manual workflow dispatch; its existing running job is not canceled. Automatic repeat of that superseded full matrix is disabled on this research branch to avoid duplicate jobs while the targeted recovery workflow is running.
+
+## 14. Bounded scalar campaign results (2026-12-16)
+
+[Run 49814283945](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49814283945) completed. All twelve numerical artifacts and the independent three-case gate ZIP were downloaded and checksum-verified; [full numerical records, checksums and gate results](archive/run-49814283945/records.json) are retained. The bounded scalar is individually admissible on all five available inlet-graded legacy meshes, but none is independently mesh-converged. The previous inlet-graded campaign [49801601708](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49801601708) also completed; its remaining quadratic T0/20° job received a runner shutdown signal after seven logged momentum assemblies with no final field. Both previous scalar gates failed.
+
+| Legacy level | Axial nodal spacing | Nodes | Peak rise (K) | Wall-gradient L2 error | Heat imbalance | Pressure drop (Pa) |
+|---:|---:|---:|---:|---:|---:|---:|
+| T0 | 20° | 8,206 | 1.035629 | 9.086% | 0.0564% | 874.47 |
+| T0 | 10° | 14,920 | 1.360947 | 7.288% | 0.0228% | 767.50 |
+| T0 | 5° | 28,348 | 1.453019 | 6.673% | 0.00675% | 744.70 |
+| T1 | 20° | 16,676 | 1.224286 | 6.612% | 0.0833% | 742.72 |
+| T1 | 10° | 30,320 | 1.565238 | 4.841% | 0.0333% | 652.72 |
+
+Each minimum was 293.15 K to roundoff; final scalar residuals were below 1e-8. The peak rise still changes substantially in both directions, exceeding the unchanged 1% tolerance. Pressure and field metrics have not converged. Do not use these values as selected references.
+
+The separate entrance1 and entrance2 legacy pilot replays also pass the bounded scalar's individual thermal gates, with minimum temperature 293.15 K to roundoff, wall-gradient L2 error 6.781% and 7.355%, and full physical heat imbalances 0.0161% and 0.0164%, respectively. They are coarse pilots, not qualified entrance-length sensitivity results; no cross-case pressure or hotspot comparison is made.
+
+The two old original-mesh quadratic scalar replays converged their nonlinear equations but failed physical temperature, wall gradient (54.9% and 63.8%) and heat balance (11.0% and 5.50%). Nodal positivity alone is insufficient for quadratic fields. The three new inlet-graded mixed-pressure quadratic retries (49,966; 59,900; and 63,910 nodes) all failed before a preconditioner was successfully constructed: zero Krylov iterations and zero successful setups, despite successful curved mesh/assembly. The new T1 section is valid. The original-system momentum gate is not relaxed. Runner shutdown origin remains unconfirmed.
+
+The bounded scalar now reuses a direct factor as a Krylov preconditioner for changing nonlinear matrices, with explicit strict linear solves and fallback to a fresh LU when needed. A residual-checked Anderson proposal accelerates the same nonlinear FE equation. On exact archived legacy T0/20° hydraulics the accelerated replay returned peak rise 1.035629264835 K versus 1.035629264831 K before acceleration; scalar residual 7.54e-9, maximum strict linear residual 1.91e-10, one factorization and 100 reused solves. [Full local replay record](archive/run-49814283945/accelerated_local_legacy_t0_a18_inlet.json). This is a numerical equivalence check, not a matched-hardware timing comparison. All physical and algebraic acceptance gates remain unchanged.
+
+### Targeted next refinement and hydraulic linear recovery
+
+The next original-case campaign extends legacy T0 to 2.5°, T1 to 5°, and T2 to 20° and 10° without changing its wall grading or physical conditions. More cross-lines are required if these are admissible; the earlier entrance pilots remain separate.
+
+An actual assembled mixed-pressure T0/20° linear-system probe had 75,553 free DOFs and 12,826,056 nonzeros. A pressure-shifted incomplete axial factor screen constructed local factors but stagnated (preconditioned residual above 0.4 after 160 callbacks; stopped); an incomplete global velocity/Schur screen produced nonfinite iterates and was stopped. Neither is a valid solve. The geometric nested-dissection ordering instead formed an exact sparse factor of the identical full matrix, retaining all couplings, and returned an original-system relative residual of 1.46e-14. The factor had 194,651,917 nonzeros. This is a single strict **linear** solve on an archived initialization, not a converged hydraulic result or a performance benchmark.
+
+The new full 3D workflow tries this geometric LU on T0/20° and geometric exact local Schwarz factors with augmented-restart LGMRES on T0/10° and T1/20°. The latter is unverified on the full matrix; a small test checks the original residual for both paths. Local factors and optional checkpoints do not alter the governing equations. The flow checkpoint stores only the most recently evaluated strict-map input as an explicitly unqualified initialization seed, never a thermal replay or physical verification result; a per-job wall budget helps preserve seeds before further retries. Original-system residual thresholds and all independent mesh-convergence criteria are unchanged. No transient or timing comparisons are started.

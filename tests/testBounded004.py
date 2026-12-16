@@ -39,3 +39,18 @@ def test_actual_t1_core_midside_repair():
     fixed=np.unique(np.r_[before['edges'].ravel(),before['tri'][:,:3].ravel(),before['quads'].ravel()])
     assert np.array_equal(p0[fixed],p1[fixed])
     assert all(np.array_equal(before[k],after[k]) for k in ('tri','quads','edges','tags'))
+
+def test_geometric_order_and_full_residual():
+    from numericalResearch.solvers.geometricOrdering import geometricOrdering
+    from numericalResearch.solvers.sparseSystems import ReuseSettings,ReusedLinearSystems
+    from scipy.sparse import block_diag
+    n=40;A=diags([-np.ones(n-1),4*np.ones(n),-.5*np.ones(n-1)],[-1,0,1]).tocsr()
+    p=geometricOrdering(A,np.column_stack((np.arange(n),np.arange(n)%4)),leaf=8)
+    assert np.array_equal(np.sort(p),np.arange(n))
+    b=np.arange(n,dtype=float);coords=np.column_stack((np.arange(n),np.arange(n)%4))
+    for method in ("geometric-lu","axial-lgmres"):
+        s=ReusedLinearSystems(ReuseSettings(method=method,relativeTolerance=1e-9,absoluteTolerance=0.,
+            equilibrationPasses=2,restart=20,maxCycles=10,schwarzGeometric=True,
+            schwarzBlockPlanes=2,schwarzOverlap=1),dofPlanes=np.arange(n)//3,dofCoordinates=coords)
+        x=s.solve(A,b,np.empty(0,int),np.empty(0),1e-9,field="momentum")
+        assert np.linalg.norm(A@x-b)/np.linalg.norm(b)<1e-9

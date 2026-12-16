@@ -149,7 +149,7 @@ class FlowIteration:
         finally:
             solver._activeLinearTolerance = self.settings.linearTolerance
 
-    def solve(self, force, rate):
+    def solve(self, force, rate, *, checkpoint=None):
         from .incompressible import FlowState
         solver,s = self.solver,self.settings
         fields = self.fields
@@ -231,6 +231,8 @@ class FlowIteration:
             clipped = max(clipped,nclip)
             self.diagnostics["fieldUpdates"] = updates
             self.diagnostics["lastLinearTolerance"] = tolerance
+            if checkpoint is not None and not pseudo and tolerance==strict:
+                checkpoint(fields,it,error)
             if s.adaptiveRelaxation:
                 if error>1.25*previousError:
                     relaxation=max(.12,.65*relaxation)

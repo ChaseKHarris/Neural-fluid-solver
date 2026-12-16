@@ -8,11 +8,12 @@ import numpy as np
 from scipy.sparse.linalg import splu, spilu, LinearOperator
 
 class AxialSchwarz:
-    def __init__(self, A, planes, *, blockPlanes=6, overlap=2, localDrop=None, localFill=8.):
+    def __init__(self, A, planes, *, blockPlanes=6, overlap=2, localDrop=None, localFill=8., coordinates=None):
         A=A.tocsr()
         planes=np.asarray(planes)
         if planes.shape!=(A.shape[0],) or blockPlanes<2 or overlap<1 or (localDrop is not None and (localDrop<=0 or localFill<1)):
             raise ValueError('Invalid axial decomposition')
+        if coordinates is not None and len(coordinates)!=len(planes):raise ValueError("Invalid Schwarz coordinates")
         unique=np.unique(planes)
         self.shape=A.shape
         self.blocks=[]
@@ -20,7 +21,14 @@ class AxialSchwarz:
         for start in range(0,len(unique),blockPlanes):
             ids=np.flatnonzero(np.isin(planes,unique[max(start-overlap,0):start+blockPlanes+overlap]))
             local=A[ids][:,ids].tocsc()
-            factor=(splu(local,permc_spec='COLAMD') if localDrop is None else
+            if coordinates is not None:
+                from .geometricOrdering import geometricOrdering
+                if localDrop is not None:raise ValueError("Geometric ordering currently requires exact local factors")
+                perm=geometricOrdering(local,coordinates[ids])
+                local=local[perm][:,perm].tocsc();ids=ids[perm]
+                factor=splu(local,permc_spec='NATURAL',diag_pivot_thresh=.1)
+            else:
+                factor=(splu(local,permc_spec='COLAMD') if localDrop is None else
                     spilu(local,drop_tol=localDrop,fill_factor=localFill,permc_spec='COLAMD'))
             self.factorNonzeros+=factor.L.nnz+factor.U.nnz
             # Only store rows affected by this subdomain to avoid multiplying

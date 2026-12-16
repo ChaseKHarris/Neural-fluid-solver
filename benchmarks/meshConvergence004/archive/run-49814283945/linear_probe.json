@@ -1,0 +1,18 @@
+{
+  "kind": "first strict linear solve only, not hydraulic steady or thermal qualification",
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "pressureDiscretization": "mixed",
+  "transverseLevel": 0,
+  "nodeIntervals": 18,
+  "freeDOFs": 75553,
+  "nonzeros": 12826056,
+  "matrixSHA256": "6709b7e5cc1500333c73d5edce6816ec08ee53ce09600c6c777cca829be71d9e",
+  "rhsArchiveSHA256": "6c876a7083b39692eb8e8aad53b92a81fb80c7d8c36cfca8abe866e36717681e",
+  "seedArtifact": "bounded-original-quadratic_t0_a18",
+  "geometricOrderingLog": "order time 1.0939282440000397\nfactor 194651917 57.03534415800004\nresidual 1.4647456905912998e-14 57.26762104399995\n",
+  "shiftedILUScreenLog": "block 0 fill 1888338\nblock 2 fill 6854148\nblock 4 fill 7373188\nblock 6 fill 7415889\nblock 8 fill 7415917\nblock 10 fill 7376377\nblock 12 fill 7362160\nblock 14 fill 7362356\nblock 16 fill 7345895\nblock 18 fill 7339936\nblock 20 fill 7326512\nblock 22 fill 7210313\nblock 24 fill 1784139\nsetup 16.588532748000034\niter 20 0.6113680544032812 s 22.710260376000008\niter 40 0.4303196160052876 s 28.014496554999994\niter 60 0.4301850601114523 s 34.16357412900004\niter 80 0.4077924460949141 s 39.87936366400004\niter 100 0.4077483978771073 s 45.758007495000015\niter 120 0.4061248067016335 s 51.21570113900003\niter 140 0.40612437349418257 s 56.91749844200001\niter 160 0.40593583739878314 s 62.83354090300003\niter 180 0.40593569602506735 s 69.10596817100003\n",
+  "schurScreenLog": "schur (4849, 4849) 441733\np factor 4170060 2.70276842699991\nv factor 30441690 23.50849140999992\niter 20 nan s 26.020698229000004\niter 40 nan s 28.445067242999926\niter 60 nan s 30.63538404799999\niter 80 nan s 33.00791832899995\niter 100 nan s 35.82475383399992\n",
+  "pCoarseScreen": "Coarse construction reached 19,396 DOFs / 1,615,040 nonzeros; stopped before coarse direct factor completed; no solved result."
+}
