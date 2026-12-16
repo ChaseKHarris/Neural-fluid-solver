@@ -1,0 +1,60 @@
+"""Strict two-direction convergence gate. Never compare rejected solutions."""
+import json,sys
+from pathlib import Path
+import numpy as np
+ROOT=Path(__file__).resolve().parent
+# Two successive refinements in each direction, checked on finest cross lines.
+TOL={'peakPinRise_K':.01,'wallMeanRise_K':.01,'wallP99Rise_K':.02,'bulkRise_K':.01,'pressureDrop_Pa':.01,'meanVolumeSpeed_m_s':.01,'rmsVolumeSpeed_m_s':.01,'pinGradientMean_K_m':.02,'pinGradientRms_K_m':.02}
+
+def relative(a,b):return abs(a-b)/max(abs(b),1e-12)
+def compare(a,b,scheme):
+    ma,mb=a[1][scheme],b[1][scheme];e={k:relative(ma[k],mb[k]) for k in TOL}
+    wa=np.load(a[0].with_name(a[0].stem+'_'+scheme+'_wall.npz'));wb=np.load(b[0].with_name(b[0].stem+'_'+scheme+'_wall.npz'))
+    va=np.load(a[0].with_name(a[0].stem+'_velocity_samples.npz'));vb=np.load(b[0].with_name(b[0].stem+'_velocity_samples.npz'))
+    assert np.allclose(wa['theta'],wb['theta']) and np.allclose(wa['z'],wb['z']) and np.allclose(va['xy'],vb['xy']) and np.allclose(va['z'],vb['z'])
+    e['wallMaxNormalized']=float(np.max(abs(wa['rise']-wb['rise']))/max(mb['peakPinRise_K'],1e-12));e['velocityRmsNormalized']=float(np.linalg.norm(va['velocity']-vb['velocity'])/np.linalg.norm(vb['velocity']))
+    limits=dict(TOL,wallMaxNormalized=.02,velocityRmsNormalized=.01)
+    return dict(coarse=a[0].stem,fine=b[0].stem,errors=e,passed=bool(all(e[k]<=t for k,t in limits.items())))
+def examine(rows,scheme):
+    good={}
+    for path,r in rows:
+        m=r.get(scheme,{})
+        # Gate wall-gradient consistency independently of temperature convergence.
+        if r.get('hydraulicConverged') and m.get('thermalAccepted') and m.get('pinGradientRelativeL2Error',1e9)<=.10 and m.get('pinGradientMean_K_m',0)>0 and r.get('minimumScaledJacobian',0)>0:
+            if all(path.with_name(path.stem+x).exists() for x in ('_'+scheme+'_wall.npz','_velocity_samples.npz')):good[r['transverseLevel'],r['nodeIntervals']]=(path,r)
+    checks=[]
+    for l,a in sorted(good,reverse=True):
+        ls=sorted(x for x,y in good if y==a and x<=l);az=sorted(y for x,y in good if x==l and y<=a)
+        if len(ls)<3 or len(az)<3:continue
+        ll,aa=ls[-3:],az[-3:]
+        if ll!=list(range(l-2,l+1)) or aa!=[a//4,a//2,a]:continue
+        if (l-1,a//2) not in good:continue
+        c=[compare(good[x,a],good[y,a],scheme) for x,y in zip(ll,ll[1:])]+[compare(good[l,x],good[l,y],scheme) for x,y in zip(aa,aa[1:])]+[compare(good[l-1,a//2],good[l,a],scheme)]
+        checks+=c
+        if all(x['passed'] for x in c):return good[l,a],checks
+    return None,checks
+
+def main(directory):
+    rows=[]
+    for p in sorted(directory.rglob('*.json')):
+        try:r=json.loads(p.read_text())
+        except Exception:continue
+        if 'caseHash' in r and 'family' in r:rows.append((p,r))
+    hashes={r['caseHash'] for _,r in rows};assert len(hashes)<=1,'Mismatched physical cases'
+    lines=['# Verification status','', 'Only independently mesh-converged solutions are compared. A converged algebraic or hydraulic solve is not a mesh-converged thermo-hydraulic solution.','', '| Family | Transverse level | Axial nodal spacing | Nodes | Hydro steady | SUPG thermal | AFC thermal |','|---|---:|---:|---:|---|---|---|']
+    for p,r in rows:lines.append(f"| {r['family']} | {r['transverseLevel']} | {r['phaseStep_deg']:.2f}° | {r.get('nodes','—')} | {r.get('hydraulicConverged',False)} | {r.get('supg',{}).get('thermalAccepted',False)} | {r.get('afc',{}).get('thermalAccepted',False)} |")
+    result={};chosen={}
+    for f in ('legacy','quadratic'):
+        # SUPG is the original common consistent scalar method. AFC is not
+        # promoted solely because it is bounded: both families must also
+        # converge independently and the same scheme must be used.
+        selected,checks=examine([(p,r) for p,r in rows if r['family']==f],'supg');chosen[f]=selected;result[f]={'qualified':selected is not None,'checks':checks};lines+=['',f"**{f}: {'qualified' if selected else 'NOT mesh converged'}**"]
+    if all(chosen.values()):
+        cross=compare(chosen['legacy'],chosen['quadratic'],'supg');result['crossFamily']=cross
+        lines+=['','## Independently converged comparison','', '| Quantity | Six-node prism | Quadratic | Relative difference |','|---|---:|---:|---:|']
+        for k in TOL:
+            x,y=(chosen[f][1]['supg'][k] for f in ('legacy','quadratic'));lines.append(f'| {k} | {x:.7g} | {y:.7g} | {relative(x,y):.2%} |')
+        lines+=['',f"Field agreement: {'PASS' if cross['passed'] else 'FAIL — investigate discretization/model mismatch'}. Timing requires separate matched-hardware/initialization runs, not heterogeneous refinement-job times."]
+    else:lines+=['','**Cross-family result and solve-time comparison withheld.**']
+    directory.mkdir(parents=True,exist_ok=True);(directory/'ASSESSMENT.md').write_text('\n'.join(lines)+'\n');(directory/'assessment.json').write_text(json.dumps(result,indent=2));print('\n'.join(lines))
+if __name__=='__main__':main(Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'results')

@@ -1,0 +1,10 @@
+{
+  "legacy": {
+    "qualified": false,
+    "checks": []
+  },
+  "quadratic": {
+    "qualified": false,
+    "checks": []
+  }
+}

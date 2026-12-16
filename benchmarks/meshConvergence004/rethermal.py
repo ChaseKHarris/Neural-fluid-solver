@@ -1,0 +1,23 @@
+"""Re-evaluate saved, verified hydraulics without changing their convergence or timing."""
+import argparse,json,time
+import numpy as np
+from types import SimpleNamespace
+import run as r
+p=argparse.ArgumentParser();p.add_argument('case');p.add_argument('--schemes',default='supg,afc');a=p.parse_args()
+path=r.O/(a.case+'.json');row=json.loads(path.read_text());assert row['hydraulicConverged'] and row['caseHash']==r.CASE
+m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals']);assert m.fingerprint()==row['meshHash']
+args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr')
+s,*_=r.setup(m,args);d=np.load(r.O/(a.case+'_hydraulic.npz'));u,p=d['velocity'],d['pressure']
+xy,z,vel=r.sample_velocity(m,u);np.savez_compressed(r.O/(a.case+'_velocity_samples.npz'),xy=xy,z=z,velocity=vel)
+for scheme in a.schemes.split(','):
+    t=time.perf_counter()
+    try:
+        T=r.thermal(s,u,scheme);metric,w=r.metrics(s,u,p,T);metric.update(thermal_s=time.perf_counter()-t,thermalDiagnostics=s.thermalDiagnostics.copy(),thermalReplay=True)
+        ok=metric['minTemperature_K']>=r.Tin-.001 and metric['energyImbalanceFraction']<=.02 and metric['massImbalanceFraction']<5e-7
+        if scheme=='afc':ok=ok and metric['thermalDiagnostics']['afcConverged'] and metric['thermalDiagnostics']['afcResidualRelative']<1e-6
+        if scheme=='supg':ok=ok and metric['thermalDiagnostics']['scalarResidualRelative']<1e-7
+        metric['thermalAccepted']=bool(ok);row[scheme]=metric
+        np.savez_compressed(r.O/(a.case+'_'+scheme+'_wall.npz'),theta=w[0],z=w[1],rise=w[2]);np.savez_compressed(r.O/(a.case+'_'+scheme+'_fields.npz'),temperature=T,velocity=u,pressure=p,points=m.points)
+    except Exception as e:row[scheme]={'error':str(e)}
+    print(a.case,scheme,row[scheme],flush=True)
+row['accepted']=row.get('supg',{}).get('thermalAccepted',False);r.write(path,row)
