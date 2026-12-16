@@ -14,7 +14,103 @@ independent physical acceptance check must still evaluate the latter.
 """
 import numpy as np
 from scipy.sparse import coo_matrix, triu, diags
+from scipy.sparse.linalg import LinearOperator, gmres, splu
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
+
+
+
+def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
+    """Matrix-free generalized derivative of the *unfloored* FE residual.
+
+    The absolute values and maximum use a zero subgradient at zero and
+    an average at positive ties. No regularization of the residual is used.
+    """
+    n = len(x)
+    def scatter(a):
+        return (np.bincount(i, weights=a, minlength=n)
+                - np.bincount(j, weights=a, minlength=n))
+    def sum_edges(a):
+        return (np.bincount(i, weights=a, minlength=n)
+                + np.bincount(j, weights=a, minlength=n))
+    dx = x[i] - x[j]
+    jump = w * dx
+    num = scatter(jump)
+    den = sum_edges(abs(jump))
+    ratio = np.divide(abs(num), den, out=np.ones(n), where=den > 0)
+    alpha = ratio**exponent
+    left, right = alpha[i]*hij, alpha[j]*hji
+    d = np.maximum(np.maximum(left, right), 0.)
+    wl = ((left > right) & (left > 0)).astype(float)
+    wr = ((right > left) & (right > 0)).astype(float)
+    ties = (left == right) & (left > 0)
+    wl[ties] = wr[ties] = .5
+    def matvec(v):
+        dv = v[i]-v[j]
+        dj = w*dv
+        dn = scatter(dj)
+        dd = sum_edges(np.sign(jump)*dj)
+        dr = np.divide(np.sign(num)*dn-ratio*dd, den,
+                       out=np.zeros(n), where=den>0)
+        da = exponent*ratio**(exponent-1)*dr
+        ddiff = wl*hij*da[i]+wr*hji*da[j]
+        return H@v + scatter(d*dv+ddiff*dx)
+    return matvec
+
+
+def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
+                              tolerance, linearTolerance, exponent,
+                              maximumIterations=20):
+    """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
+
+    The frozen corrected FE matrix preconditions the derivative; neither
+    the original equation nor the independent final physical gates change.
+    """
+    n = len(x)
+    free = np.ones(n, bool)
+    free[fixed] = False
+    scale = max(np.linalg.norm(q[free]), 1e-30)
+    A, alpha, d = corrected(x)
+    err = float(np.linalg.norm((A@x-q)[free])/scale)
+    history = []
+    factor = None
+    for k in range(maximumIterations):
+        if err < tolerance:
+            break
+        residual = (A@x-q)[free]
+        Jv = _detectorJacobian(H,x,*edges,exponent)
+        def product(z):
+            v = np.zeros(n)
+            v[free] = z
+            return Jv(v)[free]
+        J = LinearOperator((free.sum(),free.sum()),matvec=product,dtype=float)
+        try:
+            if factor is None or k%4 == 0:
+                factor = splu(A[free][:,free].tocsc())
+            M = LinearOperator(J.shape,matvec=factor.solve,dtype=float)
+            delta, info = gmres(J,-residual,M=M,rtol=.1*linearTolerance,
+                                atol=0.,restart=50,maxiter=4)
+        except (RuntimeError, ValueError, np.linalg.LinAlgError):
+            break
+        linearError = np.linalg.norm(J@delta+residual)/max(np.linalg.norm(residual),1e-30)
+        if not np.isfinite(delta).all() or not np.isfinite(linearError) or linearError>linearTolerance:
+            break
+        step = 1.
+        accepted = False
+        for _ in range(14):
+            candidate = x.copy()
+            candidate[free] += step*delta
+            B, beta, b = corrected(candidate)
+            e = float(np.linalg.norm((B@candidate-q)[free])/scale)
+            if np.isfinite(e) and e < err*(1.-1e-4*step):
+                history.append(dict(iteration=k+1,residual=err,trialResidual=e,
+                                    step=step,linearResidual=float(linearError)))
+                x,A,alpha,d,err = candidate,B,beta,b,e
+                accepted = True
+                break
+            step *= .5
+        if not accepted:
+            break
+    return x,A,alpha,d,err,history
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
@@ -93,6 +189,12 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             continue
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
-    return x,A,dict(extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    newtonHistory=[]
+    if err>=tolerance:
+        reducer.clear()  # release Picard LU before allocating the Newton preconditioner
+        x,A,alpha,d,err,newtonHistory=_newtonDetectorCorrection(
+            H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent)
+    return x,A,dict(extremumNewtonHistory=newtonHistory,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
+

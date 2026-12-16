@@ -406,3 +406,26 @@ The legacy T0/2.5° peak differs from T0/5° by about 10.9% relative to the fine
 A targeted recovery introduces a damped **steady Newton initializer** of the same assembled momentum/continuity equations, with analytic derivatives of skew convection, outlet flux, grad-div and equal-order SUPG/PSPG terms. The actual assembled FE residual must decrease for each accepted Newton step; the original independent strict fixed-point and physical mass checks must still pass afterward. This adds no time integration and changes neither geometry nor boundary conditions. Local directional finite-difference tests passed for curved mixed/equal-order quadratic and the actual legacy T0/20° mesh. On the previously saved legacy T0/20° hydraulic field a two-step initializer reduced the scaled assembled residual from 1.947e-4 to 3.954e-11; the largest original-system linear residual was 1.478e-11. This is an initializer smoke test, not a newly qualified run or timing comparison.
 
 The next campaign resumes exact saved mesh seeds where available; T0/10° quadratic uses the T0/20° seed only as an interpolated initializer. It tries full geometric LU for the remaining quadratic sizes (factor memory demand is uncertain) and strict axial Krylov for legacy T2. The nonlinear scalar continuation iteration cap increases from 180 to 600 per floor, **not** the 1e-8 acceptance tolerance. The T1/5° thermal replay uses its exact saved steady hydraulics and rechecks all physical metrics. All case files, gate tolerances and required independent finest cross-lines remain unchanged. Entrance-length sensitivity remains unqualified and separate; no timing or transient cases are started.
+
+
+## 16. Strict Newton recovery — interim results
+
+[Run 49878538414](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414) passed 18 focused tests. It remains active at this snapshot; the remaining legacy T2/10° and quadratic jobs have not returned qualification results. The following completed numerical jobs did **not** qualify. [Original T2 JSON and T1 replay log record](archive/run-49878538414/).
+
+| Original case, inlet-graded | Legacy T1/5° thermal replay | Legacy T2/20° |
+|---|---:|---:|
+| Nodes | 57,608 | 31,416 |
+| Hydraulic steady | saved verified field | pass |
+| Peak pin rise (K) | 1.723817 | 1.367905 |
+| Pressure drop (Pa) | 634.375 | 689.945 |
+| Full pin gradient relative L2 error | 3.386% | 8.518% |
+| Physical heat imbalance | 0.0100% | 0.1372% |
+| Mass imbalance fraction | 8.15e-12 | 2.95e-13 |
+| Final nonlinear scalar residual | 2.357e-8 | 5.588e-5 |
+| Scalar continuation gate (1e-8) | FAIL | FAIL |
+
+For T2/20°, the steady Newton initializer took 11 steps and reduced the scaled FE residual to 2.890e-11; the independent strict fixed-point check returned a 2.679e-17 field update. The temperature is bounded to roundoff but the nonlinear scalar equation is not converged, so its results are not an admissible reference. Neither cross-family comparison nor solve-time comparison is authorized.
+
+A matrix-free generalized Newton recovery is now attempted **only if** the original Picard/Anderson continuation has failed its final scalar residual. It differentiates the exact unfloored extremum detector, the symmetric edge viscosity, and the resulting FE residual. The existing frozen corrected FE matrix preconditions the derivative; the original-system derivative residual is strictly checked, fixed temperatures are preserved, and each accepted line-search step decreases the actual nonlinear residual. The previous scalar LU is released before constructing the Newton preconditioner. No clipping, source change, residual threshold change, or geometry change is introduced. The independent physical acceptance and mesh convergence gates remain mandatory.
+
+Two local synthetic regressions passed: central directional differentiation of the assembled nonlinear residual and zero-sum correction derivative; deliberate one-iteration Picard truncation followed by residual-decreasing recovery with unchanged Dirichlet datum, strict linear residual and conservative correction. The original three-node limiter regression was also exercised locally. The dedicated CI replay uses the exact two completed hydraulic artifacts from the active workflow, without repeating momentum or mixing physical cases. It is a scalar numerical experiment, not a timing or mesh-convergence claim. The remaining active workflow is neither canceled nor duplicated.
