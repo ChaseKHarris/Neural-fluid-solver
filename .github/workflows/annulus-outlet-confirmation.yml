@@ -1,0 +1,43 @@
+name: Annulus outlet confirmation
+on:
+  push:
+    branches: [research/annulus3d-verification]
+    paths: ['.github/workflows/annulus-outlet-confirmation.yml']
+  workflow_dispatch:
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: outlet-radial
+            args: '--nt 8 --nr 20 --nz 24 --outlet-grade 3'
+          - case: outlet-axial
+            args: '--nt 8 --nr 16 --nz 32 --outlet-grade 3'
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py
+      - run: python -u benchmarks/002_heated_annulus/steady3D/run.py --mixed --mode coupled ${{ matrix.args }} --radial-grade 3.5 --axial-grade 3 --grad-div 0.1 --schemes conservative-supg,conservative-galerkin --method lu --tag _outlet_confirmation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.case }}
+          path: benchmarks/002_heated_annulus/steady3D/results/
+      - run: |
+          python - <<'PY'
+          import glob,json
+          rows=glob.glob('benchmarks/002_heated_annulus/steady3D/results/*_outlet_confirmation.json')
+          assert len(rows)==1
+          r=json.load(open(rows[0]));assert r['hydraulicConverged']
+          x=r['conservative-supg']
+          assert x['massError']<2e-6 and x['gradientRelativeL2']<.01 and x['energyError']<.001 and x['minimumRise_K']>=-.001,x
+          PY

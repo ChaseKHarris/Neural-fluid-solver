@@ -143,6 +143,7 @@ class IncompressibleSolver:
             # Mixed pressure is independently inf-sup controlled; use the
             # unstabilized Galerkin saddle point, not equal-order PSPG.
             tau=np.zeros_like(tau);test=N
+            P=f.pressureProlongation()
         diffusion=f.diffusion(nu)
         if self.settings.skewConvection:
             C=f.bilinear(N,adv)
@@ -174,16 +175,24 @@ class IncompressibleSolver:
                 if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
                 if strong:v=v+f.bilinear(tau[...,None]*adv,viscous(i,j))
                 row.append(v+base if i==j else v)
-            row.append(-f.bilinear(G[...,i],N)+f.bilinear(tau[...,None]*adv,G[...,i])); blocks.append(row)
+            grad=-f.bilinear(G[...,i],N)
+            row.append(grad@P if mixed else grad+f.bilinear(tau[...,None]*adv,G[...,i]))
+            blocks.append(row)
         prow=[]
         for j in range(d):
-            v=f.bilinear(N,G[...,j])+f.bilinear(tau[...,None]*G[...,j],op)
+            v=f.bilinear(N,G[...,j])
+            if not mixed:v=v+f.bilinear(tau[...,None]*G[...,j],op)
             if strong:
                 for i in range(d):v=v+f.bilinear(tau[...,None]*G[...,i],viscous(i,j))
-            prow.append(v)
-        blocks.append(prow+[f.diffusion(tau)]); A=bmat(blocks,format='csr')
+            prow.append(P.T@v if mixed else v)
+        if mixed:
+            from scipy.sparse import csr_matrix
+            pressureBlock=csr_matrix((P.shape[1],P.shape[1]))
+        else:pressureBlock=f.diffusion(tau)
+        blocks.append(prow+[pressureBlock]); A=bmat(blocks,format='csr')
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
-        b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))]); ids,v=self.bc.fixed('velocity',time)
+        pressureLoad=np.zeros(P.shape[1]) if mixed else sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))
+        b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[pressureLoad]); ids,v=self.bc.fixed('velocity',time)
         fixed=np.concatenate([ids+i*n for i in range(d)]); vals=v.T.ravel() if len(ids) else np.empty(0)
         if self.bc.closed:
             prescribed=np.zeros((n,d)); prescribed[ids]=v; flux=self.bc.flux(prescribed); scale=sum(np.linalg.norm(A) for _,_,rules in self.bc.patches for _,_,_,A in rules)*max(np.linalg.norm(prescribed,axis=1).max(),1e-15)
@@ -192,11 +201,7 @@ class IncompressibleSolver:
         if self.progress is not None:
             self.progress.emit('momentum/pressure', 'assembly seconds', perf_counter()-assemblyStart)
         if mixed:
-            from scipy.sparse import block_diag, eye
-            P=f.pressureProlongation()
             if self.bc.closed and (P[0,0]!=1 or P[0].nnz!=1):raise ValueError('Mixed pressure gauge requires corner node zero')
-            prolong=block_diag((eye(d*n,format='csr'),P),format='csr')
-            A=prolong.T@A@prolong; b=prolong.T@b
         x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum')
         p=P@x[d*n:] if mixed else x[d*n:]
         return x[:d*n].reshape(d,n).T,p*self.liquid.density

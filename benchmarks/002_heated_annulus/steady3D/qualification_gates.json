@@ -1,0 +1,525 @@
+{
+  "individualGates": [
+    {
+      "run": "coupled_n8_r16_z20_mixed_ci",
+      "ciJobId": 153117835971,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r16_z20_mixed_ci",
+      "ciJobId": 153117835971,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153117836280,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153117836280,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r16_z16_mixed_ci",
+      "ciJobId": 153117836282,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r16_z16_mixed_ci",
+      "ciJobId": 153117836282,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153117836371,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153117836371,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153118315670,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153118315670,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153118316137,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_ci",
+      "ciJobId": 153118316137,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r16_z24_mixed_ci",
+      "ciJobId": 153118316177,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r16_z24_mixed_ci",
+      "ciJobId": 153118316177,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "coupled_n8_r16_z20_mixed_ci",
+      "ciJobId": 153118316186,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r16_z20_mixed_ci",
+      "ciJobId": 153118316186,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_both_ends",
+      "ciJobId": null,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_both_ends",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_graded",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r12_z16_mixed_graded",
+      "ciJobId": null,
+      "scheme": "galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r8_z8_mixed",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r8_z8_mixed",
+      "ciJobId": null,
+      "scheme": "galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r8_z8_mixed_gd01",
+      "ciJobId": null,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "coupled_n8_r8_z8_mixed_gd01",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": false,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r12_z16_mixed_graded",
+      "ciJobId": null,
+      "scheme": "conservative-supg",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r12_z16_mixed_graded",
+      "ciJobId": null,
+      "scheme": "galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": true,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r8_z8_mixed",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r8_z8_mixed",
+      "ciJobId": null,
+      "scheme": "galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    },
+    {
+      "run": "developed-traction_n8_r8_z8_mixed_assemblycheck",
+      "ciJobId": null,
+      "scheme": "conservative-galerkin",
+      "gates": {
+        "solved": true,
+        "mass": true,
+        "gradient": false,
+        "energy": true,
+        "undershoot": false,
+        "scalarResidual": true,
+        "nonlinear": true,
+        "linear": true,
+        "pressure": true,
+        "velocity": true,
+        "peak": true,
+        "mean": true,
+        "bulk": true
+      }
+    }
+  ],
+  "independentRefinement": [
+    {
+      "a": "developed-traction_n8_r16_z16_mixed_ci",
+      "b": "developed-traction_n8_r16_z24_mixed_ci",
+      "aJobId": 153117836282,
+      "bJobId": 153118316177,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.00021562672968666874,
+        "wallMeanRise_K": 9.661827670059964e-05,
+        "bulkRise_K": 3.95202042868803e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z16_mixed_ci",
+      "b": "developed-traction_n8_r16_z24_mixed_ci",
+      "aJobId": 153117836282,
+      "bJobId": 153118316177,
+      "scheme": "conservative-galerkin",
+      "relativeChanges": {
+        "peakWallRise_K": 5.5590978501607324e-05,
+        "wallMeanRise_K": 2.8635684572453357e-06,
+        "bulkRise_K": 5.984796225488864e-06
+      },
+      "passed": true
+    },
+    {
+      "a": "developed-traction_n8_r16_z16_mixed_ci",
+      "b": "developed-traction_n8_r12_z16_mixed_graded",
+      "aJobId": 153117836282,
+      "bJobId": null,
+      "scheme": "conservative-supg",
+      "relativeChanges": {
+        "peakWallRise_K": 0.0010501185332066898,
+        "wallMeanRise_K": 0.0015125293204116819,
+        "bulkRise_K": 2.752827492624732e-06
+      },
+      "passed": true
+    }
+  ]
+}
