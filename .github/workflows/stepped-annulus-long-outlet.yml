@@ -1,0 +1,97 @@
+name: Long-outlet stepped annulus convergence
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-long-outlet.yml'
+      - 'benchmarks/003_stepped_annulus/steadyVerification/**'
+      - 'src/numericalResearch/**'
+  workflow_dispatch:
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py tests/testRotationalOrbit.py
+      - run: python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 2 --nr 24 --nz 40 --outlet-extension .0508 --tag _seed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: long-seed
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/2d_r24_z40_t8_seed.npz
+  refine:
+    needs: seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - {name: 2d-r32-z40, args: '--dim 2 --nr 32 --nz 40'}
+          - {name: 2d-r48-z40, args: '--dim 2 --nr 48 --nz 40'}
+          - {name: 2d-r32-z64, args: '--dim 2 --nr 32 --nz 64'}
+          - {name: 2d-r48-z64, args: '--dim 2 --nr 48 --nz 64'}
+          - {name: 2d-r64-z64, args: '--dim 2 --nr 64 --nz 64'}
+          - {name: 2d-r48-z80, args: '--dim 2 --nr 48 --nz 80'}
+          - {name: 2d-corner3, args: '--dim 2 --nr 48 --nz 64 --corner-layers 3'}
+          - {name: 2d-corner5, args: '--dim 2 --nr 48 --nz 64 --corner-layers 5'}
+          - {name: 3d-full-lu, args: '--dim 3 --nr 4 --nz 6 --nt 8 --method lu --radial-stretch 2.5 --axial-stretch 2.5'}
+          - {name: 3d-full-orbit, args: '--dim 3 --nr 8 --nz 12 --nt 8 --method orbit --radial-stretch 2.5 --axial-stretch 2.5'}
+          - {name: 3d-sector-check, args: '--dim 3 --nr 8 --nz 12 --nt 8 --method sector --radial-stretch 2.5 --axial-stretch 2.5'}
+          - {name: 3d-r16-z24, args: '--dim 3 --nr 16 --nz 24 --nt 8 --method sector'}
+          - {name: 3d-r24-z40, args: '--dim 3 --nr 24 --nz 40 --nt 8 --method sector'}
+          - {name: 3d-r32-z40, args: '--dim 3 --nr 32 --nz 40 --nt 8 --method sector'}
+          - {name: 3d-r24-z64, args: '--dim 3 --nr 24 --nz 64 --nt 8 --method sector'}
+          - {name: 3d-r32-z64, args: '--dim 3 --nr 32 --nz 64 --nt 8 --method sector'}
+          - {name: 3d-theta12, args: '--dim 3 --nr 32 --nz 64 --nt 12 --method sector'}
+          - {name: 3d-theta16, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector'}
+          - {name: 3d-corner3, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector --corner-layers 3'}
+          - {name: 3d-fine, args: '--dim 3 --nr 48 --nz 64 --nt 16 --method sector --corner-layers 3'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: long-seed
+          path: seed
+      - run: python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial seed/2d_r24_z40_t8_seed.npz ${{ matrix.args }} --tag _${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_${{ matrix.name }}*
+  assessment:
+    needs: refine
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev]'
+      - uses: actions/download-artifact@v4
+        with:
+          path: collected
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/assessLong.py collected
+      - run: cat collected/LONG_ASSESSMENT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-assessment
+          path: |
+            collected/LONG_ASSESSMENT.md
+            collected/long_convergence.png
+      - run: |
+          grep -q 'QUALIFIED: YES' collected/LONG_ASSESSMENT.md

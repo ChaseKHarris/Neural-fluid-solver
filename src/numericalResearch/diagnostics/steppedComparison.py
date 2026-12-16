@@ -6,10 +6,10 @@ from ..execution import ExecutionSettings
 from ..solvers.steadyAxisymmetricStep import AxisymmetricStep
 from ..solvers.steadyAnnularEnergy import _basis
 
-def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch):
+def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False):
     ref=AxisymmetricStep(two['r'],two['z'],a,c,b,z0,z1)
     if not np.allclose(ref.points,two['points']):raise ValueError('2D reference topology mismatch')
-    mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch)
+    mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector)
     if not np.allclose(mesh.points,three['points']):raise ValueError('3D topology mismatch')
     f=QuadraticFlowElements(mesh,ExecutionSettings('csr'))
     xyz=f.at(mesh.points);r=np.linalg.norm(xyz[...,:2],axis=-1);z=xyz[...,2]

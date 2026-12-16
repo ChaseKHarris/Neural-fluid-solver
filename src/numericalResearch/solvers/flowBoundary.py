@@ -43,7 +43,12 @@ class FlowBoundaries:
             facets=fe.mesh.surface(name).facets; faces=fe.topology.faceIds(facets,boundaryOnly=True)
             if len(np.unique(faces))!=len(faces) or seen.intersection(faces): raise ValueError('Duplicate boundary face')
             seen.update(faces); self.patches.append((bc,np.unique(facets),[r for f in faces for r in fe.faceRule(f)]))
-        if seen!=set(fe.topology.boundaryIds): raise ValueError('Every boundary face must be assigned exactly once')
+        # Explicitly paired rotational seams have no physical boundary load:
+        # their opposite flux terms cancel after cyclic DOF identification.
+        periodic=set()
+        for name in getattr(fe.mesh,'periodicSurfaceNames',()):
+            periodic.update(fe.topology.faceIds(fe.mesh.surface(name).facets,boundaryOnly=True))
+        if seen & periodic or seen|periodic!=set(fe.topology.boundaryIds): raise ValueError('Every physical boundary face must be assigned exactly once')
         self.closed=all(bc.pressure is None or not len(ids) for bc,ids,_ in self.patches)
         self.wallNodes=np.unique(np.concatenate([ids for bc,ids,_ in self.patches if bc.wall],dtype=int)) if any(bc.wall for bc,_,_ in self.patches) else np.empty(0,int)
 

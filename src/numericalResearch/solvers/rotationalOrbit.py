@@ -1,0 +1,61 @@
+"""Optional exact rotational-orbit linear accelerator for axisymmetric verification.
+
+The full Cartesian FE operator is assembled and boundary-eliminated before
+projection. All full-system residuals are checked; no approximate solution
+is accepted. This symmetric-subspace accelerator is not a general helical
+solver or a test for symmetry-breaking branches.
+"""
+import numpy as np
+from scipy.sparse import coo_matrix,block_diag
+from scipy.sparse.linalg import splu
+from time import perf_counter
+
+class RotationalOrbitReducer:
+    supportsInexact=True
+
+    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False):
+        self.points=np.asarray(points);self.n=len(points);self.tol=relativeTolerance;self.sector=sector
+        if sectors<2:raise ValueError('At least two rotational sectors')
+        r=np.linalg.norm(points[:,:2],axis=1);theta=np.arctan2(points[:,1],points[:,0]);period=2*np.pi/sectors
+        angle=np.mod(theta,period)
+        angle[np.isclose(angle,period,atol=1e-8,rtol=0)|np.isclose(angle,0.,atol=1e-8,rtol=0)]=0.
+        keys=np.column_stack((np.round(r,11),np.round(points[:,2],11),np.round(angle,8)))
+        _,index,counts=np.unique(keys,axis=0,return_inverse=True,return_counts=True)
+        if not np.all(np.isin(counts,[1,2]) if sector else counts==sectors):raise ValueError(f'Nonuniform rotational orbits: {np.unique(counts)}')
+        n=len(points);m=len(counts);ids=np.arange(n);co=np.cos(theta);si=np.sin(theta)
+        self.scalar=coo_matrix((np.ones(n),(ids,index)),shape=(n,m)).tocsr()
+        velocity=coo_matrix((np.r_[co,-si,si,co,np.ones(n)],(np.r_[ids,ids,ids+n,ids+n,ids+2*n],np.r_[index,index+m,index,index+m,index+2*m])),shape=(3*n,3*m)).tocsr()
+        P=pressureProlongation.tocsr()
+        corner=np.full(P.shape[1],-1,int)
+        mask=np.diff(P.indptr)==1
+        corner[P.indices[P.indptr[:-1][mask]]]=np.flatnonzero(mask)
+        if (corner<0).any():raise ValueError('Pressure corners missing')
+        _,pi,pc=np.unique(index[corner],return_inverse=True,return_counts=True)
+        if not np.all(np.isin(pc,[1,2]) if sector else pc==sectors):raise ValueError('Incomplete pressure orbits')
+        pressure=coo_matrix((np.ones(len(pi)),(np.arange(len(pi)),pi)),shape=(len(pi),len(pc))).tocsr()
+        self.momentum=block_diag((velocity,pressure),format='csr')
+        self.statistics={}
+
+    def projectInitial(self,field,x,fixed,values):
+        x=x.copy();x[fixed]=values;return x
+
+    def solve(self,A,b,fixed,values,rtol,*,progress=None,stage='linear',field,inexact=False):
+        begin=perf_counter();x=np.zeros(len(b));x[fixed]=values
+        free=np.ones(len(b),bool);free[fixed]=False
+        Q=self.momentum if field=='momentum' else self.scalar
+        if Q.shape[0]!=len(b):raise ValueError('Rotational projection dimension mismatch')
+        A=A.tocsr();B=A[free][:,free].tocsr();rhs=(b-A@x)[free]
+        R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
+        if not len(active):return x
+        reduced=(R.T@B@R).tocsc();rr=R.T@rhs
+        solution=splu(reduced).solve(rr);v=R@solution
+        raw=B@v-rhs
+        # In a one-sector assembly the seam has cancelling reactions, so
+        # check the complete cyclic system residual (not one seam reaction).
+        residual=float(np.linalg.norm(R.T@raw if self.sector else raw)/max(np.linalg.norm(rr if self.sector else rhs),1e-30))
+        stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector))
+        stat['solves']+=1;stat['maximumStrictResidual']=max(stat['maximumStrictResidual'],residual);stat['seconds']+=perf_counter()-begin
+        if not np.isfinite(residual) or residual>min(rtol,self.tol):
+            raise RuntimeError(f'Rotational lift failed full-system residual gate: {residual:.3e}')
+        if progress:progress.emit(stage,'cyclic projected residual' if self.sector else 'full rotational lift residual',residual)
+        x[free]=v;return x

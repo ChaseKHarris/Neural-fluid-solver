@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.sparse.linalg import spsolve
 
-def steadyEnergy(solver, velocity, *, scheme='galerkin'):
+def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
     """Solve temperature excess with physical diffusion, optional existing SUPG.
 
     Requires a uniform prescribed inlet temperature. Velocity is a supplied
@@ -36,15 +36,21 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin'):
             # Sum of streamline tests is zero, preserving global balance.
             div=np.trace(f.grad(velocity),axis1=-2,axis2=-1)
             op=adv+div[...,None]*f.shape
-            if hasattr(f,'ensureHessian'):
+            if hasattr(f,'ensureLaplacian'):
+                op=op-diff[...,None]*f.ensureLaplacian()
+            elif hasattr(f,'ensureHessian'):
                 op=op-diff[...,None]*np.trace(f.ensureHessian(),axis1=-2,axis2=-1)
             tau=getattr(f,'metricTau',f.tau)(f.at(velocity),diff,0.,solver.settings.stabilization)
             A=A+f.bilinear(tau[...,None]*adv,op)
     else:A=f.bilinear(test,adv)+f.diffusion(diff)
     free=np.ones(f.n,bool);free[i]=False;T=np.zeros(f.n)
-    T[free]=spsolve(A[free][:,free].tocsc(),q[free])
+    if linearReducer is None:T[free]=spsolve(A[free][:,free].tocsc(),q[free])
+    else:T=linearReducer.solve(A,q,i,np.zeros(len(i)),solver.settings.linearTolerance,field="temperature")
     e=A@T-q
-    relative=float(np.linalg.norm(e[free])/max(np.linalg.norm(q[free]),1e-30))
+    if linearReducer is not None and getattr(linearReducer,"sector",False):
+        R=linearReducer.scalar[free]
+        relative=float(np.linalg.norm(R.T@e[free])/max(np.linalg.norm(R.T@q[free]),1e-30))
+    else:relative=float(np.linalg.norm(e[free])/max(np.linalg.norm(q[free]),1e-30))
     if not np.isfinite(T).all() or not np.isfinite(relative) or relative>solver.settings.linearTolerance:
         raise RuntimeError(f'Steady energy residual failure: {relative:.3e}')
     return T+v[0],dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*solver.liquid.density*solver.liquid.specificHeat)

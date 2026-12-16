@@ -1,12 +1,5 @@
 name: Stepped annulus steady 2D and 3D qualification
 on:
-  push:
-    branches: [research/stepped-annulus-verification]
-    paths:
-      - '.github/workflows/stepped-annulus-verification.yml'
-      - 'src/numericalResearch/**'
-      - 'benchmarks/003_stepped_annulus/steadyVerification/**'
-      - 'tests/testQuadraticStep.py'
   workflow_dispatch:
 env:
   OPENBLAS_NUM_THREADS: '1'

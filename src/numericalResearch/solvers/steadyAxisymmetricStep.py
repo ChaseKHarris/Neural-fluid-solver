@@ -74,7 +74,7 @@ class AxisymmetricStep:
         weights=np.array([np.outer([(1-s)/2,(1+s)/2],[(1-t)/2,(1+t)/2]).ravel() for s in [-1,0,1] for t in [-1,0,1]])
         v=p[self.pc]@weights.T;np.add.at(accum,self.cells.ravel(),v.ravel());np.add.at(cnt,self.cells.ravel(),1.)
         return accum/cnt
-    def solve(self,*,nu,alpha,rho,cp,k,heat,Tin,inlet,shear,tol=2e-5,maxIterations=100):
+    def solve(self,*,nu,alpha,rho,cp,k,heat,Tin,inlet,shear,tol=2e-5,maxIterations=100,initial=None):
         N,G,W=self.N,self.G,self.W;rr=self.X[...,0];D=[G[...,0]+N/rr[...,None],G[...,1]]
         B=[self.pmat(d) for d in D];base=nu*(self.mat(G[...,0],G[...,0])+self.mat(G[...,1],G[...,1]))
         visc=[[nu*self.mat(G[...,j],G[...,i]) for j in range(2)] for i in range(2)]
@@ -108,6 +108,12 @@ class AxisymmetricStep:
         # Continue the advective term from Stokes to its full physical value.
         # Intermediate problems are only nonlinear initializers, never results.
         fraction=0.;increment=.1;iterations=0;lin=0.;history=[]
+        if initial is not None:
+            sol=np.r_[initial['velocity'].T.ravel(),initial['pressure'][self.pids]/rho]
+            sol[fixed]=bc
+            # Solve the full physical problem directly; if Newton fails,
+            # return to the same continuation approach.
+            fraction=.99;increment=.01
         while fraction<1.-1e-12:
             target=min(1.,fraction+increment);trialSol=sol.copy()
             for it in range(1,maxIterations+1):

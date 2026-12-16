@@ -38,7 +38,7 @@ class QuadraticTopology:
 class QuadraticSweepMesh:
     cellType="quadraticSweep"
     geometryFingerprint=None
-    def __init__(self,section,elementZ,*,active=None):
+    def __init__(self,section,elementZ,*,active=None,periodicAngle=None):
         self.section={k:np.asarray(v).copy() for k,v in section.items()}
         self.elementZ=np.asarray(elementZ,float).copy()
         if (len(section["quads"]) and np.min(certifyQ8(section["points"],section["quads"]))<=0) or (len(section["tri"]) and np.min(certifyT6(section["points"],section["tri"]))<=0):
@@ -64,6 +64,8 @@ class QuadraticSweepMesh:
         self.points=self.points[used];self.cells=remap[self.cells]
         self.hex24=remap[self.hex24];self.wedge18=remap[self.wedge18]
         self.activeStep=active is not None
+        self.periodicAngle=periodicAngle
+        self.periodicSurfaceNames=("cyclicStart","cyclicEnd") if periodicAngle is not None else ()
         self._topology,self._surfaces=self._buildTopology()
         if self._topology.componentCount!=1:raise ValueError("Disconnected volume")
 
@@ -93,7 +95,17 @@ class QuadraticSweepMesh:
             if k not in tags:
                 if not self.activeStep:raise ValueError("Unmatched exterior face")
                 tags[k]="stepShoulders" if topo.local[k]<2 else "stepWall"
+                if self.periodicAngle is not None and topo.local[k]>=2:
+                    xy=self.points[topo.faces[k],:2];angle=np.arctan2(xy[:,1],xy[:,0])
+                    if np.max(abs(angle))<1e-9:tags[k]="cyclicStart"
+                    elif np.max(abs(angle-self.periodicAngle))<1e-9:tags[k]="cyclicEnd"
             patches.setdefault(tags[k],[]).append(topo.faces[k])
+        if self.periodicSurfaceNames:
+            first,last=(np.asarray(patches[k]) for k in self.periodicSurfaceNames)
+            if len(first)!=len(last):raise ValueError("Unequal cyclic face counts")
+            def rz(f):
+                p=self.points[np.unique(f)];return np.array(sorted(map(tuple,np.round(np.column_stack((np.linalg.norm(p[:,:2],axis=1),p[:,2])),12))))
+            if not np.array_equal(rz(first),rz(last)):raise ValueError("Cyclic faces do not match")
         return topo,{k:np.asarray(v) for k,v in patches.items()}
 
     @property

@@ -14,12 +14,43 @@ def partition(ends,counts,stretch=2.5):
         chunks.append((a+(b-a)*f)[:-1])
     return np.r_[np.concatenate(chunks),ends[-1]]
 
-def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True):
+def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25):
+    """Exact radial/shoulder partitions; optional downstream near-step grading.
+    
+    Partition each geometric gap independently. Tanh grading creates paired
+    wall-normal inflation zones with progressively increasing core spacing.
+    Splitting the long outlet gives an independent near-shoulder axial layer.
+    """
+    rs=stretch if radialStretch is None else radialStretch
+    zs=stretch if axialStretch is None else axialStretch
+    r=partition([a,c,b],[nr,nr],rs)
+    if downstreamSplit is None:
+        z=partition([0,z0,z1,length],[nz,max(2,nz//2),nz],zs)
+    else:
+        split=z1+downstreamSplit
+        if not z1<split<length:raise ValueError("Invalid downstream split")
+        z=partition([0,z0,z1,split,length],[nz,max(2,nz//2),nz,max(2,nz//2)],zs)
+    # Insert nested geometric layers only beside the step discontinuity.
+    # The global tensor grid still has conforming constant-z planes.
+    def cornerRefine(edges,locations):
+        extra=[]
+        for loc in locations:
+            j=int(np.argmin(abs(edges-loc)))
+            if not np.isclose(edges[j],loc,atol=1e-12):raise ValueError("Corner must be a partition edge")
+            for k in (j-1,j+1):
+                if 0<=k<len(edges):
+                    extra.extend(loc+(edges[k]-loc)*cornerRatio**np.arange(1,cornerLayers+1))
+        return np.sort(np.r_[edges,extra])
+    if cornerLayers:
+        if not 0<cornerRatio<1:raise ValueError("Invalid corner ratio")
+        r=cornerRefine(r,[c]);z=cornerRefine(z,[z0,z1])
+    return r,z
+
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False):
     """nr per radial partition, nz per upstream/downstream; half nz on collar.
     Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
     """
-    r=partition([a,c,b],[nr,nr],stretch)
-    z=partition([0,z0,z1,length],[nz,max(2,nz//2),nz],stretch)
+    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio)
     s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
     if mixed:
         # Split a central radial band into conforming T6 pairs; use the Q8
@@ -39,6 +70,10 @@ def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True):
         if not len(tri):raise ValueError("Mixed section had no certified T6 split")
     def active(corners,zz):
         lo=np.linalg.norm(corners,axis=-1).min(axis=1)
-        return ~(((zz>z0)&(zz<z1))[:,None] & (lo<c-1e-12)[None,:])
-    m=QuadraticSweepMesh(s,z,active=active)
+        keep=~(((zz>z0)&(zz<z1))[:,None] & (lo<c-1e-12)[None,:])
+        if sector:
+            centers=corners.mean(axis=1);angle=np.mod(np.arctan2(centers[:,1],centers[:,0]),2*np.pi)
+            keep=keep&(angle[None,:]<2*np.pi/nt)
+        return keep
+    m=QuadraticSweepMesh(s,z,active=active,periodicAngle=2*np.pi/nt if sector else None)
     return m,r,z
