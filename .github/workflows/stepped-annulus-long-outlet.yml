@@ -85,4 +85,5 @@ jobs:
           path: |
             collected/LONG_ASSESSMENT.md
             collected/long_convergence.png
-      - run: grep -q 'QUALIFIED: YES' collected/LONG_ASSESSMENT.md
+      - run: |
+          grep -q 'QUALIFIED: YES' collected/LONG_ASSESSMENT.md
