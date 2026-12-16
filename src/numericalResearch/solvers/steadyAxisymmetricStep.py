@@ -5,7 +5,7 @@ No 3D assembly, azimuthal periodic solver, analytic interior field or time march
 """
 import numpy as np
 from scipy.sparse import coo_matrix,bmat,csr_matrix
-from scipy.sparse.linalg import splu
+from .sparseDirect import equilibratedSolve
 from .steadyAnnularEnergy import _basis
 
 class AxisymmetricStep:
@@ -74,7 +74,7 @@ class AxisymmetricStep:
         weights=np.array([np.outer([(1-s)/2,(1+s)/2],[(1-t)/2,(1+t)/2]).ravel() for s in [-1,0,1] for t in [-1,0,1]])
         v=p[self.pc]@weights.T;np.add.at(accum,self.cells.ravel(),v.ravel());np.add.at(cnt,self.cells.ravel(),1.)
         return accum/cnt
-    def solve(self,*,nu,alpha,rho,cp,k,heat,Tin,inlet,shear,tol=2e-5,maxIterations=100,initial=None):
+    def solve(self,*,nu,alpha,rho,cp,k,heat,Tin,inlet,shear,tol=2e-5,maxIterations=100,initial=None,checkpoint=None):
         N,G,W=self.N,self.G,self.W;rr=self.X[...,0];D=[G[...,0]+N/rr[...,None],G[...,1]]
         B=[self.pmat(d) for d in D];base=nu*(self.mat(G[...,0],G[...,0])+self.mat(G[...,1],G[...,1]))
         visc=[[nu*self.mat(G[...,j],G[...,i]) for j in range(2)] for i in range(2)]
@@ -103,7 +103,9 @@ class AxisymmetricStep:
         # Residual scaled by the initial free-row residual; physical equations
         # unchanged. A Stokes initial solve avoids a discontinuous velocity guess.
         S=operator(np.zeros_like(u));rhs=rhs0[free]-S[free][:,fixed]@bc
-        sol[free]=splu(S[free][:,free].tocsc()).solve(rhs)
+        if initial is None:
+            sol[free]=equilibratedSolve(S[free][:,free].tocsc(),rhs)
+        del S
         scale=max(np.linalg.norm(rhs),1e-30)
         # Continue the advective term from Stokes to its full physical value.
         # Intermediate problems are only nonlinear initializers, never results.
@@ -122,23 +124,27 @@ class AxisymmetricStep:
                 if err<1e-9:break
                 grad=self.grad(u)
                 J=target*bmat([[self.mat(N,grad[...,i,j,None]*N) for j in range(2)]+[csr_matrix((self.n,self.np))] for i in range(2)]+[[csr_matrix((self.np,self.n)),csr_matrix((self.np,self.n)),csr_matrix((self.np,self.np))]],format='csr')+A
-                sub=J[free][:,free].tocsc();delta=splu(sub).solve(-res)
+                sub=J[free][:,free].tocsc();delta=equilibratedSolve(sub,-res)
                 lin=np.linalg.norm(sub@delta+res)/max(np.linalg.norm(res),1e-30)
-                if not np.isfinite(lin) or lin>1e-9:break
+                if not np.isfinite(lin) or lin>1e-9:
+                    print('2D Newton linear gate',target,it,err,lin,flush=True);break
                 for step in (1.,.5,.25,.125,.0625,.03125,.015625,.0078125):
                     trial=trialSol.copy();trial[free]+=step*delta
                     v=trial[:2*self.n].reshape(2,self.n).T
                     rr0=(operator(v,target)@trial-rhs0)[free]
                     if np.linalg.norm(rr0)<np.linalg.norm(res):trialSol=trial;break
-                else:break
+                else:
+                    print('2D Newton line search stalled',target,it,err,lin,flush=True);break
                 iterations+=1
             if err<1e-9:
                 sol=trialSol;fraction=target;history.append((fraction,it,float(err)))
                 print("2D continuation",fraction,it,err,flush=True)
+                if checkpoint is not None:checkpoint(sol,fraction,err)
                 increment=min(.25,increment*1.5)
             else:
                 increment*=.5
-                if increment<1e-4:break
+                print('2D continuation backtrack',fraction,target,it,err,lin,increment,flush=True)
+                if increment<1e-6:break
         if fraction<1.-1e-12:
             # Pseudo-transient recovery on the original full-advection residual.
             # Mass regularizes Newton updates only; the final residual is steady.
@@ -154,9 +160,10 @@ class AxisymmetricStep:
                 if err<1e-9:break
                 grad=self.grad(u)
                 J=bmat([[self.mat(N,grad[...,i,j,None]*N) for j in range(2)]+[csr_matrix((self.n,self.np))] for i in range(2)]+[[csr_matrix((self.np,self.n)),csr_matrix((self.np,self.n)),csr_matrix((self.np,self.np))]],format='csr')+A
-                sub=(J[free][:,free]+M/dt).tocsc();delta=splu(sub).solve(-res)
+                sub=(J[free][:,free]+M/dt).tocsc();delta=equilibratedSolve(sub,-res)
                 lin=np.linalg.norm(sub@delta+res)/max(np.linalg.norm(res),1e-30)
                 if not np.isfinite(lin) or lin>1e-9:
+                    print('2D recovery linear gate',recovery,err,lin,dt,flush=True)
                     dt=max(1e-6,dt*.2);continue
                 trial=sol.copy();trial[free]+=delta
                 v=trial[:2*self.n].reshape(2,self.n).T
@@ -164,10 +171,15 @@ class AxisymmetricStep:
                 if np.isfinite(new) and new<max(2*err,1e-9):
                     sol=trial;iterations+=1;dt=np.clip(dt*err/max(new,1e-15)*1.05,1e-6,1e3)
                 else:dt=max(1e-6,dt*.25)
-                if recovery%20==0:print("2D pseudo-transient recovery",recovery,err,dt,flush=True)
+                if recovery%10==0:
+                    print('2D pseudo-transient recovery',recovery,err,dt,lin,flush=True)
+                    if checkpoint is not None:checkpoint(sol,1.,float(np.linalg.norm((operator(sol[:2*self.n].reshape(2,self.n).T)@sol-rhs0)[free])/scale))
             else:raise RuntimeError(f"2D steady continuation stalled at {fraction:.6f}; full residual {err:.3e}")
             history.append((1.,recovery,float(err)))
         u=sol[:2*self.n].reshape(2,self.n).T;p=sol[2*self.n:]
+        err=float(np.linalg.norm((operator(u)@sol-rhs0)[free])/scale)
+        if not np.isfinite(err) or err>=1e-9:raise RuntimeError(f'2D final full steady residual {err:.3e}')
+        if checkpoint is not None:checkpoint(sol,1.,err)
         uv=self.at(u);adv=np.einsum('eqai,eqi->eqa',G,uv)
         div=np.trace(self.grad(u),axis1=-2,axis2=-1)+uv[...,0]/rr
         lap=self.H+G[...,0]/rr[...,None]
@@ -179,7 +191,7 @@ class AxisymmetricStep:
                 flux=(n@u[ids])@area;br.extend(np.repeat(ids,9));bc2.extend(np.tile(ids,9));bv.extend((flux*np.outer(n,n)).ravel())
         A+=coo_matrix((bv,(br,bc2)),shape=(self.n,self.n)).tocsr()
         freeT=np.ones(self.n,bool);freeT[inids]=False;T=np.zeros(self.n)
-        T[freeT]=splu(A[freeT][:,freeT].tocsc()).solve(q[freeT])
+        T[freeT]=equilibratedSolve(A[freeT][:,freeT].tocsc(),q[freeT])
         residual=A@T-q;tr=float(np.linalg.norm(residual[freeT])/np.linalg.norm(q[freeT]))
-        if tr>1e-9:raise RuntimeError("2D energy residual")
+        if not np.isfinite(tr) or tr>1e-9:raise RuntimeError(f'2D energy residual {tr:.3e}')
         return u,p*rho,T,dict(iterations=iterations,continuationHistory=history,nonlinearUpdate=float(err),linearResidual=float(lin),thermalResidual=tr,inletReactionHeat_W=-float(residual[inids].sum())*rho*cp)

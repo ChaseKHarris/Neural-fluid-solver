@@ -167,3 +167,17 @@ The earlier scientific test subset passed; the general CI at 51bd2c4 reported 22
 ## Reference-first checkpoint
 
 The actual run 49910344515 completed the 2D r48/z80/c6 candidate, passing every physical criterion. Independent quadrature comparison of the saved fields, however, measures 1.54347% axial temperature-field difference. The active benchmark now retains the 1% field gate and performs additional axial, radial and corner refinement before launching full 360° meshes. See [checkpoint data and figures](referenceCheckpoint/axisymmetric_assessment.json) and [active README](../README.md). Fine cyclic sector corner-six attempts failed the strict internal reduced-LU residual; they do not constitute full-volume verification. Equilibrated direct LU and defect correction are added to the orbit accelerator without changing its original full-system residual acceptance criterion.
+
+
+## 2026-12-16: fine-axisymmetric timeout and recovery campaign
+
+[Run 49912268154](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49912268154) passed targeted tests but all four axisymmetric jobs reached the configured 45-minute limit during nonlinear continuation/recovery. No final NPZ or JSON was produced; the assessment correctly failed because artifacts were missing, and full-volume jobs were skipped. The last logged scaled original steady momentum residuals were:
+
+| Mesh | Recovery iteration | Residual | Observation |
+|---|---:|---:|---|
+| r64/z96/c6 | 40 | 1.94506e−6 | timeout |
+| r48/z120/c6 | 40 | 8.34450e−6 | fraction 0.995 had converged to 3.32906e−11, but full problem did not |
+| r64/z120/c6 | 20 | 9.62536e−7 | timeout |
+| r64/z120/c5 | 60 | 9.68692e−6 | fraction 0.995 had converged to 2.00969e−11, but full problem did not |
+
+These are unqualified intermediate solver iterates, not final results. The next run uses the same meshes, boundary data, governing equations and exact original steady residual and physical criteria. Direct sparse Newton/energy solves now use row/column equilibration and iterative defect correction (shared with the rotational accelerator), which targets conditioning across the highly graded sharp-corner mesh. Backtracking diagnostics distinguish linear-gate and nonlinear line-search failure. A supplied initializer bypasses the unnecessary Stokes factorization but preserves the Stokes-based residual normalization. Smaller continuation increments are permitted, with no change to the final full-advection residual criterion; an explicit final unscaled-equation check remains mandatory. A 150-minute job allowance, memory/timing logs, and atomic, explicitly unqualified momentum restart NPZs protect against losing all work at timeout. A restart has no solved temperature and cannot be used as a verified benchmark result. The local small steady cold/warm-start regression and the original-equation sparse scaling regression executed successfully; the fine-grid behavior is not yet known. No geometry, physics, or qualification gates have been relaxed.

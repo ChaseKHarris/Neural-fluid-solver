@@ -58,8 +58,17 @@ def run(args):
             m=AxisymmetricStep(r,z,a,c,b,z0,z1)
             flow=-sum((N@velocity(m.points[ids,0]))*A[1] for ids,pi,N,G,P,x,A,tag in m.faceRules() if tag=='inlet');scale=Q/flow
             row.update(nodes=m.n,cells=len(m.cells),pressureNodes=m.np,setup_s=time.perf_counter()-start)
+            row["status"]="mesh-built"
+            (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float))
+            print("2D MESH CHECKPOINT",row,flush=True)
+            def checkpoint(sol,fraction,residual):
+                # Momentum initializer only. Never used by the verification gate.
+                restart=O/(name+'_restart.npz')
+                temporary=O/(name+'_restart.tmp.npz')
+                np.savez_compressed(temporary,points=m.points,cells=m.cells,velocity=sol[:2*m.n].reshape(2,m.n).T,pressure=m.pressureNodes(sol[2*m.n:]*rho),temperature=np.zeros(m.n),r=r,z=z,fraction=fraction,scaledResidual=residual,qualified=False)
+                temporary.replace(restart)
             t=time.perf_counter()
-            u,p,T,d=m.solve(nu=mu/rho,alpha=k/(rho*cp),rho=rho,cp=cp,k=k,heat=q,Tin=Tin,inlet=lambda r:scale*velocity(r),shear=shear,initial=interpolateStep(prior,m.points) if prior is not None else None)
+            u,p,T,d=m.solve(nu=mu/rho,alpha=k/(rho*cp),rho=rho,cp=cp,k=k,heat=q,Tin=Tin,inlet=lambda r:scale*velocity(r),shear=shear,initial=interpolateStep(prior,m.points) if prior is not None else None,checkpoint=checkpoint)
             row.update(d,solve_s=time.perf_counter()-t,**metrics(m.faceRules(),u,p,T),rmsVelocity_m_s=np.sqrt(np.sum(m.W*np.sum(m.at(u)**2,axis=-1))/m.W.sum()))
             np.savez_compressed(O/(name+'.npz'),points=m.points,cells=m.cells,velocity=u,pressure=m.pressureNodes(p),temperature=T,r=r,z=z)
         else:
