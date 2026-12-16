@@ -32,8 +32,9 @@ class FlowSettings:
     pseudoTimeStep: float = .001
     pseudoGrowth: float = 1.5
     adaptiveRelaxation: bool = False
-    quadraticStrongResidual: bool = False
-    thermalScheme: str = 'supg'
+    quadraticStrongResidual: bool = True
+    quadraticMixedPressure: bool = True
+    thermalScheme: str = 'auto'
     anderson: AndersonSettings = AndersonSettings()
     inexactLinear: InexactLinearSettings = InexactLinearSettings()
     temporalPredictor: TemporalPredictorSettings = TemporalPredictorSettings()
@@ -41,7 +42,7 @@ class FlowSettings:
     conservation: ConservationSettings = ConservationSettings()
     def __post_init__(self):
         if not 0<self.tolerance<1 or not isinstance(self.maxIterations,int) or self.maxIterations<1 or not 0<self.relaxation<=1 or not 0<self.stabilization<=1 or not 0<self.linearTolerance<1: raise ValueError('Invalid flow settings')
-        if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('supg','conservativeGraph'):
+        if not np.isfinite([self.gradDiv,self.pseudoTimeStep,self.pseudoGrowth]).all() or self.gradDiv<0 or self.pseudoTimeStep<=0 or self.pseudoGrowth<1 or not isinstance(self.pseudoIterations,int) or not 0<=self.pseudoIterations<self.maxIterations or self.thermalScheme not in ('auto','supg','conservativeGraph','conservativeGalerkin','conservativeSUPG'):
             raise ValueError('Invalid robust flow controls')
 
 
@@ -88,6 +89,8 @@ class IncompressibleSolver:
             if not isinstance(model,Laminar):raise NotImplementedError('Quadratic volume SST transport has not been verified')
             from .quadraticFlowElements import QuadraticFlowElements
             self.fe=QuadraticFlowElements(mesh,execution=execution)
+            if settings.quadraticMixedPressure and linearReducer is not None and not getattr(linearReducer,'supportsInexact',False):
+                raise NotImplementedError('Reduced-order mixed pressure is not verified')
         elif mesh.metrics.get('method')=='helical_mapped_planes':
             from .helicalPlanes import HelicalFlowElements
             self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'],execution=execution)
@@ -135,6 +138,11 @@ class IncompressibleSolver:
     def _momentum(self,u,nut,rate,old,time,force):
         assemblyStart = perf_counter()
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
+        mixed=self.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
+        if mixed:
+            # Mixed pressure is independently inf-sup controlled; use the
+            # unstabilized Galerkin saddle point, not equal-order PSPG.
+            tau=np.zeros_like(tau);test=N
         diffusion=f.diffusion(nu)
         if self.settings.skewConvection:
             C=f.bilinear(N,adv)
@@ -152,7 +160,7 @@ class IncompressibleSolver:
         else:
             base=f.bilinear(test,op)+diffusion
         gamma=self.settings.gradDiv*(nu+f.h[:,None]*np.linalg.norm(w,axis=-1))
-        strong=self.settings.quadraticStrongResidual and hasattr(f,'ensureHessian')
+        strong=not mixed and self.settings.quadraticStrongResidual and hasattr(f,'ensureHessian')
         if strong:
             if not isinstance(self.model,Laminar):raise NotImplementedError('Strong residual assumes constant laminar viscosity')
             H=f.ensureHessian();lap=np.trace(H,axis1=-2,axis2=-1)
@@ -183,7 +191,15 @@ class IncompressibleSolver:
             fixed=np.r_[fixed,d*n]; vals=np.r_[vals,0.]
         if self.progress is not None:
             self.progress.emit('momentum/pressure', 'assembly seconds', perf_counter()-assemblyStart)
-        x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum'); return x[:d*n].reshape(d,n).T,x[d*n:]*self.liquid.density
+        if mixed:
+            from scipy.sparse import block_diag, eye
+            P=f.pressureProlongation()
+            if self.bc.closed and (P[0,0]!=1 or P[0].nnz!=1):raise ValueError('Mixed pressure gauge requires corner node zero')
+            prolong=block_diag((eye(d*n,format='csr'),P),format='csr')
+            A=prolong.T@A@prolong; b=prolong.T@b
+        x=self.solveLinearSystem(A,b,fixed,vals,stage='momentum/pressure',field='momentum')
+        p=P@x[d*n:] if mixed else x[d*n:]
+        return x[:d*n].reshape(d,n).T,p*self.liquid.density
 
     def _closure(self,u,k,omega):
         f=self.fe; shape=f.W.shape
@@ -222,6 +238,10 @@ class IncompressibleSolver:
         # conservation gate is active. Return diagnostic fields only.
         if not converged and s.conservation.massImbalanceTolerance is not None:
             T=old.temperature.copy()
+        elif dt is None and (s.thermalScheme in ('conservativeGalerkin','conservativeSUPG') or
+                              (s.thermalScheme=='auto' and hasattr(f,'pressureProlongation'))):
+            from .steadyEnergy import steadyEnergy
+            T,self.thermalDiagnostics=steadyEnergy(self,u,scheme='conservative-galerkin' if s.thermalScheme=='conservativeGalerkin' else 'conservative-supg')
         elif s.thermalScheme=='conservativeGraph':
             from .thermalGraph import conservativeTemperature
             T=conservativeTemperature(self,u,diff,rate,old.temperature,q,i,v)

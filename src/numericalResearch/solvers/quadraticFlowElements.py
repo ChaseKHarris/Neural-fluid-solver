@@ -33,7 +33,7 @@ def cellRule(x,z,pitch,r,s,t):
 class QuadraticFlowElements:
     def __init__(self,mesh,execution):
         self.mesh=mesh;self.cells=mesh.cells;self.points=mesh.points;self.xyz=mesh.points;self.n=mesh.nodeCount;self.dim=3;self.topology=mesh.faceTopology()
-        self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount)
+        self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount);self.metric=np.zeros((mesh.cellCount,27,3,3))
         for n,ids in ((8,np.flatnonzero(mesh.widths==8)),(6,np.flatnonzero(mesh.widths==6))):
             if not len(ids):continue
             c=self.cells[ids,:3*n];x=mesh.section["points"][c[:,:n]%mesh.nSection];z=self.points[c[:,[0,2*n]],2]
@@ -41,10 +41,39 @@ class QuadraticFlowElements:
             for r,s,w in transverseRule(n):
                 for t,wt in zip(*np.polynomial.legendre.leggauss(3)):
                     N,G,D,_,J=cellRule(x,z,float(mesh.section["pitch"]),r,s,t)
+                    K=np.linalg.inv(J);self.metric[ids,it]=K.swapaxes(-1,-2)@K
                     self.N[ids,it,:3*n]=N;self.G[ids,it,:3*n]=G;self.W[ids,it]=D*w*wt
                     self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],D/np.prod(np.linalg.norm(J,axis=1),axis=1));it+=1
         self.measure=self.W.sum(axis=1);self.h=self.measure**(1/3)
         self.assembly=createAssembly(self.cells,self.n,execution)
+    def pressureProlongation(self):
+        """Continuous Q1/P1 x P1 pressure in the quadratic nodal space.
+
+        Interpolate midside pressure by convex corner weights in reference
+        coordinates, not physical distances on curved geometry.
+        """
+        if hasattr(self, "_pressureP"): return self._pressureP
+        from scipy.sparse import coo_matrix
+        mapping={}
+        for row,n in zip(self.cells,self.mesh.widths):
+            c=row[:3*n].reshape(3,n); nc=n//2
+            for iz in range(3):
+                for j in range(n):
+                    axial=(iz,) if iz!=1 else (0,2)
+                    transverse=(j,) if j<nc else (j-nc,(j-nc+1)%nc)
+                    corners=tuple(sorted(c[k,l] for k in axial for l in transverse))
+                    node=c[iz,j]
+                    if node in mapping and mapping[node]!=corners:
+                        raise ValueError("Inconsistent mixed pressure connectivity")
+                    mapping[node]=corners
+        ids=np.array(sorted({v for values in mapping.values() for v in values}))
+        lookup={v:i for i,v in enumerate(ids)}
+        rows=[];cols=[];data=[]
+        for node,corners in mapping.items():
+            for corner in corners:
+                rows.append(node);cols.append(lookup[corner]);data.append(1/len(corners))
+        self._pressureP=coo_matrix((data,(rows,cols)),shape=(self.n,len(ids))).tocsr()
+        return self._pressureP
     def ensureHessian(self):
         """Physical shape Hessians from derivatives of the exact curved map.
 
@@ -91,6 +120,10 @@ class QuadraticFlowElements:
     def load(self,test,value):return self.assembly.load(self.W,test,value)
     def tau(self,velocity,diffusivity,rate,scale):
         return scale/np.sqrt((2*rate)**2+(2*np.linalg.norm(velocity,axis=-1)/self.h[:,None])**2+(4*diffusivity/self.h[:,None]**2)**2)
+    def metricTau(self,velocity,diffusivity,rate,scale):
+        adv=np.einsum('eqi,eqij,eqj->eq',velocity,self.metric,velocity)
+        diffusion=9*diffusivity**2*np.sum(self.metric**2,axis=(-1,-2))
+        return scale/np.sqrt((2*rate)**2+adv+diffusion+1e-300)
     def faceRule(self,face):
         m=self.mesh;i=self.topology.owner[face];local=self.topology.local[face];n=int(m.widths[i]);nc=n//2
         c=self.cells[i,:3*n].reshape(3,n);x=m.section["points"][c[0]%m.nSection][None];z=self.points[c[[0,2],0],2][None]

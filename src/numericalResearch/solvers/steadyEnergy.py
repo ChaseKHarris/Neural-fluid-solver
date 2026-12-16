@@ -9,7 +9,7 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin'):
     full nodal field (either verified steady flow or a labelled diagnostic).
     Returns absolute temperature and true free-row residual.
     """
-    if scheme not in ('galerkin','supg','conservative-galerkin'):raise ValueError('Unknown steady scalar scheme')
+    if scheme not in ('galerkin','supg','conservative-galerkin','conservative-supg'):raise ValueError('Unknown steady scalar scheme')
     f=solver.fe;i,v=solver.bc.fixed('temperature',0.)
     if not len(i) or not np.allclose(v,v[0]):raise ValueError('Uniform prescribed temperature required')
     _,q=solver.bc.loads(0,solver.liquid.density,solver.liquid.specificHeat)
@@ -17,7 +17,7 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin'):
     diff=np.full(f.W.shape,solver.liquid.alpha)
     if scheme=='supg':
         test=test+f.tau(f.at(velocity),diff,0.,solver.settings.stabilization)[...,None]*adv
-    if scheme=='conservative-galerkin':
+    if scheme in ('conservative-galerkin','conservative-supg'):
         # Divergence-form transport with physical outward advective flux.
         # The velocity is only weakly divergence-free in equal-order FE.
         # Integration by parts preserves the global scalar balance.
@@ -31,8 +31,20 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin'):
                 data.extend((flux*np.outer(N,N)).ravel())
         B=coo_matrix((data,(rows,cols)),shape=(f.n,f.n)).tocsr()
         A=-f.bilinear(adv,f.shape)+B+f.diffusion(diff)
+        if scheme=='conservative-supg':
+            # Consistent strong residual for divergence-form transport.
+            # Sum of streamline tests is zero, preserving global balance.
+            div=np.trace(f.grad(velocity),axis1=-2,axis2=-1)
+            op=adv+div[...,None]*f.shape
+            if hasattr(f,'ensureHessian'):
+                op=op-diff[...,None]*np.trace(f.ensureHessian(),axis1=-2,axis2=-1)
+            tau=getattr(f,'metricTau',f.tau)(f.at(velocity),diff,0.,solver.settings.stabilization)
+            A=A+f.bilinear(tau[...,None]*adv,op)
     else:A=f.bilinear(test,adv)+f.diffusion(diff)
     free=np.ones(f.n,bool);free[i]=False;T=np.zeros(f.n)
     T[free]=spsolve(A[free][:,free].tocsc(),q[free])
     e=A@T-q
-    return T+v[0],dict(relativeResidual=float(np.linalg.norm(e[free])/max(np.linalg.norm(q[free]),1e-30)),inletReactionHeat_W=-float(e[i].sum())*solver.liquid.density*solver.liquid.specificHeat)
+    relative=float(np.linalg.norm(e[free])/max(np.linalg.norm(q[free]),1e-30))
+    if not np.isfinite(T).all() or not np.isfinite(relative) or relative>solver.settings.linearTolerance:
+        raise RuntimeError(f'Steady energy residual failure: {relative:.3e}')
+    return T+v[0],dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*solver.liquid.density*solver.liquid.specificHeat)

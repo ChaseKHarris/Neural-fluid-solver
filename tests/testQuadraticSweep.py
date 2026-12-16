@@ -36,3 +36,15 @@ def testSteadyAdapterZeroField():
     assert np.max(abs(r.state.temperature-293.15))<1e-7
 if __name__=='__main__':
     testBareQuadraticVolume();testSteadyAdapterZeroField();print('quadratic sweep tests passed')
+
+def testMixedPressureSpace():
+    m=QuadraticSweepMesh(bareSection(),[0.,.0002,.001])
+    f=QuadraticFlowElements(m,ExecutionSettings('csr'))
+    P=f.pressureProlongation()
+    assert P.shape[0]==m.nodeCount and P.shape[1]<m.nodeCount
+    assert np.allclose(P@np.ones(P.shape[1]),1.)
+    # A linear axial pressure is represented exactly even on unequal slabs.
+    cornerRows=np.flatnonzero(np.diff(P.indptr)==1)
+    coeff=np.zeros(P.shape[1]);coeff[P.indices[P.indptr[cornerRows]]]=m.points[cornerRows,2]
+    assert np.allclose(P@coeff,m.points[:,2],atol=1e-14)
+    assert np.allclose(f.grad(P@coeff)[f.W>0], [0,0,1],atol=1e-10)

@@ -1,40 +1,57 @@
-name: Benchmark 002 steady annulus 3D refinement
+name: Annulus mixed-order qualification
 on:
   push:
     branches: [research/annulus3d-verification]
+    paths:
+      - '.github/workflows/annulus3d-verification.yml'
+      - 'src/numericalResearch/solvers/**'
+      - 'benchmarks/002_heated_annulus/steady3D/**'
   workflow_dispatch:
-env:
-  OPENBLAS_NUM_THREADS: '1'
-  OMP_NUM_THREADS: '1'
 jobs:
   solve:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 40
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
         include:
-          - label: matched-medium
-            args: '--mode developed-traction --nt 8 --nr 12 --nz 12 --consistent --method lu'
-          - label: matched-fine
-            args: '--mode developed-traction --nt 12 --nr 16 --nz 16 --consistent --method schur-gmres --pressure amg'
-          - label: original-medium
-            args: '--mode coupled --nt 8 --nr 12 --nz 12 --consistent --method schur-gmres --pressure amg'
-          - label: original-fine
-            args: '--mode coupled --nt 12 --nr 16 --nz 16 --consistent --method schur-gmres --pressure amg'
-          - label: thermal-fine
-            args: '--mode exact-velocity --nt 8 --nr 40 --nz 40'
+          - case: matched-medium
+            args: '--mode developed-traction --nt 8 --nr 16 --nz 16 --radial-grade 3.5 --axial-grade 3'
+          - case: matched-fine
+            args: '--mode developed-traction --nt 12 --nr 20 --nz 24 --radial-grade 3.5 --axial-grade 3'
+          - case: original-medium
+            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --grad-div 0.1'
+          - case: original-fine
+            args: '--mode coupled --nt 8 --nr 16 --nz 20 --radial-grade 3.5 --axial-grade 3 --grad-div 0.1'
+          - case: original-strong-graddiv
+            args: '--mode coupled --nt 8 --nr 12 --nz 16 --radial-grade 3.5 --axial-grade 3 --grad-div 1.0'
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,amg]'
-      - run: python -u benchmarks/002_heated_annulus/steady3D/run.py ${{ matrix.args }} --schemes galerkin
-      - run: python -c "import glob,json; f=glob.glob('benchmarks/002_heated_annulus/steady3D/results/*.json'); assert f; assert all('galerkin' in json.load(open(p)) for p in f)"
+      - run: python -m pytest -q tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py
+      - run: python -u benchmarks/002_heated_annulus/steady3D/run.py --mixed ${{ matrix.args }} --schemes conservative-supg,conservative-galerkin --method lu --tag _ci
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: annulus-${{ matrix.label }}
+          name: ${{ matrix.case }}
           path: benchmarks/002_heated_annulus/steady3D/results/
+      - name: Enforce individual physical gates
+        run: |
+          python - <<'PY'
+          import json,glob
+          p=glob.glob('benchmarks/002_heated_annulus/steady3D/results/*_ci.json')
+          assert len(p)==1,p
+          r=json.load(open(p[0])); assert r.get('hydraulicConverged'),r.get('error')
+          x=r['conservative-supg']
+          gates=dict(mass=x['massError']<2e-6,gradient=x['gradientRelativeL2']<.01,
+                     energy=x['energyError']<.001,undershoot=x['minimumRise_K']>=-.001)
+          if r['mode']=='developed-traction':
+              gates.update(pressure=abs(x['pressureDrop_Pa']/.860336112-1)<.01,velocity=x['velocityL2']<.01)
+          print(gates);assert all(gates.values()),gates
+          PY
