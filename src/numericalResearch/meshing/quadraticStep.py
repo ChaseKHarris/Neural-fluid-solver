@@ -1,0 +1,44 @@
+"""Wall-fitted mixed quadratic volume mesh of a concentric annular step."""
+import numpy as np
+from types import SimpleNamespace
+from .normalContourSection import normalContourSection
+from .quadraticSweep import QuadraticSweepMesh
+from .quadraticBasis import certifyT6,q8Basis
+
+def partition(ends,counts,stretch=2.5):
+    chunks=[]
+    for a,b,n in zip(ends[:-1],ends[1:],counts):
+        if n<2:raise ValueError("At least two cells per geometric partition")
+        t=np.linspace(0,1,n+1)
+        f=t if stretch==0 else .5+.5*np.tanh(stretch*(2*t-1))/np.tanh(stretch)
+        chunks.append((a+(b-a)*f)[:-1])
+    return np.r_[np.concatenate(chunks),ends[-1]]
+
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True):
+    """nr per radial partition, nz per upstream/downstream; half nz on collar.
+    Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
+    """
+    r=partition([a,c,b],[nr,nr],stretch)
+    z=partition([0,z0,z1,length],[nz,max(2,nz//2),nz],stretch)
+    s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
+    if mixed:
+        # Split a central radial band into conforming T6 pairs; use the Q8
+        # reference diagonal midpoint. Never introduce hanging side nodes.
+        points=s["points"].tolist();quads=[];tri=[]
+        band=nr//2
+        for i,q in enumerate(s["quads"]):
+            if i//nt==band:
+                A,B,C,D,ab,bc,cd,da=q
+                m=len(points);mid=q8Basis(0.,0.)@s["points"][q]
+                cand=np.array([[A,B,C,ab,bc,m],[A,C,D,m,cd,da]])
+                trial=np.array(points+[mid.tolist()])
+                if np.min(certifyT6(trial,cand))>0:
+                    points.append(mid.tolist());tri.extend(cand);continue
+            quads.append(q)
+        s["points"]=np.asarray(points);s["quads"]=np.asarray(quads,int);s["tri"]=np.asarray(tri,int).reshape(-1,6)
+        if not len(tri):raise ValueError("Mixed section had no certified T6 split")
+    def active(corners,zz):
+        lo=np.linalg.norm(corners,axis=-1).min(axis=1)
+        return ~(((zz>z0)&(zz<z1))[:,None] & (lo<c-1e-12)[None,:])
+    m=QuadraticSweepMesh(s,z,active=active)
+    return m,r,z

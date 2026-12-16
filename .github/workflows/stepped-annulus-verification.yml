@@ -1,0 +1,65 @@
+name: Stepped annulus steady 2D and 3D qualification
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-verification.yml'
+      - 'src/numericalResearch/**'
+      - 'benchmarks/003_stepped_annulus/steadyVerification/**'
+      - 'tests/testQuadraticStep.py'
+  workflow_dispatch:
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {name: 2d-coarse, args: '--dim 2 --nr 8 --nz 12'}
+          - {name: 2d-radial, args: '--dim 2 --nr 16 --nz 12'}
+          - {name: 2d-axial, args: '--dim 2 --nr 16 --nz 24'}
+          - {name: 2d-fine, args: '--dim 2 --nr 24 --nz 32'}
+          - {name: 2d-outlet-diagnostic, args: '--dim 2 --nr 16 --nz 32 --outlet-extension .0508'}
+          - {name: 3d-coarse, args: '--dim 3 --nt 8 --nr 3 --nz 4'}
+          - {name: 3d-radial, args: '--dim 3 --nt 8 --nr 6 --nz 4'}
+          - {name: 3d-axial, args: '--dim 3 --nt 8 --nr 6 --nz 8'}
+          - {name: 3d-angular, args: '--dim 3 --nt 12 --nr 6 --nz 8'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py
+      - run: python -u benchmarks/003_stepped_annulus/steadyVerification/run.py ${{ matrix.args }} --tag _ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results
+  assessment:
+    needs: verify
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          path: collected
+      - run: pip install -e .
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/assess.py collected
+      - run: cat collected/ASSESSMENT.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assessment
+          path: collected/ASSESSMENT.md
+      - run: grep -q 'QUALIFIED: YES' collected/ASSESSMENT.md

@@ -38,17 +38,32 @@ class QuadraticTopology:
 class QuadraticSweepMesh:
     cellType="quadraticSweep"
     geometryFingerprint=None
-    def __init__(self,section,elementZ):
+    def __init__(self,section,elementZ,*,active=None):
         self.section={k:np.asarray(v).copy() for k,v in section.items()}
         self.elementZ=np.asarray(elementZ,float).copy()
-        if np.min(certifyQ8(section["points"],section["quads"]))<=0 or (len(section["tri"]) and np.min(certifyT6(section["points"],section["tri"]))<=0):
+        if (len(section["quads"]) and np.min(certifyQ8(section["points"],section["quads"]))<=0) or (len(section["tri"]) and np.min(certifyT6(section["points"],section["tri"]))<=0):
             raise ValueError("Nonpositive section Jacobian")
         v=buildSweptSection(section,self.elementZ)
         self.points=v["points"];self.fieldZ=v["fieldZ"];self.hex24=v["hex24"];self.wedge18=v["wedge18"];self.nSection=len(section["points"])
+        if active is not None:
+            # A conforming step removes whole swept elements, never collapses
+            # a cell or changes the quadratic interpolation/geometry map.
+            for name,sec in (("hex24","quads"),("wedge18","tri")):
+                c=getattr(self,name);corners=self.section["points"][self.section[sec][:,:self.section[sec].shape[1]//2]]
+                keep=np.asarray(active(corners,(self.elementZ[:-1]+self.elementZ[1:])/2),bool)
+                if keep.shape!=(len(self.elementZ)-1,len(corners)):raise ValueError("Invalid active mask")
+                setattr(self,name,c[keep.ravel()])
         self.cells=np.vstack((self.hex24,np.pad(self.wedge18,((0,0),(0,6)),mode="constant") if not len(self.wedge18) else np.pad(self.wedge18,((0,0),(0,6)),mode="edge")))
         self.widths=np.r_[np.full(len(self.hex24),8,int),np.full(len(self.wedge18),6,int)]
         self.metrics={"method":"quadratic_screw_volume","sectionNodeCount":self.nSection,"axialStations":len(self.fieldZ)}
-        if len(np.unique(self.cells))!=len(self.points):raise ValueError("Inactive mesh nodes")
+        used=np.unique(self.cells)
+        if active is None and len(used)!=len(self.points):raise ValueError("Inactive mesh nodes")
+        remap=np.full(len(self.points),-1,int);remap[used]=np.arange(len(used))
+        self.sectionIds=used%self.nSection
+        self.stationIds=used//self.nSection
+        self.points=self.points[used];self.cells=remap[self.cells]
+        self.hex24=remap[self.hex24];self.wedge18=remap[self.wedge18]
+        self.activeStep=active is not None
         self._topology,self._surfaces=self._buildTopology()
         if self._topology.componentCount!=1:raise ValueError("Disconnected volume")
 
@@ -67,15 +82,17 @@ class QuadraticSweepMesh:
                     neighbor[k]=i
                     continue
                 k=len(faces);known[key]=k;faces.append(f);owner.append(i);neighbor.append(-1);local.append(j)
-                if j==0 and np.max(f)<self.nSection:tags[k]="inlet"
-                elif j==1 and np.min(f)>=(len(self.fieldZ)-1)*self.nSection:tags[k]="outlet"
+                if j==0 and np.all(self.stationIds[f]==0):tags[k]="inlet"
+                elif j==1 and np.all(self.stationIds[f]==len(self.fieldZ)-1):tags[k]="outlet"
                 elif j>=2:
-                    e=tuple(sorted((c[0,[j-2,(j-1)%nc]]%self.nSection).tolist()))
+                    e=tuple(sorted((self.sectionIds[c[0,[j-2,(j-1)%nc]]]).tolist()))
                     if e in wall:tags[k]=wall[e]
         topo=QuadraticTopology(faces,owner,neighbor,local,len(self.cells))
         patches={}
         for k in topo.boundaryIds:
-            if k not in tags:raise ValueError("Unmatched exterior face")
+            if k not in tags:
+                if not self.activeStep:raise ValueError("Unmatched exterior face")
+                tags[k]="stepShoulders" if topo.local[k]<2 else "stepWall"
             patches.setdefault(tags[k],[]).append(topo.faces[k])
         return topo,{k:np.asarray(v) for k,v in patches.items()}
 

@@ -36,7 +36,7 @@ class QuadraticFlowElements:
         self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount);self.metric=np.zeros((mesh.cellCount,27,3,3))
         for n,ids in ((8,np.flatnonzero(mesh.widths==8)),(6,np.flatnonzero(mesh.widths==6))):
             if not len(ids):continue
-            c=self.cells[ids,:3*n];x=mesh.section["points"][c[:,:n]%mesh.nSection];z=self.points[c[:,[0,2*n]],2]
+            c=self.cells[ids,:3*n];x=mesh.section["points"][mesh.sectionIds[c[:,:n]]];z=self.points[c[:,[0,2*n]],2]
             it=0
             for r,s,w in transverseRule(n):
                 for t,wt in zip(*np.polynomial.legendre.leggauss(3)):
@@ -85,7 +85,7 @@ class QuadraticFlowElements:
         m=self.mesh;H=np.zeros((*self.G.shape,3));eps=1e-5
         for n,ids in ((8,np.flatnonzero(m.widths==8)),(6,np.flatnonzero(m.widths==6))):
             if not len(ids):continue
-            c=self.cells[ids,:3*n];x=m.section['points'][c[:,:n]%m.nSection]
+            c=self.cells[ids,:3*n];x=m.section['points'][m.sectionIds[c[:,:n]]]
             z=self.points[c[:,[0,2*n]],2];pitch=float(m.section['pitch']);it=0
             for r,q,_ in transverseRule(n):
                 for t,_ in zip(*np.polynomial.legendre.leggauss(3)):
@@ -124,17 +124,17 @@ class QuadraticFlowElements:
         adv=np.einsum('eqi,eqij,eqj->eq',velocity,self.metric,velocity)
         diffusion=9*diffusivity**2*np.sum(self.metric**2,axis=(-1,-2))
         return scale/np.sqrt((2*rate)**2+adv+diffusion+1e-300)
-    def faceRule(self,face):
+    def faceRule(self,face,*,derivatives=False):
         m=self.mesh;i=self.topology.owner[face];local=self.topology.local[face];n=int(m.widths[i]);nc=n//2
-        c=self.cells[i,:3*n].reshape(3,n);x=m.section["points"][c[0]%m.nSection][None];z=self.points[c[[0,2],0],2][None]
+        c=self.cells[i,:3*n].reshape(3,n);x=m.section["points"][m.sectionIds[c[0]]][None];z=self.points[c[[0,2],0],2][None]
         pitch=float(m.section["pitch"])
         if local<2:
             t=-1. if local==0 else 1.;ids=c[0 if local==0 else 2]
             fn=q8Basis if n==8 else t6Basis
             for r,s,w in transverseRule(n):
-                _,_,_,xyz,J=cellRule(x,z,pitch,r,s,t)
+                shape,grad,_,xyz,J=cellRule(x,z,pitch,r,s,t)
                 A=np.cross(J[0,:,0],J[0,:,1])*w*(1 if local==1 else -1)
-                yield ids,fn(r,s),xyz[0],A
+                yield (c.ravel(),shape,xyz[0],A,grad[0]) if derivatives else (ids,fn(r,s),xyz[0],A)
         else:
             j=local-2;ref=np.array([[-1,-1],[1,-1],[1,1],[-1,1]]) if n==8 else np.array([[0,0],[1,0],[0,1]])
             a,b=ref[j],ref[(j+1)%nc];d=(b-a)/2;ids=c[:,[j,(j+1)%nc,j+nc]].ravel()
@@ -142,9 +142,9 @@ class QuadraticFlowElements:
             for u,wu in zip(g,w):
                 r,s=(a+b)/2+d*u;E=np.array([.5*u*(u-1),.5*u*(u+1),1-u*u])
                 for t,wt in zip(g,w):
-                    _,_,_,xyz,J=cellRule(x,z,pitch,r,s,t)
+                    shape,grad,_,xyz,J=cellRule(x,z,pitch,r,s,t)
                     A=np.cross(J[0,:,:2]@d,J[0,:,2])*wu*wt
-                    yield ids,np.outer(axial(t)[0],E).ravel(),xyz[0],A
+                    yield (c.ravel(),shape,xyz[0],A,grad[0]) if derivatives else (ids,np.outer(axial(t)[0],E).ravel(),xyz[0],A)
     def wallTriangles(self,wallFaces):
         """Tessellate each nine-node side face for SST distance queries."""
         tri=[]

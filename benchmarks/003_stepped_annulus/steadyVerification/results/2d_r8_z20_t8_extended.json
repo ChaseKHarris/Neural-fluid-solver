@@ -1,0 +1,77 @@
+{
+  "name": "2d_r8_z20_t8_extended",
+  "dimension": 2,
+  "nr": 8,
+  "nz": 20,
+  "nt": 8,
+  "stretch": 2.5,
+  "heatFlux": 20000.0,
+  "length_m": 0.07619999999999999,
+  "outletExtension_m": 0.0508,
+  "nodes": 3029,
+  "cells": 720,
+  "pressureNodes": 795,
+  "setup_s": 0.031019022999998924,
+  "iterations": 23,
+  "continuationHistory": [
+    [
+      0.1,
+      5,
+      9.274809039512852e-16
+    ],
+    [
+      0.25,
+      5,
+      4.4907224897466683e-13
+    ],
+    [
+      0.47500000000000003,
+      5,
+      2.455172103618505e-11
+    ],
+    [
+      0.7250000000000001,
+      5,
+      3.913876686061348e-11
+    ],
+    [
+      0.9750000000000001,
+      5,
+      2.680645788054715e-11
+    ],
+    [
+      1.0,
+      4,
+      1.4099326940942152e-14
+    ]
+  ],
+  "nonlinearUpdate": 1.4099326940942152e-14,
+  "linearResidual": 9.238085402678107e-14,
+  "thermalResidual": 1.9173066825554198e-14,
+  "inletReactionHeat_W": 0.05190566742041271,
+  "solve_s": 3.5772518650000222,
+  "pressureDrop_Pa": 4.23934817162153,
+  "peakWallRise_K": 101.70189907876478,
+  "wallMeanRise_K": 25.168327710065995,
+  "bulkRise_K": 1.1834446983789941,
+  "gradientRelativeL2": 0.23451463122922384,
+  "energyError": 7.182849407880715e-05,
+  "massError": 6.268653381357424e-16,
+  "minimumRise_K": -0.09357446705235925,
+  "outletBackflowFraction": 0.0,
+  "heatInput_W": 80.2624646890436,
+  "advectiveHeat_W": 80.21055902162311,
+  "conductiveEndHeat_W": 0.04614053545081131,
+  "flow_m3s": 1.621463933111993e-05,
+  "heatedArea_m2": 0.004013123234452183,
+  "rmsVelocity_m_s": 0.061525042430447444,
+  "gates": {
+    "mass": true,
+    "gradient": false,
+    "energy": true,
+    "minimum": false,
+    "backflow": true
+  },
+  "physicalPassed": false,
+  "elapsed_s": 3.639764243000002
+}
