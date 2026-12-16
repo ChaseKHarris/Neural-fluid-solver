@@ -37,9 +37,14 @@ This independent 2D3C screw-invariant calculation solves momentum and energy at 
 |---:|---:|---:|---:|---:|---:|
 | 24 | 912 | 1.13e-4 | 144.239 | 5.18774 | 2.802% |
 | 48 | 2,544 | 1.11e-4 | 141.015 | 5.53708 | 1.785% |
+| 96 | 7,392 | 9.33e-5 | 138.718 | 5.78115 | 0.820% |
 
-Peak rise increases 6.31% relative to finer field, so these are **not** thermally converged. [Measured diagnostic rows](helical_diagnostic.json). The 96-sector case and the developing 3D blended-core retries are still in progress at this checkpoint.
+Peak rise changes 6.31% then 4.22% relative to finer fields, despite the 96-sector recovered gradient error being below 1%; these are **not** thermally converged. [Measured diagnostic rows](helical_diagnostic.json). The 192-sector diagnostic and developing 3D blended-core retries are in progress at this checkpoint.
+
+![Measured diagnostic convergence](helical_diagnostic.jpg)
 
 ## Continuing work
 
-[Experimental solver branch and half-pitch runner](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/research/steady-normal-contour/benchmarks/meshConvergence004) · [GitHub Actions refinement workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49703303543). The branch retains the earlier quadratic-volume solver snapshot rather than replacing later main-branch source. The workflow gates the refinement matrix after pilot checks; the hosted-runner cap is 110,000 nodes and a capped candidate is explicitly not solved. Larger resources or a more memory-efficient preconditioner may be necessary. No selected developing reference, cross-family solution agreement, or speedup is claimed.
+[Experimental solver branch and half-pitch runner](https://github.com/ChaseKHarris/Neural-fluid-solver/tree/research/steady-normal-contour/benchmarks/meshConvergence004) · [GitHub Actions refinement workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49703722944). The branch retains the earlier quadratic-volume solver snapshot rather than replacing later main-branch source. The updated workflow attempts finer resolutions even if coarse thermal pilots fail; the hosted-runner cap is 110,000 nodes and a capped candidate is explicitly not solved. Larger resources or a more memory-efficient preconditioner may be necessary. No selected developing reference, cross-family solution agreement, or speedup is claimed.
+
+The separate wall-fitted linear-prism pilot (3,432 nodes, 18° spacing) passed hydraulic nonlinear update 1.83e-4 and mass balance 1.04e-10, but its volume min SJ was 0.0166 (very elongated triangular layer cells), gradient relative L2 error was 32.24%, thermal imbalance 165.34%, and temperature undershoot 2.43 K. It is rejected as both a mesh and thermal reference; do not compare its solve time against the historical mesh or promote it for CFD. [Raw diagnostic](wall_fitted_linear_pilot_rejected.json).
