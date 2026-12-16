@@ -62,4 +62,5 @@ jobs:
         with:
           name: assessment
           path: collected/ASSESSMENT.md
-      - run: grep -q 'QUALIFIED: YES' collected/ASSESSMENT.md
+      - run: |
+          grep -q 'QUALIFIED: YES' collected/ASSESSMENT.md
