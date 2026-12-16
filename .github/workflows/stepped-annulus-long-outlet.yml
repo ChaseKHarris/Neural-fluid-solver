@@ -43,18 +43,22 @@ jobs:
           - {name: 2d-r48-z80, args: '--dim 2 --nr 48 --nz 80'}
           - {name: 2d-corner3, args: '--dim 2 --nr 48 --nz 64 --corner-layers 3'}
           - {name: 2d-corner5, args: '--dim 2 --nr 48 --nz 64 --corner-layers 5'}
+          - {name: 2d-corner6, args: '--dim 2 --nr 48 --nz 64 --corner-layers 6'}
+          - {name: 2d-axial-corner6, args: '--dim 2 --nr 48 --nz 80 --corner-layers 6'}
           - {name: 3d-full-lu, args: '--dim 3 --nr 4 --nz 6 --nt 8 --method lu --radial-stretch 2.5 --axial-stretch 2.5'}
           - {name: 3d-full-orbit, args: '--dim 3 --nr 8 --nz 12 --nt 8 --method orbit --radial-stretch 2.5 --axial-stretch 2.5'}
-          - {name: 3d-sector-check, args: '--dim 3 --nr 8 --nz 12 --nt 8 --method sector --radial-stretch 2.5 --axial-stretch 2.5'}
-          - {name: 3d-r16-z24, args: '--dim 3 --nr 16 --nz 24 --nt 8 --method sector'}
-          - {name: 3d-r24-z40, args: '--dim 3 --nr 24 --nz 40 --nt 8 --method sector'}
-          - {name: 3d-r32-z40, args: '--dim 3 --nr 32 --nz 40 --nt 8 --method sector'}
-          - {name: 3d-r24-z64, args: '--dim 3 --nr 24 --nz 64 --nt 8 --method sector'}
-          - {name: 3d-r32-z64, args: '--dim 3 --nr 32 --nz 64 --nt 8 --method sector'}
-          - {name: 3d-theta12, args: '--dim 3 --nr 32 --nz 64 --nt 12 --method sector'}
-          - {name: 3d-theta16, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector'}
-          - {name: 3d-corner3, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector --corner-layers 3'}
-          - {name: 3d-fine, args: '--dim 3 --nr 48 --nz 64 --nt 16 --method sector --corner-layers 3'}
+          - {name: 3d-sector-check, args: '--dim 3 --nr 8 --nz 12 --nt 8 --method sector --reuse --radial-stretch 2.5 --axial-stretch 2.5'}
+          - {name: 3d-r16-z24, args: '--dim 3 --nr 16 --nz 24 --nt 8 --method sector --reuse'}
+          - {name: 3d-r24-z40, args: '--dim 3 --nr 24 --nz 40 --nt 8 --method sector --reuse'}
+          - {name: 3d-r32-z40, args: '--dim 3 --nr 32 --nz 40 --nt 8 --method sector --reuse'}
+          - {name: 3d-r24-z64, args: '--dim 3 --nr 24 --nz 64 --nt 8 --method sector --reuse'}
+          - {name: 3d-r32-z64, args: '--dim 3 --nr 32 --nz 64 --nt 8 --method sector --reuse'}
+          - {name: 3d-theta12, args: '--dim 3 --nr 32 --nz 64 --nt 12 --method sector --reuse'}
+          - {name: 3d-theta16, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector --reuse'}
+          - {name: 3d-corner3, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector --reuse --corner-layers 3'}
+          - {name: 3d-fine, args: '--dim 3 --nr 48 --nz 64 --nt 16 --method sector --reuse --corner-layers 3'}
+          - {name: 3d-corner6, args: '--dim 3 --nr 32 --nz 64 --nt 16 --method sector --reuse --corner-layers 6'}
+          - {name: 3d-fine-corner6, args: '--dim 3 --nr 48 --nz 64 --nt 16 --method sector --reuse --corner-layers 6'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

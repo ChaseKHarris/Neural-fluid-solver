@@ -8,12 +8,13 @@ solver or a test for symmetry-breaking branches.
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag
 from scipy.sparse.linalg import splu
+from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 
 class RotationalOrbitReducer:
     supportsInexact=True
 
-    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False):
+    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False):
         self.points=np.asarray(points);self.n=len(points);self.tol=relativeTolerance;self.sector=sector
         if sectors<2:raise ValueError('At least two rotational sectors')
         r=np.linalg.norm(points[:,:2],axis=1);theta=np.arctan2(points[:,1],points[:,0]);period=2*np.pi/sectors
@@ -35,6 +36,7 @@ class RotationalOrbitReducer:
         pressure=coo_matrix((np.ones(len(pi)),(np.arange(len(pi)),pi)),shape=(len(pi),len(pc))).tocsr()
         self.momentum=block_diag((velocity,pressure),format='csr')
         self.statistics={}
+        self.reducedSolver=ReusedLinearSystems(ReuseSettings(method="lu",reuse=True,relativeTolerance=1e-11,maxCycles=3,restart=40)) if reuse else None
 
     def projectInitial(self,field,x,fixed,values):
         x=x.copy();x[fixed]=values;return x
@@ -48,12 +50,19 @@ class RotationalOrbitReducer:
         R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
         if not len(active):return x
         reduced=(R.T@B@R).tocsc();rr=R.T@rhs
-        solution=splu(reduced).solve(rr);v=R@solution
+        if self.reducedSolver is None:solution=splu(reduced).solve(rr)
+        else:
+            # Normalize the system so the reusable solver's absolute floor is
+            # well below the strict relative target. Same reduced equations.
+            norm=max(np.linalg.norm(rr),1e-30)
+            solution=self.reducedSolver.solve(reduced/norm,rr/norm,np.empty(0,int),np.empty(0),1e-11,field=field)
+        v=R@solution
         raw=B@v-rhs
         # In a one-sector assembly the seam has cancelling reactions, so
         # check the complete cyclic system residual (not one seam reaction).
         residual=float(np.linalg.norm(R.T@raw if self.sector else raw)/max(np.linalg.norm(rr if self.sector else rhs),1e-30))
         stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector))
+        if self.reducedSolver is not None:stat['reducedSolver']=self.reducedSolver.statistics.get(field,{}).copy()
         stat['solves']+=1;stat['maximumStrictResidual']=max(stat['maximumStrictResidual'],residual);stat['seconds']+=perf_counter()-begin
         if not np.isfinite(residual) or residual>min(rtol,self.tol):
             raise RuntimeError(f'Rotational lift failed full-system residual gate: {residual:.3e}')

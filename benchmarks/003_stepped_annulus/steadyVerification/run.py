@@ -80,7 +80,7 @@ def run(args):
                 progress=prog,linearReducer=reducer,execution=ExecutionSettings('csr'))
             f=s.fe
             if args.method in ("orbit","sector"):
-                reducer=RotationalOrbitReducer(m.points,f.pressureProlongation(),args.nt,sector=args.method=="sector")
+                reducer=RotationalOrbitReducer(m.points,f.pressureProlongation(),args.nt,sector=args.method=="sector",reuse=args.reuse)
                 s.linearReducer=reducer
             scale=(Q/args.nt if args.method=="sector" else Q)/(-sum(float((N@inlet(m.points[ids]))@A) for face in m.faceTopology().faceIds(m.surface('inlet').facets,True) for ids,N,x,A in f.faceRule(face)))
             row.update(sector=args.method=="sector",nodes=m.nodeCount,cells=m.cellCount,hex24=len(m.hex24),wedge18=len(m.wedge18),pressureNodes=f.pressureProlongation().shape[1],minScaledJacobian=float(f.scaledJacobian.min()),setup_s=time.perf_counter()-start,gradDiv=args.grad_div,pseudoIterations=args.pseudo)

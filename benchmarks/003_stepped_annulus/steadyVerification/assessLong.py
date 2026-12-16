@@ -29,19 +29,24 @@ comparison=[
 ('2D radial 48→64 at z64',select(2,48,64),select(2,64,64)),
 ('2D axial 64→80 at r48',select(2,48,64),select(2,48,80)),
 ('2D corner 3→5 at r48/z64',select(2,48,64,corner=3),select(2,48,64,corner=5)),
+('2D corner 5→6 at r48/z64',select(2,48,64,corner=5),select(2,48,64,corner=6)),
+('2D axial 64→80 at corner6',select(2,48,64,corner=6),select(2,48,80,corner=6)),
 ('3D radial 24→32 at z64',select(3,24,64,method='sector'),select(3,32,64,method='sector')),
 ('3D axial 40→64 at r32',select(3,32,40,method='sector'),select(3,32,64,method='sector')),
 ('3D angular 8→12 at r32/z64',select(3,32,64,method='sector'),select(3,32,64,12,method='sector')),
 ('3D angular 12→16 at r32/z64',select(3,32,64,12,method='sector'),select(3,32,64,16,method='sector')),
 ('3D corner 0→3 at r32/z64/θ16',select(3,32,64,16,method='sector'),select(3,32,64,16,3,'sector')),
 ('3D radial 32→48 at corner3',select(3,32,64,16,3,'sector'),select(3,48,64,16,3,'sector')),
-('Full assembly orbit versus cyclic sector (same mesh)',select(3,8,12,method='orbit',grade=2.5),select(3,8,12,method='sector',grade=2.5))]
+('3D corner 3→6 at r32/z64/θ16',select(3,32,64,16,3,'sector'),select(3,32,64,16,6,'sector')),
+('3D radial 32→48 at corner6',select(3,32,64,16,6,'sector'),select(3,48,64,16,6,'sector')),
+('Full assembly orbit versus cyclic sector (same mesh)',select(3,8,12,method='orbit',grade=2.5),select(3,8,12,method='sector',grade=2.5)),
+('Unrestricted LU versus full-volume orbit (same mesh)',select(3,4,6,method='orbit',grade=2.5),select(3,4,6,method='lu',grade=2.5))]
 lines+=['','## Independent refinement differences (% of finer result)','', '| Check | Pressure | Peak | Mean | Bulk | RMS velocity | Status |','|---|---:|---:|---:|---:|---:|---|']
 checks=[]
 for label,a,b in comparison:
     d=change(a,b);ok=d is not None and max(d.values())<1.
     checks.append(ok);lines.append('| '+label+' | '+' | '.join(f'{d[k]:.5g}' if d else '—' for k in keys)+' | '+('PASS' if ok else 'PENDING' if d is None else 'FAIL')+' |')
-two=select(2,48,64,corner=5);three=select(3,48,64,16,3,'sector')
+two=select(2,48,80,corner=6) or select(2,48,64,corner=6);three=select(3,48,64,16,6,'sector')
 # Also report the best available solved fields diagnostically if selection is incomplete.
 if two is None:two=max([r for r in rows if r['dimension']==2 and 'peakWallRise_K' in r],key=lambda r:r['nodes'],default=None)
 if three is None:three=max([r for r in rows if r['dimension']==3 and r.get('sector') and 'peakWallRise_K' in r],key=lambda r:r['nodes'],default=None)

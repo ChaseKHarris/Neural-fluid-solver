@@ -1,6 +1,6 @@
 # 003 — Steady heated stepped annulus, independent 2D and mixed quadratic 3D
 
-**Status: not yet qualified.** The 002 verified mixed-pressure formulation now runs on a full 360° volume mesh with both element families used by the wrapped pin. No transient simulation or external solver is used. The original 003 geometry is retained. A separately labeled extended-outlet diagnostic is not a reference for the original model.
+**Status: not yet qualified.** The 002 verified mixed-pressure formulation now runs on a full 360° volume mesh with both element families used by the wrapped pin. No transient simulation or external solver is used. The adopted comparison length is 76.2 mm (50.8 mm longer outlet); the original 25.4 mm model is retained below as a historical diagnostic. See the measured long-outlet campaign and current status at the end.
 
 ## Geometry and common physics
 
@@ -124,3 +124,27 @@ python benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 2 --nr 48 
 python benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --nr 24 --nz 40 --nt 12 --method sector --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial benchmarks/003_stepped_annulus/steadyVerification/results/2d_r24_z40_t8_seed.npz --tag _biased_sector
 python benchmarks/003_stepped_annulus/steadyVerification/assessLong.py
 ```
+
+### Updated measured refinement results
+
+| Mesh | Actual nodes | Peak rise K | Pressure drop Pa | Bulk rise K | Full wall gradient error % | Minimum rise K | Physical gates |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 2D r64/z64 (CI) | 90,881 | 77.82167 | 4.228638 | 1.18344623 | 3.5405 | −0.000478 | FAIL |
+| 2D r48/z64, corner5 | 81,727 | 77.82242 | 4.228645 | 1.18344622 | 1.1039 | −0.000376 | FAIL |
+| 2D r48/z64, corner6 | 84,565 | 77.82242 | 4.228646 | 1.18344622 | 0.8830 | −0.000376 | PASS |
+| 3D cyclic r16/z24/θ8 | 21,917 | 75.03907 | 4.242686 | 1.18295996 | 4.3323 | −0.045217 | FAIL |
+| 3D cyclic r24/z40/θ16 | 54,085 | 76.40198 | 4.225805 | 1.18341508 | 3.7829 | −0.018332 | FAIL |
+
+The CI r64/z64 result and local r48/z64 base result differ by 0.00076% in peak temperature and 0.00124% in pressure drop. The 2D corner6 physical gate passes on all wetted surfaces; the 0.191 nm minimum radial spacing is well below a meaningful physical continuum length, and is not a mesh recommendation for actual rounded geometry. This result still needs independent axial convergence. The 3D r24/z40/θ16 run has 5,180 hex24 and 200 wedge18 cells and 10,946 pressure nodes, minimum scaled Jacobian 0.0988, zero outlet backflow, mass error 3.85e−13, heat imbalance 0.00275%, and away-from-corner gradient error 0.2396%. Its pressure and bulk rise agree with the corner6 2D case to 0.067% and 0.0027%; its peak differs by 1.825% (relative to 2D). No accepted 3D mesh yet.
+
+The reduced 3D system uses the same reusable sparse-system implementation as the general volume solver: factorization reused for 12 of 13 momentum solves, 60 Krylov iterations total, strict maximum projected residual 5.69e−13 and thermal residual 7.69e−13. Hydraulic and thermal times were 103.98 s and 5.22 s (co-running local workloads). These are measured solve times, not an isolated speed benchmark. A separate unrestricted full-volume LU solve on the coarse 4/6/8 grid, initialized with the full orbit field, independently converged in one iteration. Both coarse thermal fields fail; this tests algebraic equivalence alone.
+
+![Convergence and physical checks](results/long_convergence.png)
+
+![Independent 2D and 3D field slices](results/long_field_comparison.jpg)
+
+See [numeric convergence assessment](results/LONG_ASSESSMENT.md) and the [running CI campaign](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49789406074) for the independent refinement and field-comparison gates. The next workflow dispatch also includes six-corner-layer grids and cached linear solves; these changes do not restart the in-progress campaign. Final mesh designation and qualified solver timing comparison remain withheld.
+
+The volume-weighted diagnostic on the two latest local fields gives 0.4622% velocity L2 and 7.4978% temperature-rise L2 difference (0.00442% excluded quadrature volume from the curved-versus-exact domain mismatch). Thus the velocity field passes the comparison tolerance, but the temperature field does not. This is a stronger check than bulk energy agreement alone.
+
+CI also completed the independent r48/z80 baseline grid (85,249 nodes): peak rise 77.87441 K, pressure drop 4.228686 Pa, full wall gradient error 3.30249%, minimum rise −0.00006466 K. Relative to r48/z64 without corner layers, axial peak changes 0.0670%, mean wall rise changes 0.229%, and all other scalar changes are below 0.01%; the base axial refinement passes the scalar convergence criterion. Six corner layers still need the matching axial check.
