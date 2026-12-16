@@ -1,0 +1,40 @@
+name: Benchmark 002 steady annulus 3D refinement
+on:
+  push:
+    branches: [research/annulus3d-verification]
+  workflow_dispatch:
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  solve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - label: matched-medium
+            args: '--mode developed-traction --nt 8 --nr 12 --nz 12 --consistent --method lu'
+          - label: matched-fine
+            args: '--mode developed-traction --nt 12 --nr 16 --nz 16 --consistent --method schur-gmres --pressure amg'
+          - label: original-medium
+            args: '--mode coupled --nt 8 --nr 12 --nz 12 --consistent --method schur-gmres --pressure amg'
+          - label: original-fine
+            args: '--mode coupled --nt 12 --nr 16 --nz 16 --consistent --method schur-gmres --pressure amg'
+          - label: thermal-fine
+            args: '--mode exact-velocity --nt 8 --nr 40 --nz 40'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -u benchmarks/002_heated_annulus/steady3D/run.py ${{ matrix.args }} --schemes galerkin
+      - run: python -c "import glob,json; f=glob.glob('benchmarks/002_heated_annulus/steady3D/results/*.json'); assert f; assert all('galerkin' in json.load(open(p)) for p in f)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: annulus-${{ matrix.label }}
+          path: benchmarks/002_heated_annulus/steady3D/results/
