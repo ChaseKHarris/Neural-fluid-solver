@@ -1,0 +1,247 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,1.6439352510000163,,,3.338472003999982
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.06618883896904651,10,Schur-BiCGSTAB,19.425252589000024
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.015212809817501546,20,Schur-BiCGSTAB,20.62389379000001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0050257771151022935,30,Schur-BiCGSTAB,21.513655808000067
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0014119429890428327,40,Schur-BiCGSTAB,22.44174194300001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.1184890333348667e-05,50,Schur-BiCGSTAB,23.30268245000002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.849566350267272e-07,60,Schur-BiCGSTAB,24.185796013000072
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.575813500363353e-09,70,Schur-BiCGSTAB,25.10004041000002
+1,0.0,0.0,momentum/pressure,relative algebraic residual,6.476051021957064e-10,75,Schur-BiCGSTAB,25.56846022000002
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.29225287704477565,1,nonlinear,25.59805811000001
+1,0.0,0.0,pseudo-continuation,relative pressure update,1.0172236327232156,1,nonlinear,25.598069486999975
+1,0.0,0.0,pseudo-continuation,relative field update,1.0172236327232156,1,nonlinear,25.598071901000026
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,1,nonlinear,25.598074214000007
+1,0.0,0.0,momentum/pressure,assembly seconds,1.2842643650000127,,,26.88258354900006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.025610715450253695,10,Schur-BiCGSTAB,28.290236448000087
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0750958769554728,20,Schur-BiCGSTAB,29.155812624000077
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00030036741284616584,30,Schur-BiCGSTAB,30.229424214000005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.4153859284941188e-06,40,Schur-BiCGSTAB,31.075660384000003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.054091978122595e-06,50,Schur-BiCGSTAB,31.930066296000064
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),7.804947858748158e-09,60,Schur-BiCGSTAB,32.84486062600001
+1,0.0,0.0,momentum/pressure,relative algebraic residual,3.244879947527144e-10,64,Schur-BiCGSTAB,33.21920806700007
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.18465710569397348,2,nonlinear,33.250707471000055
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.5642129498050025,2,nonlinear,33.25071950900008
+1,0.0,0.0,pseudo-continuation,relative field update,0.5642129498050025,2,nonlinear,33.25073131700003
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,2,nonlinear,33.25073386100007
+1,0.0,0.0,momentum/pressure,assembly seconds,1.2383895660000235,,,34.49043505100008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.03774638653120112,10,Schur-BiCGSTAB,35.82540812100001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.004666253308788236,20,Schur-BiCGSTAB,36.706013444000064
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00016538364477761459,30,Schur-BiCGSTAB,37.553557959000045
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.736240793027594e-06,40,Schur-BiCGSTAB,38.24529863999999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.226794835749024e-07,50,Schur-BiCGSTAB,38.91271619700001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.195759401454347e-08,60,Schur-BiCGSTAB,39.608131920999995
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.6956458160571063e-08,70,Schur-BiCGSTAB,40.27599701400004
+1,0.0,0.0,momentum/pressure,relative algebraic residual,2.5894261077258874e-10,76,Schur-BiCGSTAB,40.715081042000065
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.1414151391900901,3,nonlinear,40.74054746400009
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.21512243205105883,3,nonlinear,40.740566143000024
+1,0.0,0.0,pseudo-continuation,relative field update,0.21512243205105883,3,nonlinear,40.74056870700008
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,3,nonlinear,40.740570089000016
+1,0.0,0.0,momentum/pressure,assembly seconds,0.82477631200004,,,41.56557438499999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.2200354023176781,10,Schur-BiCGSTAB,42.618333576000055
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.01696592034608749,20,Schur-BiCGSTAB,43.26698862500007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0035388084178703955,30,Schur-BiCGSTAB,43.88889427700008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.231258758715671e-05,40,Schur-BiCGSTAB,44.52968626300003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.114936926470507e-05,50,Schur-BiCGSTAB,45.244543377000014
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.6746040180068807e-06,60,Schur-BiCGSTAB,46.01719234699999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.5080908590388444e-06,70,Schur-BiCGSTAB,46.80793539299998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.1079351835472125e-08,80,Schur-BiCGSTAB,47.530228319
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),9.451302381339527e-09,90,Schur-BiCGSTAB,48.346732472999975
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.0512959025887482e-09,100,Schur-BiCGSTAB,49.296542896000005
+1,0.0,0.0,momentum/pressure,relative algebraic residual,4.957481095822741e-10,107,Schur-BiCGSTAB,49.933347862999995
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.1304368683921728,4,nonlinear,49.959036771
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.1387257447288935,4,nonlinear,49.95905096299998
+1,0.0,0.0,pseudo-continuation,relative field update,0.1387257447288935,4,nonlinear,49.95905294600004
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,4,nonlinear,49.959054939
+1,0.0,0.0,momentum/pressure,assembly seconds,1.0662421600000016,,,51.02566236000007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.11821371799173654,10,Schur-BiCGSTAB,52.26014235299999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.27258883239209175,20,Schur-BiCGSTAB,53.02223706699999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.002460106883089739,30,Schur-BiCGSTAB,53.78416010199999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0014269086316747162,40,Schur-BiCGSTAB,54.533905421999975
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0001840390972096649,50,Schur-BiCGSTAB,55.27377566500002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.1949512229489964e-05,60,Schur-BiCGSTAB,56.076522235000084
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.611101948616703e-06,70,Schur-BiCGSTAB,56.84906486600005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.1898627956146754e-07,80,Schur-BiCGSTAB,57.70013024100001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.8663039267770053e-08,90,Schur-BiCGSTAB,58.49617036900008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),9.01005218776089e-09,100,Schur-BiCGSTAB,59.33042530600005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.823050627590559e-10,110,Schur-BiCGSTAB,60.106537376999995
+1,0.0,0.0,momentum/pressure,relative algebraic residual,1.5320830093979614e-10,111,Schur-BiCGSTAB,60.22385730000008
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.13906840090722788,5,nonlinear,60.249999376000005
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.13291855683592196,5,nonlinear,60.25002601599999
+1,0.0,0.0,pseudo-continuation,relative field update,0.13906840090722788,5,nonlinear,60.250029321000056
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,5,nonlinear,60.250031594999996
+1,0.0,0.0,momentum/pressure,assembly seconds,0.9027230069999632,,,61.15309426400006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.2801247185058365,10,Schur-BiCGSTAB,62.28319260000001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.04951948771701649,20,Schur-BiCGSTAB,62.96824468
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.022298890613374905,30,Schur-BiCGSTAB,63.60956205800005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.02585122649018371,40,Schur-BiCGSTAB,64.353217879
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0075080234978481064,50,Schur-BiCGSTAB,65.177923179
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00044663523665041353,60,Schur-BiCGSTAB,65.92124830199998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.367505142282913e-05,70,Schur-BiCGSTAB,66.69213877700008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00011800789336898882,80,Schur-BiCGSTAB,67.45669893700006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.1665755260509979e-06,90,Schur-BiCGSTAB,68.28956905000007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.9050363149345487e-07,100,Schur-BiCGSTAB,69.08367990300007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.642232847699744e-07,110,Schur-BiCGSTAB,69.90870045700001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.69326217217359e-09,120,Schur-BiCGSTAB,70.65251188700006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.9290901187342653e-09,130,Schur-BiCGSTAB,71.42080603800002
+1,0.0,0.0,momentum/pressure,relative algebraic residual,2.0037230091998545e-10,136,Schur-BiCGSTAB,71.97346398500008
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.15062253410115442,6,nonlinear,72.00032960600004
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.11832943453775238,6,nonlinear,72.00034312600008
+1,0.0,0.0,pseudo-continuation,relative field update,0.15062253410115442,6,nonlinear,72.00034526000002
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,6,nonlinear,72.000346852
+1,0.0,0.0,momentum/pressure,assembly seconds,1.0190582230000018,,,73.019655683
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.46696287597190755,10,Schur-BiCGSTAB,74.27577705700003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.9933115563136266,20,Schur-BiCGSTAB,75.02458696500003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.07069726918990976,30,Schur-BiCGSTAB,75.83673838300001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.018172298701816574,40,Schur-BiCGSTAB,76.68043200500006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.004626747537860243,50,Schur-BiCGSTAB,77.53543749300002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0024998767201582736,60,Schur-BiCGSTAB,78.36773026000003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0005837928331263517,70,Schur-BiCGSTAB,79.24568421499998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0006194107769089886,80,Schur-BiCGSTAB,80.07310881800004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0005800323144008006,90,Schur-BiCGSTAB,80.862245111
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.087227984285331e-06,100,Schur-BiCGSTAB,81.67326303499999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.005752571094355e-06,110,Schur-BiCGSTAB,82.46022069600008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.707102554245043e-07,120,Schur-BiCGSTAB,83.28516283099998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.4520766948343058e-07,130,Schur-BiCGSTAB,84.065639261
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.1631181099639005e-08,140,Schur-BiCGSTAB,84.92438321999998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.0964300397581143e-09,150,Schur-BiCGSTAB,85.806431052
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.32952057332396e-10,160,Schur-BiCGSTAB,86.644743963
+1,0.0,0.0,momentum/pressure,relative algebraic residual,6.32952057332396e-10,160,Schur-BiCGSTAB,86.65331056700006
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.1576224883531428,7,nonlinear,86.68542714099999
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.10527452624131856,7,nonlinear,86.68544320600006
+1,0.0,0.0,pseudo-continuation,relative field update,0.1576224883531428,7,nonlinear,86.68544630000008
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,7,nonlinear,86.68544820300008
+1,0.0,0.0,momentum/pressure,assembly seconds,1.3014230879999786,,,87.98716454400005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.123240978451929,10,Schur-BiCGSTAB,90.07284217900008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.6839203293097547,20,Schur-BiCGSTAB,90.951244406
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.2921229695821002,30,Schur-BiCGSTAB,91.84406460299999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.02214178095575434,40,Schur-BiCGSTAB,92.69187237200003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.04997379735449735,50,Schur-BiCGSTAB,93.55529044600007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.010469226389782645,60,Schur-BiCGSTAB,94.47737214000006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0068439354211864666,70,Schur-BiCGSTAB,95.43558952700005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.0002333862251594676,80,Schur-BiCGSTAB,96.36114923399998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00020175876254251328,90,Schur-BiCGSTAB,97.21011749700006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00016068947347432108,100,Schur-BiCGSTAB,98.13044888900004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.390282587627726e-06,110,Schur-BiCGSTAB,99.02684389900003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.318024769916224e-06,120,Schur-BiCGSTAB,99.81698428300001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.475009004494556e-07,130,Schur-BiCGSTAB,100.74398117200008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.471883690988429e-07,140,Schur-BiCGSTAB,101.51500908100002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.119315979984449e-07,150,Schur-BiCGSTAB,102.23042963500006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.2537860935759075e-09,160,Schur-BiCGSTAB,102.98911127600002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.039092758886687e-09,170,Schur-BiCGSTAB,103.676375216
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),7.31339092823908e-10,180,Schur-BiCGSTAB,104.41990515600003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.8709560747531494e-09,190,Schur-BiCGSTAB,105.16065526199998
+1,0.0,0.0,momentum/pressure,relative algebraic residual,3.312512636656672e-10,190,Schur-BiCGSTAB,105.21030626200002
+1,0.0,0.0,pseudo-continuation,relative velocity update,0.15424515805330322,8,nonlinear,105.23532243500006
+1,0.0,0.0,pseudo-continuation,relative pressure update,0.10671028755305262,8,nonlinear,105.23533619600005
+1,0.0,0.0,pseudo-continuation,relative field update,0.15424515805330322,8,nonlinear,105.23533809800006
+1,0.0,0.0,pseudo-continuation,linear tolerance,1e-09,8,nonlinear,105.23533974100008
+1,0.0,0.0,momentum/pressure,assembly seconds,0.9036591130000033,,,106.139207779
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.8780665959141156,10,Schur-BiCGSTAB,107.26367461699999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.2884675885916368,20,Schur-BiCGSTAB,107.97506784300003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.5129055895116148,30,Schur-BiCGSTAB,108.82985762600003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.6422395123611346,40,Schur-BiCGSTAB,109.65571563900005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.30511187420026,50,Schur-BiCGSTAB,110.36575457499998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.21207204242957411,60,Schur-BiCGSTAB,111.09043454700009
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.1864780254389185,70,Schur-BiCGSTAB,111.78784189200007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.08534504507472303,80,Schur-BiCGSTAB,112.56548567300001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.07888681598117345,90,Schur-BiCGSTAB,113.54274030800002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.019722482144013596,100,Schur-BiCGSTAB,114.430176469
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.04390284295386604,110,Schur-BiCGSTAB,115.31979102700006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.02607903300179611,120,Schur-BiCGSTAB,116.06775965500003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.027858555587972816,130,Schur-BiCGSTAB,116.81172047400003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.010768836965607053,140,Schur-BiCGSTAB,117.61486477300002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.005939389657557666,150,Schur-BiCGSTAB,118.46064295500003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.009491137837106046,160,Schur-BiCGSTAB,119.17887465000001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.005099365091723037,170,Schur-BiCGSTAB,119.97882474800008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.001089800803682861,180,Schur-BiCGSTAB,120.73332555600007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00024580930791439276,190,Schur-BiCGSTAB,121.39386312200008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00017769510948314647,200,Schur-BiCGSTAB,122.22392097600004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00012186023201004802,210,Schur-BiCGSTAB,123.00791399800005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00038782254588260124,220,Schur-BiCGSTAB,123.79770245500004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),5.9684760983810125e-05,230,Schur-BiCGSTAB,124.59580900100002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),7.983142941871578e-05,240,Schur-BiCGSTAB,125.31465725800001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.722346102360544e-05,250,Schur-BiCGSTAB,126.04364188200009
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00011769529896762539,260,Schur-BiCGSTAB,126.79076778400008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.513931860039503e-05,270,Schur-BiCGSTAB,127.56489527600002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.00016301700820275843,280,Schur-BiCGSTAB,128.50507241800005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.09487655452799e-06,290,Schur-BiCGSTAB,129.25032656500002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),7.548935702582298e-06,300,Schur-BiCGSTAB,130.22220393300006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.66352968840267e-06,310,Schur-BiCGSTAB,131.19959464300007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),9.60404376803481e-07,320,Schur-BiCGSTAB,132.08990198800007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),6.259212197736872e-07,330,Schur-BiCGSTAB,132.858844106
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),4.488624822978129e-07,340,Schur-BiCGSTAB,133.62753244100008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.6695770962768244e-07,350,Schur-BiCGSTAB,134.46121960800008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.9382364280313684e-08,360,Schur-BiCGSTAB,135.28593682400003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.212370340370216e-07,370,Schur-BiCGSTAB,136.09292540800004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.7237706283872075e-08,380,Schur-BiCGSTAB,136.8712927480001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),8.002966971768895e-09,390,Schur-BiCGSTAB,137.64336038200008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2.3649123480715473e-09,400,Schur-BiCGSTAB,138.471496484
+1,0.0,0.0,momentum/pressure,relative algebraic residual,2.3649123480715473e-09,400,Schur-BiCGSTAB,138.47893001
+1,0.0,0.0,Picard,relative velocity update,0.17092677392713226,9,nonlinear,138.531886578
+1,0.0,0.0,Picard,relative pressure update,0.11288957795443733,9,nonlinear,138.531900919
+1,0.0,0.0,Picard,relative field update,0.17092677392713226,9,nonlinear,138.53190291200008
+1,0.0,0.0,Picard,linear tolerance,1e-09,9,nonlinear,138.53190446500003
+1,0.0,0.0,momentum/pressure,assembly seconds,1.206367787999966,,,139.73875473100009
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.730347123550333,10,Schur-BiCGSTAB,141.25467733800008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),3.0581803421901252,20,Schur-BiCGSTAB,142.16610996999998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.0596928098019667,30,Schur-BiCGSTAB,143.07857708699999
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.3919216551923057,40,Schur-BiCGSTAB,143.898542282
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.0118587712660858,50,Schur-BiCGSTAB,144.73036952500001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.91851448403418,60,Schur-BiCGSTAB,145.53356705600004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.5177228926288124,70,Schur-BiCGSTAB,146.40542393400005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1.0044224612234849,80,Schur-BiCGSTAB,147.27739048299998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.8703500586789219,90,Schur-BiCGSTAB,148.149922511
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.6030272569802105,100,Schur-BiCGSTAB,148.912393264
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.30798825460600454,110,Schur-BiCGSTAB,149.69640868099998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.05549401543926849,120,Schur-BiCGSTAB,150.53755766200004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.034095415940724585,130,Schur-BiCGSTAB,151.31012022800007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.020649255871916176,140,Schur-BiCGSTAB,152.06245154500004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.036419796779649787,150,Schur-BiCGSTAB,152.836478221
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.02722646342111493,160,Schur-BiCGSTAB,153.592774922
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.04961124881742485,170,Schur-BiCGSTAB,154.3407021820001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.02179992119925198,180,Schur-BiCGSTAB,155.09441034000008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.009811287230806614,190,Schur-BiCGSTAB,155.85638734100007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),0.009665207423511755,200,Schur-BiCGSTAB,156.63171253100006
+1,0.0,0.0,momentum/pressure,relative algebraic residual,0.010045900637671058,205,Schur-BiCGSTAB,157.013731195
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2125.7259900741096,10,Schur-BiCGSTAB,173.24813742499998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),2292.8423261619596,20,Schur-BiCGSTAB,174.24180007200005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1044.3250406321356,30,Schur-BiCGSTAB,175.323478207
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),579.8258888921965,40,Schur-BiCGSTAB,176.27354550100006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),297.55897923493353,50,Schur-BiCGSTAB,177.17540898100003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),562.9994358210294,60,Schur-BiCGSTAB,178.04655782999998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),406.1753121156086,70,Schur-BiCGSTAB,179.1123740390001
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),452.4670265232632,80,Schur-BiCGSTAB,180.18920263100006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),396.4036024483901,90,Schur-BiCGSTAB,181.317459268
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),481.4013369419636,100,Schur-BiCGSTAB,182.28643537000005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),418.89382964324153,110,Schur-BiCGSTAB,183.28144624700008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),415.54747166402876,120,Schur-BiCGSTAB,184.29142336300004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),402.3761129018235,130,Schur-BiCGSTAB,185.327046547
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),363.4540783733936,140,Schur-BiCGSTAB,186.27261437900006
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),285.9389653255342,150,Schur-BiCGSTAB,187.297258628
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),176.07853564987735,160,Schur-BiCGSTAB,188.32286384300005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),225.90973903553223,170,Schur-BiCGSTAB,189.41587799400008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),133.7599104807959,180,Schur-BiCGSTAB,190.37941651699998
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),110.05834628984645,190,Schur-BiCGSTAB,191.33207163400004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),111.14510532530691,200,Schur-BiCGSTAB,192.27759934900007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),131.76288902466308,210,Schur-BiCGSTAB,193.260036172
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),117.71592383171985,220,Schur-BiCGSTAB,194.30837204600004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),527.3445456308581,230,Schur-BiCGSTAB,195.36152991200004
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),357.83460969811085,240,Schur-BiCGSTAB,196.21455396800002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),1064.0272539340751,250,Schur-BiCGSTAB,197.096793027
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),133.9220757599675,260,Schur-BiCGSTAB,197.99625677900008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),152.99212243408334,270,Schur-BiCGSTAB,198.917346382
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),183.97734088974948,280,Schur-BiCGSTAB,199.954813746
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),140.76748261540297,290,Schur-BiCGSTAB,200.91410676700002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),191.01000295540936,300,Schur-BiCGSTAB,201.993222521
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),45.55209499423187,310,Schur-BiCGSTAB,203.09448228300005
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),42.25941074167223,320,Schur-BiCGSTAB,204.30348828
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),41.02596807869996,330,Schur-BiCGSTAB,205.26233226300008
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),41.99564890670797,340,Schur-BiCGSTAB,206.508651988
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),38.26493966052071,350,Schur-BiCGSTAB,207.80141970800003
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),41.99587572477199,360,Schur-BiCGSTAB,208.991304775
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),35.48386429678558,370,Schur-BiCGSTAB,210.25233586000002
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),47.574577347967015,380,Schur-BiCGSTAB,211.28315262
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),63.78854052434063,390,Schur-BiCGSTAB,212.35172621800007
+1,0.0,0.0,momentum/pressure,relative algebraic residual (iteration),43.737800003668795,400,Schur-BiCGSTAB,213.22820813200008
+1,0.0,0.0,momentum/pressure,relative algebraic residual,43.737800003668795,400,Schur-BiCGSTAB,213.23385524600008

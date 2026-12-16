@@ -1,0 +1,81 @@
+{
+  "caseHash": "64a07eb2a0d77fca4c325564ab2e70f43285cc5823d3cf93b4c54883374a64eb",
+  "family": "quadratic",
+  "transverseLevel": 0,
+  "nodeIntervals": 10,
+  "phaseStep_deg": 18.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin half pitch",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0254,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "schur-bicgstab",
+  "pressure": "ilu",
+  "assembly": "csr",
+  "initialization": "archive_interpolation_for_verification_only",
+  "accepted": false,
+  "sectionNodes": 912,
+  "fieldPlanes": 11,
+  "axialElements": 5,
+  "nodes": 10032,
+  "cells": 1440,
+  "meshHash": "e17fb97a82bf9b39ee0bc20c613401abe9fca01640b5c1dce885099c701269d7",
+  "inletArea_m2": 5.123439664107211e-05,
+  "inletScale": 0.9281258910693814,
+  "meshAndSetup_s": 1.8814949090000255,
+  "minimumScaledJacobian": 0.3482269927478423,
+  "error": "schur-bicgstab failed true residual gate for momentum",
+  "elapsed_s": 213.50004628399995,
+  "linear": {
+    "momentum": {
+      "solves": 10,
+      "iterations": 1924,
+      "attempts": 11,
+      "setups": 2,
+      "setupSeconds": 29.449081223000007,
+      "krylovSeconds": 164.7802706509998,
+      "preparationSeconds": 5.56438087399988,
+      "maximumResidual": 2.3649123480715473e-09,
+      "reusedSolves": 8,
+      "warmStarts": 10,
+      "directFallbacks": 0,
+      "failedSolves": 1,
+      "strictSolves": 10,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 2.3649123480715473e-09,
+      "maximumInexactResidual": 0.0,
+      "velocityUnknowns": 24480,
+      "pressureUnknowns": 10032,
+      "schurNonzeros": 3402384,
+      "pressureMethod": "ilu",
+      "schurAssemblySeconds": 1.0159252610001204,
+      "velocitySetupSeconds": 20.860960180000006,
+      "pressureSetupSeconds": 7.558812386
+    }
+  }
+}
