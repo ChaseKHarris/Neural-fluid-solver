@@ -1,0 +1,85 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "meshPolicy": "wall_inlet_graded",
+  "meshOnly": true,
+  "meshes": [
+    {
+      "transverseLevel": 0,
+      "nodeIntervals": 72,
+      "phaseStep_deg": 5.0,
+      "minimumPhaseStep_deg": 0.078125,
+      "sectionNodes": 1162,
+      "fieldPlanes": 79,
+      "axialElements": 39,
+      "nodes": 91798,
+      "cells": 16224,
+      "meshHash": "df419e8528036cdc790d3744384e2e1ed0b3eb61c4004028236f901c6f63cfb8",
+      "elapsed_s": 2.3278369319999683
+    },
+    {
+      "transverseLevel": 1,
+      "nodeIntervals": 36,
+      "phaseStep_deg": 10.0,
+      "minimumPhaseStep_deg": 0.15625,
+      "sectionNodes": 2396,
+      "fieldPlanes": 43,
+      "axialElements": 21,
+      "nodes": 103028,
+      "cells": 18480,
+      "meshHash": "77a72a26ada1cc5d8161ee5a043f6ec94301859cd998862115e1fb16980b4e84",
+      "elapsed_s": 3.515184268999974
+    },
+    {
+      "transverseLevel": 1,
+      "nodeIntervals": 72,
+      "phaseStep_deg": 5.0,
+      "minimumPhaseStep_deg": 0.078125,
+      "sectionNodes": 2396,
+      "fieldPlanes": 79,
+      "axialElements": 39,
+      "nodes": 189284,
+      "cells": 34320,
+      "meshHash": "98b334a3f41ea9585cc094f7aaa340dd1a7cbd9a1a29d453a69290511ebf9103",
+      "elapsed_s": 4.613948963999974
+    },
+    {
+      "transverseLevel": 2,
+      "nodeIntervals": 18,
+      "phaseStep_deg": 20.0,
+      "minimumPhaseStep_deg": 0.3125,
+      "sectionNodes": 4546,
+      "fieldPlanes": 25,
+      "axialElements": 12,
+      "nodes": 113650,
+      "cells": 20280,
+      "meshHash": "eedfdde7a58c3b26f9b2e6fd1b5fbc972f563454e9f52b8db6c57f47a2f6a80d",
+      "elapsed_s": 5.615540541000087
+    },
+    {
+      "transverseLevel": 2,
+      "nodeIntervals": 36,
+      "phaseStep_deg": 10.0,
+      "minimumPhaseStep_deg": 0.15625,
+      "sectionNodes": 4546,
+      "fieldPlanes": 43,
+      "axialElements": 21,
+      "nodes": 195478,
+      "cells": 35490,
+      "meshHash": "c1dcee47f95d5bff95eca5c1ffc22e8b7ace0c845b7386e9cbd5ac52f34e9184",
+      "elapsed_s": 7.615582759999938
+    },
+    {
+      "transverseLevel": 2,
+      "nodeIntervals": 72,
+      "phaseStep_deg": 5.0,
+      "minimumPhaseStep_deg": 0.078125,
+      "sectionNodes": 4546,
+      "fieldPlanes": 79,
+      "axialElements": 39,
+      "nodes": 359134,
+      "cells": 65910,
+      "meshHash": "9dd224743c1e8ea57c1252ebf5dafb6f8425c7b1d11cb6ffa357c899181d4751",
+      "elapsed_s": 11.18431492500008
+    }
+  ]
+}

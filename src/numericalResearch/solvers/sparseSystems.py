@@ -1,11 +1,15 @@
 """Constrained sparse linear solver, independent of FE assembly and POD."""
 from dataclasses import dataclass
 from time import perf_counter
+from weakref import finalize
 import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import splu, spilu, gmres, lgmres, bicgstab, LinearOperator
 from .blockSchur import BlockSchurPreconditioner, SchurSettings
 from .axialSchwarz import AxialSchwarz
+
+
+DIRECT_METHODS = ("lu", "geometric-lu", "pardiso")
 
 
 @dataclass(frozen=True)
@@ -30,7 +34,7 @@ class ReuseSettings:
     schwarzGeometric: bool = False
 
     def __post_init__(self):
-        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres", "geometric-lu"):
+        if self.method not in (*DIRECT_METHODS, "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
@@ -53,13 +57,36 @@ def equilibrate(A, rhs, passes):
     return C, d, columns
 
 
+class _PardisoFactor:
+    """Factor a nonsymmetric sparse matrix through the optional MKL backend."""
+
+    def __init__(self, matrix):
+        try:
+            from pypardiso import PyPardisoSolver
+        except (ImportError, OSError) as exc:
+            raise RuntimeError("PARDISO requires the optional pardiso dependencies and MKL runtime") from exc
+        self.matrix = matrix.tocsr()
+        self.matrix.sort_indices()
+        self.solver = PyPardisoSolver(mtype=11, size_limit_storage=0)
+        finalize(self, self.solver.free_memory, everything=True)
+        self.solver.factorize(self.matrix)
+
+    def solve(self, rhs):
+        return self.solver.solve(self.matrix, rhs)
+
+
 class EquilibratedLU:
     """Factor a balanced matrix, but expose an inverse in physical coordinates."""
-    def __init__(self, A, passes, permutation=None):
+    def __init__(self, A, passes, permutation=None, *, pardiso=False):
         C,self.rows,self.columns=equilibrate(A,np.ones(A.shape[0]),passes)
         self.permutation=permutation
-        self.factor=(splu(C) if permutation is None else
-                     splu(C[permutation][:,permutation].tocsc(),permc_spec="NATURAL",diag_pivot_thresh=.1))
+        if pardiso:
+            self.factor = _PardisoFactor(C)
+        elif permutation is None:
+            self.factor = splu(C)
+        else:
+            self.factor = splu(C[permutation][:, permutation].tocsc(),
+                               permc_spec="NATURAL", diag_pivot_thresh=.1)
     def solve(self, rhs):
         if self.permutation is None:return self.columns*self.factor.solve(self.rows*rhs)
         p=self.permutation;y=np.empty(len(rhs));y[p]=self.factor.solve((self.rows*rhs)[p]);return self.columns*y
@@ -144,7 +171,7 @@ class ReusedLinearSystems:
         if guess is not None:
             stat["warmStarts"] += 1
         v = None
-        if method not in ("lu","geometric-lu"):
+        if method not in DIRECT_METHODS:
             v = self._iterative(B, rhs, key, target, tol, method, split,
                                 guess, stat, progress, stage, planes=(self.dofPlanes[free] if method.startswith("axial-") and self.dofPlanes is not None and len(self.dofPlanes)==len(free) else None), coordinates=(self.dofCoordinates[free] if self.dofCoordinates is not None and len(self.dofCoordinates)==len(free) else None))
             if v is None:
@@ -168,7 +195,10 @@ class ReusedLinearSystems:
                 if self.dofCoordinates is None or len(self.dofCoordinates)!=len(free):raise ValueError("Geometric LU requires a coordinate for every original DOF")
                 permutation=geometricOrdering(B,self.dofCoordinates[free])
                 lu=EquilibratedLU(B,self.settings.equilibrationPasses,permutation)
-            else:lu = EquilibratedLU(B,self.settings.equilibrationPasses) if self.settings.equilibrationPasses else splu(B)
+            elif method == "pardiso":
+                lu = EquilibratedLU(B, self.settings.equilibrationPasses, pardiso=True)
+            else:
+                lu = EquilibratedLU(B,self.settings.equilibrationPasses) if self.settings.equilibrationPasses else splu(B)
             self._recordSetup(stat, perf_counter() - t)
             v = lu.solve(rhs)
             # Correct original-system roundoff after factoring the scaled system.
@@ -177,7 +207,7 @@ class ReusedLinearSystems:
                     correction=rhs-B@v
                     if np.linalg.norm(correction)<=target: break
                     v += lu.solve(correction)
-            if method in ("lu","geometric-lu") and self.settings.reuse:
+            if method in DIRECT_METHODS and self.settings.reuse:
                 self.cache[key] = lu
         residual = np.linalg.norm(B @ v - rhs)
         relative = float(residual / scale)

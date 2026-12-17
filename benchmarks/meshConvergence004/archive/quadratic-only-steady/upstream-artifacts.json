@@ -1,0 +1,12 @@
+[
+  {
+    "artifact": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49902709357/artifacts/17056774952",
+    "zip_sha256": "2ee86401b0910ec03168f691d24c3abead9bdfaa4f7e59cc2c5e50e057e8fabd",
+    "record": "quadratic_t0_a18_inlet.json"
+  },
+  {
+    "artifact": "https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414/artifacts/17056729662",
+    "zip_sha256": "94330e0e2620b98c84ba64f801a09ffa31ca840985939e61feacf44535dd96e2",
+    "record": "quadratic_t0_a36_inlet.json"
+  }
+]

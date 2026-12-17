@@ -6,7 +6,7 @@ and conservation gate is still evaluated by FlowIteration; a Newton root
 candidate alone cannot qualify a benchmark.
 """
 import numpy as np
-from scipy.sparse import bmat, coo_matrix, csr_matrix
+from scipy.sparse import bmat, coo_matrix, csr_matrix, diags
 from time import perf_counter
 
 def extraJacobian(s,u,p,force,time=0.):
@@ -61,7 +61,13 @@ def extraJacobian(s,u,p,force,time=0.):
     blocks.append(prow+[csr_matrix((npres,npres))])
     return bmat(blocks,format='csr')
 
-def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
+def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
+                 velocityRegularization=0.):
+    """Decrease the assembled steady residual, optionally regularizing the step.
+
+    Regularization modifies only the velocity block of the Newton direction.
+    The merit, trial residuals, and returned state use the original equations.
+    """
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -84,6 +90,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
     scale=1/np.maximum(np.asarray(abs(A[free][:,free]).max(axis=1).toarray()).ravel(),1e-30)
     ref=max(np.linalg.norm(scale*(b-A@np.where(free,0.,x))[free]),1e-30)
     def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
+    if not np.isfinite(velocityRegularization) or velocityRegularization < 0:
+        raise ValueError("Invalid steady Newton velocity regularization")
+    referenceRegularization = velocityRegularization
     history=[];start=perf_counter()
     for k in range(maximumIterations):
         err=merit(res)
@@ -91,6 +100,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
         if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
         J=A+extraJacobian(s,u,p,force,state.time)
+        if velocityRegularization:
+            diagonal = np.zeros(len(x))
+            diagonal[:d*n] = velocityRegularization * np.abs(A.diagonal()[:d*n])
+            J += diags(diagonal, format='csr')
         # Solve for new absolute state, not a zero-RHS correction, so warm
         # guesses and BC treatment use the exact existing reducer interface.
         rhs=J@x-res
@@ -107,9 +120,16 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
             if np.isfinite(e) and e<err*(1-1e-4*step):
                 x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
             step*=.5
-        history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted))
+        history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
+                            velocityRegularization=velocityRegularization))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
-        if not accepted:break
+        if velocityRegularization:
+            if accepted and step >= .5:
+                velocityRegularization = max(referenceRegularization * 1e-6, velocityRegularization * .5)
+            elif not accepted or step < .125:
+                velocityRegularization = min(referenceRegularization * 1e4, velocityRegularization * 4.)
+        elif not accepted:
+            break
     u,p=unpack(x)
     if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
     return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res))

@@ -1,6 +1,10 @@
 # 004 — matched three-dimensional steady single heated wire-wrapped pin
 
-**Status: verification in progress; neither mesh family is qualified.** This is a new mesh-convergence benchmark, not a comparison to the archived unconverged solution. `case.json` is the shared physical specification; the canonical case hash is `fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6`.
+**Current quadratic status.** The developing-flow reference remains unqualified. See
+[the quadratic-only study](#19-quadratic-only-steady-refinement) for the current
+mesh sequence and the nonlinear hydraulic blocker. The common physical case is
+[`case.json`](case.json), with canonical hash
+`fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6`.
 
 ## 1. Geometry
 
@@ -471,3 +475,85 @@ The original strict Newton workflow [49878538414](https://github.com/ChaseKHarri
 The progress record shows that the first Picard solve needed 172 preconditioned iterations and the last two consumed 3,000 each. Reuse of the first Newton factor for subsequent, substantially changed matrices dominated the elapsed time (95.7% in Krylov). The exact linear equations were solved to tolerance, so this is a cost/stagnation issue rather than a reason to accept a loose linear solution. The Newton line search also stalled with tiny accepted steps; refreshing factors alone does not guarantee a nonlinear root.
 
 A narrowly targeted coarse quadratic retry disables factor reuse, using a fresh geometric LU factor for each original coupled matrix and the exact unqualified checkpoint only as an initializer. The Newton iteration cap is raised to 40 within the same time budget; the original strict independent fixed-point, linear residual, conservation, scalar, and mesh gates remain unchanged. This is not a timing benchmark. No other in-progress refinement is restarted or canceled, and the physical case files remain identical. The entrance variants remain separate and unqualified.
+
+
+## 19. Quadratic-only steady refinement
+
+This study uses the inlet-graded analytic circular offset section, a Q8 envelope
+and T6 core, exact screw geometry, P2 axial field interpolation, and mixed
+Q1/P1 × P1 pressure. Every row uses the shared case with a 0.8 m/s mean velocity,
+293.15 K inlet, 5,000 W/m² pin heating, and zero outlet gauge traction.
+
+### Mesh sequence
+
+| Purpose | Transverse level | Nominal axial spacing | Field nodes | Cells | Geometry build (s) |
+|---|---:|---:|---:|---:|---:|
+| Hydraulic recovery | T0 | 20° | 29,050 | 4,992 | — |
+| Axial hydraulic screen | T0 | 10° | 49,966 | 8,736 | — |
+| Transverse cross-line | T0 | 5° | 91,798 | 16,224 | 2.33 |
+| Joint refinement base | T1 | 10° | 103,028 | 18,480 | 3.52 |
+| Transverse cross-line | T1 | 5° | 189,284 | 34,320 | 4.61 |
+| Axial cross-line | T2 | 20° | 113,650 | 20,280 | 5.62 |
+| Axial cross-line | T2 | 10° | 195,478 | 35,490 | 7.62 |
+| Finest cross-lines and joint refinement | T2 | 5° | 359,134 | 65,910 | 11.18 |
+
+Geometry runtimes are local elapsed times from `run.py --mesh-only`. These
+six meshes passed section certification and swept topology construction.
+The [mesh fingerprints and observed build times](archive/quadratic-only-steady/mesh-sequence.json)
+are available for all six builds. The matrix still needs admissible steady
+hydraulic and thermal fields.
+The independent assessment uses T0 → T1 → T2 at 5°, 20° → 10° → 5° at T2,
+and T1/10° → T2/5° for the joint refinement.
+
+### Solver evidence and quantities of interest
+
+The [fresh-factor T0/20° run](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49902709357/job/153794646272)
+took 6,546.86 s. Its maximum strict linear residual was 7.74e-13 against
+1e-9, and the returned mass imbalance fraction was 1.32e-15 against 5e-7.
+The velocity update was 8.46e-3 after 160 Picard evaluations against 2e-4.
+The [T0/10° run](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414/job/153708084367)
+reached its wall budget at 7,468.68 s with a last strict relative update of
+0.1072 and maximum strict linear residual of 9.86e-11. Both outputs are
+initializers. They produced no admissible temperature field. The
+[archive](archive/quadratic-only-steady/) contains the original JSON records
+and the independently verified ZIP checksums.
+
+The independent mesh assessment compares pressure drop, mean and RMS
+velocity, bulk temperature rise, peak/mean/P99 pin temperature rise, and
+mean/RMS wall-normal temperature gradients. It also compares wall maps and
+interior velocity samples on common physical coordinates. It applies the
+existing tolerances in §4 after the per-mesh hydraulic, positivity,
+thermal-residual, heat-balance and full-wall gradient checks pass.
+No mesh differences are available until those per-mesh gates pass.
+
+The recovery CLI can regularize only the velocity block of the steady
+Newton direction. It measures the original assembled steady residual in its
+line search and runs the original nonlinear and conservation checks afterward.
+The optional PARDISO backend uses the same original-system linear residual
+check as geometric LU. A [single-solve probe](archive/quadratic-only-steady/pardiso-linear-probe.json)
+on the archived 20° checkpoint factored 75,553 free unknowns in 8.88 s and
+returned a relative linear residual of 6.09e-15. Its 8.46e-3 steady update
+reproduced the archived result to roundoff. This probe reports linear setup
+time and leaves the steady hydraulic gate failed.
+
+Download the [T0/20° initializer artifact](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49902709357/artifacts/17056774952)
+and extract its seed into `initial-state/` to reproduce the parallel recovery.
+
+```bash
+python -m pip install -e '.[dev,amg,pardiso]'
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=4 OMP_NUM_THREADS=4
+python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0 --intervals 18 \
+  --mesh-policy wall_inlet_graded --mixed-pressure --tag _inlet_pardiso \
+  --method pardiso --equilibration 4 --no-reuse --checkpoint --linear-console \
+  --warm --from-state initial-state/quadratic_t0_a18_inlet_seed.npz \
+  --newton-initialize --newton-iterations 40 --newton-velocity-regularization 0.025 \
+  --anderson --maxit 20 --schemes extremum_supg
+```
+
+Use the same policy and scheme for the explicit quadratic assessment.
+
+```bash
+python benchmarks/meshConvergence004/assess.py \
+  --family quadratic --scheme extremum_supg \
+  --mesh-policy wall_inlet_graded --quadratic-pressure mixed
+```

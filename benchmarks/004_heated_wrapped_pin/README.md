@@ -2,6 +2,8 @@
 
 **Executed:** three steady developing-flow closures on one common mesh; additional fully developed 2D3C refinement. Neither establishes a thermally grid-converged developing-flow reference.
 
+[Current quadratic-only developing-flow verification](../meshConvergence004/README.md#19-quadratic-only-steady-refinement) uses the separately specified 5 kW/m² mesh-convergence case.
+
 ## 1. Geometry and boundary conditions
 
 ![Full-pitch heated wire-wrapped pin and helical coordinate mapping](figures/setup.svg)

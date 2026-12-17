@@ -47,3 +47,28 @@ def test_block_schur_three_components_with_balancing():
     solver=ReusedLinearSystems(opts,velocityUnknowns=3)
     x=solver.solve(a,b,np.array([],int),np.array([]),1e-9,field='momentum')
     assert np.linalg.norm(a@x-b)/np.linalg.norm(b)<=1e-9
+
+
+def test_pardiso_equilibrated_constrained_saddle_point():
+    import pytest
+
+    pytest.importorskip("pypardiso")
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.sparseSystems import ReuseSettings, ReusedLinearSystems
+
+    matrix = csr_matrix([
+        [1.0e-3, 0., 1.0e-3, 0.],
+        [1., 2.0e3, -1., 2.],
+        [0., 3., 4., 1.],
+        [0., 2., 1., 0.],
+    ])
+    fixed = np.array([0])
+    solver = ReusedLinearSystems(ReuseSettings(
+        method="pardiso", equilibrationPasses=4, relativeTolerance=1e-9,
+        absoluteTolerance=0., reuse=False,
+    ))
+    expected = np.array([1., -2., 3., 4.])
+    result = solver.solve(matrix, matrix @ expected, fixed, expected[fixed], 1e-9,
+                          field="momentum")
+    np.testing.assert_allclose(result, expected, atol=1e-10, rtol=1e-10)
+    assert solver.statistics["momentum"]["maximumStrictResidual"] <= 1e-9
