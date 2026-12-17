@@ -78,9 +78,9 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
-          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --maxit 320 --checkpoint --wall-limit 1350 --schemes extremum_supg --tag _depth6_short_a42-r12
+          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --maxit 320 --checkpoint --wall-limit 1500 --schemes extremum_supg --tag _damped_short_a42-r12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-depth6_short
-          path: benchmarks/meshConvergence004/results/*_depth6_short_a42-r12*
+          name: reference-a42-r12-damped_short
+          path: benchmarks/meshConvergence004/results/*_damped_short_a42-r12*
