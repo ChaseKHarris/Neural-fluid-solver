@@ -1,0 +1,44 @@
+name: Benchmark 003 collar axial refinement
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-collar.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  REFERENCE: benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testAxisymmetricStep.py tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py tests/testRotationalOrbit.py
+  full_volume:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: |
+          free -h
+          cat /sys/fs/cgroup/memory.max || true
+          /usr/bin/time -v python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$REFERENCE" --nr 24 --nz 40 --nt 8 --method orbit --corner-layers 6 --collar-axial-extra 6 --tag _full-orbit-r24-z40-t8-c6-collar6
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/compareFullPilot.py "$REFERENCE" full-orbit-r24-z40-t8-c6-collar6
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-orbit-r24-z40-t8-c6-collar6
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_full-orbit-r24-z40-t8-c6-collar6*
