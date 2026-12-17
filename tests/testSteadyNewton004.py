@@ -36,6 +36,27 @@ def test_quadratic_steady_newton_derivative():
         u=rng.normal(size=(m.nodeCount,3))*.02;u[:,2]+=.1;p=rng.normal(size=m.nodeCount)*.01
         check(s,u,p)
 
+def test_quadratic_mass_shift_preserves_steady_boundary_values():
+    from testQuadraticSweep import bareSection
+    from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+    from numericalResearch.solvers.incompressible import IncompressibleSolver,FlowSettings
+    from numericalResearch.solvers.flowBoundary import Boundary
+    from numericalResearch.solvers.steadyNewton import steadyNewton
+    from numericalResearch.execution import ExecutionSettings
+
+    mesh=QuadraticSweepMesh(bareSection(),[0.,.001,.002])
+    bc={name:Boundary.noSlip() for name in ("pin","duct")}
+    bc.update(inlet=Boundary.inlet((0.,0.,0.)),outlet=Boundary.outlet())
+    s=IncompressibleSolver(mesh,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,quadraticMixedPressure=True),
+        execution=ExecutionSettings("csr"))
+    x=s.initial(pressure=lambda p,t:20.*(p[:,2]-.002))
+    out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=2000.,velocityMassShift=True)
+    assert diag['newtonRegularizationKind']=='mass'
+    assert diag['newtonHistory'][0]['accepted'],diag
+    assert diag['newtonScaledResidual'] < diag['newtonHistory'][0]['merit']
+    fixed,values=s.bc.fixed('velocity',0.)
+    np.testing.assert_array_equal(out.velocity[fixed],values)
+
 def test_legacy_steady_newton_derivative():
     import sys
     from pathlib import Path
