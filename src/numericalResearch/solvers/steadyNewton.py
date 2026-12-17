@@ -62,7 +62,7 @@ def extraJacobian(s,u,p,force,time=0.):
     return bmat(blocks,format='csr')
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0.):
+                 velocityRegularization=0., velocityMassShift=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -92,6 +92,14 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
     if not np.isfinite(velocityRegularization) or velocityRegularization < 0:
         raise ValueError("Invalid steady Newton velocity regularization")
+    if velocityMassShift and velocityRegularization:
+        # Positive diagonal of the consistent velocity mass: a pseudo-time
+        # term in the Newton direction only. The trial merit remains steady.
+        local=np.einsum('eq,eqa,eqa->ea',f.W,f.shape,f.shape)
+        nodal=np.bincount(f.cells.ravel(),weights=local.ravel(),minlength=n)
+        massDiagonal=np.tile(nodal,d)
+    else:
+        massDiagonal=None
     referenceRegularization = velocityRegularization
     history=[];start=perf_counter()
     for k in range(maximumIterations):
@@ -102,7 +110,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         J=A+extraJacobian(s,u,p,force,state.time)
         if velocityRegularization:
             diagonal = np.zeros(len(x))
-            diagonal[:d*n] = velocityRegularization * np.abs(A.diagonal()[:d*n])
+            diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(A.diagonal()[:d*n]))
             J += diags(diagonal, format='csr')
         # Solve for new absolute state, not a zero-RHS correction, so warm
         # guesses and BC treatment use the exact existing reducer interface.
@@ -132,4 +140,4 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             break
     u,p=unpack(x)
     if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
-    return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res))
+    return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res),newtonRegularizationKind="mass" if velocityMassShift else "operator-diagonal")
