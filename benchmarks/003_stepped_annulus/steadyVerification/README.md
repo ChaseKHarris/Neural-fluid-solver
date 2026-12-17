@@ -181,3 +181,31 @@ The actual run 49910344515 completed the 2D r48/z80/c6 candidate, passing every 
 | r64/z120/c5 | 60 | 9.68692e−6 | fraction 0.995 had converged to 2.00969e−11, but full problem did not |
 
 These are unqualified intermediate solver iterates, not final results. The next run uses the same meshes, boundary data, governing equations and exact original steady residual and physical criteria. Direct sparse Newton/energy solves now use row/column equilibration and iterative defect correction (shared with the rotational accelerator), which targets conditioning across the highly graded sharp-corner mesh. Backtracking diagnostics distinguish linear-gate and nonlinear line-search failure. A supplied initializer bypasses the unnecessary Stokes factorization but preserves the Stokes-based residual normalization. Smaller continuation increments are permitted, with no change to the final full-advection residual criterion; an explicit final unscaled-equation check remains mandatory. A 150-minute job allowance, memory/timing logs, and atomic, explicitly unqualified momentum restart NPZs protect against losing all work at timeout. A restart has no solved temperature and cannot be used as a verified benchmark result. The local small steady cold/warm-start regression and the original-equation sparse scaling regression executed successfully; the fine-grid behavior is not yet known. No geometry, physics, or qualification gates have been relaxed.
+
+
+## 2026-12-16: independently qualified axisymmetric reference
+
+[Run 49926016803](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49926016803), at solver commit `042858302a7385d1f04aeb1f0ee1006e9708e0ed`, completed the four independently refined steady Q2/Q1 reference solves and its [axisymmetric qualification gate](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49926016803/job/153942125925). The actual assessment returns `axisymmetricQualified: true`. This qualifies **the 2D reference only**, not the 3D model or the final benchmark pair.
+
+| Independent grid | Nodes | Peak heated-wall rise (K) | Pressure drop (Pa) | Full heated-wall gradient error | Physical gates |
+|---|---:|---:|---:|---:|---|
+| r48/z120/c6 | 151,429 | 78.062382 | 4.22879719 | 0.765069% | pass |
+| r64/z96/c6 | 158,965 | 77.959080 | 4.22880888 | 0.810875% | pass |
+| r64/z120/c5 | 191,615 | 78.063196 | 4.22882708 | 0.965679% | pass |
+| **r64/z120/c6** | **196,069** | **78.063196** | **4.22882710** | **0.770531%** | **pass** |
+
+| Independent refinement to selected grid | Maximum scalar change | Volume-weighted velocity L2 change | Volume-weighted temperature-rise L2 change | Gate (<1% each) |
+|---|---:|---:|---:|---|
+| radial r48→64 | 0.00104318% | 0.00545260% | 0.01452015% | pass |
+| axial z96→120 | 0.13337351% | 0.02697383% | 0.74365714% | pass |
+| corner c5→6 | 0.000000447% | 0.000000303% | 0.000000432% | pass |
+
+Selected reference: 48,720 cells, 49,315 pressure nodes; bulk rise 1.183446231 K; heated-wall mean rise 24.68920059 K; full-wall gradient L2 0.770531% (corner included); energy imbalance 0.00156242%; relative mass error 1.8806e−15; minimum rise −2.51432e−6 K; zero outlet backflow. Final nonlinear update 4.71440e−11, linear momentum residual 7.51658e−10 and energy algebraic residual 4.63950e−10. The equilibrated direct solver completes the selected warm-start solve in 179.21 s; its axial predecessor required 6,737.46 s. These are observed CI durations, **not** a controlled timing comparison. The earlier failed 1.54347% axial field interval is retained above; the newer independent axial interval passes the unchanged gate.
+
+Archived, byte-for-byte CI outputs:
+
+- [Selected 2D field NPZ](archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz) (SHA-256 `0bfe62798acbeb07ff4ed92b594ada0f8a547482456c7658f67e886a0c95f470`) and [selected diagnostics JSON](archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.json).
+- [Full independent reference assessment JSON](archive/run-49926016803/axisymmetric_assessment.json), [geometry](archive/run-49926016803/steady_geometry.png), [actual mesh](archive/run-49926016803/axisymmetric_mesh.png), [mesh convergence](archive/run-49926016803/axisymmetric_convergence.png), and [reference fields](archive/run-49926016803/axisymmetric_fields.png).
+- Original Actions artifacts: [selected solved reference](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49926016803/artifacts/17056219242) and [assessment](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49926016803/artifacts/17067555397), both currently expiring 2027-03-16. The NPZ in this archive is the **solved** momentum-and-temperature result, not the unqualified restart.
+
+The gate released the six full-domain pilot jobs. At this checkpoint the unrestricted coarse LU r4/z6/θ8 pilot finished with a tight linear residual (3.57e−13) but grossly nonphysical temperature extrema (peak 35,851 K rise, minimum −27,056 K) and failed gradient, energy, temperature minimum and backflow gates; it **does not qualify**. The unrestricted r8/z12/θ8 Schur-BiCGSTAB pilot failed the true momentum residual gate (relative iterative residual approximately 1.80e4 near termination). The remaining full-volume orbit pilots are queued or in progress; no full 360° mesh is yet qualified, and no final 3D or solver timing comparison is asserted. No additional competing solve was launched while the existing jobs were running. The primary README remains reserved for the verified benchmark pair.
