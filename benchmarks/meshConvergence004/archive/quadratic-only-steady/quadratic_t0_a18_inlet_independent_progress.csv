@@ -1,0 +1,32 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,3.285183636999818,,,6.723088940000025
+1,0.0,0.0,momentum/pressure,assembly seconds,2.1017146070000763,,,18.65083050699991
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,679342.5661611548,1,LU-GMRES,19.711620612999923
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,157071.7305169179,2,LU-GMRES,19.97881963399982
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,71372.60750287178,3,LU-GMRES,20.25926616599986
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,28054.829107837173,4,LU-GMRES,20.591171141999894
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,9420.048484838211,5,LU-GMRES,20.885442298000044
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,3073.9082169292838,6,LU-GMRES,21.18493889599995
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,923.468185897773,7,LU-GMRES,21.475954972999943
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,300.9952866100138,8,LU-GMRES,21.730163507000043
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,101.40332488211519,9,LU-GMRES,22.047632313999884
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,31.634662462705442,10,LU-GMRES,22.312378945999853
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,9.745697553753976,11,LU-GMRES,22.58584061900001
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,3.044472465226407,12,LU-GMRES,22.90185485400002
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,1.055602223782409,13,LU-GMRES,23.193654815999935
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.3917254562262286,14,LU-GMRES,23.46553366499984
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.134927754173811,15,LU-GMRES,23.738678930999868
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.04663339472561521,16,LU-GMRES,24.02932630600003
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.014887146032697423,17,LU-GMRES,24.299125301000004
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.005311330706382929,18,LU-GMRES,24.565783883999984
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.0019429809973575797,19,LU-GMRES,24.8495333809999
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.0007298345571413483,20,LU-GMRES,25.14461455699984
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.0002871127239776119,21,LU-GMRES,25.79153162900002
+1,0.0,0.0,momentum/pressure,relative preconditioned residual,0.00011999704479612378,22,LU-GMRES,26.448215510999944
+1,0.0,0.0,momentum/pressure,relative algebraic residual,6.00434964587943e-11,22,LU-GMRES,26.48307348000003
+1,0.0,0.0,Picard,relative velocity update,5.960716298392715e-10,1,nonlinear,26.525495054999965
+1,0.0,0.0,Picard,relative pressure update,6.334633104512924e-11,1,nonlinear,26.52551431400002
+1,0.0,0.0,Picard,relative field update,5.960716298392715e-10,1,nonlinear,26.525518950999867
+1,0.0,0.0,Picard,linear tolerance,1e-09,1,nonlinear,26.525522194999894
+1,0.0,0.0,Picard,candidate mass imbalance fraction,8.265941924759587e-16,1,conservation,26.526649233999933
+1,0.0,0.0,Picard,strict map mass imbalance fraction,2.727760835170664e-14,1,conservation,26.5266677919999

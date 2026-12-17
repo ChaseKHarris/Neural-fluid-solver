@@ -2,7 +2,7 @@
 
 **Current quadratic status.** The developing-flow reference remains unqualified. See
 [the quadratic-only study](#19-quadratic-only-steady-refinement) for the current
-mesh sequence and the nonlinear hydraulic blocker. The common physical case is
+mesh sequence and the independently verified coarse hydraulic state. The common physical case is
 [`case.json`](case.json), with canonical hash
 `fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6`.
 
@@ -524,7 +524,21 @@ mean/RMS wall-normal temperature gradients. It also compares wall maps and
 interior velocity samples on common physical coordinates. It applies the
 existing tolerances in §4 after the per-mesh hydraulic, positivity,
 thermal-residual, heat-balance and full-wall gradient checks pass.
-No mesh differences are available until those per-mesh gates pass.
+The mesh comparison has no admissible pair in this sequence.
+
+The recovered T0/20° state passed a fresh strict map with a **cold linear
+guess**. The preconditioner was an exact factor of the older archived state.
+The solve checked the new matrix in its original coordinates and used 22
+GMRES iterations. The relative velocity update was **5.96e-10** and the maximum
+strict linear residual was **6.00e-11**. The returned mass imbalance fraction
+was **8.27e-16**, and the independently mapped field was **2.73e-14**.
+The cold verification took 28.29 s, including 13.11 s to prepare the older
+factor and excluding the Newton recovery. The archived seed's assembled
+scaled steady residual decreased from 2.70e-3 to 1.44e-11.
+[Cold verification JSON](archive/quadratic-only-steady/quadratic_t0_a18_inlet_independent.json) ·
+[Progress CSV](archive/quadratic-only-steady/quadratic_t0_a18_inlet_independent_progress.csv) ·
+[Verified hydraulic field](archive/quadratic-only-steady/quadratic_t0_a18_inlet_independent_hydraulic.npz) ·
+[Field checksum](archive/quadratic-only-steady/quadratic_t0_a18_inlet_independent_hydraulic.sha256)
 
 The recovery CLI can regularize only the velocity block of the steady
 Newton direction. It measures the original assembled steady residual in its
@@ -546,11 +560,38 @@ python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0 --in
   --mesh-policy wall_inlet_graded --mixed-pressure --tag _inlet_pardiso \
   --method pardiso --equilibration 4 --no-reuse --checkpoint --linear-console \
   --warm --from-state initial-state/quadratic_t0_a18_inlet_seed.npz \
-  --newton-initialize --newton-iterations 40 --newton-velocity-regularization 0.025 \
-  --anderson --maxit 20 --schemes extremum_supg
+  --newton-initialize --newton-seed-only --newton-iterations 40 \
+  --newton-velocity-regularization 0.025
+
+python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0 --intervals 18 \
+  --mesh-policy wall_inlet_graded --mixed-pressure --tag _inlet_verified \
+  --method pardiso --equilibration 4 --warm --cold-linear-start \
+  --factor-from-state initial-state/quadratic_t0_a18_inlet_seed.npz \
+  --from-state benchmarks/meshConvergence004/results/quadratic_t0_a18_inlet_pardiso_seed.npz \
+  --maxit 2 --cycles 3 --restart 50 --schemes extremum_supg
 ```
 
-Use the same policy and scheme for the explicit quadratic assessment.
+### Coarse thermal replay
+
+Three thermal operators were evaluated on the independently verified T0/20°
+hydraulic field. All three satisfied their algebraic residual criteria and
+failed physical acceptance. The minimum admissible temperature is 293.149 K,
+the heat-balance limit is 2%, and the full-wall gradient limit is 10%.
+
+| Operator | Minimum temperature (K) | Heat imbalance | Wall-gradient L2 error | Thermal runtime (s) |
+|---|---:|---:|---:|---:|
+| SUPG | 289.45668 | 229.590% | 16.762% | 18.55 |
+| Projected SUPG | 292.45981 | 0.909% | 19.444% | 35.36 |
+| Strong-residual projected SUPG | 292.45818 | 0.912% | 19.517% | 36.60 |
+
+The [replay record](archive/quadratic-only-steady/quadratic_t0_a18_inlet_thermal_screen.json)
+retains the rejected thermal quantities and shared hydraulic quantities.
+On this one mesh, the pressure drop is 693.21 Pa, the mean speed is
+0.84768 m/s, and the RMS speed is 0.91972 m/s.
+
+The second recovery command can also use the linked verified hydraulic field as
+`--from-state`. Use the same policy and scheme for the explicit quadratic
+assessment.
 
 ```bash
 python benchmarks/meshConvergence004/assess.py \

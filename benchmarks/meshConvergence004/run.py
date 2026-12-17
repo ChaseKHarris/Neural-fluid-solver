@@ -140,7 +140,7 @@ def setup(mesh,args):
     # Same physics, discretization policy, thresholds, and initializer in both
     # families. Iterative or direct linear solve must pass the same residual gate.
     settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',quadraticMixedPressure=getattr(args,'mixed_pressure',False),conservation=ConservationSettings(massImbalanceTolerance=5e-7))
-    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,equilibrationPasses=getattr(args,"equilibration",0),schwarzBlockPlanes=getattr(args,"schwarz_block_planes",6),schwarzOverlap=getattr(args,"schwarz_overlap",2),schwarzLocalDrop=getattr(args,"schwarz_local_drop",0.),schwarzLocalFill=getattr(args,"schwarz_local_fill",8.),schwarzGeometric=getattr(args,"schwarz_geometric",False),console=getattr(args,"linear_console",False),maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,schurVelocityBlockSize=getattr(args,"schur_block",1),velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=True,allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount,dofPlanes=np.tile(np.searchsorted(mesh.fieldZ,mesh.points[:,2]),4))
+    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,equilibrationPasses=getattr(args,"equilibration",0),schwarzBlockPlanes=getattr(args,"schwarz_block_planes",6),schwarzOverlap=getattr(args,"schwarz_overlap",2),schwarzLocalDrop=getattr(args,"schwarz_local_drop",0.),schwarzLocalFill=getattr(args,"schwarz_local_fill",8.),schwarzGeometric=getattr(args,"schwarz_geometric",False),console=getattr(args,"linear_console",False),maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,schurVelocityBlockSize=getattr(args,"schur_block",1),velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=not getattr(args,'cold_linear_start',False),allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount,dofPlanes=np.tile(np.searchsorted(mesh.fieldZ,mesh.points[:,2]),4))
     prog=SolverProgress(console=False)
     boundaries={'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)}
     if HEATED_START:boundaries['pinEntrance']=Boundary.noSlip(heatFlux=0.)
@@ -311,11 +311,23 @@ def thermal(s,u,scheme):
     T=constrainedSolve(A,q,ii,v-Tin,s.settings.linearTolerance)
     s.thermalDiagnostics={'scalarResidualRelative':float(np.linalg.norm((A@T-q)[np.setdiff1d(np.arange(f.n),ii)])/max(np.linalg.norm(q),1e-30))}
     return Tin+T
+def finish_run(name, row, start, progress, reducer):
+    row['elapsed_s'] = time.perf_counter()-start
+    if reducer:
+        row['linear'] = reducer.statistics
+    if progress:
+        progress.save(O/(name+'_progress.csv'))
+    write(O/(name+'.json'),row)
+    print('BENCHMARK_RESULT',name,json.dumps(row,default=str),flush=True)
+    return row
+
 def run(a):
     name=f'{a.family}_t{a.level}_a{a.intervals}'+a.tag
     row=dict(caseHash=CASE,family=a.family,meshPolicy=a.mesh_policy,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False,pressureDiscretization=("mixed" if a.mixed_pressure and a.family=="quadratic" else "equal_order"))
     start=time.perf_counter();progress=None;reducer=None
     try:
+        if getattr(a,'newton_seed_only',False) and not a.newton_initialize:
+            raise ValueError('Seed-only mode requires steady Newton initialization')
         m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
         if a.family=='legacy':
             q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
@@ -330,6 +342,18 @@ def run(a):
         init=initial(s,inlet,a);progress.console=True;progress.every=10
         print('MESH_READY',name,row['nodes'],row['sectionNodes'],row['fieldPlanes'],flush=True)
         ts=time.perf_counter();progress.begin(0,0)
+        factorState = getattr(a, 'factor_from_state', None)
+        if factorState:
+            if a.no_reuse or a.method not in ('geometric-lu', 'lu', 'pardiso'):
+                raise ValueError("Factor initialization requires a reusable direct method")
+            reference = initial(s, inlet, SimpleNamespace(**(vars(a) | {
+                'warm': True, 'from_state': factorState,
+            })))
+            u = reference.velocity
+            factorStart = time.perf_counter()
+            s._momentum(u, np.zeros(s.fe.W.shape), 0., u, 0., np.zeros_like(u))
+            row.update(factorInitialization=str(factorState),
+                       factorInitialization_s=time.perf_counter()-factorStart)
         def checkpoint(fields,iteration,error):
             # Explicitly unconverged, initialization-only checkpoint. Never
             # use this artifact as hydraulic truth or thermal replay input.
@@ -348,17 +372,20 @@ def run(a):
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,
                 velocityRegularization=getattr(a,'newton_velocity_regularization',0.))
             row.update(diag)
+            if getattr(a,'newton_seed_only',False):
+                return finish_run(name, row, start, progress, reducer)
         it=FlowIteration(s,init,None,None)
         fields,n,conv,update,_=it.solve(np.zeros((m.nodeCount,3)),0.,checkpoint=checkpoint)
         if conv:row['seedOnly']=False
         row.update(hydraulicConverged=bool(conv),nonlinearIterations=n,nonlinearUpdate=float(update),hydraulic_s=time.perf_counter()-ts,nonlinearDiagnostics=it.diagnostics)
         if conv:
+            reducer.clear()
             u,p=fields['velocity'],fields['pressure']
             np.savez_compressed(O/(name+'_hydraulic.npz'),velocity=u,pressure=p,points=m.points)
             try:
                 xy,z,uv=sample_velocity(m,u);np.savez_compressed(O/(name+'_velocity_samples.npz'),xy=xy,z=z,velocity=uv)
             except Exception as exc:row['velocitySamplingError']=str(exc)
-            for scheme in a.schemes.split(','):
+            for scheme in filter(None, a.schemes.split(',')):
                 ts=time.perf_counter()
                 try:
                     T=thermal(s,u,scheme);r,w=metrics(s,u,p,T);r['thermal_s']=time.perf_counter()-ts
@@ -379,12 +406,9 @@ def run(a):
             # Preserve the original acceptance flag; candidate scheme has its own gate.
         else:row['error']='Nonlinear steady-state gate failed; no thermal solution accepted'
     except Exception as exc:row['error']=str(exc)
-    row['elapsed_s']=time.perf_counter()-start
-    if reducer:row['linear']=reducer.statistics
-    if progress:progress.save(O/(name+'_progress.csv'))
-    write(O/(name+'.json'),row);print('BENCHMARK_RESULT',name,json.dumps(row,default=str),flush=True);return row
+    return finish_run(name, row, start, progress, reducer)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--linear-console',action='store_true');p.add_argument('--schwarz-geometric',action='store_true');p.add_argument('--schwarz-block-planes',type=int,default=6);p.add_argument('--schwarz-overlap',type=int,default=2);p.add_argument('--schwarz-local-drop',type=float,default=0.);p.add_argument('--schwarz-local-fill',type=float,default=8.);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mixed-pressure',action='store_true');p.add_argument('--checkpoint',action='store_true');p.add_argument('--wall-limit',type=float,default=0.);p.add_argument('--newton-initialize',action='store_true');p.add_argument('--newton-iterations',type=int,default=16);p.add_argument('--newton-wall-limit',type=float,default=0.);p.add_argument('--newton-velocity-regularization',type=float,default=0.);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--factor-from-state');p.add_argument('--cold-linear-start',action='store_true');p.add_argument('--anderson',action='store_true');p.add_argument('--schemes',default='graph,supg,afc');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--linear-console',action='store_true');p.add_argument('--schwarz-geometric',action='store_true');p.add_argument('--schwarz-block-planes',type=int,default=6);p.add_argument('--schwarz-overlap',type=int,default=2);p.add_argument('--schwarz-local-drop',type=float,default=0.);p.add_argument('--schwarz-local-fill',type=float,default=8.);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mixed-pressure',action='store_true');p.add_argument('--checkpoint',action='store_true');p.add_argument('--wall-limit',type=float,default=0.);p.add_argument('--newton-initialize',action='store_true');p.add_argument('--newton-seed-only',action='store_true');p.add_argument('--newton-iterations',type=int,default=16);p.add_argument('--newton-wall-limit',type=float,default=0.);p.add_argument('--newton-velocity-regularization',type=float,default=0.);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='');run(p.parse_args())
 
 
 
