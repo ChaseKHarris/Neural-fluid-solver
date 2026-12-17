@@ -1,0 +1,63 @@
+name: Benchmark 003 finer independent reference check
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-finer-2d-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  verify_reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testAxisymmetricStep.py tests/testSteadyAnnularEnergy.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: axial-z62-r18-z62-t8-c6-rstretch3
+          run-id: '50102066808'
+          github-token: ${{ github.token }}
+          path: saved3d
+      - run: |
+          set -euo pipefail
+          b=benchmarks/003_stepped_annulus/steadyVerification
+          old="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
+          result="$b/results/2d_r64_z160_t8_refcheck"
+          /usr/bin/time -v python -u "$b/run.py" --dim 2 --nr 64 --nz 160 --corner-layers 6 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$old" --tag _refcheck
+          python - "$old" "$result" <<'PY'
+          import json, sys
+          from pathlib import Path
+          import numpy as np
+          from numericalResearch.diagnostics.axisymmetricVerification import algebra, compare
+          from numericalResearch.diagnostics.steppedComparison import compareSteppedFields
+          old, new = map(Path, sys.argv[1:])
+          row = json.loads(new.with_suffix('.json').read_text())
+          if row.get('status') != 'solved' or not algebra(row):
+              raise RuntimeError('The finer 2D run did not pass the original strict equation checks')
+          saved = Path('saved3d/3d_r18_z62_t8_axial-z62-r18-z62-t8-c6-rstretch3.json')
+          r = json.loads(saved.read_text())
+          if r.get('status') != 'solved' or r['sector'] or not r['hydraulicConverged']:
+              raise RuntimeError('Expected the saved full-volume diagnostic, not a partial state')
+          opts = {key:r[key] for key in ('nr','nz','nt','stretch','radialStretch','axialStretch','downstreamSplit','cornerLayers','cornerRatio','sector','collarAxialExtra')}
+          with np.load(old) as old2d, np.load(new.with_suffix('.npz')) as new2d, np.load(saved.with_suffix('.npz')) as full3d:
+              fields = [dict(x) for x in (old2d,new2d,full3d)]
+          geom = dict(a=.00762,c=.01016,b=.0127,z0=.01016,z1=.01524,L=.0762)
+          report = dict(old2dVsNew2d=compare(*fields[:2]), old2dVsSame3d=compareSteppedFields(fields[0], fields[2], **geom, **opts), new2dVsSame3d=compareSteppedFields(fields[1], fields[2], **geom, **opts), finerReferencePhysicalGates=row['gates'], same3dPhysicalGates=r['gates'])
+          out = new.with_name(new.name+'_comparison.json')
+          out.write_text(json.dumps(report, indent=2)+'\n')
+          print('FINER_REFERENCE_COMPARISON', json.dumps(report), flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finer-reference-check
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_refcheck*
