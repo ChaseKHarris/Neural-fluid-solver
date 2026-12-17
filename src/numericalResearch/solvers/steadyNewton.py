@@ -62,7 +62,7 @@ def extraJacobian(s,u,p,force,time=0.):
     return bmat(blocks,format='csr')
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -83,6 +83,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         return A,b,fixed,values,A@x-b
     x=pack(state.velocity,state.pressure/s.liquid.density)
     A,b,fixed,values,res=assemble(x);x[fixed]=values
+    del A
     A,b,fixed,values,res=assemble(x)
     free=np.ones(len(x),bool);free[fixed]=False
     # A fixed initial row scale for line-search merit; original residual
@@ -107,30 +108,68 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         u,p=unpack(x)
         if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
-        J=A+extraJacobian(s,u,p,force,state.time)
-        if velocityRegularization:
+        if matrixFree:
+            from scipy.sparse.linalg import LinearOperator, gmres
+            from .pardisoSymbolic import PardisoSymbolic
+            baseDiagonal = A.diagonal()[:d*n].copy()
+            pre = A[free][:,free].tocsr()
+            A = None
             diagonal = np.zeros(len(x))
-            diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(A.diagonal()[:d*n]))
-            J += diags(diagonal, format='csr')
-        # Solve for new absolute state, not a zero-RHS correction, so warm
-        # guesses and BC treatment use the exact existing reducer interface.
-        rhs=J@x-res
-        try:
-            candidate=s.solveLinearSystem(J,rhs,fixed,values,stage='steady Newton',field='momentum')
-        except (RuntimeError,ValueError) as exc:
-            history.append(dict(iteration=k+1,merit=err,error=str(exc)))
-            break
-        del J
+            if velocityRegularization:
+                diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(baseDiagonal))
+                pre.setdiag(pre.diagonal()+diagonal[free])
+            factor = PardisoSymbolic()
+            try:
+                factor.factor(pre,4)
+                del pre
+                def matvec(y):
+                    direction = np.zeros(len(x))
+                    direction[free] = factor.solve(y/scale)
+                    norm = np.linalg.norm(direction)
+                    if not norm:
+                        return np.zeros_like(y)
+                    h = np.sqrt(np.finfo(float).eps)*max(1.,np.linalg.norm(x))/norm
+                    trial = x+h*direction
+                    delta = assemble(trial)[-1]
+                    return scale*((delta-res)/h+diagonal*direction)[free]
+                nr = int(free.sum())
+                op = LinearOperator((nr,nr),matvec=matvec,dtype=float)
+                y, _ = gmres(op,-scale*res[free],restart=8,maxiter=1,rtol=.15,atol=0.)
+                candidate = x.copy()
+                candidate[free] += factor.solve(y/scale)
+            except (RuntimeError,ValueError) as exc:
+                history.append(dict(iteration=k+1,merit=err,error=str(exc)))
+                break
+            finally:
+                factor.close()
+        else:
+            J=A+extraJacobian(s,u,p,force,state.time)
+            if velocityRegularization:
+                diagonal = np.zeros(len(x))
+                diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(A.diagonal()[:d*n]))
+                J += diags(diagonal, format='csr')
+            # Solve for new absolute state, not a zero-RHS correction, so warm
+            # guesses and BC treatment use the exact existing reducer interface.
+            rhs=J@x-res
+            try:
+                candidate=s.solveLinearSystem(J,rhs,fixed,values,stage='steady Newton',field='momentum')
+            except (RuntimeError,ValueError) as exc:
+                history.append(dict(iteration=k+1,merit=err,error=str(exc)))
+                break
+            del J
         step=1.;accepted=False
         for _ in range(12):
             v=x+step*(candidate-x);v[fixed]=values
             B,g,fi,va,r=assemble(v);e=merit(r)
             if np.isfinite(e) and e<err*(1-1e-4*step):
                 x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
+            del B
             step*=.5
         history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
                             velocityRegularization=velocityRegularization))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
+        if matrixFree and not accepted:
+            break
         if velocityRegularization:
             if accepted and step >= .5:
                 velocityRegularization = max(referenceRegularization * 1e-6, velocityRegularization * .5)
