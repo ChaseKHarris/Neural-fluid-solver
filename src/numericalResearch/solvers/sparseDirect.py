@@ -3,7 +3,7 @@ import numpy as np
 from scipy.sparse import diags
 from scipy.sparse.linalg import splu
 
-def equilibratedSolve(A,b):
+def equilibratedSolve(A,b,*,krylovTolerance=None):
     """Row/column equilibration and defect correction of the unchanged system.
 
     Keep the best unscaled residual; the caller still checks the original
@@ -24,6 +24,19 @@ def equilibratedSolve(A,b):
         r=b-A@candidate;err=np.linalg.norm(r)
         if not np.isfinite(err) or err>=best:break
         x,residual,best=candidate,r,err
+    if krylovTolerance is not None and best > krylovTolerance*np.linalg.norm(b):
+        # Reuse the LU as a right preconditioner, but minimize the original
+        # unscaled residual. No refactor or change to the caller's tolerance.
+        from scipy.sparse.linalg import LinearOperator, gmres
+        op = LinearOperator(A.shape, matvec=lambda y: A@solve(y), dtype=x.dtype)
+        direction, _ = gmres(op, residual/best, rtol=.05, atol=0., restart=12, maxiter=2)
+        correction = solve(direction)*best
+        for fraction in (1.,.5,.25):
+            candidate = x + fraction*correction
+            err = np.linalg.norm(b - A@candidate)
+            if np.isfinite(err) and err < best:
+                x = candidate
+                break
     return x
 
 
