@@ -41,3 +41,23 @@ def test_full_scalar_correction_is_not_an_orbit_projection():
     stats=r.statistics['temperature']['fullScalarDefectCorrection']
     assert stats['before']>1e-9 and stats['after']<1e-9
     assert stats['acceptedCorrections']>0 and stats['unrestricted']
+
+
+def test_streamed_momentum_projection_matches_explicit_fixed_rows():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.rotationalOrbit import streamedMomentumProjection
+    a=np.array([[5.,1.,.2,.4],[-1.,4.,2.,.3],[0.,3.,6.,.5],[.3,0.,2.,5.]])
+    A=csr_matrix(a)
+    Q=csr_matrix([[1.,0.,0.],[1.,2.,0.],[0.,1.,0.],[0.,0.,1.]])
+    fixed=np.array([3]);values=np.array([.7])
+    free=np.ones(4,bool);free[fixed]=False
+    R0=Q[free][:,:2]
+    projected,R,active=streamedMomentumProjection(A,Q,free,rows=2)
+    np.testing.assert_array_equal(active,[0,1])
+    np.testing.assert_allclose(projected.toarray(),(R0.T@A[free][:,free]@R0).toarray(),atol=1e-14,rtol=0)
+    r=RotationalOrbitReducer.__new__(RotationalOrbitReducer)
+    r.sector=False;r.tol=1e-9;r.reducedSolver=None;r.statistics={};r.momentum=Q
+    expected=R@np.array([.8,-.21]);expected[fixed]=values
+    out=r.solve(A,A@expected,fixed,values,1e-9,field='momentum')
+    np.testing.assert_allclose(out,expected,atol=1e-12,rtol=0)
+    assert r.statistics['momentum']['streamedMomentum']
