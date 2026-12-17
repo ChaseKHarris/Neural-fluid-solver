@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,pardiso]'
-      - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py
+      - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py tests/testNonlinear.py
   reference:
     needs: tests
     runs-on: ubuntu-latest
@@ -36,14 +36,14 @@ jobs:
       # Same mesh, same equations; the earlier result is an initializer only.
       - uses: actions/download-artifact@v4
         with:
-          name: reference-a42-r12
+          name: reference-a42-r12-resume
           github-token: ${{ github.token }}
-          run-id: '50063647285'
+          run-id: '50102229759'
           path: previous-reference
       - run: |
           set -euo pipefail
           b=benchmarks/meshConvergence004
-          seed=previous-reference/quadratic_t0_a42_r12_ref_a42-r12_seed.npz
+          seed=previous-reference/quadratic_t0_a42_r12_resume_a42-r12_seed.npz
           test -s "$seed"
           PYTHONPATH="$b" python - "$seed" <<'PY'
           import sys
@@ -58,9 +58,9 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
-          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --maxit 225 --checkpoint --wall-limit 9000 --schemes extremum_supg --tag _resume_a42-r12
+          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 8 --maxit 320 --checkpoint --wall-limit 9000 --schemes extremum_supg --tag _depth8_a42-r12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-resume
-          path: benchmarks/meshConvergence004/results/*_resume_a42-r12*
+          name: reference-a42-r12-depth8
+          path: benchmarks/meshConvergence004/results/*_depth8_a42-r12*
