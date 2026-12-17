@@ -124,7 +124,7 @@ class AxisymmetricStep:
                 if err<1e-9:break
                 grad=self.grad(u)
                 J=target*bmat([[self.mat(N,grad[...,i,j,None]*N) for j in range(2)]+[csr_matrix((self.n,self.np))] for i in range(2)]+[[csr_matrix((self.np,self.n)),csr_matrix((self.np,self.n)),csr_matrix((self.np,self.np))]],format='csr')+A
-                sub=J[free][:,free].tocsc();delta=equilibratedSolve(sub,-res)
+                sub=J[free][:,free].tocsc();delta=equilibratedSolve(sub,-res,krylovTolerance=1e-9)
                 lin=np.linalg.norm(sub@delta+res)/max(np.linalg.norm(res),1e-30)
                 if not np.isfinite(lin) or lin>1e-9:
                     print('2D Newton linear gate',target,it,err,lin,flush=True);break
@@ -160,7 +160,7 @@ class AxisymmetricStep:
                 if err<1e-9:break
                 grad=self.grad(u)
                 J=bmat([[self.mat(N,grad[...,i,j,None]*N) for j in range(2)]+[csr_matrix((self.n,self.np))] for i in range(2)]+[[csr_matrix((self.np,self.n)),csr_matrix((self.np,self.n)),csr_matrix((self.np,self.np))]],format='csr')+A
-                sub=(J[free][:,free]+M/dt).tocsc();delta=equilibratedSolve(sub,-res)
+                sub=(J[free][:,free]+M/dt).tocsc();delta=equilibratedSolve(sub,-res,krylovTolerance=1e-9)
                 lin=np.linalg.norm(sub@delta+res)/max(np.linalg.norm(res),1e-30)
                 if not np.isfinite(lin) or lin>1e-9:
                     print('2D recovery linear gate',recovery,err,lin,dt,flush=True)
