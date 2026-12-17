@@ -1,0 +1,52 @@
+name: Benchmark 004 fine open-end reference
+on:
+  push:
+    branches: [benchmark/004-fine-reference]
+    paths:
+      - '.github/workflows/benchmark004-fine-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '2'
+  OMP_NUM_THREADS: '2'
+  MKL_DYNAMIC: 'FALSE'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,pardiso]'
+      - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py
+  reference:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {label: a30-r11, intervals: 30, layers: 11, startup: '--newton-initialize --newton-iterations 5 --newton-wall-limit 700 --newton-velocity-regularization .0125'}
+          - {label: a42-r12, intervals: 42, layers: 12, startup: ''}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,pardiso]'
+      - run: |
+          free -h
+          b=benchmarks/meshConvergence004
+          common=(--family quadratic --level 0 --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --radial-layers ${{ matrix.layers }} --mixed-pressure)
+          python -u "$b/run.py" "${common[@]}" --mesh-only --tag _mesh_${{ matrix.label }}
+          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$b/archive/radial-refinement-004/r9-hydraulic.npz" --anderson ${{ matrix.startup }} --maxit 120 --checkpoint --wall-limit 4500 --schemes extremum_supg --tag _ref_${{ matrix.label }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-${{ matrix.label }}
+          path: benchmarks/meshConvergence004/results/*_${{ matrix.label }}*
