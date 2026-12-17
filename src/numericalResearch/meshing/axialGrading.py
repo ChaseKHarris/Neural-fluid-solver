@@ -2,7 +2,7 @@
 import numpy as np
 
 
-def gradedStations(length, pitch, intervals, order, breaks=()):
+def gradedStations(length, pitch, intervals, order, breaks=(), *, inletRefinements=0):
     """Preserve nominal phase spacing; grade at inlet and both sides of breaks.
 
     intervals counts field-plane gaps per pitch, not elements. Each break
@@ -21,7 +21,13 @@ def gradedStations(length, pitch, intervals, order, breaks=()):
         base[j] = b
         extra.extend(b - (b - base[j-1]) * frac)
         extra.extend(b + (base[j+1] - b) * frac)
-    return np.sort(np.r_[base, extra])
+    stations = np.sort(np.r_[base, extra])
+    if inletRefinements < 0:
+        raise ValueError("Inlet refinement count cannot be negative")
+    if inletRefinements:
+        new = stations[1] / 2.**np.arange(1, inletRefinements + 1)
+        stations = np.sort(np.r_[stations, new])
+    return stations
 
 
 def partitionAxialFacets(points, facets, station):
