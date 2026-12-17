@@ -49,7 +49,7 @@ def run(args):
     start=time.perf_counter();prog=None;name=f'{args.dim}d_r{args.nr}_z{args.nz}_t{args.nt}'+args.tag
     row=dict(name=name,dimension=args.dim,nr=args.nr,nz=args.nz,nt=args.nt,stretch=args.stretch,heatFlux=q,length_m=L,outletExtension_m=args.outlet_extension)
     grid=dict(nr=args.nr,nz=args.nz,stretch=args.stretch,radialStretch=args.radial_stretch,axialStretch=args.axial_stretch,downstreamSplit=args.downstream_split,cornerLayers=args.corner_layers,cornerRatio=args.corner_ratio,collarAxialExtra=args.collar_axial_extra)
-    row.update(radialStretch=args.radial_stretch,axialStretch=args.axial_stretch,downstreamSplit=args.downstream_split,initialization=args.initial,linearMethod=args.method,cornerLayers=args.corner_layers,cornerRatio=args.corner_ratio)
+    row.update(radialStretch=args.radial_stretch,axialStretch=args.axial_stretch,downstreamSplit=args.downstream_split,initialization=args.initial,linearMethod=args.method,cornerLayers=args.corner_layers,cornerRatio=args.corner_ratio,collarAxialExtra=args.collar_axial_extra)
     prior=np.load(args.initial) if args.initial else None
     try:
         if args.dim==2:
