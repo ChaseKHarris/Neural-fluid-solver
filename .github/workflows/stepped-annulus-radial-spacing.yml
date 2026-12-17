@@ -1,0 +1,50 @@
+name: Benchmark 003 radial-spacing sensitivity
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-radial-spacing.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  REFERENCE: benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testAxisymmetricStep.py tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py tests/testRotationalOrbit.py
+  full_volume:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - {label: r20-z56-t8-c6-rstretch3, nr: 20, nz: 56}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: |
+          free -h
+          cat /sys/fs/cgroup/memory.max || true
+          /usr/bin/time -v python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$REFERENCE" --nr ${{ matrix.nr }} --nz ${{ matrix.nz }} --nt 8 --method orbit --corner-layers 6 --tag _axial-z56-${{ matrix.label }}
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/compareFullPilot.py "$REFERENCE" axial-z56-${{ matrix.label }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: axial-z56-${{ matrix.label }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_axial-z56-${{ matrix.label }}*
