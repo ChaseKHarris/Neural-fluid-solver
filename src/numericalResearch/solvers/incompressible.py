@@ -190,6 +190,10 @@ class IncompressibleSolver:
             pressureBlock=csr_matrix((P.shape[1],P.shape[1]))
         else:pressureBlock=f.diffusion(tau)
         blocks.append(prow+[pressureBlock]); A=bmat(blocks,format='csr')
+        # Drop assembly buffers before the reduced solver allocates its own CSR work arrays.
+        del blocks,row,prow,v,grad,pressureBlock,base,diffusion,gamma,op
+        if self.settings.skewConvection:
+            del C,B,rows,cols,data
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         pressureLoad=np.zeros(P.shape[1]) if mixed else sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))
         b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[pressureLoad]); ids,v=self.bc.fixed('velocity',time)
