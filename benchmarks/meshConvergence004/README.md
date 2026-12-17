@@ -630,8 +630,8 @@ python benchmarks/meshConvergence004/assess.py \
 
 ## 20. Controlled wall-normal refinement at 20°
 
-The radial study keeps the exact screw map, 48 sector anchors and midpoints,
-25 axial field planes, and the core cell geometry of the independently
+The radial study keeps the exact screw map, 48 circumferential sectors with
+the same anchors and midpoints, 25 axial field planes, and the core cell geometry of the independently
 verified 20° case. Geometry fingerprints for the wall/angles, core, and axial
 stations match across the study builds. The Q8 inflation retains 285 µm
 nominal coverage, geometric growth of 1.5, and the existing local grading
@@ -683,9 +683,12 @@ within 0.000245 K of each other and all lie 9.94 µm downstream of the inlet.
 The maximum/RMS temperature changes across the matched samples are
 0.06745/0.02239 K for 5→7 layers and
 0.03122/0.01046 K for 7→8.
-The audit retains temperatures all the way to the 285 µm inflation edge.
-At fixed axial and circumferential sampling, increased wall-normal resolution
-improves the gradient while leaving the interior undershoot almost intact.
+The largest remaining fractions of the local wall rise at 285 µm are
+13.1%, 15.5%, and 16.4%. The measured peak wall rises of 1.15985, 1.09484,
+and 1.05189 K still differ by more than the existing 1% peak criterion
+between successive levels. At fixed axial and circumferential sampling,
+increased wall-normal resolution improves the gradient while leaving the
+interior undershoot almost intact.
 [Matched profile comparison](archive/radial-refinement-004/profile-comparison.json).
 
 The seven-layer Newton initializer took 336.73 s. Its subsequent independent
@@ -709,6 +712,23 @@ linear residual of 8.20e-15. A 45-evaluation Anderson recovery took 430.21 s and
 of 1.508e-3 and maximum strict linear residual of 8.47e-11. Four unshifted
 Newton steps took 177.16 s and reduced the scaled assembled residual from
 3.815e-5 to 2.985e-5. Each line search accepted a step fraction of 0.125.
-The nine-layer case remains at the hydraulic gate. An eight-layer mesh
+The nine-layer case remained at the hydraulic gate at that point. An eight-layer mesh
 was added between the two finest geometries with the same axial, angular,
 core, and physical controls. [Radial evidence and reproduction commands](archive/radial-refinement-004/).
+
+The continuation from the independently verified eight-layer field completed
+13 Newton steps and two cold maps in 510.66 s. Its scaled Newton residual
+was 1.532e-5 and the last cold velocity update was 4.237e-4. The maximum
+strict linear residual was 8.05e-15 and the returned mass balance passed.
+The nonlinear velocity update remained above 2e-4, so this recovery
+produced a better initializer and no nine-layer thermal result.
+[Eight-to-nine-layer recovery](archive/radial-refinement-004/r9-from-r8.json).
+
+
+The next bounded continuation from that initializer satisfied the full
+nine-layer hydraulic gate after 17 strict cold-start evaluations in
+147.37 s. The relative update was 1.9861e-4 against 2e-4, the maximum
+original-system linear residual was 3.24e-11, and the returned mass
+imbalance fraction was 9.70e-14. This is a steady hydraulic result. Its
+bounded thermal calculation is still in progress.
+[Nine-layer hydraulic verification](archive/radial-refinement-004/r9-hydraulic.json).

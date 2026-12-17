@@ -64,3 +64,12 @@ record](r8-hydraulic.sha256). Its [complete result](r8-result.json) contains the
 steady cold-map evidence and bounded scalar diagnostics. The [matched profile
 comparison](profile-comparison.json) reports maximum and RMS changes at
 identical physical points across the completed levels.
+
+The [eight-to-nine-layer recovery](r9-from-r8.json) records the subsequent
+13-step Newton initialization and two strict cold maps. Its
+[recovery seed](r9-from-r8-seed.npz) and [checksum](r9-from-r8-seed.sha256)
+preserve the state before the cold maps.
+
+The subsequent [nine-layer cold steady check](r9-hydraulic.json) verifies
+the hydraulic state. Its [field checkpoint](r9-hydraulic.npz) and
+[checksum](r9-hydraulic.sha256) support the thermal replay on that same mesh.
