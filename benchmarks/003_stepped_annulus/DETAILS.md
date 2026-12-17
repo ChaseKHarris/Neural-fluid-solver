@@ -210,3 +210,8 @@ Three focused local tests passed (0.27 s): exact fluid/heat area, invalid grid r
 
 The current run file constructs `envelope - (pin + collar)` using a fluid cylinder and two structural cylinders. The axial profile used by specialized numerical methods is derived from this expression. The pin and collar are intentionally grouped into the `heated` patch for the uniform heat-flux projection formulation. No new physical convergence claim is made by this refactor.
 
+
+
+### Collar-only axial redistribution (December 17)
+
+[Run 50061933986](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50061933986) moved six axial elements from the far outlet to the collar on the r24/z40/t8/c6 full-volume grid. The 368,496-node case passed strict momentum and scalar residual (3.05e−10), mass, energy (0.0449%), wall gradient (0.877%), and zero outlet backflow, but failed minimum rise (−0.02714 K versus −0.001 K). The saved-field comparison was recovered after correcting missing collar refinement metadata. It gives 1.279% velocity L2 and 12.529% temperature-rise L2 against the verified 2D solution. The unredistributed baseline gives 0.698% and 7.774%, respectively, so local collar gains did not justify coarsening the outlet. The revised bounded-memory a24/z48/t8 case is tracked in [run 50064626125](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50064626125). The report does not classify either candidate as a converged reference.
