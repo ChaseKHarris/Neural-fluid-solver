@@ -118,10 +118,12 @@ def wall_section(level, radial_layers=None):
     first=.000285/sum(g**j for j in range(l))
     return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5,coarsenCore=True))
 
-def build(family,level,intervals,policy='original', *, radial_layers=None):
+def build(family,level,intervals,policy='original', *, radial_layers=None, inlet_refinements=0):
     if intervals<18 or intervals%2:raise ValueError('Maximum 20 deg between field planes; even interval count required')
     if radial_layers is not None and (family, level, policy) != ('quadratic', 0, 'wall_inlet_graded'):
         raise ValueError('Radial refinement requires quadratic level 0 and wall_inlet_graded')
+    if inlet_refinements and (family != 'quadratic' or policy != 'wall_inlet_graded'):
+        raise ValueError('Localized inlet refinement requires the graded quadratic mesh')
     if policy in ('wall_graded','wall_inlet_graded'):
         s=wall_section(level, radial_layers)
         if family=='legacy':s=linearWallSection(s)
@@ -130,7 +132,7 @@ def build(family,level,intervals,policy='original', *, radial_layers=None):
     order=1 if family=='legacy' else 2
     n=round(L/PITCH*intervals/order)
     if policy=='wall_inlet_graded':
-        stations=gradedStations(L,PITCH,intervals,order,(HEATED_START,) if HEATED_START else ())
+        stations=gradedStations(L,PITCH,intervals,order,(HEATED_START,) if HEATED_START else (), inletRefinements=inlet_refinements)
     else:
         stations=np.linspace(0,L,n+1)
     mesh=PrismSweep(s,n,stations) if family=='legacy' else QuadraticSweepMesh(s,stations)
@@ -145,12 +147,12 @@ def setup(mesh,args):
         v=scale*raw(x);return np.column_stack((v*0,v*0,v))
     # Same physics, discretization policy, thresholds, and initializer in both
     # families. Iterative or direct linear solve must pass the same residual gate.
-    settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=.001,pseudoGrowth=1.5,adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',quadraticMixedPressure=getattr(args,'mixed_pressure',False),conservation=ConservationSettings(massImbalanceTolerance=5e-7))
-    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,equilibrationPasses=getattr(args,"equilibration",0),schwarzBlockPlanes=getattr(args,"schwarz_block_planes",6),schwarzOverlap=getattr(args,"schwarz_overlap",2),schwarzLocalDrop=getattr(args,"schwarz_local_drop",0.),schwarzLocalFill=getattr(args,"schwarz_local_fill",8.),schwarzGeometric=getattr(args,"schwarz_geometric",False),console=getattr(args,"linear_console",False),maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,schurVelocityBlockSize=getattr(args,"schur_block",1),velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse,warmStart=not getattr(args,'cold_linear_start',False),allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount,dofPlanes=np.tile(np.searchsorted(mesh.fieldZ,mesh.points[:,2]),4))
+    settings=FlowSettings(tolerance=args.nonlinear_tol,maxIterations=args.maxit,relaxation=.55,stabilization=.5,linearTolerance=1e-9,skewConvection=True,gradDiv=.15,pseudoIterations=args.pseudo,pseudoTimeStep=getattr(args,"pseudo_dt",.001),pseudoGrowth=getattr(args,"pseudo_growth",1.5),adaptiveRelaxation=True,anderson=AndersonSettings(enabled=getattr(args,"anderson",False)),thermalScheme='supg',quadraticMixedPressure=getattr(args,'mixed_pressure',False),conservation=ConservationSettings(massImbalanceTolerance=5e-7))
+    reducer=ReusedLinearSystems(ReuseSettings(method=args.method,relativeTolerance=1e-9,absoluteTolerance=0.,symbolicPreconditioner=getattr(args,"symbolic_preconditioner",False),equilibrationPasses=getattr(args,"equilibration",0),schwarzBlockPlanes=getattr(args,"schwarz_block_planes",6),schwarzOverlap=getattr(args,"schwarz_overlap",2),schwarzLocalDrop=getattr(args,"schwarz_local_drop",0.),schwarzLocalFill=getattr(args,"schwarz_local_fill",8.),schwarzGeometric=getattr(args,"schwarz_geometric",False),console=getattr(args,"linear_console",False),maxCycles=args.cycles,restart=args.restart,schur=SchurSettings(pressureMethod=args.pressure,schurVelocityBlockSize=getattr(args,"schur_block",1),velocityDropTolerance=getattr(args,"velocity_drop",.001),velocityFillFactor=getattr(args,"velocity_fill",8.),pressureDropTolerance=getattr(args,"pressure_drop",.001),pressureFillFactor=getattr(args,"pressure_fill",8.)),reuse=not args.no_reuse and args.method != 'pardiso-symbolic',warmStart=not getattr(args,'cold_linear_start',False),allowDirectFallback=args.direct_fallback,dropTolerance=.0001,fillFactor=12.),velocityUnknowns=3*mesh.nodeCount,dofPlanes=np.tile(np.searchsorted(mesh.fieldZ,mesh.points[:,2]),4))
     prog=SolverProgress(console=False)
     boundaries={'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(),'pin':Boundary.noSlip(heatFlux=Q),'wire':Boundary.noSlip(heatFlux=0.),'duct':Boundary.noSlip(heatFlux=0.)}
     if HEATED_START:boundaries['pinEntrance']=Boundary.noSlip(heatFlux=0.)
-    solver=IncompressibleSolver(mesh,boundaries,Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly))
+    solver=IncompressibleSolver(mesh,boundaries,Water(density=M['density_kg_m3'],viscosity=M['viscosity_Pa_s'],conductivity=M['conductivity_W_mK'],specificHeat=M['cp_J_kgK']),settings=settings,progress=prog,linearReducer=reducer,execution=ExecutionSettings(args.assembly),helicalTemplates=getattr(args,"helical_templates",False))
     if settings.quadraticMixedPressure and hasattr(solver.fe,'pressureProlongation'):
         solver.fe.pressureProlongation()
         planes=np.searchsorted(mesh.fieldZ,mesh.points[:,2])
@@ -173,18 +175,47 @@ def initial(s,inlet,args):
         i,b=s.bc.fixed('velocity',0);u[i]=b
         return replace(state,velocity=u,pressure=pressure)
     n=int(np.count_nonzero(p[:,2]==0));z=p[::n,2];base=p[:n,:2]
-    if getattr(args, 'radial_layers', None) is not None and np.array_equal(z,m.fieldZ):
+    if n == m.nSection and np.allclose(base, m.section['points'], rtol=0., atol=1e-15) and (
+            z[0] == m.fieldZ[0] and z[-1] == m.fieldZ[-1] and len(z) % 2 == 1
+            and getattr(args, 'family', 'quadratic') == 'quadratic'):
+        from numericalResearch.meshing.circularOffset import sweepSection
+        if np.allclose(sweepSection(m.section,z).reshape(-1,3),p,atol=1e-15,rtol=0.):
+            v=a['velocity'].copy()
+            v[:,:2]=rotate(v[:,:2],-2*np.pi*p[:,2]/PITCH)
+            packed=np.column_stack((v, a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
+            zz=m.fieldZ
+            j=np.clip(np.searchsorted(z[::2],zz,side='right')-1,0,(len(z)-3)//2)*2
+            f=(zz-z[j])/(z[j+2]-z[j])
+            out=(((1-f)*(1-2*f))[:,None,None]*packed[j]+(4*f*(1-f))[:,None,None]*packed[j+1]+
+                 (f*(2*f-1))[:,None,None]*packed[j+2]).reshape(-1,4)
+            out[:,:2]=rotate(out[:,:2],2*np.pi*m.points[:,2]/PITCH)
+            i,b=s.bc.fixed('velocity',0);out[i,:3]=b
+            return replace(state,velocity=out[:,:3],pressure=out[:,3])
+    if (getattr(args, 'radial_layers', None) is not None and len(z) >= 3 and len(z)%2==1
+            and z[0]==m.fieldZ[0] and z[-1]==m.fieldZ[-1]):
         from numericalResearch.meshing.circularOffset import sweepSection
         from radial004 import transfer_initializer
-        for layers in (5,7,8,9):
+        for layers in (5,7,8,9,10,11,12,13):
             source = wall_section(0,layers)
             if len(source['points'])!=n:
                 continue
             if not np.allclose(sweepSection(source,z).reshape(-1,3),p,atol=1e-15,rtol=0.):
                 continue
             pressure=a['pressure'] if 'pressure' in a else a['staticPressure']
-            packed=np.column_stack((a['velocity'],pressure)).reshape(len(z),n,4)
-            out=transfer_initializer(source,m.section,packed).reshape(-1,4)
+            if np.array_equal(z,m.fieldZ):
+                packed=np.column_stack((a['velocity'],pressure)).reshape(len(z),n,4)
+                out=transfer_initializer(source,m.section,packed).reshape(-1,4)
+            else:
+                v=a['velocity'].copy()
+                v[:,:2]=rotate(v[:,:2],-2*np.pi*p[:,2]/PITCH)
+                packed=np.column_stack((v,pressure)).reshape(len(z),n,4)
+                packed=transfer_initializer(source,m.section,packed)
+                zz=m.fieldZ
+                j=np.clip(np.searchsorted(z[::2],zz,side='right')-1,0,(len(z)-3)//2)*2
+                f=(zz-z[j])/(z[j+2]-z[j])
+                out=(((1-f)*(1-2*f))[:,None,None]*packed[j]+(4*f*(1-f))[:,None,None]*packed[j+1]+
+                     (f*(2*f-1))[:,None,None]*packed[j+2]).reshape(-1,4)
+                out[:,:2]=rotate(out[:,:2],2*np.pi*m.points[:,2]/PITCH)
             i,b=s.bc.fixed('velocity',0);out[i,:3]=b
             return replace(state,velocity=out[:,:3],pressure=out[:,3])
     v=np.column_stack((rotate(a['velocity'][:,:2],-2*np.pi*p[:,2]/PITCH),a['velocity'][:,2],a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
@@ -347,13 +378,19 @@ def run(a):
     name=f'{a.family}_t{a.level}_a{a.intervals}'
     if radial_layers is not None:
         name += f'_r{radial_layers}'
+    inlet_refinements = getattr(a, 'inlet_refinements', 0)
+    if inlet_refinements:
+        name += f'_inlet{inlet_refinements}'
     name += a.tag
     row=dict(caseHash=CASE,family=a.family,meshPolicy=a.mesh_policy,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False,pressureDiscretization=("mixed" if a.mixed_pressure and a.family=="quadratic" else "equal_order"))
+    row['helicalTemplates']=getattr(a,'helical_templates',False)
+    row['symbolicPreconditioner']=getattr(a,'symbolic_preconditioner',False)
+    row.update(pseudoIterations=a.pseudo,pseudoTimeStep=getattr(a,'pseudo_dt',.001),pseudoGrowth=getattr(a,'pseudo_growth',1.5))
     start=time.perf_counter();progress=None;reducer=None
     try:
         if getattr(a,'newton_seed_only',False) and not a.newton_initialize:
             raise ValueError('Seed-only mode requires steady Newton initialization')
-        m=build(a.family,a.level,a.intervals,a.mesh_policy,radial_layers=radial_layers);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        m=build(a.family,a.level,a.intervals,a.mesh_policy,radial_layers=radial_layers,inlet_refinements=inlet_refinements);row.update(inletRefinements=inlet_refinements);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
         if radial_layers is not None:
             from radial004 import audit_layers
             row['radialLayers'] = radial_layers
@@ -395,16 +432,26 @@ def run(a):
         if getattr(a,'newton_initialize',False):
             from numericalResearch.solvers.steadyNewton import steadyNewton
             def newtonCheckpoint(fields,iteration,error):
-                np.savez_compressed(O/(name+'_seed.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points)
-                os.replace(O/(name+'_seed.tmp.npz'),O/(name+'_seed.npz'))
+                suffix='_seed' if getattr(a,'newton_seed_only',False) else '_newton_seed'
+                np.savez_compressed(O/(name+suffix+'.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points)
+                os.replace(O/(name+suffix+'.tmp.npz'),O/(name+suffix+'.npz'))
                 row.update(seedOnly=True,newtonSeedIteration=iteration,newtonSeedScaledResidual=float(error))
+                write(O/(name+'_newton_progress.tmp.json'),dict(iteration=iteration,scaledResidual=float(error)))
+                os.replace(O/(name+'_newton_progress.tmp.json'),O/(name+'_newton_progress.json'))
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,
                 velocityRegularization=getattr(a,'newton_velocity_regularization',0.))
             row.update(diag)
             if getattr(a,'newton_seed_only',False):
                 return finish_run(name, row, start, progress, reducer)
+        def pseudoCheckpoint(fields,iteration,error,rate):
+            if not getattr(a,'checkpoint',False):
+                return
+            np.savez_compressed(O/(name+'_pseudo_seed.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points)
+            os.replace(O/(name+'_pseudo_seed.tmp.npz'),O/(name+'_pseudo_seed.npz'))
+            write(O/(name+'_pseudo_progress.tmp.json'),dict(iteration=iteration,relativePseudoMapUpdate=float(error),timeStep=float(1./rate),initializationOnly=True))
+            os.replace(O/(name+'_pseudo_progress.tmp.json'),O/(name+'_pseudo_progress.json'))
         it=FlowIteration(s,init,None,None)
-        fields,n,conv,update,_=it.solve(np.zeros((m.nodeCount,3)),0.,checkpoint=checkpoint)
+        fields,n,conv,update,_=it.solve(np.zeros((m.nodeCount,3)),0.,checkpoint=checkpoint,pseudoCheckpoint=pseudoCheckpoint)
         if conv:row['seedOnly']=False
         row.update(hydraulicConverged=bool(conv),nonlinearIterations=n,nonlinearUpdate=float(update),hydraulic_s=time.perf_counter()-ts,nonlinearDiagnostics=it.diagnostics)
         if conv:
@@ -447,8 +494,15 @@ def run(a):
     return finish_run(name, row, start, progress, reducer)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--linear-console',action='store_true');p.add_argument('--schwarz-geometric',action='store_true');p.add_argument('--schwarz-block-planes',type=int,default=6);p.add_argument('--schwarz-overlap',type=int,default=2);p.add_argument('--schwarz-local-drop',type=float,default=0.);p.add_argument('--schwarz-local-fill',type=float,default=8.);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mixed-pressure',action='store_true');p.add_argument('--checkpoint',action='store_true');p.add_argument('--wall-limit',type=float,default=0.);p.add_argument('--newton-initialize',action='store_true');p.add_argument('--newton-iterations',type=int,default=16);p.add_argument('--newton-wall-limit',type=float,default=0.);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='')
-    p.add_argument('--radial-layers', type=int, choices=(5, 7, 8, 9),
+    p.add_argument('--radial-layers', type=int, choices=(5, 7, 8, 9, 10, 11, 12, 13),
                    help='Refine only inflation layers on the quadratic level-zero wall-inlet mesh.')
+    p.add_argument('--symbolic-preconditioner',action='store_true',help='Try prior numeric factors only as a strict-GMRES preconditioner.')
+    p.add_argument('--pseudo-dt',type=float,default=.001,help='Initial artificial continuation step (s).')
+    p.add_argument('--pseudo-growth',type=float,default=1.5,help='Growth of the artificial continuation step.')
+    p.add_argument('--helical-templates', action='store_true',
+                   help='Reuse geometric quadrature on equal-span screw slabs; unchanged physical boundaries.')
+    p.add_argument('--inlet-refinements', type=int, default=0, choices=range(4),
+                   help='Bisect the inlet-adjacent element without changing the rest of the mesh.')
     p.add_argument('--factor-from-state',
                    help='Build a reusable direct preconditioner on this initializer.')
     p.add_argument('--cold-linear-start', action='store_true',
