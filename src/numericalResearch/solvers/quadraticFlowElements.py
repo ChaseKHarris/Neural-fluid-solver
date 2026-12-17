@@ -1,6 +1,7 @@
 """Curved mixed volume quadrature for the existing equal-order 3D flow solver."""
 import numpy as np
 from .assembly import createAssembly
+from .helicalTemplates import HelicalTemplates
 from ..meshing.quadraticBasis import q8Basis,t6Basis,derivative
 
 def transverseRule(n,order=3):
@@ -31,18 +32,29 @@ def cellRule(x,z,pitch,r,s,t):
     return shape,G,det,np.column_stack((xy,zz)),J
 
 class QuadraticFlowElements:
-    def __init__(self,mesh,execution):
+    def __init__(self,mesh,execution,*,helicalTemplates=False):
         self.mesh=mesh;self.cells=mesh.cells;self.points=mesh.points;self.xyz=mesh.points;self.n=mesh.nodeCount;self.dim=3;self.topology=mesh.faceTopology()
+        self.helicalTemplates=helicalTemplates
+        self.templateCounts={}
         self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount)
         for n,ids in ((8,np.flatnonzero(mesh.widths==8)),(6,np.flatnonzero(mesh.widths==6))):
             if not len(ids):continue
             c=self.cells[ids,:3*n];x=mesh.section["points"][c[:,:n]%mesh.nSection];z=self.points[c[:,[0,2*n]],2]
+            reuse = HelicalTemplates(c[:,:n]%mesh.nSection,z) if helicalTemplates else None
+            self.templateCounts[n]=(len(ids),len(reuse.representatives) if reuse else len(ids))
+            if reuse:
+                x,z=x[reuse.representatives],z[reuse.representatives]
             it=0
             for r,s,w in transverseRule(n):
                 for t,wt in zip(*np.polynomial.legendre.leggauss(3)):
-                    N,G,D,_,J=cellRule(x,z,float(mesh.section["pitch"]),r,s,t)
+                    pitch=float(mesh.section["pitch"])
+                    N,G,D,_,J=cellRule(x,z,pitch,r,s,t)
+                    quality=D/np.prod(np.linalg.norm(J,axis=1),axis=1)
+                    if reuse:
+                        G=reuse.gradient(G,pitch)
+                        D,quality=D[reuse.indices],quality[reuse.indices]
                     self.N[ids,it,:3*n]=N;self.G[ids,it,:3*n]=G;self.W[ids,it]=D*w*wt
-                    self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],D/np.prod(np.linalg.norm(J,axis=1),axis=1));it+=1
+                    self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],quality);it+=1
         self.measure=self.W.sum(axis=1);self.h=self.measure**(1/3)
         self.assembly=createAssembly(self.cells,self.n,execution)
     def pressureProlongation(self):
@@ -80,6 +92,12 @@ class QuadraticFlowElements:
         m=self.mesh;out=np.zeros(self.N.shape);eps=1e-5
         for n,ids in ((8,np.flatnonzero(m.widths==8)),(6,np.flatnonzero(m.widths==6))):
             if not len(ids):continue
+            idsAll=ids
+            if self.helicalTemplates:
+                c=self.cells[ids,:3*n]
+                z=self.points[c[:,[0,2*n]],2]
+                reuse=HelicalTemplates(c[:,:n]%m.nSection,z)
+                ids=ids[reuse.representatives]
             # Bound scratch arrays even on large inflated volume meshes.
             for group in np.array_split(ids,max(1,(len(ids)+2047)//2048)):
                 c=self.cells[group,:3*n];x=m.section['points'][c[:,:n]%m.nSection]
@@ -94,6 +112,9 @@ class QuadraticFlowElements:
                             gm=cellRule(x,z,pitch,*(xi-shift))[1]
                             lap+=np.einsum('eaj,ej->ea',(gp-gm)/(2*eps),K[:,k,:])
                         out[group,it,:3*n]=lap;it+=1
+            if self.helicalTemplates:
+                # Scalar Laplacians are invariant under the rigid rotation.
+                out[idsAll]=out[ids[reuse.indices]]
         self.Laplacian=out
         return out
     @property
