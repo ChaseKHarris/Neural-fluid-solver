@@ -78,10 +78,10 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
-          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 30m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-iterations 2 --newton-wall-limit 650 --newton-mass-shift --newton-velocity-regularization 150 --maxit 320 --checkpoint --wall-limit 1200 --schemes extremum_supg --tag _newton_short_a42-r12
+          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 30m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-matrix-free --newton-iterations 1 --newton-wall-limit 650 --newton-mass-shift --newton-velocity-regularization 150 --maxit 320 --checkpoint --wall-limit 1200 --schemes extremum_supg --tag _fdnewton_a42-r12
       # Upload even after the solver-only watchdog fires; this runs before the job cap.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-newton_short
-          path: benchmarks/meshConvergence004/results/*_newton_short_a42-r12*
+          name: reference-a42-r12-fdnewton
+          path: benchmarks/meshConvergence004/results/*_fdnewton_a42-r12*
