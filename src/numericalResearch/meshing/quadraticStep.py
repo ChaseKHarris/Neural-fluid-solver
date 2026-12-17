@@ -14,7 +14,7 @@ def partition(ends,counts,stretch=2.5):
         chunks.append((a+(b-a)*f)[:-1])
     return np.r_[np.concatenate(chunks),ends[-1]]
 
-def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25):
+def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0):
     """Exact radial/shoulder partitions; optional downstream near-step grading.
     
     Partition each geometric gap independently. Tanh grading creates paired
@@ -24,12 +24,18 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
     rs=stretch if radialStretch is None else radialStretch
     zs=stretch if axialStretch is None else axialStretch
     r=partition([a,c,b],[nr,nr],rs)
+    if type(collarAxialExtra) is not int or collarAxialExtra < 0:
+        raise ValueError('Nonnegative integer collar axial extra required')
+    if collarAxialExtra and downstreamSplit is None:
+        raise ValueError('Collar axial redistribution requires a split outlet')
     if downstreamSplit is None:
         z=partition([0,z0,z1,length],[nz,max(2,nz//2),nz],zs)
     else:
         split=z1+downstreamSplit
         if not z1<split<length:raise ValueError("Invalid downstream split")
-        z=partition([0,z0,z1,split,length],[nz,max(2,nz//2),nz,max(2,nz//2)],zs)
+        tail=max(2,nz//2)-collarAxialExtra
+        if tail<2:raise ValueError('Collar redistribution leaves fewer than two far-outlet cells')
+        z=partition([0,z0,z1,split,length],[nz,max(2,nz//2)+collarAxialExtra,nz,tail],zs)
     # Insert nested geometric layers only beside the step discontinuity.
     # The global tensor grid still has conforming constant-z planes.
     def cornerRefine(edges,locations):
@@ -46,11 +52,11 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         r=cornerRefine(r,[c]);z=cornerRefine(z,[z0,z1])
     return r,z
 
-def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False):
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,sector=False):
     """nr per radial partition, nz per upstream/downstream; half nz on collar.
     Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
     """
-    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio)
+    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra)
     s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
     if mixed:
         # Split a central radial band into conforming T6 pairs; use the Q8
