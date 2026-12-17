@@ -77,18 +77,20 @@ class IncompressibleSolver:
     No LES, compressibility, buoyancy, periodic BC or transition model.
     The pressure outlet is a prescribed normal traction, not a nodal pressure BC.
     """
-    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None, linearReducer=None, execution=ExecutionSettings()):
+    def __init__(self,mesh,boundaries,liquid=Liquid(),model=Laminar(),settings=FlowSettings(),bodyForce=None, *, progress: SolverProgress | None = None, linearReducer=None, execution=ExecutionSettings(), helicalTemplates=False):
         self.execution = execution
         self.progress = progress
         self.linearReducer = linearReducer
         self.thermalDiagnostics = {}
         self.nonlinearDiagnostics = {}
         self._activeLinearTolerance = settings.linearTolerance
+        if helicalTemplates and mesh.metrics.get("method") != "quadratic_screw_volume":
+            raise ValueError("Helical templates require the quadratic screw-swept volume")
         if not isinstance(model,(Laminar,SST)): raise TypeError('Expected Laminar or SST')
         if mesh.metrics.get('method')=='quadratic_screw_volume':
             if not isinstance(model,Laminar):raise NotImplementedError('Quadratic volume SST transport has not been verified')
             from .quadraticFlowElements import QuadraticFlowElements
-            self.fe=QuadraticFlowElements(mesh,execution=execution)
+            self.fe=QuadraticFlowElements(mesh,execution=execution,helicalTemplates=helicalTemplates)
         elif mesh.metrics.get('method')=='helical_mapped_planes':
             from .helicalPlanes import HelicalFlowElements
             self.fe=HelicalFlowElements(mesh,mesh.metrics['helicalPitch'],mesh.metrics['axialQuadrature'],execution=execution)
