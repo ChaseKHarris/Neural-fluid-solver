@@ -36,3 +36,26 @@ def testSteadyAdapterZeroField():
     assert np.max(abs(r.state.temperature-293.15))<1e-7
 if __name__=='__main__':
     testBareQuadraticVolume();testSteadyAdapterZeroField();print('quadratic sweep tests passed')
+
+
+def testPseudoCheckpointCannotAcceptSteadySolution():
+    """Zero flow converges immediately, but must pass the unshifted map."""
+    from numericalResearch.solvers.flowIteration import FlowIteration
+    from numericalResearch.solvers.conservation import ConservationSettings
+
+    m=QuadraticSweepMesh(bareSection(),[0.,.001])
+    s=IncompressibleSolver(m,{'inlet':Boundary.inlet((0,0,0),temperature=293.15),
+        'outlet':Boundary.outlet(),'pin':Boundary.noSlip(),'duct':Boundary.noSlip()},
+        settings=FlowSettings(tolerance=1e-6,maxIterations=3,pseudoIterations=2,
+            pseudoTimeStep=.01,pseudoGrowth=2.,quadraticMixedPressure=True,
+            conservation=ConservationSettings(massImbalanceTolerance=1e-7)),
+        execution=ExecutionSettings('csr'),
+        linearReducer=ReusedLinearSystems(ReuseSettings(method='lu'),velocityUnknowns=3*m.nodeCount))
+    pseudo=[];strict=[]
+    it=FlowIteration(s,s.initial(),None,None)
+    _,count,ok,_,_=it.solve(np.zeros((m.nodeCount,3)),0.,
+        checkpoint=lambda f,k,r:strict.append((k,r)),
+        pseudoCheckpoint=lambda f,k,r,rate:pseudo.append((k,r,rate)))
+    assert count==3 and ok and it.diagnostics['conservationVerified']
+    assert pseudo==[(1,0.,100.),(2,0.,50.)]
+    assert strict==[(3,0.)]
