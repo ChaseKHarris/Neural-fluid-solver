@@ -12,7 +12,7 @@ ref,tag=sys.argv[1:];path,=H.glob('*_'+tag+'.json')
 r=json.loads(path.read_text())
 if r.get('sector') or 'error' in r or r.get('status')!='solved':raise ValueError('Expected a solved complete 360-degree mesh')
 with np.load(ref) as two,np.load(path.with_suffix('.npz')) as three:
-    result=compareSteppedFields(two,three,a=.00762,c=.01016,b=.0127,z0=.01016,z1=.01524,L=.0762,nr=r['nr'],nz=r['nz'],nt=r['nt'],stretch=r['stretch'],radialStretch=r['radialStretch'],axialStretch=r['axialStretch'],downstreamSplit=r['downstreamSplit'],cornerLayers=r['cornerLayers'],cornerRatio=r['cornerRatio'],sector=False,collarAxialExtra=r.get('collarAxialExtra',0),collarFromInlet=r.get('collarFromInlet',0))
+    result=compareSteppedFields(two,three,a=.00762,c=.01016,b=.0127,z0=.01016,z1=.01524,L=.0762,nr=r['nr'],nz=r['nz'],nt=r['nt'],stretch=r['stretch'],radialStretch=r['radialStretch'],axialStretch=r['axialStretch'],downstreamSplit=r['downstreamSplit'],cornerLayers=r['cornerLayers'],cornerRatio=r['cornerRatio'],sector=False,collarAxialExtra=r.get('collarAxialExtra',0),collarFromInlet=r.get('collarFromInlet',0),midOutletFromInlet=r.get('midOutletFromInlet',0))
     print('FULL_DOMAIN_COMPARISON',result,flush=True)
     (H/(path.stem+'_comparison.json')).write_text(json.dumps(result,indent=2))
     p=three['points']*1000;cells=three['cells'];width=three['widths']
