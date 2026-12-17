@@ -439,7 +439,8 @@ def run(a):
                 write(O/(name+'_newton_progress.tmp.json'),dict(iteration=iteration,scaledResidual=float(error)))
                 os.replace(O/(name+'_newton_progress.tmp.json'),O/(name+'_newton_progress.json'))
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,
-                velocityRegularization=getattr(a,'newton_velocity_regularization',0.))
+                velocityRegularization=getattr(a,'newton_velocity_regularization',0.),
+                velocityMassShift=getattr(a,'newton_mass_shift',False))
             row.update(diag)
             if getattr(a,'newton_seed_only',False):
                 return finish_run(name, row, start, progress, reducer)
@@ -509,6 +510,7 @@ if __name__=='__main__':
                    help='Start the linear solve independently of the hydraulic initializer.')
     p.add_argument('--newton-seed-only', action='store_true',
                    help='Save the Newton initializer before steady verification.')
+    p.add_argument('--newton-mass-shift',action='store_true',help='Use the positive mass diagonal only to regularize the Newton direction.')
     p.add_argument('--newton-velocity-regularization', type=float, default=0.,
                    help='Initial diagonal regularization of the steady Newton velocity step.')
     p.add_argument('--schemes', default='graph,supg,afc',
