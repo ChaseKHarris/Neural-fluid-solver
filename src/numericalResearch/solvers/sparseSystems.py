@@ -7,9 +7,10 @@ from scipy.sparse import diags
 from scipy.sparse.linalg import splu, spilu, gmres, lgmres, bicgstab, LinearOperator
 from .blockSchur import BlockSchurPreconditioner, SchurSettings
 from .axialSchwarz import AxialSchwarz
+from .pardisoSymbolic import PardisoSymbolic
 
 
-DIRECT_METHODS = ("lu", "geometric-lu", "pardiso")
+DIRECT_METHODS = ("lu", "geometric-lu", "pardiso", "pardiso-symbolic")
 
 
 @dataclass(frozen=True)
@@ -32,8 +33,11 @@ class ReuseSettings:
     schwarzLocalDrop: float = 0.
     schwarzLocalFill: float = 8.
     schwarzGeometric: bool = False
+    symbolicPreconditioner: bool = False
 
     def __post_init__(self):
+        if self.symbolicPreconditioner and self.method != "pardiso-symbolic":
+            raise ValueError("Symbolic preconditioning requires pardiso-symbolic")
         if self.method not in (*DIRECT_METHODS, "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance]).all()
@@ -107,6 +111,8 @@ class ReusedLinearSystems:
         self.dofPlanes = None if dofPlanes is None else np.asarray(dofPlanes)
         self.dofCoordinates = None if dofCoordinates is None else np.asarray(dofCoordinates)
         self.cache = {}
+        self.symbolic = PardisoSymbolic()
+        self.symbolicKey = None
         self.guesses = {}
         self.factorizations = 0
         self.reuses = 0
@@ -126,6 +132,8 @@ class ReusedLinearSystems:
     def clear(self):
         """Release cached factors and guesses while retaining diagnostics."""
         self.cache.clear()
+        self.symbolic.close()
+        self.symbolicKey = None
         self.guesses.clear()
 
     def solve(self, A, b, fixed, values, rtol, *, progress=None, stage="linear", field, inexact=False):
@@ -136,7 +144,8 @@ class ReusedLinearSystems:
         x[fixed] = values
         if not free.any():
             return x
-        B = A[free][:, free].tocsc()
+        B = A[free][:, free]
+        B = B.tocsr() if self.settings.method == "pardiso-symbolic" else B.tocsc()
         rhs = (b - A @ x)[free]
         key = (field, free.tobytes())
         # Only the explicitly requested inexact path may exceed the final cap.
@@ -171,7 +180,45 @@ class ReusedLinearSystems:
         if guess is not None:
             stat["warmStarts"] += 1
         v = None
-        if method not in DIRECT_METHODS:
+        if method == "pardiso-symbolic":
+            if self.settings.reuse:
+                raise ValueError("Use --no-reuse with pardiso-symbolic: this method reuses only ordering")
+            if (self.settings.symbolicPreconditioner and key==self.symbolicKey
+                    and self.symbolic.matrix is not None):
+                try:
+                    pre=LinearOperator(B.shape,matvec=self.symbolic.solve,dtype=float)
+                    v=self._gmres(B,rhs,B,rhs,pre,guess,tol,target,stat,progress,stage,"PARDISO reuse-GMRES")
+                    if v is not None:
+                        self._recordReuse(stat)
+                except (RuntimeError,ValueError,TypeError) as exc:
+                    stat["symbolicPreconditionerLastError"]=str(exc)
+                    v=None
+            if v is None:
+                t = perf_counter()
+                analyzed, reused = self.symbolic.analyses, self.symbolic.reuses
+                try:
+                    self.symbolic.factor(B, self.settings.equilibrationPasses)
+                    self.symbolicKey=key
+                    self._recordSetup(stat, perf_counter() - t)
+                    v = self.symbolic.solve(rhs)
+                    for _ in range(3):
+                        correction = rhs - B @ v
+                        if np.linalg.norm(correction) <= target:
+                            break
+                        v += self.symbolic.solve(correction)
+                    if not np.isfinite(v).all() or not np.linalg.norm(B @ v - rhs) <= target:
+                        v = None
+                except (RuntimeError, ValueError, TypeError) as exc:
+                    stat["symbolicLastError"] = str(exc)
+                    v = None
+                stat["symbolicAnalyses"] = stat.get("symbolicAnalyses", 0) + self.symbolic.analyses - analyzed
+                stat["symbolicReuses"] = stat.get("symbolicReuses", 0) + self.symbolic.reuses - reused
+            if v is None:
+                self.symbolic.close()
+                self.symbolicKey=None
+                stat["directFallbacks"] += 1
+                method = "pardiso"
+        elif method not in DIRECT_METHODS:
             v = self._iterative(B, rhs, key, target, tol, method, split,
                                 guess, stat, progress, stage, planes=(self.dofPlanes[free] if method.startswith("axial-") and self.dofPlanes is not None and len(self.dofPlanes)==len(free) else None), coordinates=(self.dofCoordinates[free] if self.dofCoordinates is not None and len(self.dofCoordinates)==len(free) else None))
             if v is None:
