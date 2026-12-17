@@ -573,8 +573,8 @@ python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0 --in
 
 ### Coarse thermal replay
 
-Three thermal operators were evaluated on the independently verified T0/20°
-hydraulic field. All three satisfied their algebraic residual criteria and
+Four thermal operators were evaluated on the independently verified T0/20°
+hydraulic field. All four satisfied their algebraic residual criteria and
 failed physical acceptance. The minimum admissible temperature is 293.149 K,
 the heat-balance limit is 2%, and the full-wall gradient limit is 10%.
 
@@ -583,11 +583,40 @@ the heat-balance limit is 2%, and the full-wall gradient limit is 10%.
 | SUPG | 289.45668 | 229.590% | 16.762% | 18.55 |
 | Projected SUPG | 292.45981 | 0.909% | 19.444% | 35.36 |
 | Strong-residual projected SUPG | 292.45818 | 0.912% | 19.517% | 36.60 |
+| Extremum SUPG with scalar Newton correction | 293.14176 | 0.503% | 37.330% | 238.83 |
 
 The [replay record](archive/quadratic-only-steady/quadratic_t0_a18_inlet_thermal_screen.json)
 retains the rejected thermal quantities and shared hydraulic quantities.
 On this one mesh, the pressure drop is 693.21 Pa, the mean speed is
 0.84768 m/s, and the RMS speed is 0.91972 m/s.
+
+Between 76.9% and 87.2% of the area-weighted squared wall-gradient error
+was in the middle 90% of the pin across the first three fields. The initial
+bounded run reached its 480 s wall-clock limit. The instrumented replay
+identified a Picard plateau near 4.12e-6 in the final unfloored equation.
+The revised iteration reused the sparse assembly pattern and handed the
+best stalled iterate to the existing generalized Newton correction after
+a 50-iteration window with less than 1% improvement. Five Newton steps
+reduced the actual residual to 3.71e-11 against 1e-8. The temperature
+minimum at the nodes and sampled wall was 293.15 K to roundoff.
+The interior quadrature minimum was 293.14176 K, below the 293.149 K
+physical limit. The full-wall gradient also failed. The
+[bounded replay record](archive/quadratic-only-steady/quadratic_t0_a18_inlet_extremum_replay.json)
+and [residual progress](archive/quadratic-only-steady/extremum-recovery-progress.txt)
+preserve the solver and physical results separately.
+The [quadratic assessment](archive/quadratic-only-steady/ASSESSMENT.md)
+has no qualified mesh or independent mesh differences.
+
+### 10° axial recovery
+
+The warm recovery transferred the verified T0/20° field to T0/10°. Its first
+attempt exited with code 137 after 319.97 s while other local diagnostics
+were running. The latest saved state was retried by itself using two MKL
+threads. Five accepted steady Newton steps decreased the scaled assembled
+residual from 6.010e-2 to 2.247e-2 in 266.04 s, with a maximum strict
+linear residual of 1.50e-11. The result is a seed, with the independent
+steady check and thermal checks still pending on T0/10°.
+[Fine-mesh recovery record](archive/quadratic-only-steady/quadratic_t0_a36_inlet_refined_resume.json)
 
 The second recovery command can also use the linked verified hydraulic field as
 `--from-state`. Use the same policy and scheme for the explicit quadratic

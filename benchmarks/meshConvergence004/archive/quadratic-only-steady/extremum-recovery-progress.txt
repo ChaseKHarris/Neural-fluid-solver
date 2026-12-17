@@ -1,0 +1,5 @@
+extremum SUPG iter=0: relative nonlinear residual=4.783320e-01 floor=0.5
+extremum SUPG iter=50: relative nonlinear residual=4.787516e-03 floor=0.05
+extremum SUPG iter=100: relative nonlinear residual=4.119777e-06 floor=0
+extremum SUPG iter=150: relative nonlinear residual=4.121534e-06 floor=0
+extremum SUPG: stalled Picard residual=4.119486e-06

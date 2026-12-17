@@ -13,7 +13,7 @@ Nodal positivity does not guarantee quadratic quadrature positivity; the
 independent physical acceptance check must still evaluate the latter.
 """
 import numpy as np
-from scipy.sparse import coo_matrix, triu, diags
+from scipy.sparse import coo_matrix, csr_matrix, triu, diags
 from scipy.sparse.linalg import LinearOperator, gmres, splu
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 
@@ -114,7 +114,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2):
+                         tolerance=1e-8, exponent=2, progress=None):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -127,6 +127,14 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     edges=triu(G,k=1).tocoo()
     i,j,w=edges.row,edges.col,edges.data
     hij=np.asarray(H[i,j]).ravel();hji=np.asarray(H[j,i]).ravel()
+    # Edge incidence is fixed throughout nonlinear iteration. Precompute the
+    # sorted CSR pattern and accumulate the diagonal by node at each trial.
+    nodes = np.arange(n)
+    rows = np.r_[i, j, nodes]
+    columns = np.r_[j, i, nodes]
+    order = np.lexsort((columns, rows))
+    indices = columns[order]
+    indptr = np.r_[0, np.cumsum(np.bincount(rows, minlength=n))]
     def corrected(v, floor=0.):
         jump=w*(v[i]-v[j])
         num=np.bincount(i,weights=jump,minlength=n)-np.bincount(j,weights=jump,minlength=n)
@@ -135,7 +143,9 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         alpha=np.divide(abs(num),den,out=np.ones(n),where=den>0)**exponent
         alpha=np.maximum(alpha,floor)
         d=np.maximum(np.maximum(alpha[i]*hij,alpha[j]*hji),0.)
-        K=coo_matrix((np.r_[-d,-d,d,d],(np.r_[i,j,i,j],np.r_[j,i,i,j])),shape=H.shape).tocsr()
+        diagonal = np.bincount(i, weights=d, minlength=n) + np.bincount(j, weights=d, minlength=n)
+        values = np.r_[-d, -d, diagonal][order]
+        K = csr_matrix((values, indices, indptr), shape=H.shape)
         return H+K,alpha,d
     reducer=ReusedLinearSystems(ReuseSettings(method="lu",relativeTolerance=linearTolerance,
         absoluteTolerance=0.,restart=30,maxCycles=2,reuse=True,warmStart=True))
@@ -150,8 +160,24 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         A,alpha,d=corrected(x,floor)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
         histX=[];histG=[]
+        bestError, bestState = err, x
+        windowError = err
         for k in range(maximumIterations):
             if err<tolerance:break
+            if floor == 0.:
+                if err < bestError:
+                    bestError, bestState = err, x
+                if k and k % 50 == 0:
+                    # Switch to the existing Newton correction when the actual
+                    # nonlinear equation has stopped improving under Picard.
+                    if bestError >= .99 * windowError:
+                        if progress is not None:
+                            progress.emit('extremum SUPG', 'stalled Picard residual', bestError)
+                        break
+                    windowError = bestError
+            if progress is not None:
+                progress.emit('extremum SUPG', 'relative nonlinear residual', err, iterations,
+                              f'floor={floor:g}')
             y=solve(A);delta=y-x
             histX.append(x.copy());histG.append(y.copy())
             if len(histX)>5:histX.pop(0);histG.pop(0)
@@ -184,9 +210,8 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             if not np.isfinite(e):raise RuntimeError("Nonfinite extremum-limited residual")
             x,A,alpha,d,err=v,B,beta,b,e
             iterations+=1
-        if err>=tolerance and floor!=0.:
-            # Can still attempt the true detector after incomplete continuation.
-            continue
+        if floor == 0. and bestError < err:
+            x = bestState
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
     newtonHistory=[]
