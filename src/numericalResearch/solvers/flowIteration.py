@@ -149,7 +149,7 @@ class FlowIteration:
         finally:
             solver._activeLinearTolerance = self.settings.linearTolerance
 
-    def solve(self, force, rate, *, checkpoint=None):
+    def solve(self, force, rate, *, checkpoint=None, pseudoCheckpoint=None):
         from .incompressible import FlowState
         solver,s = self.solver,self.settings
         fields = self.fields
@@ -239,6 +239,8 @@ class FlowIteration:
                 elif error<.9*previousError:
                     relaxation=min(s.relaxation,1.05*relaxation)
             plain = self._enforce(self.layout.unpack(x+relaxation*(y-x)))
+            if pseudo and pseudoCheckpoint is not None:
+                pseudoCheckpoint(plain,it,error,localRate)
             if nested:
                 plain.update(k=mapped['k'].copy(),omega=mapped['omega'].copy())
             if not pseudo and error<=s.tolerance and tolerance==strict:
