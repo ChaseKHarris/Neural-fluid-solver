@@ -12,5 +12,19 @@
     "profileMaximumChange_K": 0.031222784564874928,
     "profileRmsChange_K": 0.010463715142277077,
     "wallMaximumChange_K": 0.031222784564874928
+  },
+  {
+    "coarseLayers": 8,
+    "fineLayers": 9,
+    "profileMaximumChange_K": 0.027985304355581775,
+    "profileRmsChange_K": 0.01033994624628994,
+    "wallMaximumChange_K": 0.027585625234166855
+  },
+  {
+    "coarseLayers": 7,
+    "fineLayers": 9,
+    "profileMaximumChange_K": 0.05880840979904178,
+    "profileRmsChange_K": 0.020426913591099598,
+    "wallMaximumChange_K": 0.05880840979904178
   }
 ]

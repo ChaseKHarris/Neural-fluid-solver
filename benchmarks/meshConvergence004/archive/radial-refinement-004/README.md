@@ -73,3 +73,8 @@ preserve the state before the cold maps.
 The subsequent [nine-layer cold steady check](r9-hydraulic.json) verifies
 the hydraulic state. Its [field checkpoint](r9-hydraulic.npz) and
 [checksum](r9-hydraulic.sha256) support the thermal replay on that same mesh.
+
+The [nine-layer thermal and hydraulic result](r9-result.json) completes the
+original 5/7/9 comparison. The 8-layer result also provides an intermediate
+sample. The matched-profile comparison includes both adjacent-level pairs
+and the direct 7→9 pair at identical physical coordinates.

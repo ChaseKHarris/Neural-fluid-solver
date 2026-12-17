@@ -674,21 +674,26 @@ and independent conservation checks on that mesh.
 | 5 | 5.96e-10 | 3.71e-11 | 37.330% | 293.141763 | 0.503% | 238.83 |
 | 7 | 3.04e-8 | 6.74e-9 | 32.324% | 293.141745 | 0.673% | 299.21 |
 | 8 | 1.17e-8 | 7.64e-9 | 30.243% | 293.141990 | 0.903% | 297.09 |
+| 9 | 1.986e-4 | 8.93e-9 | 27.959% | 293.142717 | 1.291% | 383.87 |
 
-All three completed levels pass steady momentum, mass, and scalar residual
-checks. All fail the 293.149 K interior temperature floor and 10% full-wall
-gradient limit. The mean outward wall gradient rises from 5,919 through
-6,356 to 6,522 K/m toward the prescribed 8,333 K/m. The three minima are
-within 0.000245 K of each other and all lie 9.94 µm downstream of the inlet.
-The maximum/RMS temperature changes across the matched samples are
-0.06745/0.02239 K for 5→7 layers and
-0.03122/0.01046 K for 7→8.
-The largest remaining fractions of the local wall rise at 285 µm are
-13.1%, 15.5%, and 16.4%. The measured peak wall rises of 1.15985, 1.09484,
-and 1.05189 K still differ by more than the existing 1% peak criterion
-between successive levels. At fixed axial and circumferential sampling,
-increased wall-normal resolution improves the gradient while leaving the
-interior undershoot almost intact.
+All four levels pass the steady momentum, mass, and scalar residual
+checks and the 2% heat-balance limit. Every level fails the 293.149 K
+interior temperature floor and the 10% full-wall gradient limit. The mean
+outward wall gradient rises from 5,919 through 6,356 and 6,522 to 6,700 K/m
+toward the prescribed 8,333 K/m. The four minima are within 0.001 K of
+one another and all lie 9.94 µm downstream of the inlet. The maximum/RMS
+temperature changes across the matched samples are 0.06745/0.02239 K
+for 5→7 layers, 0.03122/0.01046 K for 7→8, and
+0.02799/0.01034 K for 8→9.
+The original 7→9 pair changes by
+0.05881/0.02043 K.
+The largest remaining fraction of local wall rise at 285 µm stays below
+18% at all matched locations. Peak wall rises of 1.15985, 1.09484, 1.05189,
+and 1.00981 K differ by more than the existing 1% criterion between
+successive levels. At fixed axial and circumferential sampling, increased
+wall-normal resolution improves the gradient while the interior
+undershoot persists. The study isolates radial sensitivity and leaves
+independent mesh convergence open.
 [Matched profile comparison](archive/radial-refinement-004/profile-comparison.json).
 
 The seven-layer Newton initializer took 336.73 s. Its subsequent independent
@@ -730,5 +735,7 @@ nine-layer hydraulic gate after 17 strict cold-start evaluations in
 147.37 s. The relative update was 1.9861e-4 against 2e-4, the maximum
 original-system linear residual was 3.24e-11, and the returned mass
 imbalance fraction was 9.70e-14. This is a steady hydraulic result. Its
-bounded thermal calculation is still in progress.
-[Nine-layer hydraulic verification](archive/radial-refinement-004/r9-hydraulic.json).
+bounded thermal solve took 383.87 s and converged the unfloored nonlinear
+scalar residual to 8.93e-9. The interior temperature and wall-gradient
+gates still failed. The [nine-layer full result](archive/radial-refinement-004/r9-result.json)
+contains the matched profiles and discretization diagnostics.
