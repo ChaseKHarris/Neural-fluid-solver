@@ -132,13 +132,22 @@ class QuadraticFlowElements:
         # Batched BLAS reduces cost of 24-node tensor products.
         if type(self.assembly).__name__=="CompiledAssembly":return self.assembly.bilinear(self.W,a,b)
         a,b=np.broadcast_to(a,self.shape.shape),np.broadcast_to(b,self.shape.shape)
-        return self.matrix(a.swapaxes(1,2)@(self.W[...,None]*b))
+        local=np.empty((len(self.cells),24,24))
+        for first in range(0,len(self.cells),512):
+            part=slice(first,first+512)
+            np.matmul(a[part].swapaxes(1,2),self.W[part,...,None]*b[part],out=local[part])
+        return self.matrix(local)
     def diffusion(self,c):
         if type(self.assembly).__name__=="CompiledAssembly":return self.assembly.diffusion(self.W,c,self.G)
         c=np.broadcast_to(c,self.W.shape)
-        a=self.G.transpose(0,1,3,2).reshape(len(self.cells),-1,24)
-        b=(self.G*(self.W*c)[...,None,None]).transpose(0,1,3,2).reshape(len(self.cells),-1,24)
-        return self.matrix(a.swapaxes(1,2)@b)
+        local=np.empty((len(self.cells),24,24))
+        for first in range(0,len(self.cells),512):
+            part=slice(first,first+512)
+            G=self.G[part]
+            a=G.transpose(0,1,3,2).reshape(len(G),-1,24)
+            b=(G*(self.W[part]*c[part])[...,None,None]).transpose(0,1,3,2).reshape(len(G),-1,24)
+            np.matmul(a.swapaxes(1,2),b,out=local[part])
+        return self.matrix(local)
     def load(self,test,value):return self.assembly.load(self.W,test,value)
     def tau(self,velocity,diffusivity,rate,scale):
         return scale/np.sqrt((2*rate)**2+(2*np.linalg.norm(velocity,axis=-1)/self.h[:,None])**2+(4*diffusivity/self.h[:,None]**2)**2)
