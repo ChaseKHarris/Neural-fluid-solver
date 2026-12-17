@@ -27,3 +27,17 @@ def test_equilibrated_solve_preserves_original_equations():
     x=equilibratedSolve(A,rhs)
     assert np.allclose(x,truth,rtol=1e-12,atol=1e-12)
     assert np.linalg.norm(A@x-rhs)/np.linalg.norm(rhs)<1e-12
+
+def test_full_scalar_correction_is_not_an_orbit_projection():
+    from scipy.sparse import csr_matrix,diags
+    r=RotationalOrbitReducer.__new__(RotationalOrbitReducer)
+    r.sector=False;r.tol=1e-9;r.reducedSolver=None;r.statistics={}
+    r.scalar=csr_matrix([[1.,0.],[1.,0.],[0.,1.],[0.,1.]])
+    A=diags([1.,1.+1e-5,3.,3.-1e-5],format='csr')
+    b=np.array([2.,2.,9.,9.])
+    x=r.solve(A,b,np.empty(0,int),np.empty(0),1e-9,field='temperature')
+    assert np.linalg.norm(A@x-b)/np.linalg.norm(b)<1e-9
+    assert abs(x[0]-x[1])>1e-6
+    stats=r.statistics['temperature']['fullScalarDefectCorrection']
+    assert stats['before']>1e-9 and stats['after']<1e-9
+    assert stats['acceptedCorrections']>0 and stats['unrestricted']

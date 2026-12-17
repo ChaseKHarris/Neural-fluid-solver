@@ -26,3 +26,40 @@ def equilibratedSolve(A,b):
         x,residual,best=candidate,r,err
     return x
 
+
+def fullDefectCorrection(A, b, x, target, *, maxCorrections=6, restart=24):
+    """Correct a near-solution in the original, unrestricted free-row space.
+
+    Right diagonal preconditioning leaves GMRES minimizing the unscaled
+    defect. Each increment is accepted only if the explicitly recomputed
+    original-row norm decreases. No change to the caller's residual gate.
+    A short Krylov basis limits extra memory on the largest volume grids.
+    """
+    from scipy.sparse.linalg import gmres, LinearOperator
+    b=np.asarray(b);x=np.asarray(x).copy()
+    defect=b-A@x
+    best=float(np.linalg.norm(defect))
+    history=[best]
+    diagonal=A.diagonal()
+    if not np.all(np.isfinite(diagonal)) or np.any(diagonal==0):
+        return x,history
+    inv=1/diagonal
+    operator=LinearOperator(A.shape,matvec=lambda y:A@(inv*y),dtype=A.dtype)
+    for _ in range(maxCorrections):
+        if best<=target or not np.isfinite(best):break
+        # Solve the small defect, rather than the large original RHS. A
+        # modest inner tolerance suffices; the original defect decides.
+        direction,info=gmres(operator,defect/best,rtol=.05,atol=0.,
+                             restart=restart,maxiter=2)
+        correction=inv*direction*best
+        accepted=False
+        for fraction in (1.,.5,.25,2.):
+            trial=x+fraction*correction
+            remaining=b-A@trial
+            norm=float(np.linalg.norm(remaining))
+            if np.isfinite(norm) and norm<best:
+                x,defect,best=trial,remaining,norm
+                history.append(best);accepted=True
+                break
+        if not accepted:break
+    return x,history

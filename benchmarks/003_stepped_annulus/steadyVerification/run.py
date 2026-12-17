@@ -112,7 +112,14 @@ def run(args):
             prog.begin(0,0);it=FlowIteration(s,state,None,None);fields,n,ok,update,_=it.solve(np.zeros((m.nodeCount,3)),0.)
             row.update(hydraulic_s=time.perf_counter()-t,iterations=n,nonlinearUpdate=update,hydraulicConverged=bool(ok),linear=reducer.statistics)
             if not ok:raise RuntimeError("3D nonlinear/mass gate failed")
-            u,p=fields['velocity'],fields['pressure'];t=time.perf_counter();T,d=steadyEnergy(s,u,scheme='conservative-supg',linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
+            u,p=fields['velocity'],fields['pressure']
+            # Preserve a same-mesh momentum initializer even when scalar
+            # assembly/solve fails. Never a temperature or verification NPZ.
+            restart=O/(name+'_restart.npz');temporary=O/(name+'_restart.tmp.npz')
+            np.savez_compressed(temporary,points=m.points,cells=m.cells,widths=m.widths,velocity=u,pressure=p,r=r,z=z,qualified=False,hydraulicConverged=bool(ok))
+            temporary.replace(restart)
+            (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float))
+            t=time.perf_counter();T,d=steadyEnergy(s,u,scheme='conservative-supg',linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
             def rules():
                 for tag in m.surfaceNames:
                     if tag in m.periodicSurfaceNames:continue

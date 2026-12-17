@@ -1,0 +1,80 @@
+name: Benchmark 003 full-volume original-row correction
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths:
+      - '.github/workflows/stepped-annulus-full-correction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  REFERENCE: benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testAxisymmetricStep.py tests/testQuadraticStep.py tests/testQuadraticSweep.py tests/testSteadyAnnularEnergy.py tests/testRotationalOrbit.py
+  full_volume:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {name: full-orbit-r16-z24-t8-c6, args: '--nr 16 --nz 24 --nt 8 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r16-z24-t12-c6, args: '--nr 16 --nz 24 --nt 12 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r24-z24-t8-c6, args: '--nr 24 --nz 24 --nt 8 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r16-z40-t8-c6, args: '--nr 16 --nz 40 --nt 8 --method orbit --corner-layers 6'}
+          - {name: full-orbit-r24-z40-t8-c5, args: '--nr 24 --nz 40 --nt 8 --method orbit --corner-layers 5'}
+          - {name: full-orbit-r24-z40-t8-c6, args: '--nr 24 --nz 40 --nt 8 --method orbit --corner-layers 6'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: |
+          free -h
+          cat /sys/fs/cgroup/memory.max || true
+          /usr/bin/time -v python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$REFERENCE" ${{ matrix.args }} --tag _${{ matrix.name }}
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/compareFullPilot.py "$REFERENCE" ${{ matrix.name }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_${{ matrix.name }}*
+  unrestricted:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49926016803
+          name: full-orbit-r8-z12-t8
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: seed
+      - run: |
+          free -h
+          /usr/bin/time -v python -u benchmarks/003_stepped_annulus/steadyVerification/run.py --dim 3 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial seed/3d_r8_z12_t8_full-orbit-r8-z12-t8.npz --nr 8 --nz 12 --nt 8 --method lu --corner-layers 3 --tag _full-lu-r8-z12-t8-c3
+      - run: python benchmarks/003_stepped_annulus/steadyVerification/compareFullPilot.py "$REFERENCE" full-lu-r8-z12-t8-c3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-lu-r8-z12-t8-c3
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_full-lu-r8-z12-t8-c3*

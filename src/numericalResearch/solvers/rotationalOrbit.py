@@ -7,7 +7,7 @@ solver or a test for symmetry-breaking branches.
 """
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag
-from .sparseDirect import equilibratedSolve
+from .sparseDirect import equilibratedSolve, fullDefectCorrection
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 
@@ -62,6 +62,17 @@ class RotationalOrbitReducer:
         # check the complete cyclic system residual (not one seam reaction).
         residual=float(np.linalg.norm(R.T@raw if self.sector else raw)/max(np.linalg.norm(rr if self.sector else rhs),1e-30))
         stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector))
+        # A reduced Galerkin solution need not satisfy the unprojected
+        # rows to the same precision, particularly in nanometre corner
+        # layers. Correct the scalar in the actual full free-row space
+        # without imposing or averaging rotational orbits. This is not a
+        # sector correction, nor is it a full unrestricted momentum solve.
+        if not self.sector and field=='temperature' and residual>min(rtol,self.tol):
+            before=residual
+            v,history=fullDefectCorrection(B,rhs,v,min(rtol,self.tol)*max(np.linalg.norm(rhs),1e-30))
+            residual=float(np.linalg.norm(B@v-rhs)/max(np.linalg.norm(rhs),1e-30))
+            stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True}
+            print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if self.reducedSolver is not None:stat['reducedSolver']=self.reducedSolver.statistics.get(field,{}).copy()
         stat['solves']+=1;stat['maximumStrictResidual']=max(stat['maximumStrictResidual'],residual);stat['seconds']+=perf_counter()-begin
         if not np.isfinite(residual) or residual>min(rtol,self.tol):
