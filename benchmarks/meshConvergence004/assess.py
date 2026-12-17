@@ -40,7 +40,7 @@ def main(directory,scheme="supg",policy="original",quadraticPressure="equal_orde
     for p in sorted(directory.rglob('*.json')):
         try:r=json.loads(p.read_text())
         except Exception:continue
-        if 'caseHash' in r and r.get('family') in families:rows.append((p,r))
+        if 'caseHash' in r and r.get('family') in families and 'radialLayers' not in r:rows.append((p,r))
     expected=hashlib.sha256(json.dumps(json.loads(Path(os.environ.get('NR_004_CASE',ROOT/'case.json')).read_text()),sort_keys=True).encode()).hexdigest()
     assert all(r['caseHash']==expected and hashlib.sha256(json.dumps(r['case'],sort_keys=True).encode()).hexdigest()==expected for _,r in rows),'Mismatched physical cases'
     rows=[(p,r) for p,r in rows if r.get('meshPolicy','original')==policy and (r['family']!='quadratic' or r.get('pressureDiscretization','equal_order')==quadraticPressure)]

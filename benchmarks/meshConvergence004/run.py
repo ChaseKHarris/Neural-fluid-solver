@@ -109,17 +109,21 @@ def quadratic_section(level):
     n,l,g,core,bias=[(32,3,1.35,2,2),(64,4,1.35,3,3),(128,5,1.35,4,6),(192,6,1.35,5,6)][level]
     first=.000285/sum(g**j for j in range(l))
     return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5))
-def wall_section(level):
+def wall_section(level, radial_layers=None):
     # Refine wall-normal layers and circumferential resolution together;
     # independently sweep at the requested axial nodal angular spacing.
     n,l,g,core,bias=[(48,5,1.5,2,3),(72,7,1.4,3,4),(108,9,1.35,4,5),(144,11,1.3,5,6)][level]
+    if radial_layers is not None:
+        l = radial_layers
     first=.000285/sum(g**j for j in range(l))
     return buildCircularSection(pin(True),R,CircularOffsetPolicy(sectors=n,layers=l,first=first,growth=g,coreRows=core,wireBias=bias,wireFirstFactor=.5,coarsenCore=True))
 
-def build(family,level,intervals,policy='original'):
+def build(family,level,intervals,policy='original', *, radial_layers=None):
     if intervals<18 or intervals%2:raise ValueError('Maximum 20 deg between field planes; even interval count required')
+    if radial_layers is not None and (family, level, policy) != ('quadratic', 0, 'wall_inlet_graded'):
+        raise ValueError('Radial refinement requires quadratic level 0 and wall_inlet_graded')
     if policy in ('wall_graded','wall_inlet_graded'):
-        s=wall_section(level)
+        s=wall_section(level, radial_layers)
         if family=='legacy':s=linearWallSection(s)
     elif policy=='original':s=legacy_section(level) if family=='legacy' else quadratic_section(level)
     else:raise ValueError('Unknown mesh policy')
@@ -169,6 +173,20 @@ def initial(s,inlet,args):
         i,b=s.bc.fixed('velocity',0);u[i]=b
         return replace(state,velocity=u,pressure=pressure)
     n=int(np.count_nonzero(p[:,2]==0));z=p[::n,2];base=p[:n,:2]
+    if getattr(args, 'radial_layers', None) is not None and np.array_equal(z,m.fieldZ):
+        from numericalResearch.meshing.circularOffset import sweepSection
+        from radial004 import transfer_initializer
+        for layers in (5,7,9):
+            source = wall_section(0,layers)
+            if len(source['points'])!=n:
+                continue
+            if not np.allclose(sweepSection(source,z).reshape(-1,3),p,atol=1e-15,rtol=0.):
+                continue
+            pressure=a['pressure'] if 'pressure' in a else a['staticPressure']
+            packed=np.column_stack((a['velocity'],pressure)).reshape(len(z),n,4)
+            out=transfer_initializer(source,m.section,packed).reshape(-1,4)
+            i,b=s.bc.fixed('velocity',0);out[i,:3]=b
+            return replace(state,velocity=out[:,:3],pressure=out[:,3])
     v=np.column_stack((rotate(a['velocity'][:,:2],-2*np.pi*p[:,2]/PITCH),a['velocity'][:,2],a['pressure'] if 'pressure' in a else a['staticPressure'])).reshape(len(z),n,4)
     out=np.zeros((m.nodeCount,4));xy=rotate(m.points[:,:2],-2*np.pi*m.points[:,2]/PITCH)
     for zz in m.fieldZ:
@@ -289,7 +307,8 @@ def metrics(s,u,p,T):
     th,z,wall=sample_wall(f.mesh,T);rise=wall-Tin;peak=np.unravel_index(np.argmax(rise),rise.shape)
     speed=np.linalg.norm(f.at(u),axis=-1);W=f.W;vavg=float(np.sum(W*speed)/W.sum())
     cond=axial_heat(s,T);adv=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'];power=ap*Q
-    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),peakZ_over_heated_length=float((z[peak[0]]-HEATED_START)/(L-HEATED_START)),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T)[f.W>0].min(),wall.min()))),(th,z,rise)
+    nodalMinimum=float(T.min());volumeMinimum=float(f.at(T)[f.W>0].min());wallMinimum=float(wall.min())
+    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),peakZ_over_heated_length=float((z[peak[0]]-HEATED_START)/(L-HEATED_START)),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=min(nodalMinimum,volumeMinimum,wallMinimum),minNodalTemperature_K=nodalMinimum,minVolumeQuadratureTemperature_K=volumeMinimum,minSampledWallTemperature_K=wallMinimum),(th,z,rise)
 def thermal(s,u,scheme):
     # Solve temperature RISE for the consistent SUPG operator. The graph
     # alternative is a screening result only because its diffusion must be
@@ -324,13 +343,21 @@ def finish_run(name, row, start, progress, reducer):
     return row
 
 def run(a):
-    name=f'{a.family}_t{a.level}_a{a.intervals}'+a.tag
+    radial_layers = getattr(a, 'radial_layers', None)
+    name=f'{a.family}_t{a.level}_a{a.intervals}'
+    if radial_layers is not None:
+        name += f'_r{radial_layers}'
+    name += a.tag
     row=dict(caseHash=CASE,family=a.family,meshPolicy=a.mesh_policy,transverseLevel=a.level,nodeIntervals=a.intervals,phaseStep_deg=360/a.intervals,case=CONFIG,method=a.method,pressure=a.pressure,assembly=a.assembly,equilibration=a.equilibration,schurVelocityBlockSize=a.schur_block,initialization=(str(a.from_state) if a.from_state else 'archive_interpolation_for_verification_only') if a.warm else 'cold',accepted=False,pressureDiscretization=("mixed" if a.mixed_pressure and a.family=="quadratic" else "equal_order"))
     start=time.perf_counter();progress=None;reducer=None
     try:
         if getattr(a,'newton_seed_only',False) and not a.newton_initialize:
             raise ValueError('Seed-only mode requires steady Newton initialization')
-        m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        m=build(a.family,a.level,a.intervals,a.mesh_policy,radial_layers=radial_layers);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        if radial_layers is not None:
+            from radial004 import audit_layers
+            row['radialLayers'] = radial_layers
+            row['wallNormalMesh'] = audit_layers(m)
         if a.family=='legacy':
             q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
         if a.mesh_only:
@@ -394,7 +421,12 @@ def run(a):
             for scheme in filter(None, a.schemes.split(',')):
                 ts=time.perf_counter()
                 try:
-                    T=thermal(s,u,scheme);r,w=metrics(s,u,p,T);r['thermal_s']=time.perf_counter()-ts
+                    T=thermal(s,u,scheme);r,w=metrics(s,u,p,T)
+                    if radial_layers is not None:
+                        from radial004 import interior_minimum, temperature_profiles
+                        r['radialProfiles'] = temperature_profiles(m, T, Tin)
+                        r['interiorMinimumLocation'] = interior_minimum(s.fe, T)
+                    r['thermal_s']=time.perf_counter()-ts
                     r['thermalAccepted']=bool(r['minTemperature_K']>=Tin-.001 and r['massImbalanceFraction']<5e-7 and r['peakPinRise_K']>0. and r['energyImbalanceFraction']<=.02)
                     r['thermalDiagnostics']=s.thermalDiagnostics.copy()
                     if scheme=='afc':r['thermalAccepted'] &= bool(r['thermalDiagnostics']['afcConverged'] and r['thermalDiagnostics']['afcResidualRelative']<1e-6)
@@ -415,6 +447,8 @@ def run(a):
     return finish_run(name, row, start, progress, reducer)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--linear-console',action='store_true');p.add_argument('--schwarz-geometric',action='store_true');p.add_argument('--schwarz-block-planes',type=int,default=6);p.add_argument('--schwarz-overlap',type=int,default=2);p.add_argument('--schwarz-local-drop',type=float,default=0.);p.add_argument('--schwarz-local-fill',type=float,default=8.);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mixed-pressure',action='store_true');p.add_argument('--checkpoint',action='store_true');p.add_argument('--wall-limit',type=float,default=0.);p.add_argument('--newton-initialize',action='store_true');p.add_argument('--newton-iterations',type=int,default=16);p.add_argument('--newton-wall-limit',type=float,default=0.);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='')
+    p.add_argument('--radial-layers', type=int, choices=(5, 7, 9),
+                   help='Refine only inflation layers on the quadratic level-zero wall-inlet mesh.')
     p.add_argument('--factor-from-state',
                    help='Build a reusable direct preconditioner on this initializer.')
     p.add_argument('--cold-linear-start', action='store_true',

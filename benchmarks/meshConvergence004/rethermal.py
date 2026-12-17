@@ -9,7 +9,8 @@ p.add_argument('--schemes',default='supg,afc')
 p.add_argument('--progress',action='store_true',help='Print nonlinear scalar residual progress.')
 a=p.parse_args()
 path=r.O/(a.case+'.json');row=json.loads(path.read_text());assert row['hydraulicConverged'] and row['caseHash']==r.CASE
-m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals'],row.get('meshPolicy','original'))
+m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals'],
+          row.get('meshPolicy','original'), radial_layers=row.get('radialLayers'))
 d=np.load(r.O/(a.case+'_hydraulic.npz'))
 # Platform trigonometric roundoff can differ by an ULP; verify exact
 # connectivity hash after restoring the recorded physical coordinates.
@@ -26,7 +27,12 @@ xy,z,vel=r.sample_velocity(m,u);np.savez_compressed(r.O/(a.case+'_velocity_sampl
 for scheme in a.schemes.split(','):
     t=time.perf_counter()
     try:
-        T=r.thermal(s,u,scheme);metric,w=r.metrics(s,u,p,T);metric.update(thermal_s=time.perf_counter()-t,thermalDiagnostics=s.thermalDiagnostics.copy(),thermalReplay=True)
+        T=r.thermal(s,u,scheme);metric,w=r.metrics(s,u,p,T)
+        if 'radialLayers' in row:
+            from radial004 import interior_minimum, temperature_profiles
+            metric['radialProfiles'] = temperature_profiles(m, T, r.Tin)
+            metric['interiorMinimumLocation'] = interior_minimum(s.fe, T)
+        metric.update(thermal_s=time.perf_counter()-t,thermalDiagnostics=s.thermalDiagnostics.copy(),thermalReplay=True)
         ok=metric['minTemperature_K']>=r.Tin-.001 and metric['energyImbalanceFraction']<=.02 and metric['massImbalanceFraction']<5e-7 and metric['peakPinRise_K']>0.
         if scheme=='afc':ok=ok and metric['thermalDiagnostics']['afcConverged'] and metric['thermalDiagnostics']['afcResidualRelative']<1e-6
         if scheme in ('supg','conservative_supg','metric_supg','limited_supg','projected_supg','streamline_supg','crosswind_supg','strong_supg','extremum_supg'):ok=ok and metric['thermalDiagnostics']['scalarResidualRelative']<1e-7

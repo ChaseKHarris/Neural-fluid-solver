@@ -1,0 +1,445 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 18,
+  "phaseStep_deg": 20.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "benchmarks/meshConvergence004/results/quadratic_t0_a18_r9_resumed_seed.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1738,
+  "fieldPlanes": 25,
+  "axialElements": 12,
+  "actualMaximumPhaseStep_deg": 20.00000000000003,
+  "minimumPhaseStep_deg": 0.3125,
+  "nodes": 43450,
+  "cells": 7296,
+  "meshHash": "b8097a9138cc1f86365fb21bdf4dd0d3a6788e9ecb8bbe106825248bd625751d",
+  "radialLayers": 9,
+  "wallNormalMesh": {
+    "sectors": 48,
+    "layers": 9,
+    "nominalOffsets_um": [
+      0.0,
+      3.8057482656095143,
+      9.514370664023787,
+      18.077304261645192,
+      30.921704658077303,
+      50.18830525272547,
+      79.08820614469772,
+      122.4380574826561,
+      187.46283448959366,
+      285.0
+    ],
+    "wallAndAngularHash": "3a74e121668b2dae994757c8f4836a19b25bcec63f7970c7220d0a4f89d1f311",
+    "coreGeometryHash": "64b0cb8c9d013ec59f4175f26c285eb97773a279ea3708bbea912afaf43480f9",
+    "axialHash": "1515140c127beda7823e426578d41ea6c987877f806110de4930903b1bb42553",
+    "minimumQ8JacobianCertificate_m2": 8.748468968260865e-11,
+    "minimumT6JacobianCertificate_m2": 1.0964199722887979e-08,
+    "groups": {
+      "pin": {
+        "sectorCount": 37,
+        "firstCornerStep_um": [
+          2.51016412054596,
+          3.8057296023399347,
+          3.80574826560985
+        ],
+        "firstMidsideStep_um": [
+          1.2475781447789616,
+          1.9028646779381715,
+          1.9028741328051282
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            2.51016412054596,
+            3.8057296023399347,
+            3.80574826560985
+          ],
+          [
+            3.8310014427411,
+            5.708595350733252,
+            5.708622398414247
+          ],
+          [
+            5.894451503436735,
+            8.56289515735366,
+            8.562933597621374
+          ],
+          [
+            9.174563268637383,
+            12.844347531351614,
+            12.844400396432489
+          ],
+          [
+            14.510838433289706,
+            19.26653208649869,
+            19.26660059464846
+          ],
+          [
+            23.451493093187228,
+            28.89982240605925,
+            28.899900891972536
+          ],
+          [
+            38.96901938709711,
+            43.34978823078856,
+            43.34985133795823
+          ],
+          [
+            65.02477700693812,
+            65.02480524500778,
+            66.98503351210927
+          ],
+          [
+            97.53716551040532,
+            97.5374843898674,
+            222.36417434118692
+          ]
+        ],
+        "inflationCoverage_um": [
+          284.99999999999915,
+          284.9999999999997,
+          387.69073910223176
+        ],
+        "radialDuctClearance_um": [
+          1800.0000000000005,
+          1800.0000000000005,
+          1800.000000000001
+        ],
+        "normalDuctClearance_um": [
+          1800.0,
+          1800.0000000000007,
+          1800.0000000000016
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          0.0,
+          0.0,
+          8.537736462515939e-07
+        ],
+        "firstCellScaledJacobian": [
+          0.9039374575995375,
+          0.9044460928729788,
+          0.90448238253716
+        ],
+        "allLayerScaledJacobian": [
+          0.34726713756286376,
+          0.902514317495744,
+          0.90448238253716
+        ],
+        "cornerLayersWithin100um": [
+          6.0,
+          6.0,
+          7.0
+        ],
+        "fieldPointsWithin100um": [
+          12.0,
+          12.0,
+          14.0
+        ]
+      },
+      "wire_and_bridge": {
+        "sectorCount": 11,
+        "firstCornerStep_um": [
+          1.7967120456075667,
+          1.9253320094067334,
+          2.1489092024024314
+        ],
+        "firstMidsideStep_um": [
+          0.8953286074063624,
+          0.9563350910810782,
+          1.0705634850246482
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            1.7967120456075667,
+            1.9253320094067334,
+            2.1489092024024314
+          ],
+          [
+            2.753614527034804,
+            2.982504949932639,
+            3.3066425880663792
+          ],
+          [
+            4.259682723802837,
+            4.6863549320283076,
+            5.147341147141342
+          ],
+          [
+            6.672351230794825,
+            7.415183460345656,
+            8.142610567057146
+          ],
+          [
+            10.619567445035269,
+            12.145567888545092,
+            13.060707804509672
+          ],
+          [
+            17.22770649970204,
+            20.26800421590586,
+            20.949313463686583
+          ],
+          [
+            28.549467466549974,
+            34.83104782575555,
+            36.87715969380862
+          ],
+          [
+            43.16377499443486,
+            61.18876491088327,
+            67.57205336588244
+          ],
+          [
+            67.598720839601,
+            111.90308200388633,
+            128.89667871175965
+          ]
+        ],
+        "inflationCoverage_um": [
+          190.66319645245753,
+          259.18168918313563,
+          283.7582993455215
+        ],
+        "radialDuctClearance_um": [
+          405.41021268870276,
+          628.1817949290039,
+          1603.6100561683245
+        ],
+        "normalDuctClearance_um": [
+          408.8277232219159,
+          901.1058113337551,
+          2868.1447173053975
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          7.611615709576449,
+          48.35349290410378,
+          70.7110965744705
+        ],
+        "firstCellScaledJacobian": [
+          0.3085941284375869,
+          0.5363478748771954,
+          0.8250432792931583
+        ],
+        "allLayerScaledJacobian": [
+          0.30165783538214064,
+          0.5695744037330727,
+          0.8250837508213822
+        ],
+        "cornerLayersWithin100um": [
+          7.0,
+          7.0,
+          7.0
+        ],
+        "fieldPointsWithin100um": [
+          14.0,
+          14.0,
+          15.0
+        ]
+      },
+      "narrowest_eight_sectors": {
+        "sectorCount": 8,
+        "firstCornerStep_um": [
+          1.7967120456075667,
+          1.9070350887797933,
+          2.1489092024024314
+        ],
+        "firstMidsideStep_um": [
+          0.8953286074063624,
+          0.9475273336609045,
+          1.0705634850246482
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            1.7967120456075667,
+            1.9070350887797933,
+            2.1489092024024314
+          ],
+          [
+            2.753614527034804,
+            2.9498197591153392,
+            3.3066425880663792
+          ],
+          [
+            4.259682723802837,
+            4.625221342718384,
+            5.147341147141342
+          ],
+          [
+            6.672351230794825,
+            7.387707941805571,
+            8.142610567057146
+          ],
+          [
+            10.619567445035269,
+            12.089568777352499,
+            13.060707804509672
+          ],
+          [
+            17.22770649970204,
+            19.919716757790987,
+            20.949313463686583
+          ],
+          [
+            28.549467466549974,
+            34.526566469781365,
+            36.87715969380862
+          ],
+          [
+            43.16377499443486,
+            61.98909497421847,
+            67.57205336588244
+          ],
+          [
+            67.598720839601,
+            115.2710959852685,
+            128.89667871175965
+          ]
+        ],
+        "inflationCoverage_um": [
+          190.66319645245753,
+          260.2636921609662,
+          283.7582993455215
+        ],
+        "radialDuctClearance_um": [
+          405.41021268870276,
+          511.51532895063036,
+          1007.8967979186707
+        ],
+        "normalDuctClearance_um": [
+          408.8277232219159,
+          611.6002019020186,
+          2092.8006929978515
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          7.611615709576449,
+          33.44940128031495,
+          69.17152664259002
+        ],
+        "firstCellScaledJacobian": [
+          0.3085941284375869,
+          0.6898335228660385,
+          0.8250432792931583
+        ],
+        "allLayerScaledJacobian": [
+          0.30165783538214064,
+          0.7233029033485835,
+          0.8250837508213822
+        ],
+        "cornerLayersWithin100um": [
+          7.0,
+          7.0,
+          7.0
+        ],
+        "fieldPointsWithin100um": [
+          14.0,
+          14.0,
+          15.0
+        ]
+      }
+    }
+  },
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9459028530989024,
+  "meshAndSetup_s": 4.960481299000094,
+  "minimumScaledJacobian": 0.2148671400146444,
+  "pressureNodes": 7345,
+  "hydraulicConverged": false,
+  "nonlinearIterations": 1,
+  "nonlinearUpdate": 0.0021370612419669213,
+  "hydraulic_s": 31.103162831999953,
+  "nonlinearDiagnostics": {
+    "andersonProposals": 0,
+    "andersonAccepted": 0,
+    "andersonRejected": 0,
+    "predictorFields": [],
+    "evaluations": 1,
+    "strictEvaluations": 1,
+    "inexactEvaluations": 0,
+    "fieldUpdates": {
+      "velocity": 0.0021370612419669213,
+      "pressure": 0.00020869742434096594
+    },
+    "predictorLimitedNodes": {},
+    "momentumEvaluations": 1,
+    "turbulenceEvaluations": 0,
+    "turbulenceSeconds": 0.0,
+    "turbulenceSubproblems": 0,
+    "turbulenceConvergedSubproblems": 0,
+    "turbulenceAndersonProposals": 0,
+    "turbulenceAndersonAccepted": 0,
+    "turbulenceAndersonRejected": 0,
+    "turbulenceLimitedNodes": 0,
+    "nestedEnabled": false,
+    "coupledVerification": false,
+    "conservationRejections": 0,
+    "conservationVerified": false,
+    "lastLinearTolerance": 1e-09,
+    "returnedMass": {
+      "netVolumeFlux": -6.776263578034403e-20,
+      "inflowVolumeFlux": 4.098905871656901e-05,
+      "massImbalanceFraction": 1.6531883849519172e-15,
+      "passed": true
+    },
+    "converged": false,
+    "relativeUpdate": 0.0021370612419669213
+  },
+  "error": "Nonlinear steady-state gate failed; no thermal solution accepted",
+  "elapsed_s": 36.09443348000002,
+  "linear": {
+    "momentum": {
+      "solves": 1,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 1,
+      "setupSeconds": 25.86937999600002,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 0.5203941290000103,
+      "maximumResidual": 8.204546930121467e-15,
+      "reusedSolves": 0,
+      "warmStarts": 0,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 1,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 8.204546930121467e-15,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}
