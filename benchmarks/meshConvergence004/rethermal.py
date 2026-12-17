@@ -10,14 +10,17 @@ p.add_argument('--progress',action='store_true',help='Print nonlinear scalar res
 a=p.parse_args()
 path=r.O/(a.case+'.json');row=json.loads(path.read_text());assert row['hydraulicConverged'] and row['caseHash']==r.CASE
 m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals'],
-          row.get('meshPolicy','original'), radial_layers=row.get('radialLayers'))
+          row.get('meshPolicy','original'), radial_layers=row.get('radialLayers'),
+          inlet_refinements=row.get('inletRefinements',0))
 d=np.load(r.O/(a.case+'_hydraulic.npz'))
 # Platform trigonometric roundoff can differ by an ULP; verify exact
 # connectivity hash after restoring the recorded physical coordinates.
 assert m.points.shape==d['points'].shape and np.allclose(m.points,d['points'],rtol=0.,atol=1e-15)
 m.points=d['points'].copy()
 assert m.fingerprint()==row['meshHash']
-args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr')
+args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr',
+                     mixed_pressure=(row.get('pressureDiscretization')=='mixed'),
+                     helical_templates=row.get('helicalTemplates',False))
 s,_,progress,_,_=r.setup(m,args)
 progress.console=a.progress
 progress.every=50
