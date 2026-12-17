@@ -1,4 +1,4 @@
-name: Benchmark 003 finer reference with original-row correction
+name: Benchmark 003 intermediate axial reference check
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -31,8 +31,8 @@ jobs:
           set -euo pipefail
           b=benchmarks/003_stepped_annulus/steadyVerification
           old="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
-          result="$b/results/2d_r64_z160_t8_refcheck"
-          /usr/bin/time -v python -u "$b/run.py" --dim 2 --nr 64 --nz 160 --corner-layers 6 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$old" --tag _refcheck
+          result="$b/results/2d_r64_z136_t8_refcheck"
+          /usr/bin/time -v python -u "$b/run.py" --dim 2 --nr 64 --nz 136 --corner-layers 6 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$old" --tag _refcheck
           python - "$old" "$result" <<'PY'
           import json, sys
           from pathlib import Path
@@ -59,5 +59,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: finer-reference-corrected
+          name: intermediate-z136-reference
           path: benchmarks/003_stepped_annulus/steadyVerification/results/*_refcheck*
