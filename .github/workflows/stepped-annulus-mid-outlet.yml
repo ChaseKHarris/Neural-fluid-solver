@@ -26,20 +26,22 @@ jobs:
           geom = (.00762,.01016,.0127,.01016,.01524,.0762)
           opts = dict(nr=18,nz=62,radialStretch=3.0,axialStretch=3.5,downstreamSplit=.01016,cornerLayers=6)
           r0,z0 = steppedPartitions(*geom,**opts)
-          r1,z1 = steppedPartitions(*geom,**opts,midOutletFromInlet=8)
+          r1,z1 = steppedPartitions(*geom,**opts,midOutletFromInlet=12)
           np.testing.assert_array_equal(r0,r1)
           np.testing.assert_array_equal(z0[z0 >= .040],z1[z1 >= .040])
           assert len(z0)==len(z1)
-          assert np.sum((z1>.0254) & (z1<.040))-np.sum((z0>.0254) & (z0<.040))==8
+          assert np.sum(z1 < geom[3]) == np.sum(z0 < geom[3]) - 12
+          np.testing.assert_array_equal(z0[(z0>=geom[3])&(z0<=.0254)],z1[(z1>=geom[3])&(z1<=.0254)])
+          assert np.sum((z1>.0254) & (z1<.040))-np.sum((z0>.0254) & (z0<.040))==12
           PY
       - run: |
           set -euo pipefail
           b=benchmarks/003_stepped_annulus/steadyVerification
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
-          /usr/bin/time -v python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _mid-outlet8
-          python "$b/compareFullPilot.py" "$ref" mid-outlet8
+          /usr/bin/time -v python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 12 --tag _mid-outlet12
+          python "$b/compareFullPilot.py" "$ref" mid-outlet12
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mid-outlet8
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_mid-outlet8*
+          name: mid-outlet12
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_mid-outlet12*
