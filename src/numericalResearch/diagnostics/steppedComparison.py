@@ -1,35 +1,81 @@
-"""Volume-weighted comparison of 3D solved fields with a meridional Q2 field."""
+"""Volume-weighted 2D/3D comparison, streaming the original volume quadrature."""
 import numpy as np
-from ..meshing.quadraticStep import steppedQuadraticMesh
-from ..solvers.quadraticFlowElements import QuadraticFlowElements
-from ..execution import ExecutionSettings
-from ..solvers.steadyAxisymmetricStep import AxisymmetricStep
-from ..solvers.steadyAnnularEnergy import _basis
 
-def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False):
-    ref=AxisymmetricStep(two['r'],two['z'],a,c,b,z0,z1)
-    if not np.allclose(ref.points,two['points']):raise ValueError('2D reference topology mismatch')
-    mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector)
-    if not np.allclose(mesh.points,three['points']):raise ValueError('3D topology mismatch')
-    f=QuadraticFlowElements(mesh,ExecutionSettings('csr'))
-    xyz=f.at(mesh.points);r=np.linalg.norm(xyz[...,:2],axis=-1);z=xyz[...,2]
-    I=np.searchsorted(ref.r,r,side='right')-1;J=np.searchsorted(ref.z,z,side='right')-1
-    lookup=np.full((len(ref.r)-1,len(ref.z)-1),-1,int);lookup[ref.I,ref.J]=np.arange(len(ref.cells))
-    e=lookup[np.clip(I,0,len(ref.r)-2),np.clip(J,0,len(ref.z)-2)]
-    valid=(I>=0)&(I<len(ref.r)-1)&(J>=0)&(J<len(ref.z)-1)&(e>=0)&(f.W>0)
-    # Explicitly report excluded quadrature volume due to curved geometry approximation.
-    W=f.W[valid];e=e[valid];rr=r[valid];zz=z[valid]
-    if not len(W):raise ValueError('No common physical domain')
-    xi=(rr-ref.rc[e])/ref.dR[e];eta=(zz-ref.zc[e])/ref.dZ[e]
-    def Q2(t):return np.column_stack((.5*t*(t-1),1-t*t,.5*t*(t+1)))
-    N=np.einsum('ei,ej->eij',Q2(xi),Q2(eta)).reshape(-1,9)
-    ids=ref.cells[e]
-    u=np.einsum('ei,eij->ej',N,two['velocity'][ids])
-    t=np.einsum('ei,ei->e',N,two['temperature'][ids])
-    angle=xyz[valid][:,:2]/rr[:,None];expected=np.column_stack((u[:,0,None]*angle,u[:,1]))
-    actual=f.at(three['velocity'])[valid];temp=f.at(three['temperature'])[valid]
-    def l2(x,y):
-        err=np.sum((x-y)**2,axis=-1) if x.ndim==2 else (x-y)**2
-        mag=np.sum(y*y,axis=-1) if y.ndim==2 else y*y
-        return float(np.sqrt(np.dot(W,err)/max(np.dot(W,mag),1e-30)))
-    return dict(velocityL2=l2(actual,expected),temperatureL2=l2(temp,t),excludedVolumeFraction=float(max(0.,1-W.sum()/f.W.sum())))
+from ..meshing.quadraticStep import steppedQuadraticMesh
+from ..solvers.quadraticFlowElements import cellRule, transverseRule
+
+
+def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False,collarAxialExtra=0):
+    mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch,
+        radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,
+        cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector,collarAxialExtra=collarAxialExtra)
+    pts=three['points']
+    if pts.shape!=mesh.points.shape or not np.allclose(mesh.points,pts,rtol=0.,atol=1e-13):
+        raise ValueError('3D topology mismatch')
+    if 'cells' in three and not np.array_equal(mesh.cells,three['cells']):
+        raise ValueError('3D connectivity mismatch')
+    rp,zp=two['r'],two['z']
+    tc=two['cells']
+    p2=two['points']
+    mid=p2[tc[:,4]]
+    i=np.searchsorted(rp,mid[:,0])-1
+    j=np.searchsorted(zp,mid[:,1])-1
+    if np.any((i<0)|(i>=len(rp)-1)|(j<0)|(j>=len(zp)-1)):
+        raise ValueError('2D cell lies outside its recorded partitions')
+    dr=(rp[i+1]-rp[i])/2
+    dz=(zp[j+1]-zp[j])/2
+    rc=(rp[i+1]+rp[i])/2
+    zc=(zp[j+1]+zp[j])/2
+    R=rc[:,None]+dr[:,None]*np.repeat([-1.,0.,1.],3)
+    Z=zc[:,None]+dz[:,None]*np.tile([-1.,0.,1.],3)
+    if not np.allclose(p2[tc],np.stack((R,Z),axis=-1),rtol=0.,atol=1e-13):
+        raise ValueError('2D reference Q2 connectivity mismatch')
+    lookup=np.full((len(rp)-1,len(zp)-1),-1,int)
+    lookup[i,j]=np.arange(len(tc))
+    if len(np.unique(np.column_stack((i,j)),axis=0))!=len(tc):
+        raise ValueError('Duplicate 2D reference cells')
+    u2,t2=two['velocity'],two['temperature']
+    u3,t3=three['velocity'],three['temperature']
+    totals=np.zeros(6)
+    az,aw=np.polynomial.legendre.leggauss(3)
+    pitch=float(mesh.section['pitch'])
+    def q2(t):
+        return np.column_stack((.5*t*(t-1),1-t*t,.5*t*(t+1)))
+    for width in (8,6):
+        ids=np.flatnonzero(mesh.widths==width)
+        for first in range(0,len(ids),512):
+            cs=mesh.cells[ids[first:first+512],:3*width]
+            points=mesh.points[cs]
+            x=mesh.section['points'][mesh.sectionIds[cs[:,:width]]]
+            bounds=points[:,[0,2*width],2]
+            U=u3[cs];T=t3[cs]
+            for r,s,w in transverseRule(width):
+                for z,wz in zip(az,aw):
+                    N,_,D,_,_=cellRule(x,bounds,pitch,r,s,z)
+                    W=D*w*wz
+                    xyz=np.einsum('a,eai->ei',N,points)
+                    rr=np.linalg.norm(xyz[:,:2],axis=1);zz=xyz[:,2]
+                    I=np.searchsorted(rp,rr,side='right')-1
+                    J=np.searchsorted(zp,zz,side='right')-1
+                    e=lookup[np.clip(I,0,len(rp)-2),np.clip(J,0,len(zp)-2)]
+                    ok=(I>=0)&(I<len(rp)-1)&(J>=0)&(J<len(zp)-1)&(e>=0)
+                    totals[5]+=W.sum()
+                    if not np.any(ok):
+                        continue
+                    e=e[ok];ww=W[ok]
+                    Rr=q2((rr[ok]-rc[e])/dr[e])
+                    Zz=q2((zz[ok]-zc[e])/dz[e])
+                    N2=np.einsum('ei,ej->eij',Rr,Zz).reshape(-1,9)
+                    u=np.einsum('ei,eij->ej',N2,u2[tc[e]])
+                    expected=np.column_stack((u[:,0,None]*xyz[ok,:2]/rr[ok,None],u[:,1]))
+                    temp=np.einsum('ei,ei->e',N2,t2[tc[e]])
+                    actual=np.einsum('a,eai->ei',N,U[ok])
+                    actualT=np.einsum('a,ea->e',N,T[ok])
+                    totals[:5]+=[np.dot(ww,np.sum((actual-expected)**2,axis=1)),
+                        np.dot(ww,np.sum(expected**2,axis=1)),np.dot(ww,(actualT-temp)**2),
+                        np.dot(ww,temp**2),ww.sum()]
+    if totals[4]<=0:
+        raise ValueError('No common physical domain')
+    return dict(velocityL2=float(np.sqrt(totals[0]/max(totals[1],1e-30))),
+        temperatureL2=float(np.sqrt(totals[2]/max(totals[3],1e-30))),
+        excludedVolumeFraction=float(max(0.,1-totals[4]/totals[5])))
