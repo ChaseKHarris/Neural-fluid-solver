@@ -1,0 +1,906 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 18,
+  "phaseStep_deg": 20.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "benchmarks/meshConvergence004/archive/radial-refinement-004/r7-hydraulic.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1594,
+  "fieldPlanes": 25,
+  "axialElements": 12,
+  "actualMaximumPhaseStep_deg": 20.00000000000003,
+  "minimumPhaseStep_deg": 0.3125,
+  "nodes": 39850,
+  "cells": 6720,
+  "meshHash": "a7e5c194fc526ac48aba286aebb46bc98b72f0b7ce8f9806363a0dc78bda992a",
+  "radialLayers": 8,
+  "wallNormalMesh": {
+    "sectors": 48,
+    "layers": 8,
+    "nominalOffsets_um": [
+      0.0,
+      5.7858842188739095,
+      14.464710547184774,
+      27.48295003965107,
+      47.01030927835051,
+      76.30134813639967,
+      120.23790642347342,
+      186.14274385408405,
+      285.0
+    ],
+    "wallAndAngularHash": "3a74e121668b2dae994757c8f4836a19b25bcec63f7970c7220d0a4f89d1f311",
+    "coreGeometryHash": "64b0cb8c9d013ec59f4175f26c285eb97773a279ea3708bbea912afaf43480f9",
+    "axialHash": "1515140c127beda7823e426578d41ea6c987877f806110de4930903b1bb42553",
+    "minimumQ8JacobianCertificate_m2": 1.3221816038808865e-10,
+    "minimumT6JacobianCertificate_m2": 1.0964199722887979e-08,
+    "groups": {
+      "pin": {
+        "sectorCount": 37,
+        "firstCornerStep_um": [
+          3.8300761333241407,
+          5.785856044884608,
+          5.78588421887407
+        ],
+        "firstMidsideStep_um": [
+          1.8976941453135878,
+          2.892927737615909,
+          2.8929421094373367
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            3.8300761333241407,
+            5.785856044884608,
+            5.78588421887407
+          ],
+          [
+            5.897095401388577,
+            8.678786256660938,
+            8.678826328311233
+          ],
+          [
+            9.187600805239132,
+            13.018184310991716,
+            13.018239492466568
+          ],
+          [
+            14.550806039959253,
+            19.52728754998978,
+            19.5273592386994
+          ],
+          [
+            23.55736993216577,
+            29.290956262865862,
+            29.29103885804968
+          ],
+          [
+            39.2311668607574,
+            43.936490504529345,
+            43.93655828707393
+          ],
+          [
+            65.9048374306102,
+            65.90486200481391,
+            67.61075220678414
+          ],
+          [
+            98.85725614591594,
+            98.85757706526438,
+            223.82587172261336
+          ]
+        ],
+        "inflationCoverage_um": [
+          284.99999999999915,
+          284.9999999999997,
+          387.69073910223176
+        ],
+        "radialDuctClearance_um": [
+          1800.0000000000005,
+          1800.0000000000005,
+          1800.000000000001
+        ],
+        "normalDuctClearance_um": [
+          1800.0,
+          1800.0000000000007,
+          1800.0000000000016
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          0.0,
+          0.0,
+          1.2074182697257333e-06
+        ],
+        "firstCellScaledJacobian": [
+          0.9032878581886621,
+          0.904370252570331,
+          0.9044248596866495
+        ],
+        "allLayerScaledJacobian": [
+          0.3475051775628473,
+          0.9015737547287005,
+          0.9044248596866495
+        ],
+        "cornerLayersWithin100um": [
+          5.0,
+          5.0,
+          6.0
+        ],
+        "fieldPointsWithin100um": [
+          11.0,
+          11.0,
+          12.0
+        ]
+      },
+      "wire_and_bridge": {
+        "sectorCount": 11,
+        "firstCornerStep_um": [
+          2.743941816017455,
+          2.947020712224308,
+          3.2845561586220757
+        ],
+        "firstMidsideStep_um": [
+          1.364997591512788,
+          1.4588786434224443,
+          1.6332950077552177
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            2.743941816017455,
+            2.947020712224308,
+            3.2845561586220757
+          ],
+          [
+            4.2502543720978725,
+            4.6389495637610825,
+            5.119317840674416
+          ],
+          [
+            6.669151509346089,
+            7.38578372284936,
+            8.112064867181449
+          ],
+          [
+            10.637804882526655,
+            12.096641538640315,
+            13.111946879688311
+          ],
+          [
+            17.301994000107666,
+            20.264960580634273,
+            20.928485213450163
+          ],
+          [
+            28.752615943099265,
+            35.02442157298268,
+            36.994904058583124
+          ],
+          [
+            43.72618023286402,
+            61.722514957467205,
+            68.08328568951421
+          ],
+          [
+            68.48566477623912,
+            113.25200828168695,
+            130.41462866154657
+          ]
+        ],
+        "inflationCoverage_um": [
+          190.66319645245753,
+          259.18168918313563,
+          283.7582993455215
+        ],
+        "radialDuctClearance_um": [
+          405.41021268870276,
+          628.1817949290039,
+          1603.6100561683245
+        ],
+        "normalDuctClearance_um": [
+          408.8277232219159,
+          901.1058113337551,
+          2868.1447173053975
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          7.611615709576449,
+          48.353492904104954,
+          70.71109657447089
+        ],
+        "firstCellScaledJacobian": [
+          0.30836981466502295,
+          0.5364825287394765,
+          0.8250439760631137
+        ],
+        "allLayerScaledJacobian": [
+          0.3019855734428751,
+          0.577348212834458,
+          0.8250792287882426
+        ],
+        "cornerLayersWithin100um": [
+          6.0,
+          6.0,
+          6.0
+        ],
+        "fieldPointsWithin100um": [
+          12.0,
+          12.0,
+          13.0
+        ]
+      },
+      "narrowest_eight_sectors": {
+        "sectorCount": 8,
+        "firstCornerStep_um": [
+          2.743941816017455,
+          2.9181046834419178,
+          3.2845561586220757
+        ],
+        "firstMidsideStep_um": [
+          1.364997591512788,
+          1.44521215717486,
+          1.6332950077552177
+        ],
+        "layerStep_um_minMedianMax": [
+          [
+            2.743941816017455,
+            2.9181046834419178,
+            3.2845561586220757
+          ],
+          [
+            4.2502543720978725,
+            4.58334041506178,
+            5.119317840674416
+          ],
+          [
+            6.669151509346089,
+            7.337650548507816,
+            8.112064867181449
+          ],
+          [
+            10.637804882526655,
+            12.04304512286574,
+            13.111946879688311
+          ],
+          [
+            17.301994000107666,
+            20.022829337156708,
+            20.928485213450163
+          ],
+          [
+            28.752615943099265,
+            34.67152102314873,
+            36.994904058583124
+          ],
+          [
+            43.72618023286402,
+            62.49587216723628,
+            68.08328568951421
+          ],
+          [
+            68.48566477623912,
+            116.64920083948535,
+            130.41462866154657
+          ]
+        ],
+        "inflationCoverage_um": [
+          190.66319645245753,
+          260.2636921609662,
+          283.7582993455215
+        ],
+        "radialDuctClearance_um": [
+          405.41021268870276,
+          511.51532895063036,
+          1007.8967979186707
+        ],
+        "normalDuctClearance_um": [
+          408.8277232219159,
+          611.6002019020186,
+          2092.8006929978515
+        ],
+        "firstSpokeAngleFromWallNormal_deg": [
+          7.611615709576449,
+          33.44940128031537,
+          69.17152664258943
+        ],
+        "firstCellScaledJacobian": [
+          0.30836981466502295,
+          0.6898904608094449,
+          0.8250439760631137
+        ],
+        "allLayerScaledJacobian": [
+          0.3019855734428751,
+          0.7231563681502907,
+          0.8250792287882426
+        ],
+        "cornerLayersWithin100um": [
+          6.0,
+          6.0,
+          6.0
+        ],
+        "fieldPointsWithin100um": [
+          12.0,
+          12.0,
+          13.0
+        ]
+      }
+    }
+  },
+  "inletArea_m2": 5.123632339571126e-05,
+  "inletScale": 0.9458987854852459,
+  "meshAndSetup_s": 4.985308470000064,
+  "minimumScaledJacobian": 0.2148671400146444,
+  "pressureNodes": 6721,
+  "seedOnly": false,
+  "newtonSeedIteration": 12,
+  "newtonSeedScaledResidual": 1.4348796344441463e-10,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 0.006394718828203868,
+      "trialMerit": 0.00020054658330031643,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 0.025
+    },
+    {
+      "iteration": 2,
+      "merit": 0.00020054658330031643,
+      "trialMerit": 7.253364243331811e-05,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 0.0125
+    },
+    {
+      "iteration": 3,
+      "merit": 7.253364243331811e-05,
+      "trialMerit": 4.739368998399091e-05,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 0.00625
+    },
+    {
+      "iteration": 4,
+      "merit": 4.739368998399091e-05,
+      "trialMerit": 3.718524567618218e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 0.003125
+    },
+    {
+      "iteration": 5,
+      "merit": 3.718524567618218e-05,
+      "trialMerit": 3.565683534787544e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 0.0015625
+    },
+    {
+      "iteration": 6,
+      "merit": 3.565683534787544e-05,
+      "trialMerit": 3.3647375854059855e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 0.00078125
+    },
+    {
+      "iteration": 7,
+      "merit": 3.3647375854059855e-05,
+      "trialMerit": 3.0129650375171628e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 0.000390625
+    },
+    {
+      "iteration": 8,
+      "merit": 3.0129650375171628e-05,
+      "trialMerit": 2.683879120543713e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 0.0001953125
+    },
+    {
+      "iteration": 9,
+      "merit": 2.683879120543713e-05,
+      "trialMerit": 2.078625774862095e-05,
+      "step": 0.5,
+      "accepted": true,
+      "velocityRegularization": 9.765625e-05
+    },
+    {
+      "iteration": 10,
+      "merit": 2.078625774862095e-05,
+      "trialMerit": 1.2684617097285326e-05,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 4.8828125e-05
+    },
+    {
+      "iteration": 11,
+      "merit": 1.2684617097285326e-05,
+      "trialMerit": 1.0250662282460433e-07,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 2.44140625e-05
+    },
+    {
+      "iteration": 12,
+      "merit": 1.0250662282460433e-07,
+      "trialMerit": 1.4348796344441463e-10,
+      "step": 1.0,
+      "accepted": true,
+      "velocityRegularization": 1.220703125e-05
+    }
+  ],
+  "newtonScaledResidual": 1.4348796344441463e-10,
+  "hydraulicConverged": true,
+  "nonlinearIterations": 1,
+  "nonlinearUpdate": 1.1708615924134602e-08,
+  "hydraulic_s": 350.184882325,
+  "nonlinearDiagnostics": {
+    "andersonProposals": 0,
+    "andersonAccepted": 0,
+    "andersonRejected": 0,
+    "predictorFields": [],
+    "evaluations": 1,
+    "strictEvaluations": 1,
+    "inexactEvaluations": 0,
+    "fieldUpdates": {
+      "velocity": 1.1708615924134602e-08,
+      "pressure": 7.528413509230531e-10
+    },
+    "predictorLimitedNodes": {},
+    "momentumEvaluations": 1,
+    "turbulenceEvaluations": 0,
+    "turbulenceSeconds": 0.0,
+    "turbulenceSubproblems": 0,
+    "turbulenceConvergedSubproblems": 0,
+    "turbulenceAndersonProposals": 0,
+    "turbulenceAndersonAccepted": 0,
+    "turbulenceAndersonRejected": 0,
+    "turbulenceLimitedNodes": 0,
+    "nestedEnabled": false,
+    "coupledVerification": true,
+    "conservationRejections": 0,
+    "conservationVerified": true,
+    "lastLinearTolerance": 1e-09,
+    "candidateMass": {
+      "netVolumeFlux": -1.0842021724855044e-19,
+      "inflowVolumeFlux": 4.098905871656901e-05,
+      "massImbalanceFraction": 2.6451014159230675e-15,
+      "passed": true
+    },
+    "strictMapMass": {
+      "netVolumeFlux": -1.0842021724855044e-19,
+      "inflowVolumeFlux": 4.098905871656901e-05,
+      "massImbalanceFraction": 2.6451014159230675e-15,
+      "passed": true
+    },
+    "returnedMass": {
+      "netVolumeFlux": -1.0842021724855044e-19,
+      "inflowVolumeFlux": 4.098905871656901e-05,
+      "massImbalanceFraction": 2.6451014159230675e-15,
+      "passed": true
+    },
+    "converged": true,
+    "relativeUpdate": 1.1708615924134602e-08
+  },
+  "elapsed_s": 654.4496634199998,
+  "linear": {
+    "momentum": {
+      "solves": 13,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 13,
+      "setupSeconds": 212.79266656999994,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 3.6480076789998748,
+      "maximumResidual": 7.670801321240823e-15,
+      "reusedSolves": 0,
+      "warmStarts": 0,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 13,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 7.670801321240823e-15,
+      "maximumInexactResidual": 0.0
+    }
+  },
+  "extremum_supg": {
+    "pinGradientMean_K_m": 6521.951240517796,
+    "pinGradientRms_K_m": 6753.243794989436,
+    "pinGradientRelativeL2Error": 0.30242759057572927,
+    "conductiveEndHeat_W": -6.863533661670242e-05,
+    "energyImbalanceFraction": 0.009032016359744688,
+    "peakPinRise_K": 1.0518883233713154,
+    "peakPinTemperature_K": 294.2018883233713,
+    "peakNodeTemperature_K": 294.20085725446245,
+    "peakTheta_deg": 108.52640074447767,
+    "peakZ_over_L": 0.9583333333333333,
+    "peakZ_over_heated_length": 0.9583333333333333,
+    "wallMeanRise_K": 0.6227444526532749,
+    "wallP99Rise_K": 1.0172025390671684,
+    "bulkRise_K": 0.032434177956519886,
+    "pressureDrop_Pa": 700.34557915071,
+    "meanInletSpeed_m_s": 0.8000000000000006,
+    "meanVolumeSpeed_m_s": 0.8483954085289104,
+    "maxQuadratureSpeed_m_s": 2.57346485069639,
+    "rmsVolumeSpeed_m_s": 0.9208067736632314,
+    "massImbalanceFraction": 3.4716956083990237e-15,
+    "heatInput_W": 5.607665950444553,
+    "advectiveHeat_W": 5.557086055176772,
+    "volume_m3": 2.602805228502124e-06,
+    "pinArea_m2": 0.0011215331900889106,
+    "minTemperature_K": 293.1419898589267,
+    "minNodalTemperature_K": 293.15,
+    "minVolumeQuadratureTemperature_K": 293.1419898589267,
+    "minSampledWallTemperature_K": 293.1499999999999,
+    "radialProfiles": {
+      "distance_um": [
+        0.0,
+        5.0,
+        10.0,
+        20.0,
+        30.0,
+        50.0,
+        75.0,
+        100.0,
+        150.0,
+        200.0,
+        285.0
+      ],
+      "profiles": [
+        {
+          "theta_deg": 19.705311530705696,
+          "zOverL": 0.1,
+          "wallOutwardGradient_K_m": 7631.253363056949,
+          "rise_K": [
+            0.2890393109609022,
+            0.25256789931034973,
+            0.21799943806195188,
+            0.15107278709706407,
+            0.09191817354860632,
+            0.027718758203320704,
+            0.00572393986891484,
+            0.005205352367795513,
+            0.0008229929844674189,
+            0.0011356086508840235,
+            0.0013126147656521425
+          ]
+        },
+        {
+          "theta_deg": 19.705311530705696,
+          "zOverL": 0.5,
+          "wallOutwardGradient_K_m": 8377.089105013047,
+          "rise_K": [
+            0.5388698166436257,
+            0.5015099602917985,
+            0.46859166537285546,
+            0.4081970306123708,
+            0.3565011631304742,
+            0.28494991435286465,
+            0.22717201424467248,
+            0.1820065433499849,
+            0.1274028093657762,
+            0.08858720750725979,
+            0.02451689653332778
+          ]
+        },
+        {
+          "theta_deg": 19.705311530705696,
+          "zOverL": 0.9,
+          "wallOutwardGradient_K_m": 7813.307122302098,
+          "rise_K": [
+            0.5535576800801891,
+            0.5169700259372121,
+            0.4839776587730853,
+            0.42243767549229005,
+            0.3660948603769043,
+            0.2754613473008476,
+            0.20340235091180148,
+            0.1486993015621465,
+            0.10532799284226257,
+            0.078486162014201,
+            0.04963664974627591
+          ]
+        },
+        {
+          "theta_deg": 67.56119745942166,
+          "zOverL": 0.1,
+          "wallOutwardGradient_K_m": 8188.116777272647,
+          "rise_K": [
+            0.6099506446042824,
+            0.5668372263465358,
+            0.52600739887896,
+            0.4505520237424321,
+            0.3828808075691654,
+            0.2713112468586587,
+            0.1691739402471626,
+            0.11191735700839445,
+            0.042430734223160016,
+            0.014485421018150646,
+            0.0023806708951497058
+          ]
+        },
+        {
+          "theta_deg": 67.56119745942166,
+          "zOverL": 0.5,
+          "wallOutwardGradient_K_m": 6825.510651354747,
+          "rise_K": [
+            0.9004680344083908,
+            0.8674780965440618,
+            0.8404633538714847,
+            0.7902254097322725,
+            0.7403799521487713,
+            0.6356786633553497,
+            0.5005725770234903,
+            0.3844262494874897,
+            0.20691739710292723,
+            0.10799324981763903,
+            0.021443620145191744
+          ]
+        },
+        {
+          "theta_deg": 67.56119745942166,
+          "zOverL": 0.9,
+          "wallOutwardGradient_K_m": 7057.196492130586,
+          "rise_K": [
+            0.9834863342945255,
+            0.9478949819037439,
+            0.9116491277515593,
+            0.8407122252843351,
+            0.7710548603632219,
+            0.632493735957155,
+            0.4779196982364624,
+            0.34713229997976214,
+            0.170369649823499,
+            0.08635518559896127,
+            0.021155445351382696
+          ]
+        },
+        {
+          "theta_deg": 180.0000000000011,
+          "zOverL": 0.1,
+          "wallOutwardGradient_K_m": 5904.469660650278,
+          "rise_K": [
+            0.6108201646337648,
+            0.581156804372597,
+            0.5548720344787057,
+            0.5070494029116048,
+            0.46372842628392164,
+            0.38204850082297526,
+            0.28640962144123705,
+            0.21545646051833955,
+            0.1115265610028473,
+            0.052989235560517045,
+            0.007698567047611959
+          ]
+        },
+        {
+          "theta_deg": 180.0000000000011,
+          "zOverL": 0.5,
+          "wallOutwardGradient_K_m": 6894.971535369756,
+          "rise_K": [
+            0.7028211154731707,
+            0.6711171395440374,
+            0.6451237547253186,
+            0.5997758014470378,
+            0.5605379420497343,
+            0.49065866769529975,
+            0.406173540053544,
+            0.3565653283748702,
+            0.26548411413068607,
+            0.18444642301261638,
+            0.08528105462659141
+          ]
+        },
+        {
+          "theta_deg": 180.0000000000011,
+          "zOverL": 0.9,
+          "wallOutwardGradient_K_m": 6377.225746727255,
+          "rise_K": [
+            0.8199450769920986,
+            0.7880575188154353,
+            0.7590642041760702,
+            0.7031527899841876,
+            0.6466976779335027,
+            0.5333231320638561,
+            0.3975760739029397,
+            0.29467882349553065,
+            0.17182477276429609,
+            0.10665585900193264,
+            0.036756793648294206
+          ]
+        },
+        {
+          "theta_deg": 292.4388025405805,
+          "zOverL": 0.1,
+          "wallOutwardGradient_K_m": 7147.451529302751,
+          "rise_K": [
+            0.37455621362875036,
+            0.33905262564815075,
+            0.30596927423982834,
+            0.24674391508335702,
+            0.19757282160963996,
+            0.1247692784779133,
+            0.07182126182595994,
+            0.03989798383520338,
+            0.011832156843013308,
+            0.005332698255642754,
+            0.0012967926592182266
+          ]
+        },
+        {
+          "theta_deg": 292.4388025405805,
+          "zOverL": 0.5,
+          "wallOutwardGradient_K_m": 10168.819078441124,
+          "rise_K": [
+            0.3579971471761496,
+            0.3069053722495596,
+            0.2631856602760081,
+            0.1929283374057036,
+            0.1436507422589557,
+            0.08824173082439302,
+            0.057054293904514,
+            0.0363073176040416,
+            0.024213938601690188,
+            0.021372929588380885,
+            0.019828724077342486
+          ]
+        },
+        {
+          "theta_deg": 292.4388025405805,
+          "zOverL": 0.9,
+          "wallOutwardGradient_K_m": 6669.048794678916,
+          "rise_K": [
+            0.6428358478899554,
+            0.609847310701582,
+            0.5774160657140897,
+            0.5164211579239009,
+            0.4600264198481341,
+            0.36078407014611,
+            0.26469133007623213,
+            0.1984418748837129,
+            0.1194693214133622,
+            0.08352469828184894,
+            0.04170804601619693
+          ]
+        },
+        {
+          "theta_deg": 340.29468846929535,
+          "zOverL": 0.1,
+          "wallOutwardGradient_K_m": 6650.994746579118,
+          "rise_K": [
+            0.21718673481240103,
+            0.1851220577700019,
+            0.1587333829589852,
+            0.11739293951518448,
+            0.09046945117086125,
+            0.061214050239755124,
+            0.041783740508094525,
+            0.031232181788311664,
+            0.01944176721212898,
+            0.013539190635185605,
+            0.009092886507687581
+          ]
+        },
+        {
+          "theta_deg": 340.29468846929535,
+          "zOverL": 0.5,
+          "wallOutwardGradient_K_m": 8049.541257986075,
+          "rise_K": [
+            0.3211753226650558,
+            0.2828946459399049,
+            0.24989652045195498,
+            0.18698424887935516,
+            0.1371007375043405,
+            0.08401230118863623,
+            0.05978375879521991,
+            0.055568973184165316,
+            0.04413732562750283,
+            0.043855316997962746,
+            0.03547773448235603
+          ]
+        },
+        {
+          "theta_deg": 340.29468846929535,
+          "zOverL": 0.9,
+          "wallOutwardGradient_K_m": 5844.956535320425,
+          "rise_K": [
+            0.48541402114017274,
+            0.4588933209610673,
+            0.4374171871991166,
+            0.4008295038624965,
+            0.36907904222613297,
+            0.31312587453356855,
+            0.2590139591210914,
+            0.2100630643670911,
+            0.17356142231108151,
+            0.15016175197519033,
+            0.07948487190088827
+          ]
+        }
+      ]
+    },
+    "interiorMinimumLocation": {
+      "temperature_K": 293.1419898589267,
+      "zOverL": 0.00019566261350565672,
+      "coRotatingTheta_deg": 118.66800874045077,
+      "radius_mm": 3.830973830285521
+    },
+    "thermal_s": 297.0890822120002,
+    "thermalAccepted": false,
+    "thermalDiagnostics": {
+      "projectedRowError": 1.549920856706985e-15,
+      "projectedColumnError": 7.888074291472576e-16,
+      "projectionRelativeCorrection": 0.01684273521827913,
+      "extremumNewtonHistory": [],
+      "extremumIterations": 128,
+      "extremumAndersonAccepted": 82,
+      "extremumLinearSolves": {
+        "solves": 129,
+        "iterations": 1787,
+        "attempts": 128,
+        "setups": 2,
+        "setupSeconds": 52.40590769999994,
+        "krylovSeconds": 197.0191943180007,
+        "preparationSeconds": 3.1856052110024393,
+        "maximumResidual": 1.3880840046619544e-10,
+        "reusedSolves": 127,
+        "warmStarts": 128,
+        "directFallbacks": 0,
+        "failedSolves": 0,
+        "strictSolves": 129,
+        "inexactSolves": 0,
+        "maximumStrictResidual": 1.3880840046619544e-10,
+        "maximumInexactResidual": 0.0
+      },
+      "extremumConverged": true,
+      "extremumResidual": 7.638065492946432e-09,
+      "extremumMinimumRise_K": 0.0,
+      "lowOrderPeakRise_K": 0.425041051243778,
+      "extremumMaxViscosity": 1.9396028737050193e-07,
+      "extremumMeanDetector": 0.1946814232924099,
+      "conservativeColumnError": 1.3788641722515399e-15,
+      "scalarResidualRelative": 7.638060027705124e-09,
+      "advectiveExcessTransport": 1.3294464246835083e-06,
+      "inletDirichletReaction": -1.2100453413279582e-08,
+      "outletBackflowFraction": 0.0001088265212297516,
+      "streamlineMetric": false,
+      "strongResidual": false
+    }
+  }
+}

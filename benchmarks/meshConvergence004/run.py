@@ -176,7 +176,7 @@ def initial(s,inlet,args):
     if getattr(args, 'radial_layers', None) is not None and np.array_equal(z,m.fieldZ):
         from numericalResearch.meshing.circularOffset import sweepSection
         from radial004 import transfer_initializer
-        for layers in (5,7,9):
+        for layers in (5,7,8,9):
             source = wall_section(0,layers)
             if len(source['points'])!=n:
                 continue
@@ -447,7 +447,7 @@ def run(a):
     return finish_run(name, row, start, progress, reducer)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--family',choices=['legacy','quadratic'],required=True);p.add_argument('--level',type=int,default=0);p.add_argument('--intervals',type=int,default=18);p.add_argument('--method',default='schur-gmres');p.add_argument('--pressure',default='amg');p.add_argument('--assembly',default='csr');p.add_argument('--maxit',type=int,default=100);p.add_argument('--nonlinear-tol',type=float,default=2e-4);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--cycles',type=int,default=4);p.add_argument('--restart',type=int,default=100);p.add_argument('--velocity-drop',type=float,default=.001);p.add_argument('--velocity-fill',type=float,default=8.);p.add_argument('--pressure-drop',type=float,default=.001);p.add_argument('--pressure-fill',type=float,default=8.);p.add_argument('--warm',action='store_true');p.add_argument('--from-state');p.add_argument('--anderson',action='store_true');p.add_argument('--direct-fallback',action='store_true');p.add_argument('--no-reuse',action='store_true');p.add_argument('--mesh-policy',choices=['original','wall_graded','wall_inlet_graded'],default='original');p.add_argument('--equilibration',type=int,default=0);p.add_argument('--linear-console',action='store_true');p.add_argument('--schwarz-geometric',action='store_true');p.add_argument('--schwarz-block-planes',type=int,default=6);p.add_argument('--schwarz-overlap',type=int,default=2);p.add_argument('--schwarz-local-drop',type=float,default=0.);p.add_argument('--schwarz-local-fill',type=float,default=8.);p.add_argument('--schur-block',type=int,choices=[1,3],default=1);p.add_argument('--mixed-pressure',action='store_true');p.add_argument('--checkpoint',action='store_true');p.add_argument('--wall-limit',type=float,default=0.);p.add_argument('--newton-initialize',action='store_true');p.add_argument('--newton-iterations',type=int,default=16);p.add_argument('--newton-wall-limit',type=float,default=0.);p.add_argument('--mesh-only',action='store_true');p.add_argument('--tag',default='')
-    p.add_argument('--radial-layers', type=int, choices=(5, 7, 9),
+    p.add_argument('--radial-layers', type=int, choices=(5, 7, 8, 9),
                    help='Refine only inflation layers on the quadratic level-zero wall-inlet mesh.')
     p.add_argument('--factor-from-state',
                    help='Build a reusable direct preconditioner on this initializer.')

@@ -633,7 +633,7 @@ python benchmarks/meshConvergence004/assess.py \
 The radial study keeps the exact screw map, 48 sector anchors and midpoints,
 25 axial field planes, and the core cell geometry of the independently
 verified 20° case. Geometry fingerprints for the wall/angles, core, and axial
-stations match across all three builds. The Q8 inflation retains 285 µm
+stations match across the study builds. The Q8 inflation retains 285 µm
 nominal coverage, geometric growth of 1.5, and the existing local grading
 toward the wire. The same mixed-pressure steady equations, inlet
 normalization, boundary conditions, extremum SUPG equation, and acceptance
@@ -643,6 +643,7 @@ gates apply to every level.
 |---|---:|---:|---:|---:|---:|---:|
 | 5 | 29,050 | 4,992 | 21.611 | 11.603 | 11.461 | 5 |
 | 7 | 36,250 | 6,144 | 8.859 | 4.559 | 4.513 | 9 |
+| 8 | 39,850 | 6,720 | 5.786 | 2.947 | 2.918 | 11 |
 | 9 | 43,450 | 7,296 | 3.806 | 1.925 | 1.907 | 12 |
 
 The audit projects mapped layer-spoke displacements onto the local 3D wall
@@ -650,8 +651,9 @@ normal at sector midpoints. Extents along those normals are projections of
 the spoke, which can tilt near the wire and bridge. Median projected coverage
 is 285.0 µm on the heated pin and 259.2 µm on the wire/bridge. The eight
 narrowest angular sectors have a minimum radial duct clearance of 405.4 µm
-at these midpoints. Their minimum sampled inflation scaled Jacobians are
-0.3016, 0.3024, and 0.3017. Each section passed the Q8/T6 determinant
+at these midpoints and a minimum normal-to-duct clearance of 408.8 µm.
+Their minimum sampled inflation scaled Jacobians are 0.3016, 0.3024,
+0.3020, and 0.3017. Each section passed the Q8/T6 determinant
 certificates and the connected swept topology checks.
 [Layer-by-layer geometry and timings](archive/radial-refinement-004/).
 
@@ -671,21 +673,30 @@ and independent conservation checks on that mesh.
 |---|---:|---:|---:|---:|---:|---:|
 | 5 | 5.96e-10 | 3.71e-11 | 37.330% | 293.141763 | 0.503% | 238.83 |
 | 7 | 3.04e-8 | 6.74e-9 | 32.324% | 293.141745 | 0.673% | 299.21 |
+| 8 | 1.17e-8 | 7.64e-9 | 30.243% | 293.141990 | 0.903% | 297.09 |
 
-The five- and seven-layer results pass the steady momentum, mass, and scalar
-residual checks. Both fail the 293.149 K interior temperature floor and the
-10% full-wall gradient limit. The mean outward wall gradient rises from
-5,919 to 6,356 K/m toward the prescribed 8,333 K/m. The minima are both
-9.94 µm downstream of the inlet. The maximum absolute change across all
-matched profile samples is 0.06745 K and its RMS is 0.02239 K. At the outer
-edge of the 285 µm profile window, the largest remaining fractions of wall
-temperature rise are 13.1% and 15.5%.
+All three completed levels pass steady momentum, mass, and scalar residual
+checks. All fail the 293.149 K interior temperature floor and 10% full-wall
+gradient limit. The mean outward wall gradient rises from 5,919 through
+6,356 to 6,522 K/m toward the prescribed 8,333 K/m. The three minima are
+within 0.000245 K of each other and all lie 9.94 µm downstream of the inlet.
+The maximum/RMS temperature changes across the matched samples are
+0.06745/0.02239 K for 5→7 layers and
+0.03122/0.01046 K for 7→8.
+The audit retains temperatures all the way to the 285 µm inflation edge.
+At fixed axial and circumferential sampling, increased wall-normal resolution
+improves the gradient while leaving the interior undershoot almost intact.
+[Matched profile comparison](archive/radial-refinement-004/profile-comparison.json).
 
 The seven-layer Newton initializer took 336.73 s. Its subsequent independent
 cold map took 22.82 s within the solver, and the thermal solve took 299.21 s.
 The fixed inlet profile was normalized by its finite-element area mean on
 each mesh. Its scale changed by 0.0163% from five to seven layers while
-the inlet area was identical to the recorded precision.
+the inlet area was identical to the recorded precision. The eight-layer run
+took 350.18 s for Newton initialization and independent cold verification,
+and 297.09 s for the bounded thermal solution. Its verified flow and complete
+thermal diagnostics are archived.
+[Eight-layer result](archive/radial-refinement-004/r8-result.json).
 
 The first nine-layer attempt stopped with exit 137 at 165.29 s while the
 seven-layer thermal calculation was active. The standalone restart decreased
@@ -694,4 +705,10 @@ steps in 920.20 s. Its maximum strict linear residual was 7.43e-15. This
 record and checkpoint represent the initializer before the cold hydraulic
 verification. Its first cold map took 36.09 s and returned a relative velocity
 update of 2.137e-3 against the unchanged 2e-4 limit, despite a strict
-linear residual of 8.20e-15. The calculation remained at the hydraulic gate. [Radial evidence and reproduction commands](archive/radial-refinement-004/).
+linear residual of 8.20e-15. A 45-evaluation Anderson recovery took 430.21 s and ended with an update
+of 1.508e-3 and maximum strict linear residual of 8.47e-11. Four unshifted
+Newton steps took 177.16 s and reduced the scaled assembled residual from
+3.815e-5 to 2.985e-5. Each line search accepted a step fraction of 0.125.
+The nine-layer case remains at the hydraulic gate. An eight-layer mesh
+was added between the two finest geometries with the same axial, angular,
+core, and physical controls. [Radial evidence and reproduction commands](archive/radial-refinement-004/).

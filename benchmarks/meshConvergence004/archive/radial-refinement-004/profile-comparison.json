@@ -1,0 +1,16 @@
+[
+  {
+    "coarseLayers": 5,
+    "fineLayers": 7,
+    "profileMaximumChange_K": 0.0674523197079111,
+    "profileRmsChange_K": 0.0223860697756085,
+    "wallMaximumChange_K": 0.0674523197079111
+  },
+  {
+    "coarseLayers": 7,
+    "fineLayers": 8,
+    "profileMaximumChange_K": 0.031222784564874928,
+    "profileRmsChange_K": 0.010463715142277077,
+    "wallMaximumChange_K": 0.031222784564874928
+  }
+]

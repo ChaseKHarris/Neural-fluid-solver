@@ -13,9 +13,9 @@ def test_radial_mesh_controls_and_quadratic_transfer(monkeypatch):
 
     meshes = [
         build('quadratic', 0, 18, 'wall_inlet_graded', radial_layers=layers)
-        for layers in (5, 7, 9)
+        for layers in (5, 7, 8, 9)
     ]
-    baseline, medium, fine = meshes
+    baseline = meshes[0]
     assert baseline.fingerprint() == build('quadratic', 0, 18, 'wall_inlet_graded').fingerprint()
     audits = [audit_layers(mesh) for mesh in meshes]
     for key in ('wallAndAngularHash','coreGeometryHash','axialHash'):
@@ -27,7 +27,7 @@ def test_radial_mesh_controls_and_quadratic_transfer(monkeypatch):
     assert all(audit['minimumQ8JacobianCertificate_m2']>0 for audit in audits)
     assert all(audit['minimumT6JacobianCertificate_m2']>0 for audit in audits)
 
-    for source,target in ((baseline,medium),(medium,fine)):
+    for source,target in zip(meshes,meshes[1:]):
         xy = source.section['points']
         affine = np.column_stack((xy,np.ones(len(xy))))[None]
         transfer = transfer_initializer(source.section,target.section,affine)[0]
@@ -41,7 +41,7 @@ def test_radial_mesh_controls_and_quadratic_transfer(monkeypatch):
         return temperature_profiles(mesh,temperature.ravel(),Tin)
 
     reference = profiles(baseline)
-    for mesh in (medium,fine):
+    for mesh in meshes[1:]:
         measured = profiles(mesh)
         assert reference['distance_um'] == measured['distance_um']
         for a,b in zip(reference['profiles'],measured['profiles']):

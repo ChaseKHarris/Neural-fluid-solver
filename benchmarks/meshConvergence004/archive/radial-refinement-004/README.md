@@ -25,7 +25,7 @@ recovery runtime.
 
 ## Reproduction
 
-From the repository root, set `layers` to 5, 7, or 9. The mesh-only entry
+From the repository root, set `layers` to 5, 7, 8, or 9. The mesh-only entry
 point prints a geometry record and writes the full mapped section.
 
 ```bash
@@ -51,3 +51,16 @@ python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0 \
   --from-state "benchmarks/meshConvergence004/results/quadratic_t0_a18_r${layers}_seed_seed.npz" \
   --cold-linear-start --maxit 3 --schemes extremum_supg --tag _verified
 ```
+
+The [nine-layer Anderson record](r9-anderson.json) and [unshifted Newton
+record](r9-unshifted.json) preserve the two restart outcomes after the
+original [cold check](r9-cold-probe.json). The [unshifted Newton
+checkpoint](r9-unshifted-seed.npz) is an initializer with a [SHA-256
+record](r9-unshifted-seed.sha256). The [eight-layer geometry audit](r8-geometry.json)
+contains the intermediate mesh controls.
+
+The [eight-layer hydraulic field](r8-hydraulic.npz) has a [SHA-256
+record](r8-hydraulic.sha256). Its [complete result](r8-result.json) contains the
+steady cold-map evidence and bounded scalar diagnostics. The [matched profile
+comparison](profile-comparison.json) reports maximum and RMS changes at
+identical physical points across the completed levels.
