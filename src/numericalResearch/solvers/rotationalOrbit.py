@@ -6,10 +6,32 @@ is accepted. This symmetric-subspace accelerator is not a general helical
 solver or a test for symmetry-breaking branches.
 """
 import numpy as np
-from scipy.sparse import coo_matrix,block_diag
+from scipy.sparse import coo_matrix,block_diag,csr_matrix
 from .sparseDirect import equilibratedSolve, fullDefectCorrection
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
+
+def streamedMomentumProjection(A,Q,free,rows=16384):
+    """Form R.T A R without a second full constrained CSR matrix.
+
+    Fixed rows of R are zero and inactive columns are removed, making the
+    result algebraically identical to R_free.T A_free,free R_free.
+    """
+    R=Q.tocsr(copy=True)
+    R.data*=np.repeat(free,np.diff(R.indptr))
+    R.eliminate_zeros()
+    C=R.tocsc()
+    active=np.flatnonzero(np.diff(C.indptr)>0)
+    R=C[:,active].tocsr()
+    del C
+    reduced=csr_matrix((len(active),len(active)),dtype=A.dtype)
+    for lo in range(0,A.shape[0],rows):
+        part=slice(lo,min(lo+rows,A.shape[0]))
+        r=R[part]
+        if r.nnz:
+            reduced+=r.T@(A[part]@R)
+    return reduced.tocsc(),R,active
+
 
 class RotationalOrbitReducer:
     supportsInexact=True
@@ -46,22 +68,34 @@ class RotationalOrbitReducer:
         free=np.ones(len(b),bool);free[fixed]=False
         Q=self.momentum if field=='momentum' else self.scalar
         if Q.shape[0]!=len(b):raise ValueError('Rotational projection dimension mismatch')
-        A=A.tocsr();B=A[free][:,free].tocsr();rhs=(b-A@x)[free]
-        R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
+        A=A.tocsr();fullRhs=b-A@x
+        rhs=fullRhs[free]
+        streaming=not self.sector and field=='momentum'
+        if streaming:
+            reduced,R,active=streamedMomentumProjection(A,Q,free)
+            rr=R.T@fullRhs
+        else:
+            B=A[free][:,free].tocsr()
+            R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
+            reduced=(R.T@B@R).tocsc();rr=R.T@rhs
         if not len(active):return x
-        reduced=(R.T@B@R).tocsc();rr=R.T@rhs
         if self.reducedSolver is None:solution=equilibratedSolve(reduced,rr)
         else:
             # Normalize the system so the reusable solver's absolute floor is
             # well below the strict relative target. Same reduced equations.
             norm=max(np.linalg.norm(rr),1e-30)
             solution=self.reducedSolver.solve(reduced/norm,rr/norm,np.empty(0,int),np.empty(0),1e-11,field=field)
-        v=R@solution
-        raw=B@v-rhs
+        lift=R@solution
+        if streaming:
+            v=lift[free]
+            raw=(A@lift-fullRhs)[free]
+        else:
+            v=lift
+            raw=B@v-rhs
         # In a one-sector assembly the seam has cancelling reactions, so
         # check the complete cyclic system residual (not one seam reaction).
         residual=float(np.linalg.norm(R.T@raw if self.sector else raw)/max(np.linalg.norm(rr if self.sector else rhs),1e-30))
-        stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector))
+        stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector,streamedMomentum=streaming))
         # A reduced Galerkin solution need not satisfy the unprojected
         # rows to the same precision, particularly in nanometre corner
         # layers. Correct the scalar in the actual full free-row space
