@@ -10,6 +10,7 @@ from scipy.sparse import coo_matrix,block_diag,csr_matrix
 from .sparseDirect import equilibratedSolve, fullDefectCorrection
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
+import mmap, os, shutil, tempfile
 
 def streamedMomentumProjection(A,Q,free,rows=16384):
     """Form R.T A R without a second full constrained CSR matrix.
@@ -33,13 +34,42 @@ def streamedMomentumProjection(A,Q,free,rows=16384):
     return reduced.tocsc(),R,active
 
 
+def spillCSRBacking(A):
+    """Keep exact CSR coefficients on local disk during the reduced factor.
+
+    Caller and reducer share this CSR object; replace its three backing
+    arrays in place so the large resident copies are no longer referenced.
+    Linux keeps the mapping valid after unlinking its temporary files.
+    """
+    if os.name!='posix':raise ValueError('Disk-backed CSR requires POSIX mmap')
+    sizes=sum(getattr(A,k).nbytes for k in ('data','indices','indptr'))
+    with tempfile.TemporaryDirectory(prefix='orbit-full-csr-') as tmp:
+        if shutil.disk_usage(tmp).free < sizes + 512*1024**2:
+            raise RuntimeError('Insufficient scratch space for original CSR coefficients')
+        for k in ('data','indices','indptr'):
+            a=getattr(A,k)
+            if not a.size:continue
+            path=os.path.join(tmp,k)
+            with open(path,'wb') as file:
+                a.tofile(file)
+                file.flush()
+                os.fsync(file.fileno())
+                if hasattr(os,'posix_fadvise'):
+                    os.posix_fadvise(file.fileno(),0,0,os.POSIX_FADV_DONTNEED)
+            setattr(A,k,np.memmap(path,dtype=a.dtype,mode='r',shape=a.shape))
+            del a
+    return sizes
+
+
 class RotationalOrbitReducer:
     supportsInexact=True
     projectionRows=16384
+    spillFullMomentum=False
 
-    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384):
+    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384,spillFullMomentum=False):
         if type(projectionRows) is not int or projectionRows<1:raise ValueError('Invalid momentum projection row chunk')
         self.projectionRows=projectionRows
+        self.spillFullMomentum=bool(spillFullMomentum)
         self.points=np.asarray(points);self.n=len(points);self.tol=relativeTolerance;self.sector=sector
         if sectors<2:raise ValueError('At least two rotational sectors')
         r=np.linalg.norm(points[:,:2],axis=1);theta=np.arctan2(points[:,1],points[:,0]);period=2*np.pi/sectors
@@ -74,6 +104,10 @@ class RotationalOrbitReducer:
         A=A.tocsr();fullRhs=b-A@x
         rhs=fullRhs[free]
         streaming=not self.sector and field=='momentum'
+        spilled=0
+        if streaming and self.spillFullMomentum:
+            print('ORBIT_PHASE: moving original CSR to disk before projection',flush=True)
+            spilled=spillCSRBacking(A)
         if streaming:
             reduced,R,active=streamedMomentumProjection(A,Q,free,rows=self.projectionRows)
             rr=R.T@fullRhs
@@ -82,6 +116,11 @@ class RotationalOrbitReducer:
             R=Q[free].tocsc();active=np.flatnonzero(np.diff(R.indptr)>0);R=R[:,active].tocsr()
             reduced=(R.T@B@R).tocsc();rr=R.T@rhs
         if not len(active):return x
+        if spilled:
+            for name in ('data','indices','indptr'):
+                backing=getattr(A,name)
+                if isinstance(backing,np.memmap):backing._mmap.madvise(mmap.MADV_DONTNEED)
+            print(f'ORBIT_PHASE: projection complete; factoring reduced system with {spilled} original CSR bytes on disk',flush=True)
         if self.reducedSolver is None:solution=equilibratedSolve(reduced,rr)
         else:
             # Normalize the system so the reusable solver's absolute floor is
@@ -110,6 +149,7 @@ class RotationalOrbitReducer:
             residual=float(np.linalg.norm(B@v-rhs)/max(np.linalg.norm(rhs),1e-30))
             stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True}
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
+        if spilled:stat['diskBackedFullCSRBytes']=spilled
         if self.reducedSolver is not None:stat['reducedSolver']=self.reducedSolver.statistics.get(field,{}).copy()
         stat['solves']+=1;stat['maximumStrictResidual']=max(stat['maximumStrictResidual'],residual);stat['seconds']+=perf_counter()-begin
         if not np.isfinite(residual) or residual>min(rtol,self.tol):
