@@ -186,6 +186,12 @@ class RotationalOrbitReducer:
             residual=float(np.linalg.norm(B@v-rhs)/max(np.linalg.norm(rhs),1e-30))
             stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True}
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
+        if spilled and self.directFilePack:
+            # The strict original-row check reread the full CSR. Evict it
+            # again before the next nonlinear assembly, not just before LU.
+            for backing in (A.data,A.indices,A.indptr,*self.dormantQuadrature):
+                if isinstance(backing,np.memmap):evictMappedPages(backing,fileCache=True)
+            print('ORBIT_PHASE: dropped owned reread cache after strict residual',flush=True)
         if spilled:stat['diskBackedFullCSRBytes']=spilled
         if self.reducedSolver is not None:stat['reducedSolver']=self.reducedSolver.statistics.get(field,{}).copy()
         stat['solves']+=1;stat['maximumStrictResidual']=max(stat['maximumStrictResidual'],residual);stat['seconds']+=perf_counter()-begin
