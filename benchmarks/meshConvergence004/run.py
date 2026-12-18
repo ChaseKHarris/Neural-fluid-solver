@@ -526,7 +526,7 @@ if __name__=='__main__':
     p.add_argument('--newton-matrix-free-balanced',action='store_true',help='Weight inner GMRES rows by the frozen Oseen equilibration without changing the acceptance merit.')
     p.add_argument('--newton-matrix-free-analytic',action='store_true',help='Apply exact chunked mixed-element Jacobian action.')
     p.add_argument('--newton-matrix-free-central',action='store_true',help='Use a centered residual difference for the matrix-free Newton direction.')
-    p.add_argument('--newton-matrix-free-restart',type=int,default=8,choices=range(1,49),help='Maximum Krylov vectors in the single matrix-free Newton cycle.')
+    p.add_argument('--newton-matrix-free-restart',type=int,default=8,choices=range(1,65),help='Maximum Krylov vectors in the single matrix-free Newton cycle.')
     p.add_argument('--newton-matrix-free',action='store_true',help='Use a bounded finite-difference Newton direction with a frozen Oseen preconditioner.')
     p.add_argument('--newton-mass-shift',action='store_true',help='Use the positive mass diagonal only to regularize the Newton direction.')
     p.add_argument('--newton-velocity-regularization', type=float, default=0.,
