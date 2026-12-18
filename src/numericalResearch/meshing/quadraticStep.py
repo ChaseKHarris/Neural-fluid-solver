@@ -14,7 +14,7 @@ def partition(ends,counts,stretch=2.5):
         chunks.append((a+(b-a)*f)[:-1])
     return np.r_[np.concatenate(chunks),ends[-1]]
 
-def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0):
+def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0):
     """Exact radial/shoulder partitions; optional downstream near-step grading.
     
     Partition each geometric gap independently. Tanh grading creates paired
@@ -30,7 +30,9 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         raise ValueError('Invalid number of inlet cells to move to collar')
     if type(midOutletFromInlet) is not int or midOutletFromInlet<0 or collarFromInlet+midOutletFromInlet>nz-2:
         raise ValueError('Invalid number of inlet cells to move to mid-outlet')
-    if (collarAxialExtra or collarFromInlet or midOutletFromInlet) and downstreamSplit is None:
+    if type(shoulderOutletFromInlet) is not int or shoulderOutletFromInlet<0 or collarFromInlet+midOutletFromInlet+shoulderOutletFromInlet>nz-2:
+        raise ValueError('Invalid inlet transfer to outlet shoulder')
+    if (collarAxialExtra or collarFromInlet or midOutletFromInlet or shoulderOutletFromInlet) and downstreamSplit is None:
         raise ValueError('Collar axial redistribution requires a split outlet')
     if downstreamSplit is None:
         z=partition([0,z0,z1,length],[nz,max(2,nz//2),nz],zs)
@@ -39,7 +41,7 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         if not z1<split<length:raise ValueError("Invalid downstream split")
         tail=max(2,nz//2)-collarAxialExtra
         if tail<2:raise ValueError('Collar redistribution leaves fewer than two far-outlet cells')
-        z=partition([0,z0,z1,split,length],[nz-collarFromInlet-midOutletFromInlet,max(2,nz//2)+collarAxialExtra+collarFromInlet,nz,tail],zs)
+        z=partition([0,z0,z1,split,length],[nz-collarFromInlet-midOutletFromInlet-shoulderOutletFromInlet,max(2,nz//2)+collarAxialExtra+collarFromInlet,nz,tail],zs)
         if midOutletFromInlet:
             # Bisect the widest existing cells in the hot development
             # zone; do not shift the original far-outlet planes.
@@ -49,6 +51,15 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
             if len(eligible)<midOutletFromInlet:
                 raise ValueError('Insufficient cells in mid-outlet refinement window')
             chosen=eligible[np.argsort(-widths[eligible],kind='stable')[:midOutletFromInlet]]
+            z=np.sort(np.r_[z,(z[chosen]+z[chosen+1])*.5])
+        if shoulderOutletFromInlet:
+            # Keep every original outlet plane; resolve the first 4.76 mm
+            # downstream of the shoulder without coarsening the collar.
+            widths=np.diff(z)
+            eligible=np.flatnonzero((z[:-1]>z1)&(z[1:]<=min(split,z1+.00476)))
+            if len(eligible)<shoulderOutletFromInlet:
+                raise ValueError('Insufficient cells in shoulder-outlet refinement window')
+            chosen=eligible[np.argsort(-widths[eligible],kind='stable')[:shoulderOutletFromInlet]]
             z=np.sort(np.r_[z,(z[chosen]+z[chosen+1])*.5])
     # Insert nested geometric layers only beside the step discontinuity.
     # The global tensor grid still has conforming constant-z planes.
@@ -66,11 +77,11 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         r=cornerRefine(r,[c]);z=cornerRefine(z,[z0,z1])
     return r,z
 
-def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,sector=False):
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,sector=False):
     """nr per radial partition, nz per upstream/downstream; half nz on collar.
     Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
     """
-    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet)
+    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet)
     s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
     if mixed:
         # Split a central radial band into conforming T6 pairs; use the Q8
