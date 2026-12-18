@@ -229,6 +229,8 @@ class FlowIteration:
             if not np.isfinite(error) or not self._valid(mapped) or not self._valid(raw):
                 raise RuntimeError("Nonfinite or nonphysical fixed-point map")
             clipped = max(clipped,nclip)
+            if s.conservation.massImbalanceTolerance is not None and not pseudo:
+                self.diagnostics["lastRawMapMass"]=solver.massFlux.measure(raw["velocity"],s.conservation)
             self.diagnostics["fieldUpdates"] = updates
             self.diagnostics["lastLinearTolerance"] = tolerance
             if checkpoint is not None and not pseudo and tolerance==strict:
