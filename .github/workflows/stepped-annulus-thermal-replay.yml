@@ -1,4 +1,4 @@
-name: Benchmark 003 frozen-hydraulic thermal diagnostics
+name: Benchmark 003 signed energy and meridional SUPG audit
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -43,9 +43,20 @@ jobs:
                   rc=1
               fi
           done
+          python - "$b/results" <<'PY'
+          import json, sys
+          from pathlib import Path
+          path=Path(sys.argv[1])
+          for tag in ('scalar-default','scalar-rz','scalar-galerkin'):
+              row=json.loads(next(path.glob('*_'+tag+'.json')).read_text())
+              assert row['conservativeTransport'], tag
+              if tag!='scalar-galerkin':
+                  assert 0 < row['tauMin_s'] <= row['tauMax_s'], tag
+              print('SIGNED_ENERGY_AUDIT',tag,{k:row[k] for k in ('sourceLoad_W','signedBoundaryEnergyImbalance_W','signedDiscreteEnergyImbalance_W','reactionVsBoundaryConduction_W','freeRowResidualSum_W') if k in row},flush=True)
+          PY
           exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frozen-flow-thermal-diagnostics
+          name: frozen-flow-signed-energy-audit
           path: benchmarks/003_stepped_annulus/steadyVerification/results/*_scalar-*
