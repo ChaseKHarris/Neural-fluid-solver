@@ -17,7 +17,8 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
     diff=np.full(f.W.shape,solver.liquid.alpha)
     if scheme=='supg':
         test=test+f.tau(f.at(velocity),diff,0.,solver.settings.stabilization)[...,None]*adv
-    if scheme in ('conservative-galerkin','conservative-supg'):
+    conservative=scheme=='conservative-galerkin' or scheme.startswith('conservative-supg')
+    if conservative:
         # Divergence-form transport with physical outward advective flux.
         # The velocity is only weakly divergence-free in equal-order FE.
         # Integration by parts preserves the global scalar balance.
@@ -63,7 +64,10 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
                 tau=.5/np.sqrt((ur/dr)**2+(uv[...,2]/dz)**2+9*diff**2*(dr**-4+dz**-4))
             else:
                 tau=getattr(f,'metricTau',f.tau)(f.at(velocity),diff,0.,solver.settings.stabilization)
-            A=A+f.bilinear(tau[...,None]*adv,op)
+            S=f.bilinear(tau[...,None]*adv,op)
+            supgBalance=np.asarray(S.sum(axis=0)).ravel()
+            A=A+S
+            del S
     else:A=f.bilinear(test,adv)+f.diffusion(diff)
     free=np.ones(f.n,bool);free[i]=False;T=np.zeros(f.n)
     if linearReducer is None:T[free]=spsolve(A[free][:,free].tocsc(),q[free])
@@ -75,4 +79,14 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
     else:relative=float(np.linalg.norm(e[free])/max(np.linalg.norm(q[free]),1e-30))
     if not np.isfinite(T).all() or not np.isfinite(relative) or relative>solver.settings.linearTolerance:
         raise RuntimeError(f'Steady energy residual failure: {relative:.3e}')
-    return T+v[0],dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*solver.liquid.density*solver.liquid.specificHeat)
+    units=solver.liquid.density*solver.liquid.specificHeat
+    report=dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*units,
+                freeRowResidualSum_W=float(e[free].sum())*units,
+                sourceLoad_W=float(q.sum())*units)
+    if conservative:
+        report.update(discreteBoundaryAdvection_W=float((B@T).sum())*units,
+                      conservativeTransport=True)
+    if scheme.startswith('conservative-supg'):
+        report.update(supgGlobalContribution_W=float(supgBalance@T)*units,
+                      tauMin_s=float(tau.min()),tauMax_s=float(tau.max()))
+    return T+v[0],report
