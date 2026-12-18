@@ -1,4 +1,4 @@
-name: Benchmark 003 twelve-sector radial cold-pocket refinement
+name: Benchmark 003 fourteen-sector exact-memory refinement
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -68,13 +68,30 @@ jobs:
           assert add[0]<.010686187322507019<add[1] and np.all(rem>.01176)
           print('cold pocket radial bisections in m:',add,'redistributed donor edges:',rem)
           PY
+          python - <<'PY'
+          import numpy as np
+          from numericalResearch.meshing.quadraticStep import steppedQuadraticMesh
+          from numericalResearch.execution import ExecutionSettings
+          from numericalResearch.solvers.quadraticFlowElements import QuadraticFlowElements
+          mesh,_,_=steppedQuadraticMesh(.00762,.01016,.0127,.01016,.01524,.0762,nr=3,nz=4,nt=8)
+          eager=QuadraticFlowElements(mesh,ExecutionSettings('csr'))
+          lazy=QuadraticFlowElements(mesh,ExecutionSettings('csr'),deferMetric=True)
+          assert lazy._metric is None and lazy.assembly.matrixPlan.keys is None
+          rng=np.random.default_rng(48)
+          data=rng.standard_normal((mesh.cellCount,24,24))
+          lazy.assembly.momentumScratchBounded=True
+          for key in ('data','indices','indptr'):
+              np.testing.assert_array_equal(getattr(eager.assembly.matrix(data),key),getattr(lazy.assembly.matrix(data),key))
+          np.testing.assert_array_equal(eager.metric,lazy.metric)
+          print('Bitwise same CSR and post-momentum metric; bytes deferred/released', eager.metric.nbytes+eager.assembly.matrixPlan.keys.nbytes)
+          PY
           free -h
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
-          echo 'NT12_POCKET_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 12 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular12-mid8-pocket >"$b/results/angular12-mid8-pocket-run.log" 2>&1 &
+          echo 'NT14_DEFERRED_METRIC_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 14 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular14-mid8-pocket >"$b/results/angular14-mid8-pocket-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular12-mid8-pocket-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular14-mid8-pocket-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -113,12 +130,12 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular12-mid8-pocket-memory.log"
-          tail -70 "$b/results/angular12-mid8-pocket-run.log"
+          cat "$b/results/angular14-mid8-pocket-memory.log"
+          tail -70 "$b/results/angular14-mid8-pocket-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular12-mid8-pocket
+          python "$b/compareFullPilot.py" "$ref" angular14-mid8-pocket
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular12-mid8-pocket-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular12-mid8-pocket*
+          name: angular14-mid8-pocket-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular14-mid8-pocket*
