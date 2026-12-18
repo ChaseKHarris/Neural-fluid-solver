@@ -147,6 +147,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
         directionDetails = {}
+        linearModel = None
         if matrixFree:
             from scipy.sparse.linalg import LinearOperator, gmres
             from .pardisoSymbolic import PardisoSymbolic
@@ -209,6 +210,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         np.linalg.norm(scale*linearResidual)/max(np.linalg.norm(scale*res[free]),1e-300))
                 candidate = x.copy()
                 candidate[free] += factor.solve(y/innerWeight)
+                if matrixFreeAnalytic:
+                    linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
             except (RuntimeError,ValueError) as exc:
                 history.append(dict(iteration=k+1,merit=err,error=str(exc)))
                 break
@@ -229,16 +232,19 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 history.append(dict(iteration=k+1,merit=err,error=str(exc)))
                 break
             del J
-        step=1.;accepted=False
+        step=1.;accepted=False;lineSearch=[]
         for _ in range(12):
             v=x+step*(candidate-x);v[fixed]=values
             B,g,fi,va,r=assemble(v);e=merit(r)
+            predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
+            lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
+                                   predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None))
             if np.isfinite(e) and e<err*(1-1e-4*step):
                 x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
             del B
             step*=.5
         history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
-                            velocityRegularization=velocityRegularization,**directionDetails))
+                            velocityRegularization=velocityRegularization,lineSearch=lineSearch,**directionDetails))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
         if matrixFree and not accepted:
             break
