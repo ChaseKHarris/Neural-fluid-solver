@@ -42,11 +42,20 @@ def spillCSRBacking(A):
     Linux keeps the mapping valid after unlinking its temporary files.
     """
     if os.name!='posix':raise ValueError('Disk-backed CSR requires POSIX mmap')
-    sizes=sum(getattr(A,k).nbytes for k in ('data','indices','indptr'))
-    with tempfile.TemporaryDirectory(prefix='orbit-full-csr-') as tmp:
+    return _spillBacking(A,('data','indices','indptr'))
+
+
+def spillQuadratureBacking(fe):
+    """Optionally map static exact basis and gradient caches from runner disk."""
+    return _spillBacking(fe,('N','G'))
+
+
+def _spillBacking(A,names):
+    sizes=sum(getattr(A,k).nbytes for k in names)
+    with tempfile.TemporaryDirectory(prefix='orbit-assembly-') as tmp:
         if shutil.disk_usage(tmp).free < sizes + 512*1024**2:
             raise RuntimeError('Insufficient scratch space for original CSR coefficients')
-        for k in ('data','indices','indptr'):
+        for k in names:
             a=getattr(A,k)
             if not a.size:continue
             path=os.path.join(tmp,k)
@@ -65,6 +74,7 @@ class RotationalOrbitReducer:
     supportsInexact=True
     projectionRows=16384
     spillFullMomentum=False
+    dormantQuadrature=()
 
     def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384,spillFullMomentum=False):
         if type(projectionRows) is not int or projectionRows<1:raise ValueError('Invalid momentum projection row chunk')
@@ -120,6 +130,12 @@ class RotationalOrbitReducer:
             for name in ('data','indices','indptr'):
                 backing=getattr(A,name)
                 if isinstance(backing,np.memmap):backing._mmap.madvise(mmap.MADV_DONTNEED)
+            quadBytes=0
+            for backing in self.dormantQuadrature:
+                if isinstance(backing,np.memmap):
+                    backing._mmap.madvise(mmap.MADV_DONTNEED)
+                    quadBytes+=backing.nbytes
+            if quadBytes:print(f'ORBIT_PHASE: released resident pages of {quadBytes} exact quadrature bytes before factor',flush=True)
             print(f'ORBIT_PHASE: projection complete; factoring reduced system with {spilled} original CSR bytes on disk',flush=True)
         if self.reducedSolver is None:solution=equilibratedSolve(reduced,rr)
         else:
