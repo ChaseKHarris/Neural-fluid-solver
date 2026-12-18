@@ -67,7 +67,7 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
                 lower=float(mesh.elementZ[j]); upper=float(mesh.elementZ[j+1])
                 if low<lower-1e-13 or high>upper+1e-13:
                     raise ValueError('Axial common interval crosses an original element')
-                local=np.asarray(slabs[lower],dtype=int)
+                local=np.asarray(slabs.get(lower,()),dtype=int)
                 if not np.all(zupper[local]==upper):
                     raise ValueError('Mixed axial slab topology')
                 frac=(high-low)/(upper-lower)
