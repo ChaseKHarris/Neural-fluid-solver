@@ -414,6 +414,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     DZ=directionBasis@Z
                                     dp=directionBasis@particular
                                     radius=.5*float(np.linalg.norm((candidate-x)[free]))
+                                    radius=float(os.environ.get('B4_NEWTON_TRUST_RADIUS',radius))
+                                    if not np.isfinite(radius) or radius<=0:
+                                        raise ValueError('Projected trust radius must be positive and finite')
                                     directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
                                 for weight in (0.,.03,.3,1.):
