@@ -183,6 +183,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
+    componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
     conservation=s.settings.conservation
@@ -353,6 +354,12 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 cut=section[ids[local]]
                                 if name=='momentum' and outletTailMerit:
                                     zones=[('momentumOctants5to7',(cut>=4)&(cut<7)),('momentumOctant8',cut==7)]
+                                    if componentTail:
+                                        components=np.flatnonzero(free)[ids[local]]//n
+                                        zones += [(f'momentumDownstreamComponent{j+1}',
+                                                   (cut>=4)&(components==j)) for j in range(d)]
+                                        directionDetails['weightedDownstreamTailEnergyByComponent']=np.bincount(
+                                            components[cut>=4],weights=power[local[cut>=4]],minlength=d).tolist()
                                     if protectLocal:
                                         zones += [(f'momentumOctant{j+1}',cut==j) for j in range(4,7)]
                                 else:
