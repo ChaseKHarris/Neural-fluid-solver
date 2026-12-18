@@ -1,4 +1,4 @@
-name: Benchmark 003 memory-guarded angular refinement
+name: Benchmark 003 ten-sector focused upstream-step refinement
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -25,11 +25,26 @@ jobs:
           b=benchmarks/003_stepped_annulus/steadyVerification
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
           mkdir -p "$b/results"
+          python - <<'PY'
+          import numpy as np
+          import numericalResearch.meshing.quadraticStep as m
+          g=(.00762,.01016,.0127,.01016,.01524,.0762)
+          opts=dict(nr=18,nz=62,radialStretch=3.,axialStretch=3.5,downstreamSplit=.01016,cornerLayers=6,midOutletFromInlet=8)
+          r0,z0=m.steppedPartitions(*g,**opts)
+          r1,z1=m.steppedPartitions(*g,**opts,inletShoulderShift=6,inletShoulderWindow=.00116)
+          np.testing.assert_array_equal(r0,r1)
+          np.testing.assert_array_equal(z0[z0>=g[3]],z1[z1>=g[3]])
+          assert len(z0)==len(z1) and np.all(np.diff(z1)>0)
+          d=np.setdiff1d(z1,z0)
+          assert len(d)==6 and (d>.009).all() and (d<.01016).all()
+          assert np.max(z0[z0<g[3]])==np.max(z1[z1<g[3]])
+          print('New axial nodes in m:',d)
+          PY
           free -h
-          echo 'NT10_ROW_PACK_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 10 --orbit-projection-rows 4096 --memory-bounded-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular10-mid8 >"$b/results/angular10-mid8-run.log" 2>&1 &
+          echo 'NT10_NEAR_STEP_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 10 --inlet-shoulder-shift 6 --inlet-shoulder-window .00116 --orbit-projection-rows 4096 --memory-bounded-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular10-mid8-near6 >"$b/results/angular10-mid8-near6-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular10-mid8-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular10-mid8-near6-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -68,12 +83,12 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular10-mid8-memory.log"
-          tail -70 "$b/results/angular10-mid8-run.log"
+          cat "$b/results/angular10-mid8-near6-memory.log"
+          tail -70 "$b/results/angular10-mid8-near6-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular10-mid8
+          python "$b/compareFullPilot.py" "$ref" angular10-mid8-near6
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular10-mid8-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular10-mid8*
+          name: angular10-mid8-near6-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular10-mid8-near6*
