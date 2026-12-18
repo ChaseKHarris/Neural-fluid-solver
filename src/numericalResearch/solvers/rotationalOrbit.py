@@ -65,11 +65,21 @@ def _spillBacking(A,names):
                 os.fsync(file.fileno())
                 if hasattr(os,'posix_fadvise'):
                     os.posix_fadvise(file.fileno(),0,0,os.POSIX_FADV_DONTNEED)
-            setattr(A,k,np.memmap(path,dtype=a.dtype,mode='r',shape=a.shape))
+            backing=np.memmap(path,dtype=a.dtype,mode='r',shape=a.shape)
+            backing._cacheFile=open(path,'rb')
+            setattr(A,k,backing)
             del a
     return sizes
 
-
+ 
+def evictMappedPages(backing, *, fileCache=False):
+    """Drop process mappings first, then optional owned inode page cache."""
+    backing._mmap.madvise(mmap.MADV_DONTNEED)
+    handle=getattr(backing,'_cacheFile',None)
+    if fileCache and handle is not None and hasattr(os,'posix_fadvise'):
+        os.posix_fadvise(handle.fileno(),0,0,os.POSIX_FADV_DONTNEED)
+ 
+ 
 class RotationalOrbitReducer:
     supportsInexact=True
     projectionRows=16384
@@ -134,12 +144,18 @@ class RotationalOrbitReducer:
         if spilled:
             for name in ('data','indices','indptr'):
                 backing=getattr(A,name)
-                if isinstance(backing,np.memmap):backing._mmap.madvise(mmap.MADV_DONTNEED)
+                if isinstance(backing,np.memmap):evictMappedPages(backing,fileCache=self.directFilePack)
             quadBytes=0
             for backing in self.dormantQuadrature:
                 if isinstance(backing,np.memmap):
-                    backing._mmap.madvise(mmap.MADV_DONTNEED)
+                    evictMappedPages(backing,fileCache=self.directFilePack)
                     quadBytes+=backing.nbytes
+            if self.directFilePack:
+                # Return unused row/chunk buffers to the host before sparse LU.
+                import ctypes
+                trim=getattr(ctypes.CDLL(None),'malloc_trim',None)
+                if trim is not None:trim(0)
+                print('ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor',flush=True)
             if quadBytes:print(f'ORBIT_PHASE: released resident pages of {quadBytes} exact quadrature bytes before factor',flush=True)
             print(f'ORBIT_PHASE: projection complete; factoring reduced system with {spilled} original CSR bytes on disk',flush=True)
         if self.reducedSolver is None:solution=equilibratedSolve(reduced,rr)
