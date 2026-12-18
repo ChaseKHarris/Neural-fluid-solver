@@ -4,7 +4,7 @@ Equal-order stabilized Galerkin, Picard coupling, backward Euler; SI units.
 from dataclasses import dataclass
 from time import perf_counter
 import numpy as np
-from scipy.sparse import bmat, diags, coo_matrix
+from scipy.sparse import bmat, diags, coo_matrix, csr_matrix, hstack
 from .flowElements import FlowElements, constrainedSolve
 from .flowBoundary import FlowBoundaries, valueAt
 from .turbulence import Laminar, SST, PrescribedSST
@@ -17,6 +17,30 @@ from numericalResearch.execution import ExecutionSettings
 
 from numericalResearch.materials import Liquid
 from numericalResearch.diagnostics.progress import SolverProgress
+
+
+def _boundedBlockCSR(blocks):
+    """Pack a CSR block matrix one row block at a time, consuming its lists."""
+    nrow=sum(row[0].shape[0] for row in blocks)
+    ncol=sum(block.shape[1] for block in blocks[0])
+    nnz=sum(block.nnz for row in blocks for block in row)
+    indexType=np.int64 if max(nrow,ncol,nnz)>np.iinfo(np.int32).max else np.int32
+    data=np.empty(nnz,dtype=np.result_type(*(block.dtype for row in blocks for block in row)))
+    indices=np.empty(nnz,dtype=indexType)
+    ptr=np.empty(nrow+1,dtype=indexType)
+    ptr[0]=0
+    i=k=0
+    for j in range(len(blocks)):
+        row=hstack(blocks[j],format='csr')
+        blocks[j].clear()
+        n=row.shape[0]; m=row.nnz
+        data[k:k+m]=row.data
+        indices[k:k+m]=row.indices
+        np.add(row.indptr[1:],k,out=ptr[i+1:i+n+1])
+        i+=n; k+=m
+        del row
+    if i!=nrow or k!=nnz:raise RuntimeError('Unexpected block CSR structure')
+    return csr_matrix((data,indices,ptr),shape=(nrow,ncol))
 
 
 @dataclass(frozen=True)
@@ -33,6 +57,7 @@ class FlowSettings:
     pseudoGrowth: float = 1.5
     adaptiveRelaxation: bool = False
     quadraticStrongResidual: bool = True
+    memoryBoundedMomentum: bool = False
     quadraticMixedPressure: bool = True
     thermalScheme: str = 'auto'
     anderson: AndersonSettings = AndersonSettings()
@@ -137,13 +162,19 @@ class IncompressibleSolver:
 
     def _momentum(self,u,nut,rate,old,time,force):
         assemblyStart = perf_counter()
-        f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
+        f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w)
         mixed=self.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
-        if mixed:
-            # Mixed pressure is independently inf-sup controlled; use the
-            # unstabilized Galerkin saddle point, not equal-order PSPG.
-            tau=np.zeros_like(tau);test=N
+        bounded=self.settings.memoryBoundedMomentum and mixed and not self.settings.skewConvection
+        if bounded:
+            # Mixed non-skew assembly never uses tau. Avoid materializing
+            # full-grid stabilization or zero rate arrays in steady solves.
+            tau=None; test=N; op=adv if rate==0. else rate*N+adv
             P=f.pressureProlongation()
+        else:
+            tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
+            if mixed:
+                tau=np.zeros_like(tau);test=N
+                P=f.pressureProlongation()
         diffusion=f.diffusion(nu)
         if self.settings.skewConvection:
             C=f.bilinear(N,adv)
@@ -160,7 +191,7 @@ class IncompressibleSolver:
             base=f.bilinear(N,rate*N)+.5*(C-C.T)+B+f.bilinear(tau[...,None]*adv,op)+diffusion
         else:
             base=f.bilinear(test,op)+diffusion
-        gamma=self.settings.gradDiv*(nu+f.h[:,None]*np.linalg.norm(w,axis=-1))
+        gamma=self.settings.gradDiv*(nu+f.h[:,None]*np.linalg.norm(w,axis=-1)) if self.settings.gradDiv else None
         strong=not mixed and self.settings.quadraticStrongResidual and hasattr(f,'ensureHessian')
         if strong:
             if not isinstance(self.model,Laminar):raise NotImplementedError('Strong residual assumes constant laminar viscosity')
@@ -189,11 +220,16 @@ class IncompressibleSolver:
             from scipy.sparse import csr_matrix
             pressureBlock=csr_matrix((P.shape[1],P.shape[1]))
         else:pressureBlock=f.diffusion(tau)
-        blocks.append(prow+[pressureBlock]); A=bmat(blocks,format='csr')
-        # Drop assembly buffers before the reduced solver allocates its own CSR work arrays.
-        del blocks,row,prow,v,grad,pressureBlock,base,diffusion,gamma,op
+        blocks.append(prow+[pressureBlock])
+        del row,prow,v,grad,pressureBlock,base,diffusion,gamma,op
         if self.settings.skewConvection:
             del C,B,rows,cols,data
+        if bounded:
+            del adv,w,nu
+            print('MOMENTUM_PHASE: packing full CSR with row-block release',flush=True)
+            A=_boundedBlockCSR(blocks)
+        else:A=bmat(blocks,format='csr')
+        del blocks
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
         pressureLoad=np.zeros(P.shape[1]) if mixed else sum(f.load(tau[...,None]*G[...,i],source[...,i]) for i in range(d))
         b=np.concatenate([f.load(test,source[...,i])+traction[:,i] for i in range(d)]+[pressureLoad]); ids,v=self.bc.fixed('velocity',time)
