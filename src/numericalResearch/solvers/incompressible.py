@@ -113,7 +113,7 @@ class IncompressibleSolver:
         if mesh.metrics.get('method')=='quadratic_screw_volume':
             if not isinstance(model,Laminar):raise NotImplementedError('Quadratic volume SST transport has not been verified')
             from .quadraticFlowElements import QuadraticFlowElements
-            self.fe=QuadraticFlowElements(mesh,execution=execution)
+            self.fe=QuadraticFlowElements(mesh,execution=execution,deferMetric=settings.memoryBoundedMomentum)
             if settings.quadraticMixedPressure and linearReducer is not None and not getattr(linearReducer,'supportsInexact',False):
                 raise NotImplementedError('Reduced-order mixed pressure is not verified')
         elif mesh.metrics.get('method')=='helical_mapped_planes':
