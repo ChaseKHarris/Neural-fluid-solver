@@ -37,6 +37,9 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
     u2,t2=two['velocity'],two['temperature']
     u3,t3=three['velocity'],three['temperature']
     totals=np.zeros(6)
+    regionEdges=np.array([0.,.008,z0,z1,.020,.0254,.040,L])
+    regionEdges=np.unique(np.clip(regionEdges,0.,L))
+    regErr=np.zeros(len(regionEdges)-1); regRef=np.zeros_like(regErr)
     az,aw=np.polynomial.legendre.leggauss(3)
     pitch=float(mesh.section['pitch'])
     def q2(t):
@@ -71,6 +74,9 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
                     temp=np.einsum('ei,ei->e',N2,t2[tc[e]])
                     actual=np.einsum('a,eai->ei',N,U[ok])
                     actualT=np.einsum('a,ea->e',N,T[ok])
+                    region=np.clip(np.searchsorted(regionEdges,zz[ok],side='right')-1,0,len(regErr)-1)
+                    regErr+=np.bincount(region,weights=ww*(actualT-temp)**2,minlength=len(regErr))
+                    regRef+=np.bincount(region,weights=ww*temp**2,minlength=len(regErr))
                     totals[:5]+=[np.dot(ww,np.sum((actual-expected)**2,axis=1)),
                         np.dot(ww,np.sum(expected**2,axis=1)),np.dot(ww,(actualT-temp)**2),
                         np.dot(ww,temp**2),ww.sum()]
@@ -78,4 +84,5 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
         raise ValueError('No common physical domain')
     return dict(velocityL2=float(np.sqrt(totals[0]/max(totals[1],1e-30))),
         temperatureL2=float(np.sqrt(totals[2]/max(totals[3],1e-30))),
+        temperatureRegions=[dict(zStart_m=float(lo),zEnd_m=float(hi),temperatureL2=float(np.sqrt(err/ref)) if ref>0 else None,squaredErrorFraction=float(err/max(totals[2],1e-30))) for lo,hi,err,ref in zip(regionEdges[:-1],regionEdges[1:],regErr,regRef)],
         excludedVolumeFraction=float(max(0.,1-totals[4]/totals[5])))
