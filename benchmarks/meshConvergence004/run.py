@@ -427,6 +427,15 @@ def run(a):
             np.savez_compressed(O/(name+'_seed.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points)
             os.replace(O/(name+'_seed.tmp.npz'),O/(name+'_seed.npz'))
             row.update(seedOnly=True,seedIteration=iteration,seedRelativeUpdate=float(error))
+            if getattr(a,'checkpoint_best',False) and np.isfinite(error) and error < row.get('bestSeedRelativeUpdate',np.inf):
+                from shutil import copyfile
+                best=O/(name+'_best_seed.npz')
+                temp=O/(name+'_best_seed.tmp.npz')
+                copyfile(O/(name+'_seed.npz'),temp)
+                os.replace(temp,best)
+                row.update(bestSeedIteration=iteration,bestSeedRelativeUpdate=float(error))
+                write(O/(name+'_best_progress.tmp.json'),dict(iteration=iteration,relativeUpdate=float(error),initializationOnly=True))
+                os.replace(O/(name+'_best_progress.tmp.json'),O/(name+'_best_progress.json'))
             if getattr(a,'wall_limit',0.) and time.perf_counter()-ts>=a.wall_limit and error>a.nonlinear_tol:
                 raise TimeoutError("Hydraulic wall budget reached; unconverged seed only")
         if getattr(a,'newton_initialize',False):
@@ -513,6 +522,7 @@ if __name__=='__main__':
     p.add_argument('--anderson-depth', type=int, default=4, help='History length for safeguarded Anderson acceleration.')
     p.add_argument('--newton-seed-only', action='store_true',
                    help='Save the Newton initializer before steady verification.')
+    p.add_argument('--checkpoint-best',action='store_true',help='Also preserve the best strictly evaluated steady checkpoint.')
     p.add_argument('--newton-matrix-free',action='store_true',help='Use a bounded finite-difference Newton direction with a frozen Oseen preconditioner.')
     p.add_argument('--newton-mass-shift',action='store_true',help='Use the positive mass diagonal only to regularize the Newton direction.')
     p.add_argument('--newton-velocity-regularization', type=float, default=0.,
