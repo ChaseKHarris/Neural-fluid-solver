@@ -480,28 +480,37 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 step=float(np.clip(optimum,-1.,1.))
             directionDetails['modelOptimumFraction']=float(optimum) if np.isfinite(optimum) else None
             directionDetails['initialTrialFraction']=step
-        if probeMerit and not protectLocal:
+        if probeMerit:
             sign=np.copysign(1.,step)
             fractions=sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
             best=None
+            initialLocal=np.linalg.norm(res[d*n:])
             for fraction in fractions:
                 v=x+fraction*(candidate-x);v[fixed]=values
                 r=assemble(v)[-1]
                 measured=merit(r)
                 pred=float(np.linalg.norm(scale*(res[free]+fraction*linearModel))/ref)
+                mProbe=fluxMeasure(v) if constrainFlux else None
+                rProbe=float(np.linalg.norm(r[d*n:])/max(initialLocal,1e-300)) if protectLocal else None
                 lineSearch.append(dict(fraction=fraction,actualMerit=measured if np.isfinite(measured) else None,
-                                       predictedMerit=pred if np.isfinite(pred) else None))
-                if np.isfinite(measured) and measured<err*(1-1e-4*abs(fraction)):
+                                       predictedMerit=pred if np.isfinite(pred) else None,
+                                       **({'strictMassGate':mProbe} if constrainFlux else {}),
+                                       **({'rawLocalContinuityRatio':rProbe} if protectLocal else {})))
+                if (np.isfinite(measured) and measured<err*(1-1e-4*abs(fraction))
+                    and (not constrainFlux or mProbe['passed']) and (not protectLocal or rProbe<=1.)):
                     if best is None or measured<best[0]:
                         best=(measured,fraction)
+            e=min(t['actualMerit'] for t in lineSearch if t['actualMerit'] is not None) if any(t['actualMerit'] is not None for t in lineSearch) else np.inf
             if best is not None:
                 step=best[1]
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
-                if np.isfinite(e) and e<err*(1-1e-4*abs(step)) and (not constrainFlux or fluxMeasure(v)['passed']):
+                if (np.isfinite(e) and e<err*(1-1e-4*abs(step))
+                    and (not constrainFlux or fluxMeasure(v)['passed'])
+                    and (not protectLocal or np.linalg.norm(r[d*n:])<=initialLocal)):
                     x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True
                 del B
-        if not accepted:
+        if not accepted and not (probeMerit and protectLocal):
             for _ in range(12):
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
