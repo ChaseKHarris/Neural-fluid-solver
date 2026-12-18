@@ -48,7 +48,9 @@ jobs:
           fluid="saved3d/3d_r18_z62_t18_angular18-mid8-pocket-rc235.npz"
           export TMPDIR="$RUNNER_TEMP"
           common=(--dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$fluid" --nr 18 --nz 62 --nt 18 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --thermal-replay --cold-pocket-radius .010686187322507019 --radial-corner-ratio .235 --orbit-projection-rows 2048 --memory-bounded-momentum --spill-full-momentum --spill-quadrature)
-          for scale in 1 2; do
+          # The unchanged tau=1 replay passed in 50350285601, artifact 17251900650,
+          # using this exact same source archive 50327671801.
+          for scale in 2; do
           python -u "$b/run.py" "${common[@]}" --thermal-scheme conservative-supg --thermal-tau-scale "$scale" --tag "_scalar-tau-$scale" >"$b/results/scalar-tau-$scale-run.log" 2>&1 &
           pid=$!
           python - "$pid" "$b/results/scalar-tau-$scale-memory.log" <<'PY' &
