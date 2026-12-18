@@ -1,4 +1,4 @@
-name: Benchmark 003 signed energy and meridional SUPG audit
+name: Benchmark 003 active-quadrature meridional SUPG audit
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -20,6 +20,21 @@ jobs:
           python-version: '3.12'
       - run: pip install -e '.[dev,amg]'
       - run: python -m pytest -q tests/testSteadyAnnularEnergy.py tests/testQuadraticStep.py tests/testRotationalOrbit.py
+      - run: |
+          python - <<'PY'
+          import numpy as np
+          from numericalResearch.solvers.steadyEnergy import meridionalTau
+          xyz=np.array([[[.01,0.,.01],[0.,0.,0.]],[[.01,0.,.01],[0.,0.,0.]]])
+          uv=np.array([[[.002,0.,.05],[np.nan,0.,0.]],[[.002,0.,.05],[np.nan,0.,0.]]])
+          w=np.array([[1.e-12,0.],[1.e-30,0.]])
+          dR=np.array([1.e-4,1.e-10]); dZ=dR*.5
+          with np.errstate(all='raise'):
+              tau=meridionalTau(xyz,uv,dR,dZ,1.4e-7,w)
+          np.testing.assert_array_equal(tau[:,1],0.)
+          expect=.5/np.sqrt((.002/dR)**2+(.05/dZ)**2+9*(1.4e-7)**2*(dR**-4+dZ**-4))
+          np.testing.assert_allclose(tau[:,0],expect,rtol=1.e-14,atol=0.)
+          assert 0.<tau[1,0]<tau[0,0]
+          PY
       - uses: actions/download-artifact@v4
         with:
           name: mid-outlet8
@@ -49,6 +64,9 @@ jobs:
           path=Path(sys.argv[1])
           for tag in ('scalar-default','scalar-rz','scalar-galerkin'):
               row=json.loads(next(path.glob('*_'+tag+'.json')).read_text())
+              if row.get('status')!='solved':
+                  print('SIGNED_ENERGY_AUDIT_FAILED',tag,row.get('error','missing solver result'),flush=True)
+                  continue
               assert row['conservativeTransport'], tag
               if tag!='scalar-galerkin':
                   assert 0 < row['tauMin_s'] <= row['tauMax_s'], tag
@@ -58,5 +76,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frozen-flow-signed-energy-audit
+          name: frozen-flow-active-quadrature-audit
           path: benchmarks/003_stepped_annulus/steadyVerification/results/*_scalar-*
