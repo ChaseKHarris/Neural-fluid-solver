@@ -31,9 +31,9 @@ def cellRule(x,z,pitch,r,s,t):
     return shape,G,det,np.column_stack((xy,zz)),J
 
 class QuadraticFlowElements:
-    def __init__(self,mesh,execution):
+    def __init__(self,mesh,execution,*,deferMetric=False):
         self.mesh=mesh;self.cells=mesh.cells;self.points=mesh.points;self.xyz=mesh.points;self.n=mesh.nodeCount;self.dim=3;self.topology=mesh.faceTopology()
-        self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount);self.metric=np.zeros((mesh.cellCount,27,3,3))
+        self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount);self._metric=None if deferMetric else np.zeros((mesh.cellCount,27,3,3))
         for n,ids in ((8,np.flatnonzero(mesh.widths==8)),(6,np.flatnonzero(mesh.widths==6))):
             if not len(ids):continue
             c=self.cells[ids,:3*n];x=mesh.section["points"][mesh.sectionIds[c[:,:n]]];z=self.points[c[:,[0,2*n]],2]
@@ -41,11 +41,31 @@ class QuadraticFlowElements:
             for r,s,w in transverseRule(n):
                 for t,wt in zip(*np.polynomial.legendre.leggauss(3)):
                     N,G,D,_,J=cellRule(x,z,float(mesh.section["pitch"]),r,s,t)
-                    K=np.linalg.inv(J);self.metric[ids,it]=K.swapaxes(-1,-2)@K
+                    if self._metric is not None:
+                        K=np.linalg.inv(J);self._metric[ids,it]=K.swapaxes(-1,-2)@K
                     self.N[ids,it,:3*n]=N;self.G[ids,it,:3*n]=G;self.W[ids,it]=D*w*wt
                     self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],D/np.prod(np.linalg.norm(J,axis=1),axis=1));it+=1
         self.measure=self.W.sum(axis=1);self.h=self.measure**(1/3)
         self.assembly=createAssembly(self.cells,self.n,execution)
+        if deferMetric and hasattr(self.assembly,'releaseMatrixKeys'):
+            self.assembly.releaseMatrixKeys()
+    @property
+    def metric(self):
+        if self._metric is not None:return self._metric
+        m=self.mesh
+        out=np.zeros((m.cellCount,27,3,3))
+        for n,ids in ((8,np.flatnonzero(m.widths==8)),(6,np.flatnonzero(m.widths==6))):
+            for group in np.array_split(ids,max(1,(len(ids)+2047)//2048)):
+                if not len(group):continue
+                cells=self.cells[group,:3*n]; x=m.section['points'][m.sectionIds[cells[:,:n]]]
+                bounds=self.points[cells[:,[0,2*n]],2];it=0
+                for r,s,_ in transverseRule(n):
+                    for t,_ in zip(*np.polynomial.legendre.leggauss(3)):
+                        J=cellRule(x,bounds,float(m.section['pitch']),r,s,t)[-1]
+                        K=np.linalg.inv(J);out[group,it]=K.swapaxes(-1,-2)@K;it+=1
+        self._metric=out
+        return out
+
     def pressureProlongation(self):
         """Continuous Q1/P1 x P1 pressure in the quadratic nodal space.
 
