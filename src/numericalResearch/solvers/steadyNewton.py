@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -118,6 +118,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Measured merit sweep requires analytic matrix-free action')
     if tailMerit and not krylovMerit:
         raise ValueError('Tail residual enrichment needs a Krylov merit projection')
+    if axialTailMerit and not tailMerit:
+        raise ValueError('Axial tail enrichment needs residual-tail mode')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -243,6 +245,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         section=np.minimum((zz*8).astype(int),7)
                         directionDetails['weightedResidualEnergyByAxialOctant']={}
                         directionDetails['weightedResidualTailEnergyShare']={}
+                        directionDetails['axialTailAxisRows']={}
                         for name,mask in [('momentum',originalRows<d*n),('continuity',originalRows>=d*n)]:
                             ids=np.flatnonzero(mask)
                             if not ids.size:continue
@@ -258,6 +261,17 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             forcing[ids[local]]=-innerWeight[ids[local]]*rr[ids[local]]
                             if np.any(forcing):
                                 matvec(forcing,saveTail=True)
+                            if axialTailMerit:
+                                # B4 audit: momentum dominates in downstream half;
+                                # continuity residual concentrates in inlet octant.
+                                zone=section[ids[local]]>=4 if name=='momentum' else section[ids[local]]==0
+                                selected=ids[local[zone]]
+                                if selected.size and selected.size<nTail:
+                                    regional=np.zeros_like(rr)
+                                    regional[selected]=-innerWeight[selected]*rr[selected]
+                                    if np.any(regional):
+                                        matvec(regional,saveTail=True)
+                                        directionDetails['axialTailAxisRows'][name]=int(selected.size)
                     if krylovMerit and len(savedDirections)>=2:
                         r0=scale*res[free]
                         images=np.column_stack(savedImages)
