@@ -1,4 +1,4 @@
-name: Benchmark 003 twelve-sector exact-memory angular refinement
+name: Benchmark 003 twelve-sector radial cold-pocket refinement
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -53,13 +53,28 @@ jobs:
           assert not s.fe.assembly.momentumScratchBounded
           print('Bitwise full rows for steady and nonzero rate; scalar sparsity bytes:',s.fe.assembly.indices.nbytes+s.fe.assembly.indptr.nbytes,'cells:',m.cellCount)
           PY
+          python - <<'PY'
+          import numpy as np
+          import numericalResearch.meshing.quadraticStep as m
+          g=(.00762,.01016,.0127,.01016,.01524,.0762)
+          kw=dict(nr=18,nz=62,radialStretch=3.,axialStretch=3.5,downstreamSplit=.01016,cornerLayers=6,midOutletFromInlet=8)
+          r0,z0=m.steppedPartitions(*g,**kw)
+          r1,z1=m.steppedPartitions(*g,**kw,coldPocketRadius=.010686187322507019)
+          np.testing.assert_array_equal(z0,z1)
+          np.testing.assert_array_equal(r0[r0<.0104],r1[r1<.0104])
+          np.testing.assert_array_equal(r0[-4:],r1[-4:])
+          add=np.setdiff1d(r1,r0); rem=np.setdiff1d(r0,r1)
+          assert len(r0)==len(r1) and len(add)==len(rem)==2
+          assert add[0]<.010686187322507019<add[1] and np.all(rem>.01176)
+          print('cold pocket radial bisections in m:',add,'redistributed donor edges:',rem)
+          PY
           free -h
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
-          echo 'NT12_DISK_CSR_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 12 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular12-mid8 >"$b/results/angular12-mid8-run.log" 2>&1 &
+          echo 'NT12_POCKET_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 12 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular12-mid8-pocket >"$b/results/angular12-mid8-pocket-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular12-mid8-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular12-mid8-pocket-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -98,12 +113,12 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular12-mid8-memory.log"
-          tail -70 "$b/results/angular12-mid8-run.log"
+          cat "$b/results/angular12-mid8-pocket-memory.log"
+          tail -70 "$b/results/angular12-mid8-pocket-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular12-mid8
+          python "$b/compareFullPilot.py" "$ref" angular12-mid8-pocket
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular12-mid8-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular12-mid8*
+          name: angular12-mid8-pocket-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular12-mid8-pocket*
