@@ -287,6 +287,19 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         if np.any(regional):
                                             matvec(regional,saveTail=True)
                                             directionDetails['axialTailAxisRows'][label]=int(selected.size)
+                    if outletTailMerit:
+                        # The constant-pressure test integrates the continuity
+                        # defect over the domain. Add a direction aimed at its
+                        # signed mean, not at the largest absolute rows.
+                        continuityRows=np.flatnonzero(np.flatnonzero(free)>=d*n)
+                        if continuityRows.size:
+                            meanDefect=float(np.mean(res[free][continuityRows]))
+                            if meanDefect:
+                                signedFluxForcing=np.zeros_like(rr)
+                                signedFluxForcing[continuityRows]=-innerWeight[continuityRows]*meanDefect
+                                matvec(signedFluxForcing,saveTail=True)
+                                directionDetails['signedContinuityAxisRows']=int(continuityRows.size)
+                                directionDetails['signedContinuityAxisRawMean']=meanDefect
                     if krylovMerit and len(savedDirections)>=2:
                         r0=scale*res[free]
                         images=np.column_stack(savedImages)
