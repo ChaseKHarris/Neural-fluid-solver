@@ -154,6 +154,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     strictMassGate=s.massFlux.measure(velocity,s.settings.conservation))
     import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
+    protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
     conservation=s.settings.conservation
     def fluxMeasure(v):return s.massFlux.measure(unpack(v)[0],conservation)
     originalContinuity=continuityAudit(res,unpack(x)[0]) if outletTailMerit else None
@@ -322,7 +323,20 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             _,_,vh=np.linalg.svd((row/size)[None,:],full_matrices=True)
                             particular=-(fluxMeasure(x)['netVolumeFlux']/size)*(row/size)
                             Z=vh[1:].T
-                            reduced,_,rank,_=np.linalg.lstsq(columns@Z,-r0-columns@particular,rcond=1e-10)
+                            lhs=columns@Z
+                            rhs=-r0-columns@particular
+                            if protectLocal:
+                                mask=np.flatnonzero(free)>=d*n
+                                c=res[free][mask]
+                                # Balance raw continuity and original merit for
+                                # direction selection only; acceptance still
+                                # requires decreased measured original merit.
+                                g=np.linalg.norm(r0)/max(np.linalg.norm(c),1e-300)
+                                C=images[mask,:]
+                                lhs=np.vstack((lhs,g*(C@Z)))
+                                rhs=np.r_[rhs,-g*(c+C@particular)]
+                                directionDetails['rawLocalContinuityWeight']=float(g)
+                            reduced,_,rank,_=np.linalg.lstsq(lhs,rhs,rcond=1e-10)
                             coeff=particular+Z@reduced
                             rank+=1
                             directionDetails['netFluxConstraintError']=float(row@coeff+fluxMeasure(x)['netVolumeFlux'])
@@ -405,7 +419,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 step=float(np.clip(optimum,-1.,1.))
             directionDetails['modelOptimumFraction']=float(optimum) if np.isfinite(optimum) else None
             directionDetails['initialTrialFraction']=step
-        if probeMerit:
+        if probeMerit and not protectLocal:
             sign=np.copysign(1.,step)
             fractions=sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
             best=None
@@ -431,11 +445,13 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
                 trialFlux=fluxMeasure(v) if constrainFlux else None
+                localRatio=float(np.linalg.norm(r[d*n:])/max(np.linalg.norm(res[d*n:]),1e-300)) if protectLocal else None
                 predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
                 lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
                                        predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None,
-                                       **({'strictMassGate':trialFlux} if constrainFlux else {})))
-                if np.isfinite(e) and e<err*(1-1e-4*abs(step)) and (not constrainFlux or trialFlux['passed']):
+                                       **({'strictMassGate':trialFlux} if constrainFlux else {}),
+                                       **({'rawLocalContinuityRatio':localRatio} if protectLocal else {})))
+                if np.isfinite(e) and e<err*(1-1e-4*abs(step)) and (not constrainFlux or trialFlux['passed']) and (not protectLocal or localRatio<=1.):
                     x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
                 del B
                 step*=.5
