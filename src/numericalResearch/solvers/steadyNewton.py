@@ -61,8 +61,39 @@ def extraJacobian(s,u,p,force,time=0.):
     blocks.append(prow+[csr_matrix((npres,npres))])
     return bmat(blocks,format='csr')
 
+def mixedExtraJacobianAction(s,u,du,chunk=256):
+    """Apply D[A(u)](du)u for mixed Q2/Q1 skew convection, without global assembly."""
+    f=s.fe
+    if not (s.settings.quadraticMixedPressure and hasattr(f,'pressureProlongation') and s.settings.skewConvection):
+        raise ValueError('Analytic matrix-free action requires mixed quadratic skew convection')
+    out=np.zeros_like(u)
+    for first in range(0,len(f.cells),chunk):
+        sec=slice(first,first+chunk)
+        ids=f.cells[sec]; N=f.shape[sec]; G=f.G[sec]; W=f.W[sec]
+        local=u[ids]; perturb=du[ids]
+        w=np.einsum('eqa,eai->eqi',N,local)
+        dw=np.einsum('eqa,eai->eqi',N,perturb)
+        grad=np.einsum('eqak,eai->eqik',G,local)
+        conv=.5*np.einsum('eqik,eqk->eqi',grad,dw)
+        adv=np.einsum('eqak,eqk->eqa',G,dw)
+        part=np.einsum('eq,eqa,eqi->eai',W,N,conv)-.5*np.einsum('eq,eqa,eqi->eai',W,adv,w)
+        if s.settings.gradDiv:
+            speed=np.linalg.norm(w,axis=-1)
+            ds=np.divide(np.sum(w*dw,axis=-1),speed,out=np.zeros_like(speed),where=speed>0)
+            gd=s.settings.gradDiv*f.h[sec,None]*ds*np.trace(grad,axis1=-2,axis2=-1)
+            part+=np.einsum('eq,eqai,eq->eai',W,G,gd)
+        np.add.at(out,ids,part)
+    for bc,_,rules in s.bc.patches:
+        if bc.wall:continue
+        for ids,shape,_,area in rules:
+            vel=shape@u[ids]
+            if bc.pressure is not None and vel@area<=0:continue
+            df=(shape@du[ids])@area
+            np.add.at(out,ids,.5*shape[:,None]*df*vel)
+    return out
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -70,6 +101,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     """
     if not isinstance(matrixFreeRestart,int) or not 1 <= matrixFreeRestart <= 16:
         raise ValueError('Matrix-free restart must be between 1 and 16')
+    if matrixFreeAnalytic and (not matrixFree or matrixFreeCentral):
+        raise ValueError('Analytic Jv requires matrix-free mode without centered differences')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -128,6 +161,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 def matvec(y):
                     direction = np.zeros(len(x))
                     direction[free] = factor.solve(y/scale)
+                    if matrixFreeAnalytic:
+                        dv=direction[:d*n].reshape(d,n).T
+                        extra=np.r_[mixedExtraJacobianAction(s,u,dv).T.ravel(),np.zeros(len(x)-d*n)]
+                        shiftedOseen=(factor.matrix@(direction[free]/factor.cols))/factor.rows
+                        return scale*(shiftedOseen+extra[free])
                     norm = np.linalg.norm(direction)
                     if not norm:
                         return np.zeros_like(y)
@@ -152,7 +190,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 y, gmresInfo = gmres(op,-scale*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
                                      callback=gmresHistory.append,callback_type='pr_norm')
                 directionDetails.update(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
-                                        gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral)
+                                        gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral,analyticJv=matrixFreeAnalytic)
                 candidate = x.copy()
                 candidate[free] += factor.solve(y/scale)
             except (RuntimeError,ValueError) as exc:
