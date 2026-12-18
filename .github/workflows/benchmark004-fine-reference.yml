@@ -36,9 +36,9 @@ jobs:
       # Same mesh, same equations; the earlier result is an initializer only.
       - uses: actions/download-artifact@v4
         with:
-          name: reference-a42-r12-realshift375local
+          name: reference-a42-r12-realshift375localk40
           github-token: ${{ github.token }}
-          run-id: '50344563736'
+          run-id: '50350286782'
           path: previous-reference
       - uses: actions/download-artifact@v4
         with:
@@ -49,7 +49,7 @@ jobs:
       - run: |
           set -euo pipefail
           b=benchmarks/meshConvergence004
-          seed=previous-reference/quadratic_t0_a42_r12_realshift375local_a42-r12_seed.npz
+          seed=previous-reference/quadratic_t0_a42_r12_realshift375localk40_a42-r12_seed.npz
           test -s "$seed"
           PYTHONPATH="$b" python - "$seed" original-reference/quadratic_t0_a42_r12_mesh_a42-r12_mesh.npz <<'PY'
           import sys
@@ -79,10 +79,10 @@ jobs:
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
           export B4_NEWTON_CONSTRAIN_FLUX=1 B4_NEWTON_PROTECT_LOCAL=1
-          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 18m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-outlet-tail-merit --newton-axial-tail-merit --newton-tail-merit --newton-krylov-merit 40 --newton-matrix-free-restart 40 --newton-mass-shift --newton-velocity-regularization 37.5 --newton-model-step --newton-signed-model-step --newton-matrix-free --newton-matrix-free-analytic --newton-iterations 1 --newton-wall-limit 660 --newton-seed-only --checkpoint --tag _realshift375localk40_a42-r12
+          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 18m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-outlet-tail-merit --newton-axial-tail-merit --newton-tail-merit --newton-krylov-merit 40 --newton-matrix-free-restart 40 --newton-mass-shift --newton-velocity-regularization 37.5 --newton-model-step --newton-signed-model-step --newton-matrix-free --newton-matrix-free-analytic --newton-iterations 2 --newton-wall-limit 660 --newton-seed-only --checkpoint --tag _realshift375localk40two_a42-r12
       # Upload even after the solver-only watchdog fires; this runs before the job cap.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-realshift375localk40
-          path: benchmarks/meshConvergence004/results/*_realshift375localk40_a42-r12*
+          name: reference-a42-r12-realshift375localk40two
+          path: benchmarks/meshConvergence004/results/*_realshift375localk40two_a42-r12*
