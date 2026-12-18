@@ -99,7 +99,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     Regularization modifies only the velocity block of the Newton direction.
     The merit, trial residuals, and returned state use the original equations.
     """
-    restartLimit=48 if matrixFreeAnalytic else 16
+    restartLimit=64 if matrixFreeAnalytic else 16
     if not isinstance(matrixFreeRestart,int) or not 1 <= matrixFreeRestart <= restartLimit:
         raise ValueError(f'Matrix-free restart must be between 1 and {restartLimit}')
     if matrixFreeAnalytic and (not matrixFree or matrixFreeCentral):
