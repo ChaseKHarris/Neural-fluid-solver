@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -112,6 +112,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Signed model step requires model-step mode')
     if meritSubspace and not (matrixFreeAnalytic and modelStep):
         raise ValueError('Merit subspace requires analytic model-step mode')
+    if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=16):
+        raise ValueError('Krylov merit needs analytic model-step mode, 2–16 vectors, and no two-axis fit')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -170,6 +172,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 del pre
                 # Left weighting is for the linear direction only; merit still uses scale.
                 innerWeight = factor.rows if matrixFreeBalanced else scale
+                savedDirections=[];savedImages=[]
                 def matvec(y):
                     direction = np.zeros(len(x))
                     direction[free] = factor.solve(y/innerWeight)
@@ -177,7 +180,13 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         dv=direction[:d*n].reshape(d,n).T
                         extra=np.r_[mixedExtraJacobianAction(s,u,dv).T.ravel(),np.zeros(len(x)-d*n)]
                         shiftedOseen=(factor.matrix@(direction[free]/factor.cols))/factor.rows
-                        return innerWeight*(shiftedOseen+extra[free])
+                        action=shiftedOseen+extra[free]
+                        if len(savedDirections)<krylovMerit:
+                            norm=np.linalg.norm(direction[free])
+                            if norm>0:
+                                savedDirections.append(direction[free]/norm)
+                                savedImages.append((action-diagonal[free]*direction[free])/norm)
+                        return innerWeight*action
                     norm = np.linalg.norm(direction)
                     if not norm:
                         return np.zeros_like(y)
@@ -218,6 +227,31 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 candidate[free] += factor.solve(y/innerWeight)
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
+                    if krylovMerit and len(savedDirections)>=2:
+                        r0=scale*res[free]
+                        images=np.column_stack(savedImages)
+                        columns=scale[:,None]*images
+                        coeff,_,rank,_=np.linalg.lstsq(columns,-r0,rcond=1e-10)
+                        directionDetails['krylovMeritVectors']=len(savedDirections)
+                        directionDetails['krylovMeritRank']=int(rank)
+                        if rank>=2 and np.all(np.isfinite(coeff)):
+                            directions=np.column_stack(savedDirections)
+                            correction=directions@coeff
+                            originalNorm=np.linalg.norm((candidate-x)[free])
+                            correctionNorm=np.linalg.norm(correction)
+                            if correctionNorm>0 and originalNorm>0:
+                                coeff*=min(1.,originalNorm/correctionNorm)
+                                one=scale*linearModel
+                                a1=float(np.clip(-(r0@one)/max(one@one,1e-300),-1.,1.))
+                                baseNorm=np.linalg.norm(r0)
+                                ratio=np.linalg.norm(r0+columns@coeff)/max(baseNorm,1e-300)
+                                singleRatio=np.linalg.norm(r0+a1*one)/max(baseNorm,1e-300)
+                                directionDetails.update(krylovMeritPredictedRatio=float(ratio),
+                                                        krylovMeritSingleRatio=float(singleRatio))
+                                if ratio<min(1.,singleRatio):
+                                    candidate[free]=x[free]+directions@coeff
+                                    linearModel=images@coeff
+                                    directionDetails['krylovMeritSelected']=True
                     if meritSubspace:
                         # Reuse the same factor for a second direction, the
                         # first preconditioned residual. Fit the original,
