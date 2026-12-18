@@ -74,12 +74,15 @@ class RotationalOrbitReducer:
     supportsInexact=True
     projectionRows=16384
     spillFullMomentum=False
+    directFilePack=False
     dormantQuadrature=()
 
-    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384,spillFullMomentum=False):
+    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384,spillFullMomentum=False,directFilePack=False):
         if type(projectionRows) is not int or projectionRows<1:raise ValueError('Invalid momentum projection row chunk')
         self.projectionRows=projectionRows
         self.spillFullMomentum=bool(spillFullMomentum)
+        self.directFilePack=bool(directFilePack)
+        if self.directFilePack and (not self.spillFullMomentum or sector):raise ValueError('Direct file packing requires full orbit spill mode')
         self.points=np.asarray(points);self.n=len(points);self.tol=relativeTolerance;self.sector=sector
         if sectors<2:raise ValueError('At least two rotational sectors')
         r=np.linalg.norm(points[:,:2],axis=1);theta=np.arctan2(points[:,1],points[:,0]);period=2*np.pi/sectors
@@ -117,7 +120,9 @@ class RotationalOrbitReducer:
         spilled=0
         if streaming and self.spillFullMomentum:
             print('ORBIT_PHASE: moving original CSR to disk before projection',flush=True)
-            spilled=spillCSRBacking(A)
+            arrays=(A.data,A.indices,A.indptr)
+            spilled=sum(a.nbytes for a in arrays) if all(isinstance(a,np.memmap) for a in arrays) else spillCSRBacking(A)
+            del arrays
         if streaming:
             reduced,R,active=streamedMomentumProjection(A,Q,free,rows=self.projectionRows)
             rr=R.T@fullRhs
