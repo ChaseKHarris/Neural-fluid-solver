@@ -58,6 +58,11 @@ def test_streamed_momentum_projection_matches_explicit_fixed_rows():
     r=RotationalOrbitReducer.__new__(RotationalOrbitReducer)
     r.sector=False;r.tol=1e-9;r.reducedSolver=None;r.statistics={};r.momentum=Q
     expected=R@np.array([.8,-.21]);expected[fixed]=values
-    out=r.solve(A,A@expected,fixed,values,1e-9,field='momentum')
-    np.testing.assert_allclose(out,expected,atol=1e-12,rtol=0)
-    assert r.statistics['momentum']['streamedMomentum']
+    for chunk in (None,2):
+        r.statistics.clear()
+        if chunk is not None:r.projectionRows=chunk
+        out=r.solve(A,A@expected,fixed,values,1e-9,field='momentum')
+        np.testing.assert_allclose(out,expected,atol=1e-12,rtol=0)
+        stats=r.statistics['momentum']
+        assert stats['streamedMomentum']
+        assert stats['projectionRows']==(16384 if chunk is None else chunk)
