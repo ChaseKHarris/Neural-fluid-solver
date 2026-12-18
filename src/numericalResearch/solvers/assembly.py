@@ -122,12 +122,28 @@ class CSRAssembly(SparseAssembly):
         self.setupSeconds=perf_counter()-t
 
     def _gather(self,values,plan):
-        return plan.sum(values)
+        if not getattr(self,'momentumScratchBounded',False) or plan is not self.matrixPlan:
+            return plan.sum(values)
+        # Same element contribution order and reduceat groups; gather only
+        # a bounded group of complete sparse entries at a time.
+        out=np.empty(len(plan.keys),dtype=values.dtype)
+        for first in range(0,len(out),131072):
+            end=min(first+131072,len(out))
+            startIndex=int(plan.offsets[first]); endIndex=int(plan.offsets[end])
+            order=plan.order[startIndex:endIndex]
+            out[first:end]=np.add.reduceat(values[order],plan.offsets[first:end]-startIndex)
+        return out
 
     def matrix(self,v):
         self._checkMatrix(v)
         data=self._gather(v.ravel(),self.matrixPlan)
         # Own index arrays: callers may change sparsity in place.
+        if getattr(self,'momentumScratchBounded',False):
+            # The momentum builder does not mutate block sparsity and packs
+            # independent final index storage. Guard the shared scratch views.
+            ii,pp=self.indices.view(),self.indptr.view()
+            ii.flags.writeable=False;pp.flags.writeable=False
+            return csr_matrix((data,ii,pp),shape=(self.n,self.n),copy=False)
         return csr_matrix((data,self.indices.copy(),self.indptr.copy()),shape=(self.n,self.n))
 
     def vector(self,v):
