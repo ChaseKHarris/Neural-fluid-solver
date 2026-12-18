@@ -8,6 +8,7 @@ permissions:
 env:
   OPENBLAS_NUM_THREADS: '1'
   OMP_NUM_THREADS: '1'
+  MALLOC_ARENA_MAX: '2'
 jobs:
   full_volume:
     runs-on: ubuntu-latest
@@ -25,9 +26,10 @@ jobs:
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
           mkdir -p "$b/results"
           free -h
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 9 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular9-mid8 >"$b/results/angular9-mid8-run.log" 2>&1 &
+          echo 'NT10_PREFLIGHT: original full volume, 4096-row projection, 640 MiB reserve'
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 10 --orbit-projection-rows 4096 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular10-mid8 >"$b/results/angular10-mid8-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular9-mid8-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular10-mid8-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -66,12 +68,12 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular9-mid8-memory.log"
-          tail -70 "$b/results/angular9-mid8-run.log"
+          cat "$b/results/angular10-mid8-memory.log"
+          tail -70 "$b/results/angular10-mid8-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular9-mid8
+          python "$b/compareFullPilot.py" "$ref" angular10-mid8
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular9-mid8-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular9-mid8*
+          name: angular10-mid8-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular10-mid8*
