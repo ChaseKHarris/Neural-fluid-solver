@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -110,6 +110,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Model step requires the analytic matrix-free action')
     if signedModelStep and not modelStep:
         raise ValueError('Signed model step requires model-step mode')
+    if meritSubspace and not (matrixFreeAnalytic and modelStep):
+        raise ValueError('Merit subspace requires analytic model-step mode')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -216,6 +218,28 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 candidate[free] += factor.solve(y/innerWeight)
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
+                    if meritSubspace:
+                        # Reuse the same factor for a second direction, the
+                        # first preconditioned residual. Fit the original,
+                        # unshifted linearized residual in their span.
+                        y0=-innerWeight*res[free]
+                        d0=factor.solve(y0/innerWeight)
+                        j0=matvec(y0)/innerWeight-diagonal[free]*d0
+                        columns=scale[:,None]*np.column_stack((linearModel,j0))
+                        r0=scale*res[free]
+                        coeff,_,rank,_=np.linalg.lstsq(columns,-r0,rcond=1e-10)
+                        directionDetails['subspaceRank']=int(rank)
+                        if rank==2 and np.all(np.isfinite(coeff)):
+                            coeff/=max(1.,np.max(np.abs(coeff)))
+                            improvement=np.linalg.norm(r0+columns@coeff)/max(np.linalg.norm(r0),1e-300)
+                            directionDetails['subspacePredictedResidualRatio']=float(improvement)
+                            one=columns[:,0]
+                            oneFraction=float(np.clip(-(r0@one)/max(one@one,1e-300),-1.,1.))
+                            oneRatio=np.linalg.norm(r0+oneFraction*one)/max(np.linalg.norm(r0),1e-300)
+                            if improvement<min(1.,oneRatio):
+                                candidate[free]=x[free]+coeff[0]*(candidate-x)[free]+coeff[1]*d0
+                                linearModel=coeff[0]*linearModel+coeff[1]*j0
+                                directionDetails['subspaceCoefficients']=[float(c) for c in coeff]
             except (RuntimeError,ValueError) as exc:
                 history.append(dict(iteration=k+1,merit=err,error=str(exc)))
                 break
