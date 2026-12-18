@@ -54,8 +54,10 @@ jobs:
           print('Bitwise full rows for steady and nonzero rate; scalar sparsity bytes:',s.fe.assembly.indices.nbytes+s.fe.assembly.indptr.nbytes,'cells:',m.cellCount)
           PY
           free -h
-          echo 'NT12_SHARED_SPARSE_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 12 --orbit-projection-rows 4096 --memory-bounded-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular12-mid8 >"$b/results/angular12-mid8-run.log" 2>&1 &
+          export TMPDIR="$RUNNER_TEMP"
+          df -h "$TMPDIR"
+          echo 'NT12_DISK_CSR_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 12 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular12-mid8 >"$b/results/angular12-mid8-run.log" 2>&1 &
           pid=$!
           python - "$pid" "$b/results/angular12-mid8-memory.log" <<'PY' &
           import os,re,signal,sys,time
