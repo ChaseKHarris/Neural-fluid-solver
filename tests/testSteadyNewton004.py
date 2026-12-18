@@ -45,7 +45,7 @@ def test_quadratic_steady_newton_derivative():
         u=rng.normal(size=(m.nodeCount,3))*.02;u[:,2]+=.1;p=rng.normal(size=m.nodeCount)*.01
         check(s,u,p)
 
-@pytest.mark.parametrize('matrix_free',[False,True,'analytic'])
+@pytest.mark.parametrize('matrix_free',[False,True,'analytic','balanced'])
 def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free):
     if matrix_free: pytest.importorskip('pypardiso')
     from testQuadraticSweep import bareSection
@@ -61,9 +61,13 @@ def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free):
     s=IncompressibleSolver(mesh,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,quadraticMixedPressure=True),
         execution=ExecutionSettings("csr"))
     x=s.initial(pressure=lambda p,t:20.*(p[:,2]-.002))
-    out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=2000.,velocityMassShift=True,matrixFree=bool(matrix_free),matrixFreeAnalytic=matrix_free=='analytic')
+    out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=2000.,velocityMassShift=True,matrixFree=bool(matrix_free),matrixFreeAnalytic=matrix_free in ('analytic','balanced'),matrixFreeBalanced=matrix_free=='balanced')
     assert diag['newtonRegularizationKind']=='mass'
     assert diag['newtonHistory'][0]['accepted'],diag
+    if matrix_free=='balanced':
+        h=diag['newtonHistory'][0]
+        assert h['balancedInner'] and np.isfinite(h['originalScaledRelativeLinearResidual'])
+        assert h['momentumLinearResidualNorm']>=0 and h['continuityLinearResidualNorm']>=0
     assert diag['newtonScaledResidual'] < diag['newtonHistory'][0]['merit']
     fixed,values=s.bc.fixed('velocity',0.)
     np.testing.assert_array_equal(out.velocity[fixed],values)
