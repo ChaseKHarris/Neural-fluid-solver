@@ -155,6 +155,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
+    probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
     conservation=s.settings.conservation
     def fluxMeasure(v):return s.massFlux.measure(unpack(v)[0],conservation)
     originalContinuity=continuityAudit(res,unpack(x)[0]) if outletTailMerit else None
@@ -177,6 +178,45 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
         directionDetails = {}
         linearModel = None
+        if probePicard:
+            from .pardisoSymbolic import PardisoSymbolic
+            factor=PardisoSymbolic()
+            pre=A[free][:,free].tocsr()
+            A=None
+            try:
+                factor.factor(pre,4)
+                del pre
+                delta=np.zeros_like(x)
+                delta[free]=factor.solve(-res[free])
+                defect=factor.matrix@(delta[free]/factor.cols)+factor.rows*res[free]
+                solveResidual=float(np.linalg.norm(defect/factor.rows)/max(np.linalg.norm(res[free]),1e-300))
+            finally:
+                factor.close()
+            lineSearch=[]
+            best=None
+            initialLocal=float(np.linalg.norm(res[d*n:]))
+            for fraction in (1.,.5,.25,.125,.0625):
+                trial=x+fraction*delta
+                trial[fixed]=values
+                Bt,bt,ft,vt,rt=assemble(trial)
+                del Bt
+                measured=merit(rt)
+                mass=fluxMeasure(trial)
+                rawLocal=float(np.linalg.norm(rt[d*n:]))
+                lineSearch.append(dict(fraction=fraction,actualMerit=measured,strictMassGate=mass,rawLocalContinuityNorm=rawLocal))
+                if (solveResidual<=s.settings.linearTolerance and mass['passed']
+                    and rawLocal<=initialLocal and measured<err*(1.-1e-4*fraction)
+                    and (best is None or measured<best[0])):
+                    best=(measured,fraction,trial,rt)
+            accepted=best is not None
+            if accepted:
+                measured,fraction,x,res=best
+                uc,pc=unpack(x)
+                if checkpoint:checkpoint(dict(velocity=uc,pressure=pc*s.liquid.density),k+1,measured)
+            history.append(dict(iteration=k+1,merit=err,accepted=accepted,
+                strictPicardDefectResidual=solveResidual,lineSearch=lineSearch,
+                step=best[1] if accepted else None,trialMerit=best[0] if accepted else None))
+            break
         if matrixFree:
             from scipy.sparse.linalg import LinearOperator, gmres
             from .pardisoSymbolic import PardisoSymbolic
