@@ -35,6 +35,7 @@ def streamedMomentumProjection(A,Q,free,rows=16384):
 
 class RotationalOrbitReducer:
     supportsInexact=True
+    projectionRows=16384
 
     def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384):
         if type(projectionRows) is not int or projectionRows<1:raise ValueError('Invalid momentum projection row chunk')
