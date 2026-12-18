@@ -22,13 +22,14 @@ def meridionalTau(xyz, velocity, dr, dz, diffusivity, weights):
     return result
 
 
-def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
+def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tauScale=1.):
     """Solve temperature excess with physical diffusion, optional existing SUPG.
 
     Requires a uniform prescribed inlet temperature. Velocity is a supplied
     full nodal field (either verified steady flow or a labelled diagnostic).
     Returns absolute temperature and true free-row residual.
     """
+    if not np.isfinite(tauScale) or tauScale <= 0:raise ValueError('Invalid streamline scale')
     if scheme not in ('galerkin','supg','conservative-galerkin','conservative-supg','conservative-supg-rz'):raise ValueError('Unknown steady scalar scheme')
     f=solver.fe;i,v=solver.bc.fixed('temperature',0.)
     if not len(i) or not np.allclose(v,v[0]):raise ValueError('Uniform prescribed temperature required')
@@ -82,6 +83,7 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
             else:
                 tau=getattr(f,'metricTau',f.tau)(f.at(velocity),diff,0.,solver.settings.stabilization)
             active=f.W>0
+            if tauScale != 1.:tau *= tauScale
             activeTau=tau[active]
             if not len(activeTau) or not np.all(np.isfinite(activeTau) & (activeTau>0)):
                 raise ValueError('Invalid active SUPG stabilization')
