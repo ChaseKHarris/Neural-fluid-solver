@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -108,6 +108,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Balanced inner solve requires the analytic action')
     if modelStep and not matrixFreeAnalytic:
         raise ValueError('Model step requires the analytic matrix-free action')
+    if signedModelStep and not modelStep:
+        raise ValueError('Signed model step requires model-step mode')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -239,8 +241,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             q=scale*linearModel
             denominator=float(q@q)
             optimum=-float((scale*res[free])@q)/denominator if denominator>0 else 0.
-            if np.isfinite(optimum) and optimum>0:
-                step=min(1.,optimum)
+            if np.isfinite(optimum) and (optimum>0 or (signedModelStep and optimum<0)):
+                step=float(np.clip(optimum,-1.,1.))
             directionDetails['modelOptimumFraction']=float(optimum) if np.isfinite(optimum) else None
             directionDetails['initialTrialFraction']=step
         for _ in range(12):
@@ -249,7 +251,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
             lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
                                    predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None))
-            if np.isfinite(e) and e<err*(1-1e-4*step):
+            if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
                 x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
             del B
             step*=.5
@@ -259,9 +261,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         if matrixFree and not accepted:
             break
         if velocityRegularization:
-            if accepted and step >= .5:
+            if accepted and abs(step) >= .5:
                 velocityRegularization = max(referenceRegularization * 1e-6, velocityRegularization * .5)
-            elif not accepted or step < .125:
+            elif not accepted or abs(step) < .125:
                 velocityRegularization = min(referenceRegularization * 1e4, velocityRegularization * 4.)
         elif not accepted:
             break
