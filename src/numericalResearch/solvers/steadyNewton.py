@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -106,6 +106,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Analytic Jv requires matrix-free mode without centered differences')
     if matrixFreeBalanced and not matrixFreeAnalytic:
         raise ValueError('Balanced inner solve requires the analytic action')
+    if modelStep and not matrixFreeAnalytic:
+        raise ValueError('Model step requires the analytic matrix-free action')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -233,6 +235,14 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 break
             del J
         step=1.;accepted=False;lineSearch=[]
+        if modelStep and linearModel is not None:
+            q=scale*linearModel
+            denominator=float(q@q)
+            optimum=-float((scale*res[free])@q)/denominator if denominator>0 else 0.
+            if np.isfinite(optimum) and optimum>0:
+                step=min(1.,optimum)
+            directionDetails['modelOptimumFraction']=float(optimum) if np.isfinite(optimum) else None
+            directionDetails['initialTrialFraction']=step
         for _ in range(12):
             v=x+step*(candidate-x);v[fixed]=values
             B,g,fi,va,r=assemble(v);e=merit(r)
