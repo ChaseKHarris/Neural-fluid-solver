@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -116,6 +116,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Krylov merit needs analytic model-step mode, 2–24 vectors, and no two-axis fit')
     if probeMerit and not matrixFreeAnalytic:
         raise ValueError('Measured merit sweep requires analytic matrix-free action')
+    if tailMerit and not krylovMerit:
+        raise ValueError('Tail residual enrichment needs a Krylov merit projection')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -175,7 +177,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 # Left weighting is for the linear direction only; merit still uses scale.
                 innerWeight = factor.rows if matrixFreeBalanced else scale
                 savedDirections=[];savedImages=[]
-                def matvec(y):
+                def matvec(y,saveTail=False):
                     direction = np.zeros(len(x))
                     direction[free] = factor.solve(y/innerWeight)
                     if matrixFreeAnalytic:
@@ -183,7 +185,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         extra=np.r_[mixedExtraJacobianAction(s,u,dv).T.ravel(),np.zeros(len(x)-d*n)]
                         shiftedOseen=(factor.matrix@(direction[free]/factor.cols))/factor.rows
                         action=shiftedOseen+extra[free]
-                        if len(savedDirections)<krylovMerit:
+                        if saveTail or len(savedDirections)<krylovMerit:
                             norm=np.linalg.norm(direction[free])
                             if norm>0:
                                 savedDirections.append(direction[free]/norm)
@@ -232,6 +234,30 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 candidate[free] += factor.solve(y/innerWeight)
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
+                    if tailMerit:
+                        rr=res[free]
+                        originalRows=np.flatnonzero(free)
+                        xyz=np.asarray(f.mesh.points)
+                        z=np.r_[np.tile(xyz[:,2],d),xyz[f.pressureCornerIds,2]][free]
+                        zz=(z-z.min())/max(z.max()-z.min(),1e-30)
+                        section=np.minimum((zz*8).astype(int),7)
+                        directionDetails['weightedResidualEnergyByAxialOctant']={}
+                        directionDetails['weightedResidualTailEnergyShare']={}
+                        for name,mask in [('momentum',originalRows<d*n),('continuity',originalRows>=d*n)]:
+                            ids=np.flatnonzero(mask)
+                            if not ids.size:continue
+                            power=(scale[ids]*rr[ids])**2
+                            energy=float(power.sum())
+                            directionDetails['weightedResidualEnergyByAxialOctant'][name]=np.bincount(
+                                section[ids],weights=power,minlength=8).tolist()
+                            if energy<=0.:continue
+                            nTail=max(1,(ids.size+19)//20)
+                            local=np.argpartition(power,-nTail)[-nTail:]
+                            directionDetails['weightedResidualTailEnergyShare'][name]=float(power[local].sum()/energy)
+                            forcing=np.zeros_like(rr)
+                            forcing[ids[local]]=-innerWeight[ids[local]]*rr[ids[local]]
+                            if np.any(forcing):
+                                matvec(forcing,saveTail=True)
                     if krylovMerit and len(savedDirections)>=2:
                         r0=scale*res[free]
                         images=np.column_stack(savedImages)
