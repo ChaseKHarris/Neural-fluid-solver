@@ -14,7 +14,7 @@ def partition(ends,counts,stretch=2.5):
         chunks.append((a+(b-a)*f)[:-1])
     return np.r_[np.concatenate(chunks),ends[-1]]
 
-def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216):
+def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None):
     """Exact radial/shoulder partitions; optional downstream near-step grading.
     
     Partition each geometric gap independently. Tanh grading creates paired
@@ -35,6 +35,22 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         interior=r[nr+2:-2]
         t=(interior-lo)/(hi-lo)
         interior-=outerRadialBias*(hi-lo)*np.sin(np.pi*t)/np.pi
+    if coldPocketRadius is not None:
+        # Split both radial intervals that meet at the measured cold-pocket
+        # radius. Remove two nonadjacent far-side nodes to keep cost fixed.
+        j=int(np.argmin(abs(r-coldPocketRadius)))
+        if not nr+3<=j<len(r)-5 or abs(r[j]-coldPocketRadius)>3e-9:
+            raise ValueError('Cold-pocket radius must identify a protected interior mesh edge')
+        donor=np.flatnonzero((r>=max(c+.0016,r[j+1]))&(np.arange(len(r))<len(r)-4))
+        donor=donor[donor>j+1]
+        eligible=donor[np.argsort(r[donor+1]-r[donor-1],kind='stable')]
+        selected=[]
+        for k in eligible:
+            if all(abs(k-h)>1 for h in selected):selected.append(k)
+            if len(selected)==2:break
+        if len(selected)!=2:raise ValueError('Need two far-side radial donor nodes')
+        splits=[.5*(r[j-1]+r[j]),.5*(r[j]+r[j+1])]
+        r=np.sort(np.r_[np.delete(r,selected),splits])
     if type(collarAxialExtra) is not int or collarAxialExtra < 0:
         raise ValueError('Nonnegative integer collar axial extra required')
     if type(collarFromInlet) is not int or not 0<=collarFromInlet<=nz-2:
@@ -109,11 +125,11 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         r=cornerRefine(r,[c]);z=cornerRefine(z,[z0,z1])
     return r,z
 
-def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,sector=False):
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,sector=False):
     """nr per radial partition, nz per upstream/downstream; half nz on collar.
     Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
     """
-    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow)
+    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow,coldPocketRadius=coldPocketRadius)
     s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
     if mixed:
         # Split a central radial band into conforming T6 pairs; use the Q8
