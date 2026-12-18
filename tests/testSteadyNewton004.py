@@ -16,6 +16,14 @@ def check(s,u,p):
     direction=rng.normal(size=len(x));direction[ids]=0.
     u=x[:d*n].reshape(d,n).T;p=P@x[d*n:] if mixed else x[d*n:]
     J=A+extraJacobian(s,u,p,np.zeros_like(u))
+    if mixed:
+        from numericalResearch.solvers.steadyNewton import mixedExtraJacobianAction
+        dv=rng.normal(size=len(x)); v=dv[:d*n].reshape(d,n).T
+        uprobe=rng.normal(size=u.shape)*.13
+        q=mixedExtraJacobianAction(s,uprobe,v,chunk=1).T.ravel()
+        truth=(extraJacobian(s,uprobe,p,np.zeros_like(u))@dv)[:d*n]
+        assert np.linalg.norm(truth)>0
+        assert np.linalg.norm(q-truth)<1e-11*np.linalg.norm(truth)
     h=1e-6
     Ap,bp,*_=assemble(x+h*direction);Am,bm,*_=assemble(x-h*direction)
     fd=(Ap@(x+h*direction)-bp-Am@(x-h*direction)+bm)/(2*h)
@@ -37,7 +45,7 @@ def test_quadratic_steady_newton_derivative():
         u=rng.normal(size=(m.nodeCount,3))*.02;u[:,2]+=.1;p=rng.normal(size=m.nodeCount)*.01
         check(s,u,p)
 
-@pytest.mark.parametrize('matrix_free',[False,True])
+@pytest.mark.parametrize('matrix_free',[False,True,'analytic'])
 def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free):
     if matrix_free: pytest.importorskip('pypardiso')
     from testQuadraticSweep import bareSection
@@ -53,7 +61,7 @@ def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free):
     s=IncompressibleSolver(mesh,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,quadraticMixedPressure=True),
         execution=ExecutionSettings("csr"))
     x=s.initial(pressure=lambda p,t:20.*(p[:,2]-.002))
-    out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=2000.,velocityMassShift=True,matrixFree=matrix_free)
+    out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=2000.,velocityMassShift=True,matrixFree=bool(matrix_free),matrixFreeAnalytic=matrix_free=='analytic')
     assert diag['newtonRegularizationKind']=='mass'
     assert diag['newtonHistory'][0]['accepted'],diag
     assert diag['newtonScaledResidual'] < diag['newtonHistory'][0]['merit']
