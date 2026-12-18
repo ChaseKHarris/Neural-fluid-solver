@@ -1,4 +1,4 @@
-name: Benchmark 003 active-quadrature meridional SUPG audit
+name: Benchmark 003 independent 2D lifted-flow thermal diagnostic
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -49,32 +49,23 @@ jobs:
           common=(--dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$fluid" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --thermal-replay)
           /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --thermal-scheme conservative-supg --tag _scalar-default
           python "$b/compareFullPilot.py" "$ref" scalar-default
-          rc=0
-          for pair in 'conservative-supg-rz scalar-rz' 'conservative-galerkin scalar-galerkin'; do
-              read -r scheme tag <<< "$pair"
-              if /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --thermal-scheme "$scheme" --tag "_$tag"; then
-                  python "$b/compareFullPilot.py" "$ref" "$tag" || rc=1
-              else
-                  rc=1
-              fi
-          done
+          /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --thermal-scheme conservative-supg --tag _scalar-lift --lifted-flow "$ref"
+          python "$b/compareFullPilot.py" "$ref" scalar-lift
           python - "$b/results" <<'PY'
-          import json, sys
           from pathlib import Path
-          path=Path(sys.argv[1])
-          for tag in ('scalar-default','scalar-rz','scalar-galerkin'):
-              row=json.loads(next(path.glob('*_'+tag+'.json')).read_text())
-              if row.get('status')!='solved':
-                  print('SIGNED_ENERGY_AUDIT_FAILED',tag,row.get('error','missing solver result'),flush=True)
-                  continue
-              assert row['conservativeTransport'], tag
-              if tag!='scalar-galerkin':
-                  assert 0 < row['tauMin_s'] <= row['tauMax_s'], tag
-              print('SIGNED_ENERGY_AUDIT',tag,{k:row[k] for k in ('sourceLoad_W','signedBoundaryEnergyImbalance_W','signedDiscreteEnergyImbalance_W','reactionVsBoundaryConduction_W','freeRowResidualSum_W') if k in row},flush=True)
+          import json, sys
+          root=Path(sys.argv[1])
+          for tag in ('scalar-default','scalar-lift'):
+              p=next(root.glob('*_'+tag+'.json'))
+              row=json.loads(p.read_text())
+              assert row['diagnosticOnly'] and row['liftedFlow']==(tag=='scalar-lift')
+              assert row['hydraulicConverged']==(tag=='scalar-default')
+              comparison=json.loads(p.with_stem(p.stem+'_comparison').read_text())
+              fields=('flowSource','divergenceRms_per_s','meanSignedDivergence_per_s','massError','outletBackflowFraction','energyError','gradientRelativeL2','minimumRise_K','relativeResidual','maxLiftBoundaryProjection_m_s')
+              print('LIFT_FLOW_AUDIT',tag,{k:row[k] for k in fields if k in row},comparison,flush=True)
           PY
-          exit "$rc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frozen-flow-active-quadrature-audit
+          name: frozen-and-lifted-flow-audit
           path: benchmarks/003_stepped_annulus/steadyVerification/results/*_scalar-*
