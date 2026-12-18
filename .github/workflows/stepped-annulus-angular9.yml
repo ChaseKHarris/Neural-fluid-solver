@@ -26,7 +26,7 @@ jobs:
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
           mkdir -p "$b/results"
           free -h
-          echo 'NT10_PREFLIGHT: original full volume, 4096-row projection, 640 MiB reserve'
+          echo 'NT10_RETEST_PREFLIGHT: original full volume, 4096-row projection, 640 MiB reserve'
           python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 10 --orbit-projection-rows 4096 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --tag _angular10-mid8 >"$b/results/angular10-mid8-run.log" 2>&1 &
           pid=$!
           python - "$pid" "$b/results/angular10-mid8-memory.log" <<'PY' &
