@@ -62,7 +62,7 @@ def extraJacobian(s,u,p,force,time=0.):
     return bmat(blocks,format='csr')
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -131,17 +131,28 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     norm = np.linalg.norm(direction)
                     if not norm:
                         return np.zeros_like(y)
-                    h = np.sqrt(np.finfo(float).eps)*max(1.,np.linalg.norm(x))/norm
-                    trial = x+h*direction
-                    delta = assemble(trial)[-1]
-                    return scale*((delta-res)/h+diagonal*direction)[free]
+                    eps = np.finfo(float).eps
+                    h = (np.cbrt(eps) if matrixFreeCentral else np.sqrt(eps))*max(1.,np.linalg.norm(x))/norm
+                    plus = assemble(x+h*direction)[-1]
+                    if matrixFreeCentral:
+                        minus = assemble(x-h*direction)[-1]
+                        derivative = (plus-minus)/(2*h)
+                        if 'fdAsymmetry' not in directionDetails:
+                            scaled = scale*derivative[free]
+                            directionDetails['fdAsymmetry'] = float(np.linalg.norm(
+                                scale*((plus+minus-2*res)/(2*h))[free])/max(np.linalg.norm(scaled),1e-300))
+                            directionDetails['fdStep'] = float(h)
+                    else:
+                        derivative = (plus-res)/h
+                    return scale*(derivative+diagonal*direction)[free]
+
                 nr = int(free.sum())
                 op = LinearOperator((nr,nr),matvec=matvec,dtype=float)
                 gmresHistory=[]
                 y, gmresInfo = gmres(op,-scale*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
                                      callback=gmresHistory.append,callback_type='pr_norm')
-                directionDetails=dict(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
-                                      gmresRelativeResiduals=[float(v) for v in gmresHistory])
+                directionDetails.update(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
+                                        gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral)
                 candidate = x.copy()
                 candidate[free] += factor.solve(y/scale)
             except (RuntimeError,ValueError) as exc:
