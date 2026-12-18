@@ -78,10 +78,10 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
-          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 18m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-matrix-free --newton-matrix-free-analytic --newton-matrix-free-balanced --newton-matrix-free-restart 12 --newton-iterations 1 --newton-wall-limit 660 --newton-seed-only --newton-mass-shift --newton-velocity-regularization 9.375 --checkpoint --tag _analyticbal12_a42-r12
+          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 18m python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-matrix-free --newton-matrix-free-analytic --newton-matrix-free-restart 40 --newton-iterations 1 --newton-wall-limit 660 --newton-seed-only --newton-mass-shift --newton-velocity-regularization 9.375 --checkpoint --tag _analytick40_a42-r12
       # Upload even after the solver-only watchdog fires; this runs before the job cap.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-analyticbal12
-          path: benchmarks/meshConvergence004/results/*_analyticbal12_a42-r12*
+          name: reference-a42-r12-analytick40
+          path: benchmarks/meshConvergence004/results/*_analytick40_a42-r12*
