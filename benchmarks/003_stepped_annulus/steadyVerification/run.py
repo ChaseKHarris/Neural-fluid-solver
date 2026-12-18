@@ -27,6 +27,7 @@ def velocity(r):
 def shear(r):return gamma/4*(-2*r+(b*b-a*a)/(r*np.log(b/a)))
 def metrics(rules,u,p,T):
     area={};flux={};enth={};pressure={};wall=0.;power=0.;cond=0.;condIn=0.;condOut=0.;err=0.;wg=0.;wallPeak=-np.inf;outletBackflow=0.;outletForward=0.;cornerErr=0.;cornerArea=0.;outerErr=0.;outerArea=0.
+    cornerEdges=np.array([0.,1e-6,1e-5,2.5e-5,1e-4]);cornerTerms=np.zeros((2,4));cornerAreas=np.zeros((2,4))
     for ids,pi,N,G,P,x,A,tag in rules:
         da=np.linalg.norm(A);v=(N@u[ids])@A;t=N@T[ids];g=(T[ids]@G)@A/da
         area[tag]=area.get(tag,0)+da;flux[tag]=flux.get(tag,0)+v;enth[tag]=enth.get(tag,0)+v*t;pressure[tag]=pressure.get(tag,0)+da*(P@p[pi])
@@ -38,13 +39,19 @@ def metrics(rules,u,p,T):
         if tag in ('heated','pin','stepWall','stepShoulders'):
             wall+=t*da;power+=q*da;err+=(g-q/k)**2*da;wg+=da
             radius=x[0] if len(x)==2 else np.linalg.norm(x[:2])
-            distance=min(np.hypot(radius-c,x[-1]-z0),np.hypot(radius-c,x[-1]-z1))
+            distances=(np.hypot(radius-c,x[-1]-z0),np.hypot(radius-c,x[-1]-z1))
+            nearest=0 if distances[0]<=distances[1] else 1
+            distance=distances[nearest]
+            j=np.searchsorted(cornerEdges,distance,side='right')-1
+            if 0<=j<4:
+                cornerTerms[nearest,j]+=(g-q/k)**2*da
+                cornerAreas[nearest,j]+=da
             if distance<.0001:cornerErr+=(g-q/k)**2*da;cornerArea+=da
             else:outerErr+=(g-q/k)**2*da;outerArea+=da
             wallPeak=max(wallPeak,float(np.max(T[ids[abs(N)>1e-12]])))
     adv=rho*cp*(enth['inlet']+enth['outlet'])
     return dict(pressureDrop_Pa=pressure['inlet']/area['inlet']-pressure['outlet']/area['outlet'],peakWallRise_K=wallPeak,wallMeanRise_K=wall/wg,bulkRise_K=enth['outlet']/flux['outlet']-enth['inlet']/flux['inlet'],
-                gradientRelativeL2=np.sqrt(err/wg)/(q/k),gradientAwayFromCornerL2=np.sqrt(outerErr/outerArea)/(q/k),cornerGradientErrorFraction=cornerErr/max(err,1e-30),cornerAreaFraction=cornerArea/wg,energyError=abs(adv+cond-power)/power,massError=abs(flux['inlet']+flux['outlet'])/abs(flux['inlet']),
+                gradientRelativeL2=np.sqrt(err/wg)/(q/k),gradientAwayFromCornerL2=np.sqrt(outerErr/outerArea)/(q/k),cornerGradientErrorFraction=cornerErr/max(err,1e-30),cornerAreaFraction=cornerArea/wg,cornerGradientBands=[dict(shoulder=corner,low_um=float(cornerEdges[j]*1e6),high_um=float(cornerEdges[j+1]*1e6),squaredErrorFraction=float(cornerTerms[i,j]/max(err,1e-30)),areaFraction=float(cornerAreas[i,j]/wg)) for i,corner in enumerate(('upstream','downstream')) for j in range(4)],energyError=abs(adv+cond-power)/power,massError=abs(flux['inlet']+flux['outlet'])/abs(flux['inlet']),
                 minimumRise_K=T.min(),outletBackflowFraction=outletBackflow/max(outletForward,1e-30),heatInput_W=power,advectiveHeat_W=adv,conductiveEndHeat_W=cond,conductiveInletHeat_W=condIn,conductiveOutletHeat_W=condOut,signedBoundaryEnergyImbalance_W=adv+cond-power,flow_m3s=-flux['inlet'],heatedArea_m2=wg)
 def run(args):
     global L
