@@ -224,9 +224,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             pre = A[free][:,free].tocsr()
             A = None
             diagonal = np.zeros(len(x))
-            if velocityRegularization and not constrainFlux:
+            if velocityRegularization:
                 diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(baseDiagonal))
                 pre.setdiag(pre.diagonal()+diagonal[free])
+            directionDetails['directionShiftMaxDiagonal']=float(np.max(np.abs(diagonal[free])))
+            directionDetails['directionShiftNonzeroRows']=int(np.count_nonzero(diagonal[free]))
             factor = PardisoSymbolic()
             try:
                 factor.factor(pre,4)
