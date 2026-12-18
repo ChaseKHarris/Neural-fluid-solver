@@ -2,6 +2,26 @@
 import numpy as np
 from scipy.sparse.linalg import spsolve
 
+def meridionalTau(xyz, velocity, dr, dz, diffusivity, weights):
+    """Evaluate axisymmetric length scales only at physical quadrature points."""
+    active = weights > 0
+    xr = xyz[active, :2]
+    uv = velocity[active]
+    radius = np.linalg.norm(xr, axis=-1)
+    if np.any(radius<=0) or not np.isfinite(radius).all():
+        raise ValueError("Invalid active radius for meridional SUPG")
+    ur = np.sum(xr*uv[:, :2], axis=-1)/radius
+    dR=np.broadcast_to(dr[:,None],weights.shape)[active]
+    dZ=np.broadcast_to(dz[:,None],weights.shape)[active]
+    alpha=np.broadcast_to(diffusivity,weights.shape)[active]
+    denom=(ur/dR)**2+(uv[:,2]/dZ)**2+9*alpha**2*(dR**-4+dZ**-4)
+    result=np.zeros_like(weights)
+    result[active]=.5/np.sqrt(denom)
+    if not np.all(np.isfinite(result[active]) & (result[active]>0)):
+        raise ValueError("Invalid active meridional SUPG stabilization")
+    return result
+
+
 def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
     """Solve temperature excess with physical diffusion, optional existing SUPG.
 
@@ -46,8 +66,6 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
                 # the independent 2D diagnostic without changing the 3D PDE.
                 xyz=f.at(solver.fe.mesh.points)
                 uv=f.at(velocity)
-                r=np.linalg.norm(xyz[...,:2],axis=-1)
-                ur=np.sum(xyz[...,:2]*uv[...,:2],axis=-1)/r
                 dr=np.empty(f.W.shape[0]); dz=np.empty_like(dr)
                 # Use only valid cell node IDs, accounting for padded mixed cells.
                 for lo in range(0,len(dr),2048):
@@ -60,11 +78,21 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
                     dz[lo:hi]=.5*(np.max(np.where(valid,x[...,2],-np.inf),axis=1)-np.min(np.where(valid,x[...,2],np.inf),axis=1))
                 if np.any(dr<=0) or np.any(dz<=0):
                     raise ValueError('Invalid meridional element dimensions')
-                dr,dz=dr[:,None],dz[:,None]
-                tau=.5/np.sqrt((ur/dr)**2+(uv[...,2]/dz)**2+9*diff**2*(dr**-4+dz**-4))
+                tau=meridionalTau(xyz,uv,dr,dz,diff,f.W)
             else:
                 tau=getattr(f,'metricTau',f.tau)(f.at(velocity),diff,0.,solver.settings.stabilization)
-            S=f.bilinear(tau[...,None]*adv,op)
+            active=f.W>0
+            activeTau=tau[active]
+            if not len(activeTau) or not np.all(np.isfinite(activeTau) & (activeTau>0)):
+                raise ValueError('Invalid active SUPG stabilization')
+            streamline=np.zeros_like(adv)
+            np.multiply(tau[...,None],adv,out=streamline,where=active[...,None])
+            if not (np.isfinite(streamline[active]).all() and np.isfinite(op[active]).all()):
+                raise ValueError('Nonfinite active SUPG assembly inputs')
+            if not np.isfinite(op).all():
+                op=np.where(active[...,None],op,0.)
+            S=f.bilinear(streamline,op)
+            if not np.isfinite(S.data).all():raise ValueError('Nonfinite SUPG matrix coefficients')
             supgBalance=np.asarray(S.sum(axis=0)).ravel()
             A=A+S
             del S
@@ -88,5 +116,6 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None):
                       conservativeTransport=True)
     if scheme.startswith('conservative-supg'):
         report.update(supgGlobalContribution_W=float(supgBalance@T)*units,
-                      tauMin_s=float(tau.min()),tauMax_s=float(tau.max()))
+                      tauMin_s=float(activeTau.min()),tauMax_s=float(activeTau.max()),
+                      paddedQuadraturePoints=int((~active).sum()))
     return T+v[0],report
