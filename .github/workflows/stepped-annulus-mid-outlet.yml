@@ -1,4 +1,4 @@
-name: Benchmark 003 expanded-annulus radial redistribution
+name: Benchmark 003 upstream-step inlet redistribution
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -26,21 +26,21 @@ jobs:
           geom = (.00762,.01016,.0127,.01016,.01524,.0762)
           opts = dict(nr=18,nz=62,radialStretch=3.0,axialStretch=3.5,downstreamSplit=.01016,cornerLayers=6)
           r0,z0 = steppedPartitions(*geom,**opts,midOutletFromInlet=8)
-          r1,z1 = steppedPartitions(*geom,**opts,midOutletFromInlet=8,outerRadialBias=.55)
-          np.testing.assert_array_equal(z0,z1)
-          assert len(r0)==len(r1) and np.all(np.diff(r1)>0)
-          np.testing.assert_array_equal(r0[r0<=geom[1]],r1[r1<=geom[1]])
-          assert r0[-2]==r1[-2] and r0[-1]==r1[-1]
-          assert np.count_nonzero(r1<.010686)>np.count_nonzero(r0<.010686)
+          r1,z1 = steppedPartitions(*geom,**opts,midOutletFromInlet=8,inletShoulderShift=6)
+          np.testing.assert_array_equal(r0,r1)
+          np.testing.assert_array_equal(z0[z0>=geom[3]],z1[z1>=geom[3]])
+          assert len(z0)==len(z1) and np.all(np.diff(z1)>0)
+          assert np.count_nonzero((z1>=.008)&(z1<geom[3]))==np.count_nonzero((z0>=.008)&(z0<geom[3]))+6
+          assert np.max(z0[z0<geom[3]])==np.max(z1[z1<geom[3]])
           PY
       - run: |
           set -euo pipefail
           b=benchmarks/003_stepped_annulus/steadyVerification
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
-          /usr/bin/time -v python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --outer-radial-bias .55 --tag _mid8-radial55
-          python "$b/compareFullPilot.py" "$ref" mid8-radial55
+          /usr/bin/time -v python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --inlet-shoulder-shift 6 --tag _mid8-inlet6
+          python "$b/compareFullPilot.py" "$ref" mid8-inlet6
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mid8-radial55
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_mid8-radial55*
+          name: mid8-inlet6
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_mid8-inlet6*
