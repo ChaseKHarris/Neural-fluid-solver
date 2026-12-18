@@ -36,7 +36,9 @@ def streamedMomentumProjection(A,Q,free,rows=16384):
 class RotationalOrbitReducer:
     supportsInexact=True
 
-    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False):
+    def __init__(self, points, pressureProlongation, sectors, relativeTolerance=1e-9,sector=False,reuse=False,projectionRows=16384):
+        if type(projectionRows) is not int or projectionRows<1:raise ValueError('Invalid momentum projection row chunk')
+        self.projectionRows=projectionRows
         self.points=np.asarray(points);self.n=len(points);self.tol=relativeTolerance;self.sector=sector
         if sectors<2:raise ValueError('At least two rotational sectors')
         r=np.linalg.norm(points[:,:2],axis=1);theta=np.arctan2(points[:,1],points[:,0]);period=2*np.pi/sectors
@@ -72,7 +74,7 @@ class RotationalOrbitReducer:
         rhs=fullRhs[free]
         streaming=not self.sector and field=='momentum'
         if streaming:
-            reduced,R,active=streamedMomentumProjection(A,Q,free)
+            reduced,R,active=streamedMomentumProjection(A,Q,free,rows=self.projectionRows)
             rr=R.T@fullRhs
         else:
             B=A[free][:,free].tocsr()
@@ -95,7 +97,7 @@ class RotationalOrbitReducer:
         # In a one-sector assembly the seam has cancelling reactions, so
         # check the complete cyclic system residual (not one seam reaction).
         residual=float(np.linalg.norm(R.T@raw if self.sector else raw)/max(np.linalg.norm(rr if self.sector else rhs),1e-30))
-        stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector,streamedMomentum=streaming))
+        stat=self.statistics.setdefault(field,dict(solves=0,maximumStrictResidual=0.,reducedUnknowns=len(active),fullUnknowns=len(rhs),seconds=0.,sectorProjection=self.sector,streamedMomentum=streaming,projectionRows=self.projectionRows))
         # A reduced Galerkin solution need not satisfy the unprojected
         # rows to the same precision, particularly in nanometre corner
         # layers. Correct the scalar in the actual full free-row space
