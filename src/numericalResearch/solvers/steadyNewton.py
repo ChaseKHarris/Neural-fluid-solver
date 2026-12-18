@@ -243,7 +243,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             originalNorm=np.linalg.norm((candidate-x)[free])
                             correctionNorm=np.linalg.norm(correction)
                             if correctionNorm>0 and originalNorm>0:
-                                coeff*=min(1.,originalNorm/correctionNorm)
+                                trustFactor=min(1.,originalNorm/correctionNorm)
+                                directionDetails['krylovMeritTrustFactor']=float(trustFactor)
+                                directionDetails['krylovMeritRawStepNorm']=float(correctionNorm)
+                                directionDetails['krylovMeritReferenceStepNorm']=float(originalNorm)
+                                coeff*=trustFactor
                                 one=scale*linearModel
                                 a1=float(np.clip(-(r0@one)/max(one@one,1e-300),-1.,1.))
                                 baseNorm=np.linalg.norm(r0)
