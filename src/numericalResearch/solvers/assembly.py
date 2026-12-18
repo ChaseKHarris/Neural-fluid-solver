@@ -25,7 +25,7 @@ class ContributionPlan:
 
     @property
     def bytes(self):
-        return self.order.nbytes+self.offsets.nbytes+self.keys.nbytes
+        return self.order.nbytes+self.offsets.nbytes+(0 if self.keys is None else self.keys.nbytes)
 
 
 class SparseAssembly:
@@ -121,12 +121,16 @@ class CSRAssembly(SparseAssembly):
         self.indptr=np.r_[0,np.cumsum(np.bincount(row,minlength=n))].astype(dtype)
         self.setupSeconds=perf_counter()-t
 
+    def releaseMatrixKeys(self):
+        # Index keys are needed only to build CSR indices and pointers.
+        self.matrixPlan.keys=None
+
     def _gather(self,values,plan):
         if not getattr(self,'momentumScratchBounded',False) or plan is not self.matrixPlan:
             return plan.sum(values)
         # Same element contribution order and reduceat groups; gather only
         # a bounded group of complete sparse entries at a time.
-        out=np.empty(len(plan.keys),dtype=values.dtype)
+        out=np.empty(len(plan.offsets)-1,dtype=values.dtype)
         for first in range(0,len(out),131072):
             end=min(first+131072,len(out))
             startIndex=int(plan.offsets[first]); endIndex=int(plan.offsets[end])
