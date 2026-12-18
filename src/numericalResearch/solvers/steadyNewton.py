@@ -152,6 +152,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     fixedMeritScaleRange=[float(fs.min()),float(fs.max())],
                     massImbalanceTolerance=s.settings.conservation.massImbalanceTolerance,
                     strictMassGate=s.massFlux.measure(velocity,s.settings.conservation))
+    import os
+    constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
+    conservation=s.settings.conservation
+    def fluxMeasure(v):return s.massFlux.measure(unpack(v)[0],conservation)
     originalContinuity=continuityAudit(res,unpack(x)[0]) if outletTailMerit else None
     if not np.isfinite(velocityRegularization) or velocityRegularization < 0:
         raise ValueError("Invalid steady Newton velocity regularization")
@@ -168,7 +172,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     for k in range(maximumIterations):
         err=merit(res)
         u,p=unpack(x)
-        if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
+        if checkpoint and not constrainFlux:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
         directionDetails = {}
         linearModel = None
@@ -305,6 +309,23 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         images=np.column_stack(savedImages)
                         columns=scale[:,None]*images
                         coeff,_,rank,_=np.linalg.lstsq(columns,-r0,rcond=1e-10)
+                        if constrainFlux:
+                            row=[]
+                            directionVector=np.zeros_like(x)
+                            for axis in savedDirections:
+                                directionVector[free]=axis
+                                row.append(fluxMeasure(directionVector)['netVolumeFlux'])
+                            row=np.array(row)
+                            size=float(np.linalg.norm(row))
+                            if not size or not np.isfinite(size):
+                                raise ValueError("No feasible net-flux direction")
+                            _,_,vh=np.linalg.svd((row/size)[None,:],full_matrices=True)
+                            particular=-(fluxMeasure(x)['netVolumeFlux']/size)*(row/size)
+                            Z=vh[1:].T
+                            reduced,_,rank,_=np.linalg.lstsq(columns@Z,-r0-columns@particular,rcond=1e-10)
+                            coeff=particular+Z@reduced
+                            rank+=1
+                            directionDetails['netFluxConstraintError']=float(row@coeff+fluxMeasure(x)['netVolumeFlux'])
                         directionDetails['krylovMeritVectors']=len(savedDirections)
                         directionDetails['krylovMeritRank']=int(rank)
                         if rank>=2 and np.all(np.isfinite(coeff)):
@@ -317,6 +338,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 directionDetails['krylovMeritTrustFactor']=float(trustFactor)
                                 directionDetails['krylovMeritRawStepNorm']=float(correctionNorm)
                                 directionDetails['krylovMeritReferenceStepNorm']=float(originalNorm)
+                                if constrainFlux and trustFactor<1 and not fluxMeasure(x+np.bincount(np.flatnonzero(free),weights=trustFactor*correction,minlength=len(x)))['passed']:
+                                    raise ValueError('Flux constraint infeasible at the current trust cap')
                                 coeff*=trustFactor
                                 one=scale*linearModel
                                 a1=float(np.clip(-(r0@one)/max(one@one,1e-300),-1.,1.))
@@ -325,7 +348,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 singleRatio=np.linalg.norm(r0+a1*one)/max(baseNorm,1e-300)
                                 directionDetails.update(krylovMeritPredictedRatio=float(ratio),
                                                         krylovMeritSingleRatio=float(singleRatio))
-                                if ratio<min(1.,singleRatio):
+                                if ratio<(1. if constrainFlux else min(1.,singleRatio)):
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
@@ -372,7 +395,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 break
             del J
         step=1.;accepted=False;lineSearch=[]
-        if modelStep and linearModel is not None:
+        if constrainFlux and not directionDetails.get('krylovMeritSelected'):
+            history.append(dict(iteration=k+1,merit=err,accepted=False,error='No original-merit descent in flux-constrained projection',**directionDetails));break
+        if modelStep and not constrainFlux and linearModel is not None:
             q=scale*linearModel
             denominator=float(q@q)
             optimum=-float((scale*res[free])@q)/denominator if denominator>0 else 0.
@@ -398,17 +423,19 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 step=best[1]
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
-                if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
+                if np.isfinite(e) and e<err*(1-1e-4*abs(step)) and (not constrainFlux or fluxMeasure(v)['passed']):
                     x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True
                 del B
         if not accepted:
             for _ in range(12):
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
+                trialFlux=fluxMeasure(v) if constrainFlux else None
                 predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
                 lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
-                                       predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None))
-                if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
+                                       predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None,
+                                       **({'strictMassGate':trialFlux} if constrainFlux else {})))
+                if np.isfinite(e) and e<err*(1-1e-4*abs(step)) and (not constrainFlux or trialFlux['passed']):
                     x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
                 del B
                 step*=.5
@@ -425,6 +452,6 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         elif not accepted:
             break
     u,p=unpack(x)
-    if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
+    if checkpoint and (not constrainFlux or any(h.get('accepted') for h in history)):checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
     return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res),newtonRegularizationKind="mass" if velocityMassShift else "operator-diagonal",
         **({"newtonContinuityAudit":{"initial":originalContinuity,"returned":continuityAudit(res,u),"fixedMeritRef":float(ref)}} if outletTailMerit else {}))
