@@ -112,8 +112,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Signed model step requires model-step mode')
     if meritSubspace and not (matrixFreeAnalytic and modelStep):
         raise ValueError('Merit subspace requires analytic model-step mode')
-    if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=40):
-        raise ValueError('Krylov merit needs analytic model-step mode, 2–40 vectors, and no two-axis fit')
+    if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=56):
+        raise ValueError('Krylov merit needs analytic model-step mode, 2–56 vectors, and no two-axis fit')
     if probeMerit and not matrixFreeAnalytic:
         raise ValueError('Measured merit sweep requires analytic matrix-free action')
     if tailMerit and not krylovMerit:
