@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -103,6 +103,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Matrix-free restart must be between 1 and 16')
     if matrixFreeAnalytic and (not matrixFree or matrixFreeCentral):
         raise ValueError('Analytic Jv requires matrix-free mode without centered differences')
+    if matrixFreeBalanced and not matrixFreeAnalytic:
+        raise ValueError('Balanced inner solve requires the analytic action')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -158,14 +160,16 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             try:
                 factor.factor(pre,4)
                 del pre
+                # Left weighting is for the linear direction only; merit still uses scale.
+                innerWeight = factor.rows if matrixFreeBalanced else scale
                 def matvec(y):
                     direction = np.zeros(len(x))
-                    direction[free] = factor.solve(y/scale)
+                    direction[free] = factor.solve(y/innerWeight)
                     if matrixFreeAnalytic:
                         dv=direction[:d*n].reshape(d,n).T
                         extra=np.r_[mixedExtraJacobianAction(s,u,dv).T.ravel(),np.zeros(len(x)-d*n)]
                         shiftedOseen=(factor.matrix@(direction[free]/factor.cols))/factor.rows
-                        return scale*(shiftedOseen+extra[free])
+                        return innerWeight*(shiftedOseen+extra[free])
                     norm = np.linalg.norm(direction)
                     if not norm:
                         return np.zeros_like(y)
@@ -187,12 +191,23 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 nr = int(free.sum())
                 op = LinearOperator((nr,nr),matvec=matvec,dtype=float)
                 gmresHistory=[]
-                y, gmresInfo = gmres(op,-scale*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
+                y, gmresInfo = gmres(op,-innerWeight*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
                                      callback=gmresHistory.append,callback_type='pr_norm')
                 directionDetails.update(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
                                         gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral,analyticJv=matrixFreeAnalytic)
+                directionDetails['balancedInner']=matrixFreeBalanced
+                if matrixFreeAnalytic:
+                    linearResidual=matvec(y)/innerWeight+res[free]
+                    isMomentum=np.flatnonzero(free)<d*n
+                    for label,mask in [('momentum',isMomentum),('continuity',~isMomentum)]:
+                        lhs=np.linalg.norm(linearResidual[mask])
+                        rhs=np.linalg.norm(res[free][mask])
+                        directionDetails[label+'LinearResidualNorm']=float(lhs)
+                        directionDetails[label+'LinearRhsNorm']=float(rhs)
+                    directionDetails['originalScaledRelativeLinearResidual']=float(
+                        np.linalg.norm(scale*linearResidual)/max(np.linalg.norm(scale*res[free]),1e-300))
                 candidate = x.copy()
-                candidate[free] += factor.solve(y/scale)
+                candidate[free] += factor.solve(y/innerWeight)
             except (RuntimeError,ValueError) as exc:
                 history.append(dict(iteration=k+1,merit=err,error=str(exc)))
                 break
