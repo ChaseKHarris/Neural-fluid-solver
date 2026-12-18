@@ -54,6 +54,7 @@ def run(args):
     row.update(radialStretch=args.radial_stretch,axialStretch=args.axial_stretch,downstreamSplit=args.downstream_split,initialization=args.initial,linearMethod=args.method,cornerLayers=args.corner_layers,cornerRatio=args.corner_ratio,collarAxialExtra=args.collar_axial_extra,collarFromInlet=args.collar_from_inlet,midOutletFromInlet=args.mid_outlet_from_inlet,shoulderOutletFromInlet=args.shoulder_outlet_from_inlet,outerRadialBias=args.outer_radial_bias)
     prior=np.load(args.initial) if args.initial else None
     try:
+        if args.lifted_flow and not args.thermal_replay:raise ValueError('Lifted flow is a replay diagnostic only')
         if (args.thermal_replay or args.thermal_scheme!='conservative-supg') and (not args.thermal_replay or args.dim!=3):
             raise ValueError('Alternate thermal schemes are 3D replay diagnostics only')
         if args.dim==2:
@@ -118,7 +119,22 @@ def run(args):
                 u,p=prior['velocity'],prior['pressure']
                 if u.shape!=(m.nodeCount,3) or p.shape!=(m.nodeCount,) or not (np.isfinite(u).all() and np.isfinite(p).all()):
                     raise ValueError("Invalid archived hydraulics")
-                row.update(hydraulic_s=0.,iterations=0,nonlinearUpdate=original['nonlinearUpdate'],hydraulicConverged=True,linear=reducer.statistics,thermalReplay=True,diagnosticOnly=True,sourceMeshFingerprint=original['meshFingerprint'],thermalScheme=args.thermal_scheme)
+                if args.lifted_flow:
+                    src=Path(args.lifted_flow)
+                    meta=json.loads(src.with_suffix('.json').read_text())
+                    if meta.get('status')!='solved' or not meta.get('physicalPassed') or not meta.get('nonlinearUpdate',1.)<1e-9:
+                        raise ValueError('Expected independently solved physical 2D reference')
+                    rr=np.linalg.norm(m.points[:,:2],axis=1)
+                    with np.load(src,allow_pickle=False) as mref:
+                        meridional=interpolateStep(mref,np.column_stack((rr,m.points[:,2])))['velocity']
+                    lifted=np.column_stack((meridional[:,0,None]*m.points[:,:2]/rr[:,None],meridional[:,1]))
+                    ids,values=s.bc.fixed('velocity',0.,s.wallOmega)
+                    np.testing.assert_allclose(u[ids],values,rtol=0.,atol=1e-12)
+                    row['maxLiftBoundaryProjection_m_s']=float(np.max(np.abs(lifted[ids]-values)))
+                    lifted[ids]=values
+                    row['liftVelocityNodalL2']=float(np.linalg.norm(lifted-u)/np.linalg.norm(u))
+                    u=lifted
+                row.update(liftedFlow=bool(args.lifted_flow),flowSource='independent-2d-diagnostic' if args.lifted_flow else 'archived-3d',hydraulic_s=0.,iterations=0,nonlinearUpdate=original['nonlinearUpdate'],hydraulicConverged=not bool(args.lifted_flow),linear=reducer.statistics,thermalReplay=True,diagnosticOnly=True,sourceMeshFingerprint=original['meshFingerprint'],thermalScheme=args.thermal_scheme)
             else:
                 if prior is None:state=s.initial(velocity=inlet,pressure=lambda x,t:gamma*(L-x[:,2]),temperature=Tin)
                 else:
@@ -139,8 +155,13 @@ def run(args):
                 np.savez_compressed(temporary,points=m.points,cells=m.cells,widths=m.widths,velocity=u,pressure=p,r=r,z=z,qualified=False,hydraulicConverged=bool(ok))
                 temporary.replace(restart)
                 (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float))
+            if args.thermal_replay:
+                div=np.trace(f.grad(u),axis1=-2,axis2=-1)
+                row['divergenceRms_per_s']=float(np.sqrt(np.sum(f.W*div**2)/np.sum(f.W)))
+                row['meanSignedDivergence_per_s']=float(np.sum(f.W*div)/np.sum(f.W))
+                del div
             t=time.perf_counter();T,d=steadyEnergy(s,u,scheme=args.thermal_scheme,linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
-            if args.thermal_replay and args.thermal_scheme=='conservative-supg':
+            if args.thermal_replay and not args.lifted_flow and args.thermal_scheme=='conservative-supg':
                 row['baselineMaxAbs_K']=float(np.max(np.abs(T-prior['temperature'])))
                 np.testing.assert_allclose(T,prior['temperature'],rtol=0.,atol=1e-7)
             def rules():
@@ -166,4 +187,4 @@ def run(args):
     (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float));print("RESULT",name,row,flush=True)
     if 'error' in row:raise RuntimeError(row['error'])
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--dim',type=int,choices=[2,3],required=True);p.add_argument('--nr',type=int,default=4);p.add_argument('--nz',type=int,default=6);p.add_argument('--nt',type=int,default=8);p.add_argument('--stretch',type=float,default=2.5);p.add_argument('--grad-div',type=float,default=0);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--anderson-depth',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--initial');p.add_argument('--reuse',action='store_true');p.add_argument('--pressure',choices=['ilu','amg'],default='ilu');p.add_argument('--radial-stretch',type=float);p.add_argument('--axial-stretch',type=float);p.add_argument('--downstream-split',type=float);p.add_argument('--corner-layers',type=int,default=0);p.add_argument('--corner-ratio',type=float,default=.25);p.add_argument('--collar-axial-extra',type=int,default=0,help='Move this many far-outlet elements to the collar while preserving total axial cell count.');p.add_argument('--collar-from-inlet',type=int,default=0,help='Transfer upstream cells to the collar without changing the outlet mesh.');p.add_argument('--mid-outlet-from-inlet',type=int,default=0,help='Move inlet cells into the 14.6-mm development window after the outlet split.');p.add_argument('--shoulder-outlet-from-inlet',type=int,default=0,help='Move inlet cells to the first 4.76 mm downstream of the shoulder.');p.add_argument('--outer-radial-bias',type=float,default=0.,help='Bias interior expanded-annulus radial nodes toward the step.');p.add_argument('--thermal-replay',action='store_true');p.add_argument('--thermal-scheme',choices=['conservative-supg','conservative-supg-rz','conservative-galerkin'],default='conservative-supg');p.add_argument('--outlet-extension',type=float,default=.0508,help='Separate diagnostic geometry; fully heated added downstream length in m');p.add_argument('--tag',default='');run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--dim',type=int,choices=[2,3],required=True);p.add_argument('--nr',type=int,default=4);p.add_argument('--nz',type=int,default=6);p.add_argument('--nt',type=int,default=8);p.add_argument('--stretch',type=float,default=2.5);p.add_argument('--grad-div',type=float,default=0);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--anderson-depth',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--initial');p.add_argument('--reuse',action='store_true');p.add_argument('--pressure',choices=['ilu','amg'],default='ilu');p.add_argument('--radial-stretch',type=float);p.add_argument('--axial-stretch',type=float);p.add_argument('--downstream-split',type=float);p.add_argument('--corner-layers',type=int,default=0);p.add_argument('--corner-ratio',type=float,default=.25);p.add_argument('--collar-axial-extra',type=int,default=0,help='Move this many far-outlet elements to the collar while preserving total axial cell count.');p.add_argument('--collar-from-inlet',type=int,default=0,help='Transfer upstream cells to the collar without changing the outlet mesh.');p.add_argument('--mid-outlet-from-inlet',type=int,default=0,help='Move inlet cells into the 14.6-mm development window after the outlet split.');p.add_argument('--shoulder-outlet-from-inlet',type=int,default=0,help='Move inlet cells to the first 4.76 mm downstream of the shoulder.');p.add_argument('--outer-radial-bias',type=float,default=0.,help='Bias interior expanded-annulus radial nodes toward the step.');p.add_argument('--lifted-flow',help='Read independent 2D velocity for a non-qualifying frozen thermal diagnostic.');p.add_argument('--thermal-replay',action='store_true');p.add_argument('--thermal-scheme',choices=['conservative-supg','conservative-supg-rz','conservative-galerkin'],default='conservative-supg');p.add_argument('--outlet-extension',type=float,default=.0508,help='Separate diagnostic geometry; fully heated added downstream length in m');p.add_argument('--tag',default='');run(p.parse_args())
