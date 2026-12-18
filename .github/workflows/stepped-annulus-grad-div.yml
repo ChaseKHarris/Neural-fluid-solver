@@ -1,0 +1,40 @@
+name: Benchmark 003 divergence-aware true 3D hydraulics
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-grad-div.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  full_volume:
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testSteadyAnnularEnergy.py tests/testQuadraticStep.py tests/testRotationalOrbit.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: mid-outlet8
+          run-id: '50178823064'
+          github-token: ${{ github.token }}
+          path: saved3d
+      - run: |
+          set -euo pipefail
+          b=benchmarks/003_stepped_annulus/steadyVerification
+          ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
+          fluid="saved3d/3d_r18_z62_t8_mid-outlet8.npz"
+          /usr/bin/time -v python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$fluid" --nr 18 --nz 62 --nt 8 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --grad-div .05 --check-unaugmented --tag _gd005-mid8
+          python "$b/compareFullPilot.py" "$ref" gd005-mid8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fixed-mesh-mid8-graddiv005
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*_gd005-mid8*
