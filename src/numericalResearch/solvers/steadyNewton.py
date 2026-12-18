@@ -183,7 +183,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             pre = A[free][:,free].tocsr()
             A = None
             diagonal = np.zeros(len(x))
-            if velocityRegularization:
+            if velocityRegularization and not constrainFlux:
                 diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(baseDiagonal))
                 pre.setdiag(pre.diagonal()+diagonal[free])
             factor = PardisoSymbolic()
@@ -441,6 +441,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 step*=.5
         history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
                             velocityRegularization=velocityRegularization,lineSearch=lineSearch,**directionDetails))
+        if constrainFlux and accepted:
+            uc,pc=unpack(x)
+            history[-1]['acceptedContinuityAudit']=continuityAudit(res,uc)
+            if checkpoint:checkpoint(dict(velocity=uc,pressure=pc*s.liquid.density),k+1,merit(res))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
         if matrixFree and not accepted:
             break
@@ -452,6 +456,6 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         elif not accepted:
             break
     u,p=unpack(x)
-    if checkpoint and (not constrainFlux or any(h.get('accepted') for h in history)):checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
+    if checkpoint and not constrainFlux:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
     return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res),newtonRegularizationKind="mass" if velocityMassShift else "operator-diagonal",
         **({"newtonContinuityAudit":{"initial":originalContinuity,"returned":continuityAudit(res,u),"fixedMeritRef":float(ref)}} if outletTailMerit else {}))
