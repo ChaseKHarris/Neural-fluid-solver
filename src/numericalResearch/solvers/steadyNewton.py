@@ -282,6 +282,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 cut=section[ids[local]]
                                 if name=='momentum' and outletTailMerit:
                                     zones=[('momentumOctants5to7',(cut>=4)&(cut<7)),('momentumOctant8',cut==7)]
+                                    if protectLocal:
+                                        zones += [(f'momentumOctant{j+1}',cut==j) for j in range(4,7)]
                                 else:
                                     zones=[(name,cut>=4 if name=='momentum' else cut==0)]
                                 for label,zone in zones:
