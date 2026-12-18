@@ -5,7 +5,7 @@ from ..meshing.quadraticStep import steppedQuadraticMesh
 from ..solvers.quadraticFlowElements import cellRule, transverseRule
 
 
-def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.):
+def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,commonAxialEdges=None):
     mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch,
         radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,
         cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias)
@@ -46,14 +46,42 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
         return np.column_stack((.5*t*(t-1),1-t*t,.5*t*(t+1)))
     for width in (8,6):
         ids=np.flatnonzero(mesh.widths==width)
-        for first in range(0,len(ids),512):
-            cs=mesh.cells[ids[first:first+512],:3*width]
+        def groups():
+            if commonAxialEdges is None:
+                for first in range(0,len(ids),512):
+                    yield ids[first:first+512], list(zip(az,aw))
+                return
+            cells=mesh.cells[ids,:3*width]
+            zlower=mesh.points[cells[:,0],2]
+            zupper=mesh.points[cells[:,2*width],2]
+            # Only evaluate at interior Gauss locations of the common axial
+            # subdivision. Each group shares an element's axial map.
+            slabs={}
+            for i,l in enumerate(zlower):
+                slabs.setdefault(float(l),[]).append(i)
+            edges=np.asarray(commonAxialEdges)
+            for low,high in zip(edges[:-1],edges[1:]):
+                if high-low<=1e-14:continue
+                mid=.5*(low+high)
+                j=np.searchsorted(mesh.elementZ,mid,side='right')-1
+                lower=float(mesh.elementZ[j]); upper=float(mesh.elementZ[j+1])
+                if low<lower-1e-13 or high>upper+1e-13:
+                    raise ValueError('Axial common interval crosses an original element')
+                local=np.asarray(slabs[lower],dtype=int)
+                if not np.all(zupper[local]==upper):
+                    raise ValueError('Mixed axial slab topology')
+                frac=(high-low)/(upper-lower)
+                nodes=2*(mid-lower)/(upper-lower)-1+frac*az
+                for first in range(0,len(local),512):
+                    yield ids[local[first:first+512]], list(zip(nodes,frac*aw))
+        for group, zRule in groups():
+            cs=mesh.cells[group,:3*width]
             points=mesh.points[cs]
             x=mesh.section['points'][mesh.sectionIds[cs[:,:width]]]
             bounds=points[:,[0,2*width],2]
             U=u3[cs];T=t3[cs]
             for r,s,w in transverseRule(width):
-                for z,wz in zip(az,aw):
+                for z,wz in zRule:
                     N,_,D,_,_=cellRule(x,bounds,pitch,r,s,z)
                     W=D*w*wz
                     xyz=np.einsum('a,eai->ei',N,points)
@@ -85,4 +113,5 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
     return dict(velocityL2=float(np.sqrt(totals[0]/max(totals[1],1e-30))),
         temperatureL2=float(np.sqrt(totals[2]/max(totals[3],1e-30))),
         temperatureRegions=[dict(zStart_m=float(lo),zEnd_m=float(hi),temperatureL2=float(np.sqrt(err/ref)) if ref>0 else None,squaredErrorFraction=float(err/max(totals[2],1e-30))) for lo,hi,err,ref in zip(regionEdges[:-1],regionEdges[1:],regErr,regRef)],
+        referenceThermalNormSquared=float(totals[3]), commonVolume_m3=float(totals[4]),
         excludedVolumeFraction=float(max(0.,1-totals[4]/totals[5])))
