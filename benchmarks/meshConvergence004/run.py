@@ -449,7 +449,7 @@ def run(a):
                 os.replace(O/(name+'_newton_progress.tmp.json'),O/(name+'_newton_progress.json'))
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,
                 velocityRegularization=getattr(a,'newton_velocity_regularization',0.),
-                velocityMassShift=getattr(a,'newton_mass_shift',False),matrixFree=getattr(a,'newton_matrix_free',False),matrixFreeRestart=getattr(a,'newton_matrix_free_restart',8),matrixFreeCentral=getattr(a,'newton_matrix_free_central',False),matrixFreeAnalytic=getattr(a,'newton_matrix_free_analytic',False),matrixFreeBalanced=getattr(a,'newton_matrix_free_balanced',False))
+                velocityMassShift=getattr(a,'newton_mass_shift',False),matrixFree=getattr(a,'newton_matrix_free',False),matrixFreeRestart=getattr(a,'newton_matrix_free_restart',8),matrixFreeCentral=getattr(a,'newton_matrix_free_central',False),matrixFreeAnalytic=getattr(a,'newton_matrix_free_analytic',False),matrixFreeBalanced=getattr(a,'newton_matrix_free_balanced',False),modelStep=getattr(a,'newton_model_step',False))
             row.update(diag)
             if getattr(a,'newton_seed_only',False):
                 return finish_run(name, row, start, progress, reducer)
@@ -523,6 +523,7 @@ if __name__=='__main__':
     p.add_argument('--newton-seed-only', action='store_true',
                    help='Save the Newton initializer before steady verification.')
     p.add_argument('--checkpoint-best',action='store_true',help='Also preserve the best strictly evaluated steady checkpoint.')
+    p.add_argument('--newton-model-step',action='store_true',help='Start line search at the unshifted linear-model optimum.')
     p.add_argument('--newton-matrix-free-balanced',action='store_true',help='Weight inner GMRES rows by the frozen Oseen equilibration without changing the acceptance merit.')
     p.add_argument('--newton-matrix-free-analytic',action='store_true',help='Apply exact chunked mixed-element Jacobian action.')
     p.add_argument('--newton-matrix-free-central',action='store_true',help='Use a centered residual difference for the matrix-free Newton direction.')
