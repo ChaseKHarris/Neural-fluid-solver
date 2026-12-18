@@ -92,6 +92,34 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
             np.add.at(out,ids,.5*shape[:,None]*df*vel)
     return out
 
+def _trustRefit(a,b,D,p,radius):
+    """Minimize ||az-b|| under ||Dz+p|| <= radius in the flux nullspace."""
+    k=a.shape[1]
+    R=np.linalg.qr(np.column_stack((a,b)),mode='r')
+    S=np.linalg.qr(np.column_stack((D,p)),mode='r')
+    M,h=R[:,:k],R[:,k]
+    N,q=S[:,:k],S[:,k]
+    def solve(lam):
+        z,_,rank,_=np.linalg.lstsq(np.vstack((M,lam*N)),np.r_[h,-lam*q],rcond=1e-10)
+        return z,rank,float(np.linalg.norm(N@z+q))
+    z,rank,norm=solve(0.)
+    if norm<=radius:return z,rank,0.,norm
+    hi=max(np.linalg.norm(M)/max(np.linalg.norm(N),1e-300),1e-30)
+    for _ in range(24):
+        candidate=solve(hi)
+        if candidate[2]<=radius:break
+        hi*=4.
+    else:raise ValueError('Flux-constrained trust radius is infeasible')
+    lo=0.
+    for _ in range(20):
+        mid=(lo+hi)*.5
+        trial=solve(mid)
+        if trial[2]<=radius:
+            hi,candidate=mid,trial
+        else:lo=mid
+    return candidate[0],candidate[1],hi,candidate[2]
+
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                  velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False, outletTailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
@@ -155,6 +183,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
+    trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
     conservation=s.settings.conservation
     def fluxMeasure(v):return s.massFlux.measure(unpack(v)[0],conservation)
@@ -380,17 +409,27 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 CL=C@Z
                                 cr=c+C@particular
                                 best=None
+                                if trustRefit:
+                                    directionBasis=np.column_stack(savedDirections)
+                                    DZ=directionBasis@Z
+                                    dp=directionBasis@particular
+                                    radius=.5*float(np.linalg.norm((candidate-x)[free]))
+                                    directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
                                 for weight in (0.,.03,.3,1.):
                                     gw=g*weight
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
                                     bfit=np.r_[rhs,-gw*cr] if gw else rhs
-                                    z,_,rk,_=np.linalg.lstsq(a,bfit,rcond=1e-10)
+                                    if trustRefit:
+                                        z,rk,lam,stepNorm=_trustRefit(a,bfit,DZ,dp,radius)
+                                    else:
+                                        z,_,rk,_=np.linalg.lstsq(a,bfit,rcond=1e-10)
                                     del a,bfit
                                     local=float(np.linalg.norm(cr+CL@z)/max(np.linalg.norm(c),1e-300))
                                     score=float(np.linalg.norm(lhs@z-rhs))
                                     directionDetails['localTradeoffCandidates'].append(dict(weight=weight,
-                                        predictedContinuityRatio=local,predictedOriginalNorm=score))
+                                        predictedContinuityRatio=local,predictedOriginalNorm=score,
+                                        **({'trustPenalty':lam,'projectedStepNorm':stepNorm} if trustRefit else {})))
                                     ordering=(local>1., score if local<=1. else local)
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight)
