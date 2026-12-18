@@ -161,6 +161,16 @@ class IncompressibleSolver:
         return self.solveLinearSystem(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,stage='SST transport',field=field)
 
     def _momentum(self,u,nut,rate,old,time,force):
+        a=self.fe.assembly
+        previous=getattr(a,'momentumScratchBounded',False)
+        bounded=self.settings.memoryBoundedMomentum and self.settings.quadraticMixedPressure and not self.settings.skewConvection and hasattr(self.fe,'pressureProlongation')
+        if bounded:a.momentumScratchBounded=True
+        try:
+            return self._momentumImpl(u,nut,rate,old,time,force)
+        finally:
+            if bounded:a.momentumScratchBounded=previous
+
+    def _momentumImpl(self,u,nut,rate,old,time,force):
         assemblyStart = perf_counter()
         f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w)
         mixed=self.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
