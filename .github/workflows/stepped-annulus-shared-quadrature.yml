@@ -1,0 +1,67 @@
+name: Benchmark 003 archived-mesh common quadrature
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-shared-quadrature.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticStep.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: axial-z62-r18-z62-t8-c6-rstretch3
+          run-id: '50102066808'
+          github-token: ${{ github.token }}
+          path: baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: mid-outlet8
+          run-id: '50178823064'
+          github-token: ${{ github.token }}
+          path: mid8
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import numpy as np
+          from numericalResearch.diagnostics.steppedComparison import compareSteppedFields
+          ref=Path('benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz')
+          p0=Path('baseline/3d_r18_z62_t8_axial-z62-r18-z62-t8-c6-rstretch3.npz')
+          p1=Path('mid8/3d_r18_z62_t8_mid-outlet8.npz')
+          with np.load(ref) as ref_data,np.load(p0) as a,np.load(p1) as b:
+              two, first, second = (dict(v) for v in (ref_data,a,b))
+          for key in ('sectionPoints','quads','tri','r'):
+              np.testing.assert_array_equal(first[key],second[key],err_msg=key)
+          np.testing.assert_array_equal(first['z'][[0,-1]],second['z'][[0,-1]])
+          geom=dict(a=.00762,c=.01016,b=.0127,z0=.01016,z1=.01524,L=.0762)
+          edges=np.unique(np.r_[first['z'],second['z'],two['z'],.008,.020,.0254,.040])
+          out={'diagnosticOnly':True,'axialIntervals':len(edges)-1}
+          for tag, path, field in [('baseline',p0,first),('mid8',p1,second)]:
+              row=json.loads(path.with_suffix('.json').read_text())
+              assert row['status']=='solved' and row['hydraulicConverged'] and not row['sector']
+              names=('nr','nz','nt','stretch','radialStretch','axialStretch','downstreamSplit','cornerLayers','cornerRatio','collarAxialExtra','collarFromInlet','midOutletFromInlet')
+              opts={key:row[key] for key in names if key in row}
+              out[tag]=compareSteppedFields(two,field,commonAxialEdges=edges,**geom,**opts)
+              print('SHARED_QUADRATURE',tag,out[tag],flush=True)
+          for key in ('referenceThermalNormSquared','commonVolume_m3','excludedVolumeFraction'):
+              np.testing.assert_allclose(out['baseline'][key],out['mid8'][key],atol=1e-14,rtol=1e-9,err_msg=key)
+          Path('shared-quadrature.json').write_text(json.dumps(out,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-quadrature
+          path: shared-quadrature.json
