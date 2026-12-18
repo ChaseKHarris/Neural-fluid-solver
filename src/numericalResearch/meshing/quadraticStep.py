@@ -14,7 +14,7 @@ def partition(ends,counts,stretch=2.5):
         chunks.append((a+(b-a)*f)[:-1])
     return np.r_[np.concatenate(chunks),ends[-1]]
 
-def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None):
+def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None,radialCornerRatio=None):
     """Exact radial/shoulder partitions; optional downstream near-step grading.
     
     Partition each geometric gap independently. Tanh grading creates paired
@@ -124,14 +124,16 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         if not 0<cornerRatio<1:raise ValueError("Invalid corner ratio")
         downstream=cornerRatio if downstreamCornerRatio is None else downstreamCornerRatio
         if not 0<downstream<1:raise ValueError('Invalid downstream corner ratio')
-        r=cornerRefine(r,[c],[cornerRatio]);z=cornerRefine(z,[z0,z1],[cornerRatio,downstream])
+        radial=cornerRatio if radialCornerRatio is None else radialCornerRatio
+        if not 0<radial<1:raise ValueError('Invalid radial corner ratio')
+        r=cornerRefine(r,[c],[radial]);z=cornerRefine(z,[z0,z1],[cornerRatio,downstream])
     return r,z
 
-def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None,sector=False):
+def steppedQuadraticMesh(a,c,b,z0,z1,length,*,nr,nz,nt,stretch=2.5,mixed=True,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None,radialCornerRatio=None,sector=False):
     """nr per radial partition, nz per upstream/downstream; half nz on collar.
     Retain exact shoulder planes, both curved Q8 and certified T6 section cells.
     """
-    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow,coldPocketRadius=coldPocketRadius,downstreamCornerRatio=downstreamCornerRatio)
+    r,z=steppedPartitions(a,c,b,z0,z1,length,nr=nr,nz=nz,stretch=stretch,radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,cornerLayers=cornerLayers,cornerRatio=cornerRatio,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow,coldPocketRadius=coldPocketRadius,downstreamCornerRatio=downstreamCornerRatio,radialCornerRatio=radialCornerRatio)
     s=normalContourSection(SimpleNamespace(radius=a,center=(0.,0.),wire=None),b,sectors=nt,radialEdges=r)
     if mixed:
         # Split a central radial band into conforming T6 pairs; use the Q8
