@@ -57,6 +57,7 @@ def _fileBlockCSR(blocks,nrow,ncol,nnz,dtype,indexType):
         paths=[os.path.join(directory,name) for name in ('data','indices','indptr')]
         i=k=0
         with open(paths[0],'wb') as values,open(paths[1],'wb') as columns:
+            cacheStart=0
             for blocksRow in blocks:
                 for start in range(0,blocksRow[0].shape[0],8192):
                     row=hstack([block[start:start+8192] for block in blocksRow],format='csr')
@@ -65,6 +66,12 @@ def _fileBlockCSR(blocks,nrow,ncol,nnz,dtype,indexType):
                     n=row.shape[0]
                     np.add(row.indptr[1:],k,out=ptr[i+1:i+n+1],dtype=indexType)
                     i+=n; k+=row.nnz
+                    if k-cacheStart >= 16_000_000 and hasattr(os,'posix_fadvise'):
+                        for f,dt in ((values,dtype),(columns,indexType)):
+                            os.fsync(f.fileno())
+                            size=np.dtype(dt).itemsize
+                            os.posix_fadvise(f.fileno(),cacheStart*size,(k-cacheStart)*size,os.POSIX_FADV_DONTNEED)
+                        cacheStart=k
                 blocksRow.clear()
         if (i,k)!=(nrow,nnz):raise RuntimeError('Unexpected file-backed CSR structure')
         ptr.tofile(paths[2])
