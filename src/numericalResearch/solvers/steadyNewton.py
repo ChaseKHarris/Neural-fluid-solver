@@ -62,12 +62,14 @@ def extraJacobian(s,u,p,force,time=0.):
     return bmat(blocks,format='csr')
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
     The merit, trial residuals, and returned state use the original equations.
     """
+    if not isinstance(matrixFreeRestart,int) or not 1 <= matrixFreeRestart <= 16:
+        raise ValueError('Matrix-free restart must be between 1 and 16')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -108,6 +110,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         u,p=unpack(x)
         if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
+        directionDetails = {}
         if matrixFree:
             from scipy.sparse.linalg import LinearOperator, gmres
             from .pardisoSymbolic import PardisoSymbolic
@@ -134,7 +137,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     return scale*((delta-res)/h+diagonal*direction)[free]
                 nr = int(free.sum())
                 op = LinearOperator((nr,nr),matvec=matvec,dtype=float)
-                y, _ = gmres(op,-scale*res[free],restart=8,maxiter=1,rtol=.15,atol=0.)
+                gmresHistory=[]
+                y, gmresInfo = gmres(op,-scale*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
+                                     callback=gmresHistory.append,callback_type='pr_norm')
+                directionDetails=dict(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
+                                      gmresRelativeResiduals=[float(v) for v in gmresHistory])
                 candidate = x.copy()
                 candidate[free] += factor.solve(y/scale)
             except (RuntimeError,ValueError) as exc:
@@ -166,7 +173,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             del B
             step*=.5
         history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
-                            velocityRegularization=velocityRegularization))
+                            velocityRegularization=velocityRegularization,**directionDetails))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
         if matrixFree and not accepted:
             break
