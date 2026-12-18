@@ -66,3 +66,21 @@ def test_streamed_momentum_projection_matches_explicit_fixed_rows():
         stats=r.statistics['momentum']
         assert stats['streamedMomentum']
         assert stats['projectionRows']==(16384 if chunk is None else chunk)
+
+def test_disk_backed_orbit_keeps_original_rows():
+    from scipy.sparse import csr_matrix
+    a=csr_matrix([[4.,1.,.2], [1.,4.,.2], [.5,.5,2.]])
+    original=a.copy()
+    r=RotationalOrbitReducer.__new__(RotationalOrbitReducer)
+    r.sector=False;r.tol=1e-9;r.reducedSolver=None;r.statistics={}
+    r.momentum=csr_matrix([[1.,0.],[1.,0.],[0.,1.]])
+    r.spillFullMomentum=True;r.projectionRows=2
+    expected=np.array([.7,.7,-.2]); b=a@expected
+    solved=r.solve(a,b,np.empty(0,int),np.empty(0),1e-9,field='momentum')
+    np.testing.assert_allclose(solved,expected,rtol=0.,atol=1e-14)
+    for key in ('data','indices','indptr'):
+        np.testing.assert_array_equal(getattr(a,key),getattr(original,key))
+        assert isinstance(getattr(a,key),np.memmap)
+        assert not getattr(a,key).flags.writeable
+    assert r.statistics['momentum']['diskBackedFullCSRBytes']==sum(getattr(a,key).nbytes for key in ('data','indices','indptr'))
+    assert r.statistics['momentum']['maximumStrictResidual']<1e-12
