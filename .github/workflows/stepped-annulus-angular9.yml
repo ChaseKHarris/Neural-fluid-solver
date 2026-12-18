@@ -1,4 +1,4 @@
-name: Benchmark 003 sixteen-sector measured cold-pocket trisection
+name: Benchmark 003 sixteen-sector outward cold-pocket radial refinement
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -136,13 +136,29 @@ jobs:
           np.testing.assert_allclose(np.r_[np.diff(np.r_[z0[j],add,z0[j+1]])],(z0[j+1]-z0[j])/3.,rtol=1e-12)
           print('axial cell and trisection planes (mm)',z0[j:j+2]*1e3,add*1e3)
           PY
+          python - <<'PY'
+          import numpy as np
+          import numericalResearch.meshing.quadraticStep as m
+          kw=dict(nr=18,nz=62,radialStretch=3.,axialStretch=3.5,downstreamSplit=.01016,cornerLayers=6,midOutletFromInlet=8,coldPocketRadius=.010686187322507019,radialCornerRatio=.235,coldPocketZ=.010479610508792928)
+          g=(.00762,.01016,.0127,.01016,.01524,.0762)
+          r0,z0=m.steppedPartitions(*g,**kw)
+          r1,z1=m.steppedPartitions(*g,**kw,secondPocketRadial=True)
+          np.testing.assert_array_equal(z0,z1)
+          np.testing.assert_array_equal(r0[-4:],r1[-4:])
+          assert len(r0)==len(r1) and np.all(np.diff(r1)>0)
+          r=kw['coldPocketRadius'];j=np.searchsorted(r0,r,side='right')-1
+          add=np.setdiff1d(r1,r0);remove=np.setdiff1d(r0,r1)
+          assert len(add)==len(remove)==1 and remove[0]>.01176
+          np.testing.assert_allclose(add[0],.5*(r0[j]+r0[j+1]),atol=1e-14)
+          print('new radial edge and donor (m)',add,remove)
+          PY
           free -h
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
           echo 'NT14_CORNER35_PREFLIGHT: original full volume, bounded full CSR packing, 4096-row projection, 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 16 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --cold-pocket-z .010479610508792928 --mid-outlet-from-inlet 8 --tag _angular16-mid8-pocket-rc235-cpz >"$b/results/angular16-mid8-pocket-rc235-cpz-run.log" 2>&1 &
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 16 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 4096 --memory-bounded-momentum --spill-full-momentum --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --cold-pocket-z .010479610508792928 --second-pocket-radial --mid-outlet-from-inlet 8 --tag _angular16-mid8-pocket-rc235-cpz-r2 >"$b/results/angular16-mid8-pocket-rc235-cpz-r2-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular16-mid8-pocket-rc235-cpz-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular16-mid8-pocket-rc235-cpz-r2-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -183,16 +199,16 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular16-mid8-pocket-rc235-cpz-memory.log"
-          tail -70 "$b/results/angular16-mid8-pocket-rc235-cpz-run.log"
+          cat "$b/results/angular16-mid8-pocket-rc235-cpz-r2-memory.log"
+          tail -70 "$b/results/angular16-mid8-pocket-rc235-cpz-r2-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular16-mid8-pocket-rc235-cpz
-          base="$b/results/3d_r18_z62_t16_angular16-mid8-pocket-rc235-cpz"
+          python "$b/compareFullPilot.py" "$ref" angular16-mid8-pocket-rc235-cpz-r2
+          base="$b/results/3d_r18_z62_t16_angular16-mid8-pocket-rc235-cpz-r2"
           cp "${base}_comparison.json" "${base}_comparison_z120.json"
-          python "$b/compareFullPilot.py" ref136/2d_r64_z136_t8_refcheck.npz angular16-mid8-pocket-rc235-cpz
+          python "$b/compareFullPilot.py" ref136/2d_r64_z136_t8_refcheck.npz angular16-mid8-pocket-rc235-cpz-r2
           cp "${base}_comparison.json" "${base}_comparison_z136.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular16-mid8-pocket-rc235-cpz-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular16-mid8-pocket-rc235-cpz*
+          name: angular16-mid8-pocket-rc235-cpz-r2-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular16-mid8-pocket-rc235-cpz-r2*
