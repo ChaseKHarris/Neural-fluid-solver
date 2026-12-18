@@ -57,9 +57,9 @@ def steppedPartitions(a,c,b,z0,z1,length,*,nr,nz,stretch=2.5,radialStretch=None,
         candidates=np.flatnonzero((r>=c+.0016)&(np.arange(len(r))<len(r)-4)&(np.arange(len(r))>j+1))
         if not len(candidates):raise ValueError('No far-radius node to move to the cold pocket')
         donor=candidates[np.argmin(r[candidates+1]-r[candidates-1])]
-        if r[j+1]-r[j] < r[j]-r[j-1]:
+        if secondPocketRadial!='inboard' and r[j+1]-r[j] < r[j]-r[j-1]:
             raise ValueError('Outward pocket cell is not the coarser neighbor')
-        split=.5*(r[j]+r[j+1])
+        split=.5*(r[j]+r[j-1 if secondPocketRadial=='inboard' else j+1])
         r=np.sort(np.r_[np.delete(r,donor),split])
     if type(collarAxialExtra) is not int or collarAxialExtra < 0:
         raise ValueError('Nonnegative integer collar axial extra required')
