@@ -112,8 +112,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Signed model step requires model-step mode')
     if meritSubspace and not (matrixFreeAnalytic and modelStep):
         raise ValueError('Merit subspace requires analytic model-step mode')
-    if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=16):
-        raise ValueError('Krylov merit needs analytic model-step mode, 2–16 vectors, and no two-axis fit')
+    if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=24):
+        raise ValueError('Krylov merit needs analytic model-step mode, 2–24 vectors, and no two-axis fit')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -208,7 +208,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 nr = int(free.sum())
                 op = LinearOperator((nr,nr),matvec=matvec,dtype=float)
                 gmresHistory=[]
-                y, gmresInfo = gmres(op,-innerWeight*res[free],restart=matrixFreeRestart,maxiter=1,rtol=.15,atol=0.,
+                # Use the requested projection budget even when the shifted
+                # equations alone would stop early. Exact breakdown still stops.
+                forcing=0. if krylovMerit>=24 else .15
+                y, gmresInfo = gmres(op,-innerWeight*res[free],restart=matrixFreeRestart,maxiter=1,rtol=forcing,atol=0.,
                                      callback=gmresHistory.append,callback_type='pr_norm')
                 directionDetails.update(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
                                         gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral,analyticJv=matrixFreeAnalytic)
