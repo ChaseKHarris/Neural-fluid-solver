@@ -449,7 +449,7 @@ def run(a):
                 os.replace(O/(name+'_newton_progress.tmp.json'),O/(name+'_newton_progress.json'))
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,
                 velocityRegularization=getattr(a,'newton_velocity_regularization',0.),
-                velocityMassShift=getattr(a,'newton_mass_shift',False),matrixFree=getattr(a,'newton_matrix_free',False),matrixFreeRestart=getattr(a,'newton_matrix_free_restart',8))
+                velocityMassShift=getattr(a,'newton_mass_shift',False),matrixFree=getattr(a,'newton_matrix_free',False),matrixFreeRestart=getattr(a,'newton_matrix_free_restart',8),matrixFreeCentral=getattr(a,'newton_matrix_free_central',False))
             row.update(diag)
             if getattr(a,'newton_seed_only',False):
                 return finish_run(name, row, start, progress, reducer)
@@ -523,6 +523,7 @@ if __name__=='__main__':
     p.add_argument('--newton-seed-only', action='store_true',
                    help='Save the Newton initializer before steady verification.')
     p.add_argument('--checkpoint-best',action='store_true',help='Also preserve the best strictly evaluated steady checkpoint.')
+    p.add_argument('--newton-matrix-free-central',action='store_true',help='Use a centered residual difference for the matrix-free Newton direction.')
     p.add_argument('--newton-matrix-free-restart',type=int,default=8,choices=range(1,17),help='Maximum Krylov vectors in the single matrix-free Newton cycle.')
     p.add_argument('--newton-matrix-free',action='store_true',help='Use a bounded finite-difference Newton direction with a frozen Oseen preconditioner.')
     p.add_argument('--newton-mass-shift',action='store_true',help='Use the positive mass diagonal only to regularize the Newton direction.')
