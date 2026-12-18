@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False, outletTailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -120,6 +120,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Tail residual enrichment needs a Krylov merit projection')
     if axialTailMerit and not tailMerit:
         raise ValueError('Axial tail enrichment needs residual-tail mode')
+    if outletTailMerit and not axialTailMerit:
+        raise ValueError('Outlet tail split needs axial-tail mode')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -143,6 +145,14 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     scale=1/np.maximum(np.asarray(abs(A[free][:,free]).max(axis=1).toarray()).ravel(),1e-30)
     ref=max(np.linalg.norm(scale*(b-A@np.where(free,0.,x))[free]),1e-30)
     def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
+    def continuityAudit(r,velocity):
+        raw=r[d*n:]
+        fs=scale[np.flatnonzero(free)>=d*n]
+        return dict(rawNorm=float(np.linalg.norm(raw)),rawMax=float(np.max(np.abs(raw))),rawSum=float(np.sum(raw)),
+                    fixedMeritScaleRange=[float(fs.min()),float(fs.max())],
+                    massImbalanceTolerance=s.settings.conservation.massImbalanceTolerance,
+                    strictMassGate=s.massFlux.measure(velocity,s.settings.conservation))
+    originalContinuity=continuityAudit(res,unpack(x)[0]) if outletTailMerit else None
     if not np.isfinite(velocityRegularization) or velocityRegularization < 0:
         raise ValueError("Invalid steady Newton velocity regularization")
     if velocityMassShift and velocityRegularization:
@@ -264,14 +274,19 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             if axialTailMerit:
                                 # B4 audit: momentum dominates in downstream half;
                                 # continuity residual concentrates in inlet octant.
-                                zone=section[ids[local]]>=4 if name=='momentum' else section[ids[local]]==0
-                                selected=ids[local[zone]]
-                                if selected.size and selected.size<nTail:
-                                    regional=np.zeros_like(rr)
-                                    regional[selected]=-innerWeight[selected]*rr[selected]
-                                    if np.any(regional):
-                                        matvec(regional,saveTail=True)
-                                        directionDetails['axialTailAxisRows'][name]=int(selected.size)
+                                cut=section[ids[local]]
+                                if name=='momentum' and outletTailMerit:
+                                    zones=[('momentumOctants5to7',(cut>=4)&(cut<7)),('momentumOctant8',cut==7)]
+                                else:
+                                    zones=[(name,cut>=4 if name=='momentum' else cut==0)]
+                                for label,zone in zones:
+                                    selected=ids[local[zone]]
+                                    if selected.size and selected.size<nTail:
+                                        regional=np.zeros_like(rr)
+                                        regional[selected]=-innerWeight[selected]*rr[selected]
+                                        if np.any(regional):
+                                            matvec(regional,saveTail=True)
+                                            directionDetails['axialTailAxisRows'][label]=int(selected.size)
                     if krylovMerit and len(savedDirections)>=2:
                         r0=scale*res[free]
                         images=np.column_stack(savedImages)
@@ -398,4 +413,5 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             break
     u,p=unpack(x)
     if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
-    return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res),newtonRegularizationKind="mass" if velocityMassShift else "operator-diagonal")
+    return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res),newtonRegularizationKind="mass" if velocityMassShift else "operator-diagonal",
+        **({"newtonContinuityAudit":{"initial":originalContinuity,"returned":continuityAudit(res,u),"fixedMeritRef":float(ref)}} if outletTailMerit else {}))
