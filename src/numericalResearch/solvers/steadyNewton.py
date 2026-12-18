@@ -333,10 +333,27 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 # requires decreased measured original merit.
                                 g=np.linalg.norm(r0)/max(np.linalg.norm(c),1e-300)
                                 C=images[mask,:]
-                                lhs=np.vstack((lhs,g*(C@Z)))
-                                rhs=np.r_[rhs,-g*(c+C@particular)]
-                                directionDetails['rawLocalContinuityWeight']=float(g)
-                            reduced,_,rank,_=np.linalg.lstsq(lhs,rhs,rcond=1e-10)
+                                CL=C@Z
+                                cr=c+C@particular
+                                best=None
+                                directionDetails['localTradeoffCandidates']=[]
+                                for weight in (0.,.03,.3,1.):
+                                    gw=g*weight
+                                    a=np.vstack((lhs,gw*CL)) if gw else lhs
+                                    bfit=np.r_[rhs,-gw*cr] if gw else rhs
+                                    z,_,rk,_=np.linalg.lstsq(a,bfit,rcond=1e-10)
+                                    del a,bfit
+                                    local=float(np.linalg.norm(cr+CL@z)/max(np.linalg.norm(c),1e-300))
+                                    score=float(np.linalg.norm(lhs@z-rhs))
+                                    directionDetails['localTradeoffCandidates'].append(dict(weight=weight,
+                                        predictedContinuityRatio=local,predictedOriginalNorm=score))
+                                    ordering=(local>1., score if local<=1. else local)
+                                    if best is None or ordering<best[0]:
+                                        best=(ordering,z,rk,weight)
+                                _,reduced,rank,weight=best
+                                directionDetails['rawLocalContinuityWeight']=float(g*weight)
+                            else:
+                                reduced,_,rank,_=np.linalg.lstsq(lhs,rhs,rcond=1e-10)
                             coeff=particular+Z@reduced
                             rank+=1
                             directionDetails['netFluxConstraintError']=float(row@coeff+fluxMeasure(x)['netVolumeFlux'])
