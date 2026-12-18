@@ -193,7 +193,9 @@ def run(args):
             t=time.perf_counter();T,d=steadyEnergy(s,u,scheme=args.thermal_scheme,tauScale=args.thermal_tau_scale,linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
             if args.thermal_replay and not args.lifted_flow and args.thermal_scheme=='conservative-supg':
                 row['baselineMaxAbs_K']=float(np.max(np.abs(T-prior['temperature'])))
-                np.testing.assert_allclose(T,prior['temperature'],rtol=0.,atol=1e-7)
+                print(f'THERMAL_REPLAY: tau scale={args.thermal_tau_scale:g}; archived baseline max difference {row["baselineMaxAbs_K"]:.12g} K',flush=True)
+                if args.thermal_tau_scale == 1.:
+                    np.testing.assert_allclose(T,prior['temperature'],rtol=0.,atol=1e-7)
             def rules():
                 for tag in m.surfaceNames:
                     if tag in m.periodicSurfaceNames:continue
