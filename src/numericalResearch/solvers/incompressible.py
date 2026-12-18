@@ -19,13 +19,16 @@ from numericalResearch.materials import Liquid
 from numericalResearch.diagnostics.progress import SolverProgress
 
 
-def _boundedBlockCSR(blocks):
+def _boundedBlockCSR(blocks, disk=False):
     """Pack a CSR block matrix one row block at a time, consuming its lists."""
     nrow=sum(row[0].shape[0] for row in blocks)
     ncol=sum(block.shape[1] for block in blocks[0])
     nnz=sum(block.nnz for row in blocks for block in row)
     indexType=np.int64 if max(nrow,ncol,nnz)>np.iinfo(np.int32).max else np.int32
-    data=np.empty(nnz,dtype=np.result_type(*(block.dtype for row in blocks for block in row)))
+    dtype=np.result_type(*(block.dtype for row in blocks for block in row))
+    if disk and nnz:
+        return _fileBlockCSR(blocks,nrow,ncol,nnz,dtype,indexType)
+    data=np.empty(nnz,dtype=dtype)
     indices=np.empty(nnz,dtype=indexType)
     ptr=np.empty(nrow+1,dtype=indexType)
     ptr[0]=0
@@ -41,6 +44,35 @@ def _boundedBlockCSR(blocks):
         del row
     if i!=nrow or k!=nnz:raise RuntimeError('Unexpected block CSR structure')
     return csr_matrix((data,indices,ptr),shape=(nrow,ncol))
+
+ 
+def _fileBlockCSR(blocks,nrow,ncol,nnz,dtype,indexType):
+    """Stream exact assembled row chunks to files; reopen as original CSR."""
+    import os, shutil, tempfile
+    ptr=np.zeros(nrow+1,dtype=indexType)
+    required=nnz*(np.dtype(dtype).itemsize+np.dtype(indexType).itemsize)+ptr.nbytes
+    with tempfile.TemporaryDirectory(prefix='momentum-csr-') as directory:
+        if shutil.disk_usage(directory).free < required+512*1024**2:
+            raise OSError('Insufficient scratch space for original momentum CSR')
+        paths=[os.path.join(directory,name) for name in ('data','indices','indptr')]
+        i=k=0
+        with open(paths[0],'wb') as values,open(paths[1],'wb') as columns:
+            for blocksRow in blocks:
+                for start in range(0,blocksRow[0].shape[0],8192):
+                    row=hstack([block[start:start+8192] for block in blocksRow],format='csr')
+                    row.data.astype(dtype,copy=False).tofile(values)
+                    row.indices.astype(indexType,copy=False).tofile(columns)
+                    n=row.shape[0]
+                    np.add(row.indptr[1:],k,out=ptr[i+1:i+n+1],dtype=indexType)
+                    i+=n; k+=row.nnz
+                blocksRow.clear()
+        if (i,k)!=(nrow,nnz):raise RuntimeError('Unexpected file-backed CSR structure')
+        ptr.tofile(paths[2])
+        A=csr_matrix((nrow,ncol),dtype=dtype)
+        for name,path,dt,count in zip(('data','indices','indptr'),paths,(dtype,indexType,indexType),(nnz,nnz,nrow+1)):
+            if os.stat(path).st_size!=count*np.dtype(dt).itemsize:raise OSError('Incomplete CSR scratch file')
+            setattr(A,name,np.memmap(path,dtype=dt,mode='r',shape=(count,)))
+        return A
 
 
 @dataclass(frozen=True)
@@ -237,7 +269,7 @@ class IncompressibleSolver:
         if bounded:
             del adv,w,nu
             print('MOMENTUM_PHASE: packing full CSR with row-block release',flush=True)
-            A=_boundedBlockCSR(blocks)
+            A=_boundedBlockCSR(blocks,disk=getattr(self.linearReducer,'directFilePack',False))
         else:A=bmat(blocks,format='csr')
         del blocks
         source=f.at(force)+rate*f.at(old); traction,_=self.bc.loads(time,self.liquid.density,self.liquid.specificHeat)
