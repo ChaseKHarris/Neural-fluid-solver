@@ -1,5 +1,6 @@
 """Benchmark 003 steady mixed volume vs independent meridional Q2/Q1 reference."""
 import argparse,json,time
+from dataclasses import replace
 from pathlib import Path
 import numpy as np
 from numericalResearch.meshing.quadraticStep import steppedQuadraticMesh,steppedPartitions
@@ -155,7 +156,23 @@ def run(args):
                 np.savez_compressed(temporary,points=m.points,cells=m.cells,widths=m.widths,velocity=u,pressure=p,r=r,z=z,qualified=False,hydraulicConverged=bool(ok))
                 temporary.replace(restart)
                 (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float))
-            if args.thermal_replay:
+            if args.check_unaugmented:
+                if args.thermal_replay or not args.grad_div or args.method!='orbit':
+                    raise ValueError('Unaugmented map check requires a full-volume stabilized flow solve')
+                # The consistent grad-div term vanishes for divergence-free exact
+                # flow. Separately probe the original DISCRETE map without it.
+                settings=s.settings
+                try:
+                    s.settings=replace(settings,gradDiv=0.,maxIterations=1,pseudoIterations=0,
+                                       anderson=AndersonSettings(enabled=False))
+                    check=FlowIteration(s,s.initial(velocity=u,pressure=p,temperature=Tin),None,None)
+                    _,_,origOK,origUpdate,_=check.solve(np.zeros((m.nodeCount,3)),0.)
+                    row.update(unaugmentedMapUpdate=origUpdate,unaugmentedMapPassed=bool(origOK),
+                               diagnosticOnly=not bool(origOK))
+                    print("UNAugmented momentum map",origUpdate,origOK,flush=True)
+                finally:
+                    s.settings=settings
+            if args.thermal_replay or args.check_unaugmented:
                 div=np.trace(f.grad(u),axis1=-2,axis2=-1)
                 row['divergenceRms_per_s']=float(np.sqrt(np.sum(f.W*div**2)/np.sum(f.W)))
                 row['meanSignedDivergence_per_s']=float(np.sum(f.W*div)/np.sum(f.W))
@@ -187,4 +204,4 @@ def run(args):
     (O/(name+'.json')).write_text(json.dumps(row,indent=2,default=float));print("RESULT",name,row,flush=True)
     if 'error' in row:raise RuntimeError(row['error'])
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--dim',type=int,choices=[2,3],required=True);p.add_argument('--nr',type=int,default=4);p.add_argument('--nz',type=int,default=6);p.add_argument('--nt',type=int,default=8);p.add_argument('--stretch',type=float,default=2.5);p.add_argument('--grad-div',type=float,default=0);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--anderson-depth',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--initial');p.add_argument('--reuse',action='store_true');p.add_argument('--pressure',choices=['ilu','amg'],default='ilu');p.add_argument('--radial-stretch',type=float);p.add_argument('--axial-stretch',type=float);p.add_argument('--downstream-split',type=float);p.add_argument('--corner-layers',type=int,default=0);p.add_argument('--corner-ratio',type=float,default=.25);p.add_argument('--collar-axial-extra',type=int,default=0,help='Move this many far-outlet elements to the collar while preserving total axial cell count.');p.add_argument('--collar-from-inlet',type=int,default=0,help='Transfer upstream cells to the collar without changing the outlet mesh.');p.add_argument('--mid-outlet-from-inlet',type=int,default=0,help='Move inlet cells into the 14.6-mm development window after the outlet split.');p.add_argument('--shoulder-outlet-from-inlet',type=int,default=0,help='Move inlet cells to the first 4.76 mm downstream of the shoulder.');p.add_argument('--outer-radial-bias',type=float,default=0.,help='Bias interior expanded-annulus radial nodes toward the step.');p.add_argument('--lifted-flow',help='Read independent 2D velocity for a non-qualifying frozen thermal diagnostic.');p.add_argument('--thermal-replay',action='store_true');p.add_argument('--thermal-scheme',choices=['conservative-supg','conservative-supg-rz','conservative-galerkin'],default='conservative-supg');p.add_argument('--outlet-extension',type=float,default=.0508,help='Separate diagnostic geometry; fully heated added downstream length in m');p.add_argument('--tag',default='');run(p.parse_args())
+    p=argparse.ArgumentParser();p.add_argument('--dim',type=int,choices=[2,3],required=True);p.add_argument('--nr',type=int,default=4);p.add_argument('--nz',type=int,default=6);p.add_argument('--nt',type=int,default=8);p.add_argument('--stretch',type=float,default=2.5);p.add_argument('--check-unaugmented',action='store_true');p.add_argument('--grad-div',type=float,default=0);p.add_argument('--pseudo',type=int,default=0);p.add_argument('--anderson-depth',type=int,default=8);p.add_argument('--method',default='lu');p.add_argument('--initial');p.add_argument('--reuse',action='store_true');p.add_argument('--pressure',choices=['ilu','amg'],default='ilu');p.add_argument('--radial-stretch',type=float);p.add_argument('--axial-stretch',type=float);p.add_argument('--downstream-split',type=float);p.add_argument('--corner-layers',type=int,default=0);p.add_argument('--corner-ratio',type=float,default=.25);p.add_argument('--collar-axial-extra',type=int,default=0,help='Move this many far-outlet elements to the collar while preserving total axial cell count.');p.add_argument('--collar-from-inlet',type=int,default=0,help='Transfer upstream cells to the collar without changing the outlet mesh.');p.add_argument('--mid-outlet-from-inlet',type=int,default=0,help='Move inlet cells into the 14.6-mm development window after the outlet split.');p.add_argument('--shoulder-outlet-from-inlet',type=int,default=0,help='Move inlet cells to the first 4.76 mm downstream of the shoulder.');p.add_argument('--outer-radial-bias',type=float,default=0.,help='Bias interior expanded-annulus radial nodes toward the step.');p.add_argument('--lifted-flow',help='Read independent 2D velocity for a non-qualifying frozen thermal diagnostic.');p.add_argument('--thermal-replay',action='store_true');p.add_argument('--thermal-scheme',choices=['conservative-supg','conservative-supg-rz','conservative-galerkin'],default='conservative-supg');p.add_argument('--outlet-extension',type=float,default=.0508,help='Separate diagnostic geometry; fully heated added downstream length in m');p.add_argument('--tag',default='');run(p.parse_args())
