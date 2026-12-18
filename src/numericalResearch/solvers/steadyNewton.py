@@ -93,7 +93,7 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
     return out
 
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0):
+                 velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
 
     Regularization modifies only the velocity block of the Newton direction.
@@ -114,6 +114,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Merit subspace requires analytic model-step mode')
     if krylovMerit and (not matrixFreeAnalytic or not modelStep or meritSubspace or not 2<=krylovMerit<=24):
         raise ValueError('Krylov merit needs analytic model-step mode, 2–24 vectors, and no two-axis fit')
+    if probeMerit and not matrixFreeAnalytic:
+        raise ValueError('Measured merit sweep requires analytic matrix-free action')
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -310,16 +312,38 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 step=float(np.clip(optimum,-1.,1.))
             directionDetails['modelOptimumFraction']=float(optimum) if np.isfinite(optimum) else None
             directionDetails['initialTrialFraction']=step
-        for _ in range(12):
-            v=x+step*(candidate-x);v[fixed]=values
-            B,g,fi,va,r=assemble(v);e=merit(r)
-            predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
-            lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
-                                   predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None))
-            if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
-                x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
-            del B
-            step*=.5
+        if probeMerit:
+            sign=np.copysign(1.,step)
+            fractions=sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
+            best=None
+            for fraction in fractions:
+                v=x+fraction*(candidate-x);v[fixed]=values
+                r=assemble(v)[-1]
+                measured=merit(r)
+                pred=float(np.linalg.norm(scale*(res[free]+fraction*linearModel))/ref)
+                lineSearch.append(dict(fraction=fraction,actualMerit=measured if np.isfinite(measured) else None,
+                                       predictedMerit=pred if np.isfinite(pred) else None))
+                if np.isfinite(measured) and measured<err*(1-1e-4*abs(fraction)):
+                    if best is None or measured<best[0]:
+                        best=(measured,fraction)
+            if best is not None:
+                step=best[1]
+                v=x+step*(candidate-x);v[fixed]=values
+                B,g,fi,va,r=assemble(v);e=merit(r)
+                if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
+                    x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True
+                del B
+        if not accepted:
+            for _ in range(12):
+                v=x+step*(candidate-x);v[fixed]=values
+                B,g,fi,va,r=assemble(v);e=merit(r)
+                predicted = None if linearModel is None else float(np.linalg.norm(scale*(res[free]+step*linearModel))/ref)
+                lineSearch.append(dict(fraction=step,actualMerit=e if np.isfinite(e) else None,
+                                       predictedMerit=predicted if predicted is not None and np.isfinite(predicted) else None))
+                if np.isfinite(e) and e<err*(1-1e-4*abs(step)):
+                    x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
+                del B
+                step*=.5
         history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted,
                             velocityRegularization=velocityRegularization,lineSearch=lineSearch,**directionDetails))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
