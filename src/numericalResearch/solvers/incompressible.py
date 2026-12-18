@@ -73,12 +73,15 @@ def _fileBlockCSR(blocks,nrow,ncol,nnz,dtype,indexType):
                             os.posix_fadvise(f.fileno(),cacheStart*size,(k-cacheStart)*size,os.POSIX_FADV_DONTNEED)
                         cacheStart=k
                 blocksRow.clear()
+            for f in (values,columns):os.fsync(f.fileno())
         if (i,k)!=(nrow,nnz):raise RuntimeError('Unexpected file-backed CSR structure')
         ptr.tofile(paths[2])
         A=csr_matrix((nrow,ncol),dtype=dtype)
         for name,path,dt,count in zip(('data','indices','indptr'),paths,(dtype,indexType,indexType),(nnz,nnz,nrow+1)):
             if os.stat(path).st_size!=count*np.dtype(dt).itemsize:raise OSError('Incomplete CSR scratch file')
-            setattr(A,name,np.memmap(path,dtype=dt,mode='r',shape=(count,)))
+            backing=np.memmap(path,dtype=dt,mode='r',shape=(count,))
+            backing._cacheFile=open(path,'rb')
+            setattr(A,name,backing)
         return A
 
 
