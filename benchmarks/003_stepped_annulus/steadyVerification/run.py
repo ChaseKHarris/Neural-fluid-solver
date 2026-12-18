@@ -25,10 +25,12 @@ def velocity(r):
     return gamma/(4*mu)*(b*b-r*r-(b*b-a*a)*np.log(b/r)/np.log(b/a))
 def shear(r):return gamma/4*(-2*r+(b*b-a*a)/(r*np.log(b/a)))
 def metrics(rules,u,p,T):
-    area={};flux={};enth={};pressure={};wall=0.;power=0.;cond=0.;err=0.;wg=0.;wallPeak=-np.inf;outletBackflow=0.;outletForward=0.;cornerErr=0.;cornerArea=0.;outerErr=0.;outerArea=0.
+    area={};flux={};enth={};pressure={};wall=0.;power=0.;cond=0.;condIn=0.;condOut=0.;err=0.;wg=0.;wallPeak=-np.inf;outletBackflow=0.;outletForward=0.;cornerErr=0.;cornerArea=0.;outerErr=0.;outerArea=0.
     for ids,pi,N,G,P,x,A,tag in rules:
         da=np.linalg.norm(A);v=(N@u[ids])@A;t=N@T[ids];g=(T[ids]@G)@A/da
         area[tag]=area.get(tag,0)+da;flux[tag]=flux.get(tag,0)+v;enth[tag]=enth.get(tag,0)+v*t;pressure[tag]=pressure.get(tag,0)+da*(P@p[pi])
+        if tag=='inlet':condIn-=k*g*da
+        if tag=='outlet':condOut-=k*g*da
         if tag in ('inlet','outlet'):cond-=k*g*da
         if tag=='outlet':
             outletBackflow+=max(0.,-v);outletForward+=max(0.,v)
@@ -42,7 +44,7 @@ def metrics(rules,u,p,T):
     adv=rho*cp*(enth['inlet']+enth['outlet'])
     return dict(pressureDrop_Pa=pressure['inlet']/area['inlet']-pressure['outlet']/area['outlet'],peakWallRise_K=wallPeak,wallMeanRise_K=wall/wg,bulkRise_K=enth['outlet']/flux['outlet']-enth['inlet']/flux['inlet'],
                 gradientRelativeL2=np.sqrt(err/wg)/(q/k),gradientAwayFromCornerL2=np.sqrt(outerErr/outerArea)/(q/k),cornerGradientErrorFraction=cornerErr/max(err,1e-30),cornerAreaFraction=cornerArea/wg,energyError=abs(adv+cond-power)/power,massError=abs(flux['inlet']+flux['outlet'])/abs(flux['inlet']),
-                minimumRise_K=T.min(),outletBackflowFraction=outletBackflow/max(outletForward,1e-30),heatInput_W=power,advectiveHeat_W=adv,conductiveEndHeat_W=cond,flow_m3s=-flux['inlet'],heatedArea_m2=wg)
+                minimumRise_K=T.min(),outletBackflowFraction=outletBackflow/max(outletForward,1e-30),heatInput_W=power,advectiveHeat_W=adv,conductiveEndHeat_W=cond,conductiveInletHeat_W=condIn,conductiveOutletHeat_W=condOut,signedBoundaryEnergyImbalance_W=adv+cond-power,flow_m3s=-flux['inlet'],heatedArea_m2=wg)
 def run(args):
     global L
     L=.0254+args.outlet_extension
@@ -148,6 +150,9 @@ def run(args):
                         for ids,N,x,A,G in f.faceRule(fi,derivatives=True):yield ids,ids,N,G,N,x,A*(args.nt if args.method=="sector" else 1),tag
             if args.method=="sector":d["inletReactionHeat_W"]*=args.nt
             row.update(thermal_s=time.perf_counter()-t,**d,**metrics(rules(),u,p,T),rmsVelocity_m_s=np.sqrt(np.sum(f.W*np.sum(f.at(u)**2,axis=-1))/f.W.sum()))
+            if args.thermal_replay and d.get('conservativeTransport'):
+                row['signedDiscreteEnergyImbalance_W']=d['discreteBoundaryAdvection_W']+d['inletReactionHeat_W']-d['sourceLoad_W']
+                row['reactionVsBoundaryConduction_W']=d['inletReactionHeat_W']-row['conductiveEndHeat_W']
             row["solve_s"]=row["hydraulic_s"]+row["thermal_s"]
             np.savez_compressed(O/(name+'.npz'),points=m.points,cells=m.cells,widths=m.widths,velocity=u,pressure=p,temperature=T,r=r,z=z,sectionPoints=m.section['points'],quads=m.section['quads'],tri=m.section['tri'])
             prog.save(O/(name+'_progress.csv'))
