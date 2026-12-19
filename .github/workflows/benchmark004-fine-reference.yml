@@ -79,12 +79,13 @@ jobs:
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
           mkdir -p "$b/results"
-          tag=_unshiftedk14nativeandersonrestart_a42-r12
-          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 1440s python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --anderson --anderson-depth 6 --picard-relaxation .55 --anderson-growth-limit 1.02 --maxit 8 --wall-limit 1160 --checkpoint --checkpoint-best --tag "$tag"
+          export B4_GUARDED_PSEUDO=1
+          tag=_unshiftedk14residualguardpseudo_a42-r12
+          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 1440s python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --pseudo 4 --pseudo-dt .012 --pseudo-growth 1.35 --picard-relaxation .20 --maxit 6 --wall-limit 1160 --checkpoint --checkpoint-best --tag "$tag"
       # Preserve stage timings independently of the final solve result.
       # Upload even after the solver-only watchdog fires; this runs before the job cap.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-unshiftedk14nativeandersonrestart
-          path: benchmarks/meshConvergence004/results/*_unshiftedk14nativeandersonrestart_a42-r12*
+          name: reference-a42-r12-unshiftedk14residualguardpseudo
+          path: benchmarks/meshConvergence004/results/*_unshiftedk14residualguardpseudo_a42-r12*
