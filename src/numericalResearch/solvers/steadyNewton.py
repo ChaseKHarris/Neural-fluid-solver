@@ -184,11 +184,22 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
     nativeTail=protectLocal and os.environ.get('B4_NEWTON_NATIVE_TAIL')=='1'
+    nativeAccept=nativeTail and os.environ.get('B4_NEWTON_NATIVE_ACCEPT')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
     conservation=s.settings.conservation
     def fluxMeasure(v):return s.massFlux.measure(unpack(v)[0],conservation)
+    def nativeMapStats(v,delta,defect):
+        from .nonlinear import FieldLayout
+        u,p=unpack(v)
+        um,pm=unpack(v+delta)
+        fields={'velocity':u,'pressure':p*s.liquid.density}
+        layout=FieldLayout(fields)
+        q=layout.pack(fields)
+        qm=layout.pack({'velocity':um,'pressure':pm*s.liquid.density})
+        return dict(updates=layout.updates(q,qm,layout.scales(q,qm)),
+                    linearDefect=defect,mass=fluxMeasure(v+delta))
     originalContinuity=continuityAudit(res,unpack(x)[0]) if outletTailMerit else None
     if not np.isfinite(velocityRegularization) or velocityRegularization < 0:
         raise ValueError("Invalid steady Newton velocity regularization")
@@ -266,6 +277,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     directionDetails['nativeDefectDirectionNorm']=float(np.linalg.norm(nativeDelta))
                     if not np.isfinite(nativeError) or nativeError>s.settings.linearTolerance:
                         nativeDelta=None
+                    if nativeAccept and nativeDelta is not None:
+                        packedDelta=np.zeros_like(x)
+                        packedDelta[free]=nativeDelta
+                        directionDetails['baselineNativeMap']=nativeMapStats(x,packedDelta,nativeError)
                 finally:
                     nativeFactor.close()
             diagonal = np.zeros(len(x))
@@ -559,12 +574,12 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             directionDetails['initialTrialFraction']=step
         if probeMerit:
             sign=np.copysign(1.,step)
-            fractions=sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
+            fractions=(.25,.5,.75) if nativeAccept else sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
             best=None
             initialLocal=np.linalg.norm(res[d*n:])
             for fraction in fractions:
                 v=x+fraction*(candidate-x);v[fixed]=values
-                r=assemble(v)[-1]
+                Bt,_,_,_,r=assemble(v)
                 measured=merit(r)
                 pred=float(np.linalg.norm(scale*(res[free]+fraction*linearModel))/ref)
                 mProbe=fluxMeasure(v) if constrainFlux else None
@@ -575,8 +590,34 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                        **({'rawLocalContinuityRatio':rProbe} if protectLocal else {})))
                 if (np.isfinite(measured) and measured<err*(1-1e-4*abs(fraction))
                     and (not constrainFlux or mProbe['passed']) and (not protectLocal or rProbe<=1.)):
-                    if best is None or measured<best[0]:
-                        best=(measured,fraction)
+                    score=measured
+                    if nativeAccept:
+                        base=directionDetails.get('baselineNativeMap')
+                        if base is None:
+                            del Bt
+                            continue
+                        Ft=PardisoSymbolic()
+                        mt=Bt[free][:,free].tocsr()
+                        del Bt
+                        try:
+                            Ft.factor(mt,4)
+                            del mt
+                            dt=np.zeros_like(x)
+                            dt[free]=Ft.solve(-r[free])
+                            lt=(Ft.matrix@(dt[free]/Ft.cols))/Ft.rows+r[free]
+                            strict=float(np.linalg.norm(lt)/max(np.linalg.norm(r[free]),1e-300))
+                            trial=nativeMapStats(v,dt,strict)
+                        finally:
+                            Ft.close()
+                        lineSearch[-1]['nativeMap']=trial
+                        if (not np.isfinite(strict) or strict>s.settings.linearTolerance or not trial['mass']['passed']
+                            or not all(trial['updates'][f]<base['updates'][f] for f in ('velocity','pressure'))):
+                            continue
+                        score=trial['updates']['velocity']
+                    if best is None or score<best[0]:
+                        best=(score,fraction)
+                    if nativeAccept:continue
+                del Bt
             e=min(t['actualMerit'] for t in lineSearch if t['actualMerit'] is not None) if any(t['actualMerit'] is not None for t in lineSearch) else np.inf
             if best is not None:
                 step=best[1]
