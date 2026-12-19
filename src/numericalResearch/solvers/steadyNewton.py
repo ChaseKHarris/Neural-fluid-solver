@@ -292,6 +292,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
     residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
     exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
+    balanceScreen=exactNativeScreen and os.environ.get('B4_NEWTON_BALANCE_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -1015,7 +1016,21 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     directionDetails['exactNativeScreen'].append(record)
                     mark('exact-merit-screen',**record)
                     if passed:eligible.append((vratio,measured,frac))
-                fractions=[item[2] for item in sorted(eligible)[:3]]
+                ranked=sorted(eligible)
+                if balanceScreen and ranked:
+                    incumbent=ranked[0]
+                    # Reserve room for the next accepted step when the fastest
+                    # trial otherwise spends almost all original-merit descent.
+                    guarded=[row for row in ranked if 1.-row[0]>=.65*(1.-incumbent[0])]
+                    balanced=min(guarded,key=lambda row:(row[1],row[0]))
+                    if (err-incumbent[1])/err<.0015 and (incumbent[1]-balanced[1])/err>.002:
+                        ranked.remove(balanced)
+                        ranked.insert(0,balanced)
+                        directionDetails['originalMeritScreenTradeoff']=dict(
+                            velocityFirstFraction=incumbent[2],balancedFraction=balanced[2],
+                            predictedVelocityGainRetained=(1.-balanced[0])/(1.-incumbent[0]),
+                            additionalMeasuredOriginalGain=(incumbent[1]-balanced[1])/err)
+                fractions=[item[2] for item in ranked[:3]]
                 if fractions:predictedFraction=fractions[0]
             for fraction in fractions:
                 if nativeTangent and wallLimit and perf_counter()-start>=wallLimit:
