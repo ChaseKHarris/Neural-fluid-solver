@@ -1,4 +1,4 @@
-name: Benchmark 003 forty-sector bounded original thermal continuation
+name: Benchmark 003 forty-sector cold-cell axial redistribution checkpoint
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -29,10 +29,10 @@ jobs:
           path: ref136
       - uses: actions/download-artifact@v4
         with:
-          name: angular40-mid8-pocket-rc235-warmhydraulic-guarded
-          run-id: '50517759734'
+          name: angular40-mid8-pocket-rc235-thermalbounded-guarded
+          run-id: '50520792109'
           github-token: ${{ github.token }}
-          path: checkpoint40
+          path: source40
       - run: |
           python - <<'PY'
           import numpy as np
@@ -192,26 +192,14 @@ jobs:
           print('new radial edge and donor (m)',add,remove)
           PY
           free -h
-          checkpoint=checkpoint40/3d_r18_z62_t40_angular40-mid8-pocket-rc235-warmhydraulic_restart.npz
-          echo 'e3d893af07ded5246a174835759e43dfb9034c2d10d98de163f52dbd39fd7467  '${checkpoint} | sha256sum -c -
-          python - "$checkpoint" <<'PY'
-          import json, pathlib, sys
-          import numpy as np
-          file=pathlib.Path(sys.argv[1])
-          case=json.loads(file.with_name(file.name.replace('_restart.npz','.json')).read_text())
-          assert case['hydraulicConverged'] and case['nt']==40 and case['status']=='hydraulic-checkpoint'
-          assert case['meshFingerprint']=='0769d4d07eed91ff7064606129fe95fe011e87f0cf25e49ce96502b052d5b8ae'
-          with np.load(file,allow_pickle=False) as state:
-              assert not bool(state['qualified']) and bool(state['hydraulicConverged'])
-              assert state['velocity'].shape==(2227280,3) and state['pressure'].shape==(2227280,)
-              assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
-          PY
+          source=source40/3d_r18_z62_t40_angular40-mid8-pocket-rc235-thermalbounded.npz
+          echo 'c54e1fce947bd5b5f61b77c3d027e6b193929bfa1ef28c4684754b85d75a6d2e  '${source} | sha256sum -c -
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
           echo 'NT40_PREFLIGHT: original full volume, exact disk-backed CSR, 1024-row projection, unchanged 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$checkpoint" --nr 18 --nz 62 --nt 40 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular40-mid8-pocket-rc235-thermalbounded >"$b/results/angular40-mid8-pocket-rc235-thermalbounded-run.log" 2>&1 &
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$source" --angular-warm-source-nt 40 --axial-warm-interpolation --cold-pocket-z .010884558412879705 --nr 18 --nz 62 --nt 40 --hydraulic-checkpoint-only --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular40-mid8-pocket-rc235-coldaxial >"$b/results/angular40-mid8-pocket-rc235-coldaxial-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular40-mid8-pocket-rc235-thermalbounded-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular40-mid8-pocket-rc235-coldaxial-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -252,16 +240,14 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular40-mid8-pocket-rc235-thermalbounded-memory.log"
-          tail -70 "$b/results/angular40-mid8-pocket-rc235-thermalbounded-run.log"
+          cat "$b/results/angular40-mid8-pocket-rc235-coldaxial-memory.log"
+          tail -70 "$b/results/angular40-mid8-pocket-rc235-coldaxial-run.log"
           test "$rc" -eq 0
-          base="$b/results/3d_r18_z62_t40_angular40-mid8-pocket-rc235-thermalbounded"
-          python "$b/compareFullPilot.py" "$ref" angular40-mid8-pocket-rc235-thermalbounded
-          cp "${base}_comparison.json" "${base}_comparison_z120.json"
-          python "$b/compareFullPilot.py" ref136/2d_r64_z136_t8_refcheck.npz angular40-mid8-pocket-rc235-thermalbounded
-          cp "${base}_comparison.json" "${base}_comparison_z136.json"
+          base="$b/results/3d_r18_z62_t40_angular40-mid8-pocket-rc235-coldaxial"
+          test -s "${base}_restart.npz"
+          sha256sum "${base}_restart.npz"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular40-mid8-pocket-rc235-thermalbounded-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular40-mid8-pocket-rc235-thermalbounded*
+          name: angular40-mid8-pocket-rc235-coldaxial-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular40-mid8-pocket-rc235-coldaxial*
