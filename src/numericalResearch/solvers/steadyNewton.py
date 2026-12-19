@@ -291,6 +291,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     reseedNative=solenoidalNative and os.environ.get('B4_NEWTON_RESEED_NATIVE')=='1'
     nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
     residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
+    pressureAdjoint=residualAdjoint and os.environ.get('B4_NEWTON_PRESSURE_ADJOINT')=='1'
     exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
     balanceScreen=exactNativeScreen and os.environ.get('B4_NEWTON_BALANCE_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
@@ -572,6 +573,34 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             rAxis=-_projectContinuityDirection(factor,rProjected,continuityRows)
                         for j in range(3 if nativeAdjoint else 4):
                             direction=None
+                            if pressureAdjoint and j==1:
+                                # Native pressure defect norm is measured on all nodes.
+                                # Pull its covector back through the mixed pressure prolongation.
+                                target=np.zeros_like(x)
+                                target[d*n:]=P.T@(P@g[d*n:]) if mixed else g[d*n:]
+                                target=target[free]
+                                if np.linalg.norm(target)>0.:
+                                    adjointPacked=np.zeros_like(x)
+                                    adjointPacked[free]=factor.solveTranspose(target)
+                                    defect=(factor.matrix.T@(adjointPacked[free]/factor.rows))/factor.cols-target
+                                    pe=float(np.linalg.norm(defect)/np.linalg.norm(target))
+                                    if not np.isfinite(pe) or pe>s.settings.linearTolerance:
+                                        raise ValueError('Pressure transpose solve did not pass the strict residual gate')
+                                    act=_transportDerivativeAdjoint(s,u,mapVelocity,unpack(adjointPacked)[0])
+                                    pg=-target-np.r_[act.T.ravel(),np.zeros(len(x)-d*n)][free]
+                                    projected=_projectContinuityAdjoint(factor,pg,continuityRows)
+                                    qp=-_projectContinuityDirection(factor,projected,continuityRows)
+                                    for _ in range(2):
+                                        for ax in basis:qp-=ax*np.dot(ax,qp)
+                                    ln=float(np.linalg.norm(qp))
+                                    if np.isfinite(ln) and ln>1e-9*max(np.linalg.norm(pg),1e-300):
+                                        qp/=ln
+                                        ps=float(pg@qp)
+                                        if np.isfinite(ps) and ps!=0.:
+                                            direction=qp if ps<0. else -qp
+                                            directionDetails['nativePressureAdjoint']=dict(
+                                                slope=-abs(ps),linearResidual=pe,independentNorm=ln,
+                                                velocitySlope=float(gradient@direction))
                             if residualAdjoint and j==2:
                                 qRes=rAxis.copy()
                                 for _ in range(2):
