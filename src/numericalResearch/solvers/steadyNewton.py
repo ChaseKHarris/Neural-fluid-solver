@@ -183,6 +183,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
+    nativeTail=protectLocal and os.environ.get('B4_NEWTON_NATIVE_TAIL')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -253,6 +254,20 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             baseDiagonal = A.diagonal()[:d*n].copy()
             pre = A[free][:,free].tocsr()
             A = None
+            nativeDelta=None
+            if nativeTail:
+                nativeFactor=PardisoSymbolic()
+                try:
+                    nativeFactor.factor(pre,4)
+                    nativeDelta=nativeFactor.solve(-res[free])
+                    raw=(nativeFactor.matrix@(nativeDelta/nativeFactor.cols))/nativeFactor.rows+res[free]
+                    nativeError=float(np.linalg.norm(raw)/max(np.linalg.norm(res[free]),1e-300))
+                    directionDetails['nativeDefectSolveRelativeResidual']=nativeError
+                    directionDetails['nativeDefectDirectionNorm']=float(np.linalg.norm(nativeDelta))
+                    if not np.isfinite(nativeError) or nativeError>s.settings.linearTolerance:
+                        nativeDelta=None
+                finally:
+                    nativeFactor.close()
             diagonal = np.zeros(len(x))
             if velocityRegularization:
                 diagonal[:d*n] = velocityRegularization * (massDiagonal if massDiagonal is not None else np.abs(baseDiagonal))
@@ -323,6 +338,17 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 candidate[free] += factor.solve(y/innerWeight)
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
+                    if nativeDelta is not None:
+                        rhsNative=(factor.matrix@(nativeDelta/factor.cols))/factor.rows
+                        oldCount=len(savedDirections)
+                        nativeAxisIndex=oldCount
+                        matvec(innerWeight*rhsNative,saveTail=True)
+                        directionDetails['nativeDefectDirectionAdded']=len(savedDirections)>oldCount
+                        # The shifted solve only maps this independent axis
+                        # into the already existing exact unshifted Jv path.
+                        if len(savedDirections)>oldCount:
+                            directionDetails['nativeDefectDirectionRoundTrip']=float(np.linalg.norm(
+                                savedDirections[-1]-nativeDelta/np.linalg.norm(nativeDelta)))
                     if tailMerit:
                         rr=res[free]
                         originalRows=np.flatnonzero(free)
@@ -476,6 +502,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
+                                    if directionDetails.get('nativeDefectDirectionAdded'):
+                                        directionDetails['nativeDefectSelectedCoefficient']=float(coeff[nativeAxisIndex])
                     if meritSubspace:
                         # Reuse the same factor for a second direction, the
                         # first preconditioned residual. Fit the original,
