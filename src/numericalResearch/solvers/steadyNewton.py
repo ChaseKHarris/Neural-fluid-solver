@@ -290,6 +290,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     solenoidalNative=fullNative and os.environ.get('B4_NEWTON_SOLENOIDAL_NATIVE')=='1'
     reseedNative=solenoidalNative and os.environ.get('B4_NEWTON_RESEED_NATIVE')=='1'
     nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
+    residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -557,8 +558,31 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             matvec(innerWeight*nativeRhs,saveTail=True)
                             if len(savedDirections)>before:added.append(before)
                             directionDetails['nativeVelocityAdjoint']=dict(slope=slope,linearResidual=tError)
+                        if residualAdjoint:
+                            weightedDual=scale*scale*res[free]
+                            weightedDual/=max(np.linalg.norm(weightedDual),1e-300)
+                            pDual=np.zeros_like(x)
+                            pDual[free]=weightedDual
+                            ad=_transportDerivativeAdjoint(s,u,u,unpack(pDual)[0])
+                            rGrad=(factor.matrix.T@(weightedDual/factor.rows))/factor.cols
+                            rGrad+=np.r_[ad.T.ravel(),np.zeros(len(x)-d*n)][free]
+                            rProjected=_projectContinuityAdjoint(factor,rGrad,continuityRows)
+                            rAxis=-_projectContinuityDirection(factor,rProjected,continuityRows)
                         for j in range(3 if nativeAdjoint else 4):
                             direction=None
+                            if residualAdjoint and j==2:
+                                qRes=rAxis.copy()
+                                for _ in range(2):
+                                    for oldAxis in basis:qRes-=oldAxis*np.dot(oldAxis,qRes)
+                                lr=float(np.linalg.norm(qRes))
+                                if np.isfinite(lr) and lr>1e-9*max(np.linalg.norm(rAxis),1e-300):
+                                    qRes/=lr
+                                    slope=float(rGrad@qRes)
+                                    if np.isfinite(slope) and slope!=0.:
+                                        direction=qRes if slope<0. else -qRes
+                                        directionDetails['originalMeritAdjoint']=dict(
+                                            slope=-abs(slope),independentNorm=lr,
+                                            velocitySlope=float(gradient@direction))
                             if reseedNative and j==2:
                                 rows=np.flatnonzero(free)
                                 bestSeed=0.
