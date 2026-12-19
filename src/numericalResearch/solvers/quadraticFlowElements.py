@@ -157,6 +157,16 @@ class QuadraticFlowElements:
             part=slice(first,first+512)
             np.matmul(a[part].swapaxes(1,2),self.W[part,...,None]*b[part],out=local[part])
         return self.matrix(local)
+    def bilinearScaledLeft(self,a,b,coefficient):
+        """Exact original left-product order without a full-grid product."""
+        a,b=np.broadcast_to(a,self.shape.shape),np.broadcast_to(b,self.shape.shape)
+        coefficient=np.broadcast_to(coefficient,self.W.shape)
+        local=np.empty((len(self.cells),24,24))
+        for first in range(0,len(self.cells),512):
+            part=slice(first,first+512)
+            lhs=a[part]*coefficient[part,...,None]
+            np.matmul(lhs.swapaxes(1,2),self.W[part,...,None]*b[part],out=local[part])
+        return self.matrix(local)
     def diffusion(self,c):
         if type(self.assembly).__name__=="CompiledAssembly":return self.assembly.diffusion(self.W,c,self.G)
         c=np.broadcast_to(c,self.W.shape)
