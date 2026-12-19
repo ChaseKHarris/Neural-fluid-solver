@@ -329,6 +329,67 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         massDiagonal=np.tile(nodal,d)
     else:
         massDiagonal=None
+    profile=os.environ.get("B4_PROFILE_EXACT_J")
+    if profile in ("oseen","assembled"):
+        from resource import getrusage, RUSAGE_SELF
+        from hashlib import sha256
+        from scipy.sparse.linalg import LinearOperator, gmres
+        from .pardisoSymbolic import PardisoSymbolic
+        class ProfiledPardiso(PardisoSymbolic):
+            def _call(self,phase,matrix,rhs):
+                if phase not in (11,22):
+                    return super()._call(phase,matrix,rhs)
+                t=perf_counter()
+                mark("profile-factor-start",kind=profile,phaseNumber=phase,
+                     nnz=matrix.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+                result=super()._call(phase,matrix,rhs)
+                mark("profile-factor-finish",kind=profile,phaseNumber=phase,
+                     elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+                return result
+        u,p=unpack(x)
+        rhs=-res[free]
+        base=A[free][:,free].tocsr()
+        A=None
+        def jv(v):
+            full=np.zeros(len(x))
+            full[free]=v
+            extra=mixedExtraJacobianAction(s,u,full[:d*n].reshape(d,n).T)
+            return base@v+np.r_[extra.T.ravel(),np.zeros(len(x)-d*n)][free]
+        rhsNorm=max(np.linalg.norm(scale*rhs),1e-300)
+        fingerprint=sha256()
+        for array in (base.data,base.indices,base.indptr,rhs,scale):
+            fingerprint.update(memoryview(np.ascontiguousarray(array)))
+        mark("profile-baseline",kind=profile,nodes=n,dofs=len(rhs),fingerprint=fingerprint.hexdigest(),
+             scaledRhsNorm=rhsNorm,nnz=base.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+        factor=ProfiledPardiso()
+        t=perf_counter()
+        try:
+            if profile=="oseen":
+                factor.factor(base,4)
+                op=LinearOperator(base.shape,matvec=lambda y:scale*jv(factor.solve(y/scale)),dtype=float)
+                y,info=gmres(op,scale*rhs,restart=14,maxiter=1,rtol=s.settings.linearTolerance,atol=0.)
+                delta=factor.solve(y/scale)
+                actionError=None
+            else:
+                jac=base+extraJacobian(s,u,p,force,state.time)[free][:,free]
+                mark("profile-exact-assembled", nnz=jac.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+                factor.factor(jac,4)
+                del jac
+                delta=factor.solve(rhs)
+                packed=(factor.matrix@(delta/factor.cols))/factor.rows
+                actionError=float(np.linalg.norm(scale*(packed-jv(delta)))/rhsNorm)
+                if actionError>1e-9 or not np.isfinite(actionError):
+                    raise ValueError("Exact assembled and matrix-free derivative disagree")
+                info=0
+            ratio=float(np.linalg.norm(scale*(jv(delta)-rhs))/rhsNorm)
+            result=dict(kind=profile,relativeOriginalScaledResidual=ratio,
+                        actionRelativeDifference=actionError,solverInfo=int(info),
+                        elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+            mark("profile-result",**result)
+        finally:
+            factor.close()
+        return replace(state,velocity=u,pressure=p*s.liquid.density),dict(
+            newtonHistory=[result],newtonScaledResidual=merit(res),profileOnly=True)
     referenceRegularization = velocityRegularization
     for k in range(maximumIterations):
         err=merit(res)
