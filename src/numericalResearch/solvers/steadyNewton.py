@@ -241,6 +241,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     convexNative=nativeKrylov and os.environ.get('B4_NEWTON_CONVEX_NATIVE')=='1'
     replaceDormant=convexNative and os.environ.get('B4_NEWTON_REPLACE_DORMANT')=='1'
     budgetNative=replaceDormant and os.environ.get('B4_NEWTON_BUDGET_NATIVE')=='1'
+    recyclePath=os.environ.get('B4_NEWTON_RECYCLE_STATE') if budgetNative else None
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -420,7 +421,28 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
                     nativeSplitIndices={}
-                    if nativeDelta is not None:
+                    recycleIndex=None
+                    if recyclePath and nativeDelta is not None:
+                        with np.load(recyclePath,allow_pickle=False) as previous:
+                            if previous['points'].shape!=f.mesh.points.shape or not np.allclose(previous['points'],f.mesh.points,rtol=0.,atol=1e-15):
+                                raise ValueError('Recycled checkpoint mesh coordinates changed')
+                            older=pack(previous['velocity'],previous['pressure']/s.liquid.density)
+                        displacement=(x-older)[free]
+                        size=float(np.linalg.norm(displacement))
+                        if np.isfinite(size) and size>1e-12*max(np.linalg.norm(x[free]),1.):
+                            q=displacement/size
+                            # The original full defect repeats the first unshifted
+                            # Krylov input; exchange it only for a nonparallel chord.
+                            nativeNorm=np.linalg.norm(nativeDelta)
+                            overlap=abs(float(q@nativeDelta))/max(nativeNorm,1e-300)
+                            if overlap<1.-1e-6:
+                                rrec=(factor.matrix@(q/factor.cols))/factor.rows
+                                before=len(savedDirections)
+                                matvec(innerWeight*rrec,saveTail=True)
+                                if len(savedDirections)>before:
+                                    recycleIndex=before
+                                    directionDetails['recycledDirection']=dict(norm=size,nativeOverlap=overlap)
+                    if nativeDelta is not None and recycleIndex is None:
                         rhsNative=(factor.matrix@(nativeDelta/factor.cols))/factor.rows
                         oldCount=len(savedDirections)
                         nativeAxisIndex=oldCount
@@ -751,6 +773,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     directionDetails['krylovMeritSelected']=True
                                     if added:
                                         directionDetails['nativeDerivativeSelectedCoefficients']=[float(coeff[idx]) for idx in added]
+                                    if recycleIndex is not None:
+                                        directionDetails['recycledDirection']['selectedCoefficient']=float(coeff[recycleIndex])
                                     if nativeSplitIndices:
                                         directionDetails['nativeSplitSelectedCoefficients']={name:float(coeff[idx]) for name,idx in nativeSplitIndices.items()}
                                     if directionDetails.get('nativeDefectDirectionAdded'):
