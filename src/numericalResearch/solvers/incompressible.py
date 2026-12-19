@@ -135,9 +135,12 @@ class IncompressibleSolver:
         mass=f.load(N,np.full(f.W.shape,rate)); sink=f.load(N,reaction)
         return self.solveLinearSystem(A+diags(mass+sink),mass*old+f.load(N,source),fixed,values,stage='SST transport',field=field)
 
-    def _momentum(self,u,nut,rate,old,time,force,*,assembleOnly=False):
+    def _momentum(self,u,nut,rate,old,time,force,*,assembleOnly=False,convectionScale=1.):
+        if not 0.<=convectionScale<=1.:
+            raise ValueError('Convection continuation scale must lie in [0, 1]')
+        transport=u if convectionScale==1. else convectionScale*u
         assemblyStart = perf_counter()
-        f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(u); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
+        f=self.fe; d=f.dim; n=f.n; N=f.shape; G=f.G; w=f.at(transport); nu=self.liquid.nu+nut; adv=np.einsum('eqad,eqd->eqa',G,w); tau=f.tau(w,nu,rate,self.settings.stabilization); test=N+tau[...,None]*adv; op=rate*N+adv
         mixed=self.settings.quadraticMixedPressure and hasattr(f,"pressureProlongation")
         if mixed:
             # Mixed pressure is independently inf-sup controlled; use the
@@ -151,7 +154,7 @@ class IncompressibleSolver:
             for bc,_,rules in self.bc.patches:
                 if bc.wall: continue
                 for ids,shape,_,A in rules:
-                    flux=float((shape@u[ids])@A)
+                    flux=float((shape@transport[ids])@A)
                     if bc.pressure is not None: flux=max(flux,0.)
                     a,b=np.meshgrid(ids,ids,indexing='ij')
                     rows.extend(a.ravel()); cols.extend(b.ravel())
