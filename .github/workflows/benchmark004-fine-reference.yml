@@ -36,9 +36,9 @@ jobs:
       # Same mesh, same equations; the earlier result is an initializer only.
       - uses: actions/download-artifact@v4
         with:
-          name: reference-a42-r12-unshiftedk14nativeserial
+          name: reference-a42-r12-unshiftedk14nativerecycle
           github-token: ${{ github.token }}
-          run-id: '50465643773'
+          run-id: '50468344090'
           path: previous-reference
       - uses: actions/download-artifact@v4
         with:
@@ -49,7 +49,7 @@ jobs:
       - run: |
           set -euo pipefail
           b=benchmarks/meshConvergence004
-          seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14nativeserial_a42-r12_pass2_seed.npz
+          seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14nativerecycle_a42-r12_pass2_seed.npz
           test -s "$seed"
           PYTHONPATH="$b" python - "$seed" original-reference/quadratic_t0_a42_r12_mesh_a42-r12_mesh.npz <<'PY'
           import sys
@@ -78,24 +78,21 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
-          export B4_NEWTON_CONSTRAIN_FLUX=1 B4_NEWTON_PROTECT_LOCAL=1 B4_NEWTON_COMPONENT_TAIL=1 B4_NEWTON_NATIVE_TAIL=1 B4_NEWTON_NATIVE_ACCEPT=1 B4_NEWTON_NATIVE_TANGENT=1 B4_NEWTON_ADAPTIVE_NATIVE=1 B4_NEWTON_SPLIT_NATIVE=1 B4_NEWTON_LOCALIZED_NATIVE=1 B4_NEWTON_FRACTIONAL_NATIVE=1 B4_NEWTON_VELOCITY_PRIORITY=1 B4_NEWTON_NATIVE_KRYLOV=1 B4_NEWTON_CONVEX_NATIVE=1 B4_NEWTON_CONVEX_PRESSURE_MARGIN=.00015 B4_NEWTON_REPLACE_DORMANT=1 B4_NEWTON_BUDGET_NATIVE=1
+          export B4_NEWTON_CONSTRAIN_FLUX=1 B4_NEWTON_PROTECT_LOCAL=1 B4_NEWTON_COMPONENT_TAIL=1 B4_NEWTON_NATIVE_TAIL=1 B4_NEWTON_NATIVE_ACCEPT=1 B4_NEWTON_NATIVE_TANGENT=1 B4_NEWTON_ADAPTIVE_NATIVE=1 B4_NEWTON_SPLIT_NATIVE=1 B4_NEWTON_LOCALIZED_NATIVE=1 B4_NEWTON_FRACTIONAL_NATIVE=1 B4_NEWTON_VELOCITY_PRIORITY=1 B4_NEWTON_NATIVE_KRYLOV=1 B4_NEWTON_CONVEX_NATIVE=1 B4_NEWTON_CONVEX_PRESSURE_MARGIN=.00015 B4_NEWTON_REPLACE_DORMANT=1 B4_NEWTON_BUDGET_NATIVE=1 B4_NEWTON_MOMENTUM_NATIVE=1
           mkdir -p "$b/results"
           start=$SECONDS
           run_one() {
-            local input=$1 tag=$2 limit=$3 older=$4
-            export B4_NEWTON_RECYCLE_STATE="$older"
+            local input=$1 tag=$2 limit=$3
             export B4_NEWTON_TIMINGS="$b/results/stages${tag}.jsonl"
             /usr/bin/time -v timeout --signal=TERM --kill-after=15s "${limit}s" python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$input" --anderson --anderson-depth 6 --picard-relaxation .28 --anderson-growth-limit 1.02 --newton-initialize --newton-outlet-tail-merit --newton-axial-tail-merit --newton-tail-merit --newton-krylov-merit 14 --newton-matrix-free-restart 14 --newton-mass-shift --newton-velocity-regularization 0 --newton-model-step --newton-signed-model-step --newton-matrix-free --newton-matrix-free-analytic --newton-iterations 1 --newton-probe-merit --newton-wall-limit 1160 --newton-seed-only --checkpoint --tag "$tag"
           }
-          tag=_unshiftedk14nativerecycle_a42-r12
-          older=previous-reference/quadratic_t0_a42_r12_unshiftedk14nativeserial_a42-r12_seed.npz
-          test -s "$older"
-          run_one "$seed" "$tag" 1440 "$older"
+          tag=_unshiftedk14nativemomentum_a42-r12
+          run_one "$seed" "$tag" 1440
           accepted="$b/results/quadratic_t0_a42_r12${tag}_seed.npz"
           remaining=$((1800 - (SECONDS - start)))
           if [[ -s "$accepted" && $remaining -ge 960 ]]; then
             echo "Starting fresh process from accepted first checkpoint with ${remaining}s remaining"
-            run_one "$accepted" "${tag}_pass2" "$remaining" "$seed"
+            run_one "$accepted" "${tag}_pass2" "$remaining"
           else
             echo "Skipping second attempt: no accepted first checkpoint or less than 960s remaining"
           fi
@@ -104,5 +101,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-unshiftedk14nativerecycle
-          path: benchmarks/meshConvergence004/results/*_unshiftedk14nativerecycle_a42-r12*
+          name: reference-a42-r12-unshiftedk14nativemomentum
+          path: benchmarks/meshConvergence004/results/*_unshiftedk14nativemomentum_a42-r12*
