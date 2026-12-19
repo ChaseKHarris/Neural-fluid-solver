@@ -243,6 +243,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     budgetNative=replaceDormant and os.environ.get('B4_NEWTON_BUDGET_NATIVE')=='1'
     recyclePath=os.environ.get('B4_NEWTON_RECYCLE_STATE') if budgetNative else None
     momentumNative=nativeKrylov and os.environ.get('B4_NEWTON_MOMENTUM_NATIVE')=='1'
+    fullNative=momentumNative and os.environ.get('B4_NEWTON_FULL_NATIVE')=='1'
+    if fullNative:nativeFractions+=(.875,1.)
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -727,7 +729,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     rn=max(np.linalg.norm(r0),1e-300)
                                     cn=max(np.linalg.norm(c),1e-300)
                                     limit=max(np.linalg.norm((candidate-x)[free]),1e-300)
-                                    for frac in (.25,.5,.75):
+                                    for frac in ((.25,.5,.75,1.) if fullNative else (.25,.5,.75)):
                                         mark('convex-native-fit-start',fraction=frac)
                                         bNative=defectMetric+frac*(tangentBase-defectMetric)
                                         blocks=[(frac*tangentLhs[:d*n],bNative[:d*n]),
@@ -736,6 +738,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                                 (frac*CL/cn,(c+frac*(cr-c))/cn),
                                                 (DZ/limit,dp/limit)]
                                         fit=_convexNativeFit(blocks,[1.-pressureMargin,1.-1e-4*frac-1e-6,.995,.98])
+                                        del blocks
                                         mark('convex-native-fit-finish',fraction=frac,feasible=fit is not None)
                                         if fit is None:continue
                                         zc,norms,iterations=fit
