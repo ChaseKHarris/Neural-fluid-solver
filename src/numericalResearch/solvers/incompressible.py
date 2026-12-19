@@ -261,7 +261,9 @@ class IncompressibleSolver:
         for i in range(d):
             row=[]
             for j in range(d):
-                v=f.bilinear(G[...,j]*nu[...,None],G[...,i])
+                if blockSpill and hasattr(f,'bilinearScaledLeft') and type(f.assembly).__name__!='CompiledAssembly':
+                    v=f.bilinearScaledLeft(G[...,j],G[...,i],nu)
+                else:v=f.bilinear(G[...,j]*nu[...,None],G[...,i])
                 if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
                 if strong:v=v+f.bilinear(tau[...,None]*adv,viscous(i,j))
                 row.append(keep(v+base if i==j else v))
