@@ -1,4 +1,4 @@
-name: Benchmark 003 forty-sector original hydraulic checkpoint
+name: Benchmark 003 forty-sector warm-start original hydraulic checkpoint
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -27,6 +27,12 @@ jobs:
           run-id: '50168027885'
           github-token: ${{ github.token }}
           path: ref136
+      - uses: actions/download-artifact@v4
+        with:
+          name: angular38-mid8-pocket-rc235-thermalbounded-guarded
+          run-id: '50499336338'
+          github-token: ${{ github.token }}
+          path: source38
       - run: |
           python - <<'PY'
           import numpy as np
@@ -186,12 +192,14 @@ jobs:
           print('new radial edge and donor (m)',add,remove)
           PY
           free -h
+          source=source38/3d_r18_z62_t38_angular38-mid8-pocket-rc235-thermalbounded.npz
+          echo '525a42b5cccea5fd0b3b359a0dfffb5e0d09b373b2a3a396b5e88ee2b66fc7cc  '${source} | sha256sum -c -
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
           echo 'NT40_PREFLIGHT: original full volume, exact disk-backed CSR, 1024-row projection, unchanged 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 40 --hydraulic-checkpoint-only --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular40-mid8-pocket-rc235-hydraulic >"$b/results/angular40-mid8-pocket-rc235-hydraulic-run.log" 2>&1 &
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$source" --angular-warm-source-nt 38 --nr 18 --nz 62 --nt 40 --hydraulic-checkpoint-only --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular40-mid8-pocket-rc235-warmhydraulic >"$b/results/angular40-mid8-pocket-rc235-warmhydraulic-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular40-mid8-pocket-rc235-hydraulic-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular40-mid8-pocket-rc235-warmhydraulic-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -232,14 +240,14 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular40-mid8-pocket-rc235-hydraulic-memory.log"
-          tail -70 "$b/results/angular40-mid8-pocket-rc235-hydraulic-run.log"
+          cat "$b/results/angular40-mid8-pocket-rc235-warmhydraulic-memory.log"
+          tail -70 "$b/results/angular40-mid8-pocket-rc235-warmhydraulic-run.log"
           test "$rc" -eq 0
-          base="$b/results/3d_r18_z62_t40_angular40-mid8-pocket-rc235-hydraulic"
+          base="$b/results/3d_r18_z62_t40_angular40-mid8-pocket-rc235-warmhydraulic"
           test -s "${base}_restart.npz"
           sha256sum "${base}_restart.npz"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular40-mid8-pocket-rc235-hydraulic-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular40-mid8-pocket-rc235-hydraulic*
+          name: angular40-mid8-pocket-rc235-warmhydraulic-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular40-mid8-pocket-rc235-warmhydraulic*
