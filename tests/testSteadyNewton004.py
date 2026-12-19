@@ -44,6 +44,25 @@ def test_quadratic_steady_newton_derivative():
         rng=np.random.default_rng(1)
         u=rng.normal(size=(m.nodeCount,3))*.02;u[:,2]+=.1;p=rng.normal(size=m.nodeCount)*.01
         check(s,u,p)
+        if mixed:
+            f=s.fe
+            def assemble(q, **kwargs):
+                return s._momentum(q,np.zeros(f.W.shape),0.,q,0.,np.zeros_like(q),assembleOnly=True,**kwargs)
+            base=assemble(u)
+            full=assemble(u,convectionScale=1.)
+            stokes=assemble(u,convectionScale=0.)
+            half=assemble(u,convectionScale=.5)
+            for a,b in zip(base[1:],full[1:]):
+                np.testing.assert_array_equal(a,b)
+            assert (base[0]!=full[0]).nnz==0
+            zero=assemble(np.zeros_like(u),convectionScale=0.)
+            assert (zero[0]!=stokes[0]).nnz==0
+            for variant in (stokes,half):
+                for a,b in zip(base[1:],variant[1:]):
+                    np.testing.assert_array_equal(a,b)
+            linear=(half[0]-.5*(stokes[0]+full[0])).tocoo()
+            assert np.linalg.norm(linear.data)<1e-12*np.linalg.norm(full[0].data)
+            assert np.linalg.norm((stokes[0]-full[0]).data)>1e-9*np.linalg.norm(full[0].data)
 
 @pytest.mark.parametrize('matrix_free',[False,True,'analytic','balanced','signed','subspace'])
 def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free,monkeypatch,tmp_path):
