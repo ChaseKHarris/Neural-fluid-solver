@@ -34,6 +34,8 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
     f=solver.fe;i,v=solver.bc.fixed('temperature',0.)
     if not len(i) or not np.allclose(v,v[0]):raise ValueError('Uniform prescribed temperature required')
     _,q=solver.bc.loads(0,solver.liquid.density,solver.liquid.specificHeat)
+    bounded=getattr(linearReducer,'directFilePack',False)
+    if bounded:print('THERMAL_PHASE: original conservative assembly started',flush=True)
     adv=np.einsum('eqad,eqd->eqa',f.G,f.at(velocity));test=f.shape
     diff=np.full(f.W.shape,solver.liquid.alpha)
     if scheme=='supg':
@@ -57,10 +59,21 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
             # Consistent strong residual for divergence-form transport.
             # Sum of streamline tests is zero, preserving global balance.
             div=np.trace(f.grad(velocity),axis1=-2,axis2=-1)
-            op=adv+div[...,None]*f.shape
-            if hasattr(f,'ensureLaplacian'):
+            if bounded and hasattr(f,'ensureLaplacian'):
+                print('THERMAL_PHASE: bounded strong residual inputs',flush=True)
+                op=np.empty_like(adv)
+                hadLaplacian=hasattr(f,'Laplacian')
+                lap=f.ensureLaplacian()
+                for first in range(0,len(adv),512):
+                    part=slice(first,first+512)
+                    op[part]=(adv[part]+div[part,...,None]*f.shape[part])-diff[part,...,None]*lap[part]
+                del lap
+                if not hadLaplacian:del f.Laplacian
+                del div
+            else:op=adv+div[...,None]*f.shape
+            if not bounded and hasattr(f,'ensureLaplacian'):
                 op=op-diff[...,None]*f.ensureLaplacian()
-            elif hasattr(f,'ensureHessian'):
+            elif hasattr(f,'ensureHessian') and not (bounded and hasattr(f,'ensureLaplacian')):
                 op=op-diff[...,None]*np.trace(f.ensureHessian(),axis1=-2,axis2=-1)
             if scheme=='conservative-supg-rz':
                 # Match meridional cell lengths and velocity projections of
@@ -89,16 +102,29 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
                 raise ValueError('Invalid active SUPG stabilization')
             streamline=np.zeros_like(adv)
             np.multiply(tau[...,None],adv,out=streamline,where=active[...,None])
-            if not (np.isfinite(streamline[active]).all() and np.isfinite(op[active]).all()):
+            if bounded:
+                del adv
+                for first in range(0,len(active),512):
+                    part=slice(first,first+512); mask=active[part]
+                    if not (np.isfinite(streamline[part][mask]).all() and np.isfinite(op[part][mask]).all()):
+                        raise ValueError('Nonfinite active SUPG assembly inputs')
+                print('THERMAL_PHASE: assembling original SUPG matrix',flush=True)
+            elif not (np.isfinite(streamline[active]).all() and np.isfinite(op[active]).all()):
                 raise ValueError('Nonfinite active SUPG assembly inputs')
             if not np.isfinite(op).all():
                 op=np.where(active[...,None],op,0.)
             S=f.bilinear(streamline,op)
+            if bounded:del streamline,op,tau
             if not np.isfinite(S.data).all():raise ValueError('Nonfinite SUPG matrix coefficients')
             supgBalance=np.asarray(S.sum(axis=0)).ravel()
             A=A+S
             del S
     else:A=f.bilinear(test,adv)+f.diffusion(diff)
+    if bounded:
+        import ctypes
+        trim=getattr(ctypes.CDLL(None),'malloc_trim',None)
+        if trim is not None:trim(0)
+        print('THERMAL_PHASE: original scalar matrix assembled; solving',flush=True)
     free=np.ones(f.n,bool);free[i]=False;T=np.zeros(f.n)
     if linearReducer is None:T[free]=spsolve(A[free][:,free].tocsc(),q[free])
     else:T=linearReducer.solve(A,q,i,np.zeros(len(i)),solver.settings.linearTolerance,field="temperature")
