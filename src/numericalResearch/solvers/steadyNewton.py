@@ -166,10 +166,21 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         u,p=unpack(x)
         A,b,fixed,values=s._momentum(u,nut,0.,u,state.time,force,assembleOnly=True)
         return A,b,fixed,values,A@x-b
+    history=[];start=perf_counter()
+    progressPath=os.environ.get('B4_NEWTON_TIMINGS')
+    def mark(phase,**details):
+        if not progressPath:return
+        import json
+        msg=json.dumps(dict(phase=phase,seconds=perf_counter()-start,**details))
+        print('NATIVE_TIMING',msg,flush=True)
+        with open(progressPath,'a') as timing:timing.write(msg+'\n')
+    mark('initial-assembly-start')
     x=pack(state.velocity,state.pressure/s.liquid.density)
     A,b,fixed,values,res=assemble(x);x[fixed]=values
     del A
+    mark('initial-assembly-finish')
     A,b,fixed,values,res=assemble(x)
+    mark('initial-fixed-assembly-finish')
     free=np.ones(len(x),bool);free[fixed]=False
     # A fixed initial row scale for line-search merit; original residual
     # and final strict Oseen gate are separately retained.
@@ -218,7 +229,6 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     else:
         massDiagonal=None
     referenceRegularization = velocityRegularization
-    history=[];start=perf_counter()
     for k in range(maximumIterations):
         err=merit(res)
         u,p=unpack(x)
@@ -272,21 +282,25 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             pre = A[free][:,free].tocsr()
             A = None
             nativeDelta=None
-            if nativeTail:
+            def measureNativeFactor(nativeFactor):
+                delta=nativeFactor.solve(-res[free])
+                raw=(nativeFactor.matrix@(delta/nativeFactor.cols))/nativeFactor.rows+res[free]
+                nativeError=float(np.linalg.norm(raw)/max(np.linalg.norm(res[free]),1e-300))
+                directionDetails['nativeDefectSolveRelativeResidual']=nativeError
+                directionDetails['nativeDefectDirectionNorm']=float(np.linalg.norm(delta))
+                if not np.isfinite(nativeError) or nativeError>s.settings.linearTolerance:return None
+                if nativeAccept:
+                    packedDelta=np.zeros_like(x)
+                    packedDelta[free]=delta
+                    directionDetails['baselineNativeMap']=nativeMapStats(x,packedDelta,nativeError)
+                return delta
+            if nativeTail and not nativeTangent:
                 nativeFactor=PardisoSymbolic()
                 try:
+                    mark('native-baseline-factor-start')
                     nativeFactor.factor(pre,4)
-                    nativeDelta=nativeFactor.solve(-res[free])
-                    raw=(nativeFactor.matrix@(nativeDelta/nativeFactor.cols))/nativeFactor.rows+res[free]
-                    nativeError=float(np.linalg.norm(raw)/max(np.linalg.norm(res[free]),1e-300))
-                    directionDetails['nativeDefectSolveRelativeResidual']=nativeError
-                    directionDetails['nativeDefectDirectionNorm']=float(np.linalg.norm(nativeDelta))
-                    if not np.isfinite(nativeError) or nativeError>s.settings.linearTolerance:
-                        nativeDelta=None
-                    if nativeAccept and nativeDelta is not None:
-                        packedDelta=np.zeros_like(x)
-                        packedDelta[free]=nativeDelta
-                        directionDetails['baselineNativeMap']=nativeMapStats(x,packedDelta,nativeError)
+                    nativeDelta=measureNativeFactor(nativeFactor)
+                    mark('native-baseline-factor-finish')
                 finally:
                     nativeFactor.close()
             diagonal = np.zeros(len(x))
@@ -297,8 +311,13 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             directionDetails['directionShiftNonzeroRows']=int(np.count_nonzero(diagonal[free]))
             factor = PardisoSymbolic()
             try:
+                mark('search-factor-start')
                 factor.factor(pre,4)
                 del pre
+                mark('search-factor-finish')
+                if nativeTangent:
+                    nativeDelta=measureNativeFactor(factor)
+                    mark('native-baseline-reused-factor')
                 # Left weighting is for the linear direction only; merit still uses scale.
                 innerWeight = factor.rows if matrixFreeBalanced else scale
                 savedDirections=[];savedImages=[]
@@ -340,8 +359,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 # Use the requested projection budget even when the shifted
                 # equations alone would stop early. Exact breakdown still stops.
                 forcing=0. if krylovMerit>=24 else .15
+                mark('gmres-start')
                 y, gmresInfo = gmres(op,-innerWeight*res[free],restart=matrixFreeRestart,maxiter=1,rtol=forcing,atol=0.,
                                      callback=gmresHistory.append,callback_type='pr_norm')
+                mark('gmres-finish',vectors=len(gmresHistory))
                 directionDetails.update(gmresRestart=matrixFreeRestart,gmresInfo=int(gmresInfo),
                                         gmresRelativeResiduals=[float(v) for v in gmresHistory],centralDifference=matrixFreeCentral,analyticJv=matrixFreeAnalytic)
                 directionDetails['balancedInner']=matrixFreeBalanced
@@ -464,7 +485,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                                  gp/max(np.linalg.norm(gPressure),1e-300)]
                                 defectMetric=nativeMetric(nativePacked)
                                 tangentImages=[]
+                                mark('tangent-start',columns=len(savedDirections))
                                 for axis,image in zip(savedDirections,savedImages):
+                                    if wallLimit and perf_counter()-start>=wallLimit:raise ValueError('Tangent column budget reached')
                                     perturb=np.zeros_like(x)
                                     perturb[free]=axis
                                     dVelocity=unpack(perturb)[0]
@@ -473,6 +496,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     imageFull=np.zeros_like(x)
                                     imageFull[free]=factor.solve(-image-agFull[free])
                                     tangentImages.append(nativeMetric(imageFull))
+                                    if len(tangentImages)%4==0:mark('tangent-progress',columns=len(tangentImages))
+                                mark('tangent-finish',columns=len(tangentImages))
                                 tangentColumns=np.column_stack(tangentImages)
                                 del tangentImages
                                 tangentLhs=tangentColumns@Z
@@ -502,6 +527,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
                                 for weight in (0.,.03,.3,1.):
+                                    mark('projection-fit-start',weight=weight)
                                     gw=g*weight
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
                                     bfit=np.r_[rhs,-gw*cr] if gw else rhs
@@ -513,6 +539,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     else:
                                         z,_,rk,_=np.linalg.lstsq(a,bfit,rcond=1e-10)
                                     del a,bfit
+                                    mark('projection-fit-finish',weight=weight)
                                     local=float(np.linalg.norm(cr+CL@z)/max(np.linalg.norm(c),1e-300))
                                     score=float(np.linalg.norm(lhs@z-rhs))
                                     directionDetails['localTradeoffCandidates'].append(dict(weight=weight,
@@ -618,12 +645,16 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             best=None
             initialLocal=np.linalg.norm(res[d*n:])
             for fraction in fractions:
+                if nativeTangent and wallLimit and perf_counter()-start>=wallLimit:
+                    mark('trial-budget-reached');break
+                mark('trial-assembly-start',fraction=fraction)
                 v=x+fraction*(candidate-x);v[fixed]=values
                 Bt,_,_,_,r=assemble(v)
                 measured=merit(r)
                 pred=float(np.linalg.norm(scale*(res[free]+fraction*linearModel))/ref)
                 mProbe=fluxMeasure(v) if constrainFlux else None
                 rProbe=float(np.linalg.norm(r[d*n:])/max(initialLocal,1e-300)) if protectLocal else None
+                mark('trial-residual',fraction=fraction,merit=measured,localRatio=rProbe,mass=mProbe)
                 lineSearch.append(dict(fraction=fraction,actualMerit=measured if np.isfinite(measured) else None,
                                        predictedMerit=pred if np.isfinite(pred) else None,
                                        **({'strictMassGate':mProbe} if constrainFlux else {}),
@@ -640,6 +671,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         mt=Bt[free][:,free].tocsr()
                         del Bt
                         try:
+                            mark('trial-native-factor-start',fraction=fraction)
                             Ft.factor(mt,4)
                             del mt
                             dt=np.zeros_like(x)
@@ -649,6 +681,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             trial=nativeMapStats(v,dt,strict)
                         finally:
                             Ft.close()
+                        mark('trial-native-factor-finish',fraction=fraction,velocity=trial['updates']['velocity'])
                         lineSearch[-1]['nativeMap']=trial
                         if (not np.isfinite(strict) or strict>s.settings.linearTolerance or not trial['mass']['passed']
                             or not all(trial['updates'][f]<base['updates'][f] for f in ('velocity','pressure'))):
@@ -656,6 +689,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         score=trial['updates']['velocity']
                     if best is None or score<best[0]:
                         best=(score,fraction)
+                        if nativeTangent and checkpoint:
+                            up,pp=unpack(v)
+                            checkpoint(dict(velocity=up,pressure=pp*s.liquid.density),k+1,measured)
+                            mark('accepted-candidate-checkpoint',fraction=fraction,merit=measured,nativeVelocity=score)
                     if nativeAccept:continue
                 del Bt
             e=min(t['actualMerit'] for t in lineSearch if t['actualMerit'] is not None) if any(t['actualMerit'] is not None for t in lineSearch) else np.inf
