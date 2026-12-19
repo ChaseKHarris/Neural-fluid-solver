@@ -502,7 +502,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 del tangentImages
                                 tangentLhs=tangentColumns@Z
                                 tangentBase=defectMetric+tangentColumns@particular
-                                tangentWeight=np.linalg.norm(r0)/max(np.linalg.norm(defectMetric),1e-300)
+                                nativeWeightScale=float(os.environ.get('B4_NEWTON_NATIVE_WEIGHT_SCALE','1'))
+                                if not np.isfinite(nativeWeightScale) or nativeWeightScale<=0.:
+                                    raise ValueError('Native tangent weight scale must be finite and positive')
+                                tangentWeight=nativeWeightScale*np.linalg.norm(r0)/max(np.linalg.norm(defectMetric),1e-300)
+                                directionDetails['nativeTangentWeightScale']=nativeWeightScale
                                 directionDetails['nativeTangentColumns']=len(savedDirections)
                                 directionDetails['nativeTangentWeight']=float(tangentWeight)
                             if protectLocal:
