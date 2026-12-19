@@ -679,6 +679,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight,nativeScale)
                                 if convexNative:
+                                    pressureMargin=float(os.environ.get('B4_NEWTON_CONVEX_PRESSURE_MARGIN','1e-6'))
+                                    if not np.isfinite(pressureMargin) or not 0.<pressureMargin<1.:
+                                        raise ValueError('Projected native pressure margin must be in (0,1)')
+                                    directionDetails['convexPressureMargin']=pressureMargin
                                     rn=max(np.linalg.norm(r0),1e-300)
                                     cn=max(np.linalg.norm(c),1e-300)
                                     limit=max(np.linalg.norm((candidate-x)[free]),1e-300)
@@ -690,7 +694,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                                 (frac*lhs/rn,(r0+frac*(-rhs-r0))/rn),
                                                 (frac*CL/cn,(c+frac*(cr-c))/cn),
                                                 (DZ/limit,dp/limit)]
-                                        fit=_convexNativeFit(blocks,[.999999,1.-1e-4*frac-1e-6,.995,.98])
+                                        fit=_convexNativeFit(blocks,[1.-pressureMargin,1.-1e-4*frac-1e-6,.995,.98])
                                         mark('convex-native-fit-finish',fraction=frac,feasible=fit is not None)
                                         if fit is None:continue
                                         zc,norms,iterations=fit
