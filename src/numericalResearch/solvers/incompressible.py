@@ -250,6 +250,13 @@ class IncompressibleSolver:
             H=f.ensureHessian();lap=np.trace(H,axis1=-2,axis2=-1)
             # -div[nu(grad u + grad u.T)] in SUPG and PSPG strong residual.
             viscous=lambda i,j: -nu[...,None]*(H[...,i,j]+(lap if i==j else 0.))
+        blockSpill=bounded and getattr(self.linearReducer,'spillMomentumBlocks',False)
+        if blockSpill:
+            from .rotationalOrbit import spillCSRBacking
+            print('MOMENTUM_PHASE: assembling with exact per-block disk spill',flush=True)
+        def keep(block):
+            if blockSpill:spillCSRBacking(block)
+            return block
         blocks=[]
         for i in range(d):
             row=[]
@@ -257,9 +264,9 @@ class IncompressibleSolver:
                 v=f.bilinear(G[...,j]*nu[...,None],G[...,i])
                 if self.settings.gradDiv: v=v+f.bilinear(G[...,i]*gamma[...,None],G[...,j])
                 if strong:v=v+f.bilinear(tau[...,None]*adv,viscous(i,j))
-                row.append(v+base if i==j else v)
+                row.append(keep(v+base if i==j else v))
             grad=-f.bilinear(G[...,i],N)
-            row.append(grad@P if mixed else grad+f.bilinear(tau[...,None]*adv,G[...,i]))
+            row.append(keep(grad@P if mixed else grad+f.bilinear(tau[...,None]*adv,G[...,i])))
             blocks.append(row)
         prow=[]
         for j in range(d):
@@ -267,7 +274,7 @@ class IncompressibleSolver:
             if not mixed:v=v+f.bilinear(tau[...,None]*G[...,j],op)
             if strong:
                 for i in range(d):v=v+f.bilinear(tau[...,None]*G[...,i],viscous(i,j))
-            prow.append(P.T@v if mixed else v)
+            prow.append(keep(P.T@v if mixed else v))
         if mixed:
             from scipy.sparse import csr_matrix
             pressureBlock=csr_matrix((P.shape[1],P.shape[1]))
