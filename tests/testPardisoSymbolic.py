@@ -70,3 +70,20 @@ def test_prior_pardiso_factors_only_precondition_new_system():
         assert q["setups"]==1 and q["reusedSolves"]==1 and q["directFallbacks"]==0
     finally:
         s.clear()
+
+
+def test_pardiso_transpose_reuses_scaled_factor_and_restores_mode():
+    pytest.importorskip("pypardiso")
+    from numericalResearch.solvers.pardisoSymbolic import PardisoSymbolic
+    A=csr_matrix([[8.,.001,0.],[2.,0.,-9.],[0.,100.,2.]])
+    b=np.array([4.,.5,-2.])
+    solver=PardisoSymbolic()
+    try:
+        solver.factor(A,4)
+        xt=solver.solveTranspose(b)
+        np.testing.assert_allclose(A.T@xt,b,atol=1e-11)
+        x=solver.solve(b)
+        np.testing.assert_allclose(A@x,b,atol=1e-11)
+        assert solver.factorizations==1
+    finally:
+        solver.close()
