@@ -205,6 +205,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     adaptiveNative=nativeTangent and os.environ.get('B4_NEWTON_ADAPTIVE_NATIVE')=='1'
     splitNative=nativeTangent and os.environ.get('B4_NEWTON_SPLIT_NATIVE')=='1'
     localizedNative=splitNative and os.environ.get('B4_NEWTON_LOCALIZED_NATIVE')=='1'
+    fractionalNative=adaptiveNative and os.environ.get('B4_NEWTON_FRACTIONAL_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -555,7 +556,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         raise ValueError('Projected trust radius must be positive and finite')
                                     directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
-                                nativeScales=(.5,1.,1.5,2.) if adaptiveNative else (1.,)
+                                nativeScales=(.5,.65,.85,1.,1.5,2.) if fractionalNative else ((.5,1.,1.5,2.) if adaptiveNative else (1.,))
                                 for weight,nativeScale in ((w,m) for w in (0.,.03,.3,1.) for m in nativeScales):
                                     mark('projection-fit-start',weight=weight,nativeScale=nativeScale)
                                     gw=g*weight
@@ -593,18 +594,20 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                             pp=float(np.linalg.norm(vpred[d*n:]))
                                             cle=float(np.linalg.norm(c+frac*tau*cv)/max(np.linalg.norm(c),1e-300))
                                             original=float(np.linalg.norm(r0+frac*tau*rv)/max(np.linalg.norm(r0),1e-300))
-                                            trials.append((original>=1. or cle>1., vv>=1. or pp>=1.,
+                                            trials.append((original>=1.-(1e-4*frac if fractionalNative else 0.) or cle>1., vv>=1. or pp>=1.,
                                                            vv if localizedNative else max(vv,pp),original,frac,vv,pp,cle))
                                         trial=min(trials)
                                         fullRatio=float(np.linalg.norm(r0+tau*rv)/max(np.linalg.norm(r0),1e-300))
-                                        ordering=(fullRatio>=1.,)+trial
+                                        ordering=trial if fractionalNative else (fullRatio>=1.,)+trial
                                         directionDetails['localTradeoffCandidates'][-1].update(nativeScale=nativeScale,
                                             cappedFullOriginalRatio=fullRatio, predictedBestFraction=trial[4],
                                             predictedNativeVelocityRatio=trial[5],predictedNativePressureRatio=trial[6],
-                                            predictedCappedContinuityRatio=trial[7])
+                                            predictedCappedContinuityRatio=trial[7], predictedFractionOriginalRatio=trial[3])
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight,nativeScale)
-                                _,reduced,rank,weight,nativeScale=best
+                                selectedOrdering,reduced,rank,weight,nativeScale=best
+                                if fractionalNative:
+                                    directionDetails['fractionalNativeModelEligible']=not any(selectedOrdering[:2])
                                 if adaptiveNative:directionDetails['selectedNativeFitScale']=nativeScale
                                 directionDetails['rawLocalContinuityWeight']=float(g*weight)
                             else:
@@ -634,7 +637,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 singleRatio=np.linalg.norm(r0+a1*one)/max(baseNorm,1e-300)
                                 directionDetails.update(krylovMeritPredictedRatio=float(ratio),
                                                         krylovMeritSingleRatio=float(singleRatio))
-                                if ratio<(1. if constrainFlux else min(1.,singleRatio)):
+                                if (directionDetails.get('fractionalNativeModelEligible',False) if fractionalNative
+                                    else ratio<(1. if constrainFlux else min(1.,singleRatio))):
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
