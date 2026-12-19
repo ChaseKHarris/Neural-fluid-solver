@@ -153,7 +153,13 @@ def run(args):
                 if prior is None:state=s.initial(velocity=inlet,pressure=lambda x,t:gamma*(L-x[:,2]),temperature=Tin)
                 else:
                     if prior['points'].shape[1]==3:
-                        if not np.allclose(prior['points'],m.points):raise ValueError("3D warm start must match mesh")
+                        if str(args.initial).endswith('_restart.npz'):
+                            for key,actual in dict(points=m.points,cells=m.cells,widths=m.widths,r=r,z=z).items():
+                                np.testing.assert_array_equal(prior[key],actual,err_msg=key)
+                            if not bool(prior['hydraulicConverged']) or bool(prior['qualified']):
+                                raise ValueError('Expected a hydraulic-only restart checkpoint')
+                            print('Verified exact same-mesh hydraulic checkpoint; rerunning original hydraulic gates',flush=True)
+                        elif not np.allclose(prior['points'],m.points):raise ValueError("3D warm start must match mesh")
                         uv=prior['velocity'];guess={'pressure':prior['pressure']}
                     else:
                         rr=np.linalg.norm(m.points[:,:2],axis=1);guess=interpolateStep(prior,np.column_stack((rr,m.points[:,2])))
