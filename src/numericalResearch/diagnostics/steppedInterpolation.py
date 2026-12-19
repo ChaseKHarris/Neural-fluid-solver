@@ -29,3 +29,33 @@ def interpolateStep(data,coords):
         result[good]=np.einsum('ea,ea...->e...',N,vals[cells[e[good]]])
         result[~good]=vals[nearest];out[key]=result
     return out
+
+
+def warmStartAngular(points,velocity,pressure,target,sourceSectors,targetSectors):
+    """Map one cyclic sector's nearby nodal data to a new angular mesh.
+    
+    A starting guess only: target boundary conditions and equations still apply.
+    """
+    from scipy.spatial import cKDTree
+    sourceStep=2*np.pi/sourceSectors
+    targetStep=2*np.pi/targetSectors
+    theta=np.arctan2(points[:,1],points[:,0])
+    ids=np.flatnonzero((theta>=-1e-10)&(theta<=sourceStep+1e-10))
+    sp=points[ids]; sr=np.hypot(sp[:,0],sp[:,1]); sa=theta[ids]
+    tree=cKDTree(np.column_stack((sr,sp[:,2],sr*sa)))
+    u=velocity[ids]; ur=u[:,0]*np.cos(sa)+u[:,1]*np.sin(sa)
+    ut=-u[:,0]*np.sin(sa)+u[:,1]*np.cos(sa)
+    out=np.empty_like(target); p=np.empty(len(target)); largest=0.
+    for lo in range(0,len(target),65536):
+        sl=slice(lo,lo+65536); q=target[sl]
+        ang=np.arctan2(q[:,1],q[:,0]); radius=np.hypot(q[:,0],q[:,1])
+        phase=ang/targetStep; phase-=np.floor(phase)
+        phase[phase>1-1e-10]=0.
+        dist,j=tree.query(np.column_stack((radius,q[:,2],radius*phase*sourceStep)))
+        largest=max(largest,float(dist.max()))
+        out[sl,0]=ur[j]*np.cos(ang)-ut[j]*np.sin(ang)
+        out[sl,1]=ur[j]*np.sin(ang)+ut[j]*np.cos(ang)
+        out[sl,2]=u[j,2]; p[sl]=pressure[ids[j]]
+    if largest>1.e-4 or not (np.isfinite(out).all() and np.isfinite(p).all()):
+        raise ValueError(f'Angular warm transfer incompatible with source sector ({largest:.3e} m)')
+    return out,p,largest
