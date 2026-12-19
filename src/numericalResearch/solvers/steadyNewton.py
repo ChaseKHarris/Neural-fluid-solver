@@ -1023,7 +1023,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     # trial otherwise spends almost all original-merit descent.
                     guarded=[row for row in ranked if 1.-row[0]>=.65*(1.-incumbent[0])]
                     balanced=min(guarded,key=lambda row:(row[1],row[0]))
-                    if (err-incumbent[1])/err<.0015 and (incumbent[1]-balanced[1])/err>.002:
+                    # Credit extra exact original descent only if it repays the modeled
+                    # native velocity gain sacrificed, in relative units.
+                    if (incumbent[1]-balanced[1])/err>max(.002,balanced[0]-incumbent[0]):
                         ranked.remove(balanced)
                         ranked.insert(0,balanced)
                         directionDetails['originalMeritScreenTradeoff']=dict(
