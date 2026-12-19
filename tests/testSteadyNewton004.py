@@ -46,7 +46,9 @@ def test_quadratic_steady_newton_derivative():
         check(s,u,p)
 
 @pytest.mark.parametrize('matrix_free',[False,True,'analytic','balanced','signed','subspace'])
-def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free,monkeypatch):
+def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free,monkeypatch,tmp_path):
+    timings=tmp_path/'stages.jsonl'
+    monkeypatch.setenv('B4_NEWTON_TIMINGS',str(timings))
     if matrix_free=='signed':
         import scipy.sparse.linalg as sla
         gmres=sla.gmres
@@ -71,6 +73,7 @@ def test_quadratic_mass_shift_preserves_steady_boundary_values(matrix_free,monke
     if matrix_free=='subspace':
         x=s.initial(velocity=lambda p,t: np.column_stack((7*p[:,0],33*p[:,1],115*p[:,2])),pressure=lambda p,t:20.*(p[:,2]-.002))
     out,diag=steadyNewton(s,x,maximumIterations=2,velocityRegularization=150. if matrix_free=='subspace' else 2000.,velocityMassShift=True,matrixFree=bool(matrix_free),matrixFreeAnalytic=matrix_free in ('analytic','balanced','signed','subspace'),matrixFreeBalanced=matrix_free=='balanced',modelStep=matrix_free in ('signed','subspace'),signedModelStep=matrix_free in ('signed','subspace'),meritSubspace=matrix_free=='subspace')
+    assert 'initial-fixed-assembly-finish' in timings.read_text()
     assert diag['newtonRegularizationKind']=='mass'
     assert diag['newtonHistory'][0]['accepted'],diag
     if matrix_free=='signed':
