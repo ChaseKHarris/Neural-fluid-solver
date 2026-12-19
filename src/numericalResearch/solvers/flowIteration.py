@@ -173,6 +173,19 @@ class FlowIteration:
         # until projected nonlinear acceleration is independently validated.
         fullOrder = self.fullOrder
         previousMomentumError=np.inf
+        if (self.dt is None and isinstance(solver.model,Laminar) and s.quadraticMixedPressure
+                and rate==0. and os.environ.get("B4_CONVECTION_CONTINUATION")=="1"):
+            # Initialization only: all ordinary controls and checkpoint hooks
+            # below see the original, unmodified convection scale of one.
+            for lam in (0.,.5,.75,.9):
+                u=fields["velocity"]
+                un,pn=solver._momentum(u,np.zeros(solver.fe.W.shape),0.,u,self.time,force,convectionScale=lam)
+                mass=solver.massFlux.measure(un,s.conservation)
+                if not (np.isfinite(un).all() and np.isfinite(pn).all() and mass["passed"]):
+                    raise RuntimeError("Convection continuation stage failed conservation or finiteness")
+                fields=self._enforce(dict(velocity=un,pressure=pn))
+                if solver.progress is not None:
+                    solver.progress.emit("convection initializer","convection scale",lam,0,"nonlinear")
         guardedPseudo=(self.dt is None and s.pseudoIterations>0
                        and isinstance(solver.model,Laminar)
                        and os.environ.get("B4_GUARDED_PSEUDO")=="1")
