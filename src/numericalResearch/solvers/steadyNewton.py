@@ -291,6 +291,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     reseedNative=solenoidalNative and os.environ.get('B4_NEWTON_RESEED_NATIVE')=='1'
     nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
     residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
+    exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -917,6 +918,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                                         krylovMeritSingleRatio=float(singleRatio))
                                 if (directionDetails.get('fractionalNativeModelEligible',False) if fractionalNative
                                     else ratio<(1. if constrainFlux else min(1.,singleRatio))):
+                                    if exactNativeScreen:nativeScreenDelta=tangentColumns@coeff
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
@@ -989,6 +991,32 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 fractions=sorted(fractions,key=lambda a:(abs(a-predictedFraction),a))[:3]
             best=None
             initialLocal=np.linalg.norm(res[d*n:])
+            if exactNativeScreen:
+                modelCenter=predictedFraction
+                eligible=[]
+                directionDetails['exactNativeScreen']=[]
+                grid=sorted({min(1.,max(.0625,modelCenter+k*.0625)) for k in range(-3,3)})
+                for frac in grid:
+                    if wallLimit and perf_counter()-start>=wallLimit:break
+                    screen=x+frac*(candidate-x)
+                    screen[fixed]=values
+                    sr=assemble(screen)[-1]
+                    measured=merit(sr)
+                    mr=fluxMeasure(screen)
+                    local=float(np.linalg.norm(sr[d*n:])/max(initialLocal,1e-300))
+                    model=defectMetric+frac*nativeScreenDelta
+                    vratio=float(np.linalg.norm(model[:d*n]))
+                    pratio=float(np.linalg.norm(model[d*n:]))
+                    passed=(np.isfinite(measured) and measured<err*(1.-1e-4*frac)
+                            and mr['passed'] and local<=1. and vratio<1. and pratio<1.)
+                    record=dict(fraction=frac,measuredOriginalMerit=measured,localRatio=local,
+                                netMassPassed=mr['passed'],predictedNativeVelocityRatio=vratio,
+                                predictedNativePressureRatio=pratio,eligible=bool(passed))
+                    directionDetails['exactNativeScreen'].append(record)
+                    mark('exact-merit-screen',**record)
+                    if passed:eligible.append((vratio,measured,frac))
+                fractions=[item[2] for item in sorted(eligible)[:3]]
+                if fractions:predictedFraction=fractions[0]
             for fraction in fractions:
                 if nativeTangent and wallLimit and perf_counter()-start>=wallLimit:
                     mark('trial-budget-reached');break
@@ -1039,7 +1067,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             checkpoint(dict(velocity=up,pressure=pp*s.liquid.density),k+1,measured)
                             mark('accepted-candidate-checkpoint',fraction=fraction,merit=measured,nativeVelocity=score)
                     if budgetNative and fraction==predictedFraction:
-                        model=next((item for item in directionDetails['localTradeoffCandidates']
+                        model=next((item for item in directionDetails['exactNativeScreen' if exactNativeScreen else 'localTradeoffCandidates']
                                     if item.get('fraction')==fraction),None)
                         if model is not None:
                             predictedGain=1.-model['predictedNativeVelocityRatio']
