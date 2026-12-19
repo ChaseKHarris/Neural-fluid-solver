@@ -5,6 +5,7 @@ coefficient and equal-order SUPG/PSPG terms. The final original fixed-point
 and conservation gate is still evaluated by FlowIteration; a Newton root
 candidate alone cannot qualify a benchmark.
 """
+import os
 import numpy as np
 from scipy.sparse import bmat, coo_matrix, csr_matrix, diags
 from time import perf_counter
@@ -194,7 +195,6 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     fixedMeritScaleRange=[float(fs.min()),float(fs.max())],
                     massImbalanceTolerance=s.settings.conservation.massImbalanceTolerance,
                     strictMassGate=s.massFlux.measure(velocity,s.settings.conservation))
-    import os
     constrainFlux=outletTailMerit and os.environ.get("B4_NEWTON_CONSTRAIN_FLUX")=="1"
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
     nativeTail=protectLocal and os.environ.get('B4_NEWTON_NATIVE_TAIL')=='1'
