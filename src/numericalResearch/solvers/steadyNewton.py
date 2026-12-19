@@ -208,6 +208,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     fractionalNative=adaptiveNative and os.environ.get('B4_NEWTON_FRACTIONAL_NATIVE')=='1'
     velocityPriority=fractionalNative and os.environ.get('B4_NEWTON_VELOCITY_PRIORITY')=='1'
     nativeFractions=(.125,.25,.375,.5,.625,.75) if velocityPriority else (.25,.5,.75)
+    nativeKrylov=velocityPriority and os.environ.get('B4_NEWTON_NATIVE_KRYLOV')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -398,6 +399,38 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         if len(savedDirections)>oldCount:
                             directionDetails['nativeDefectDirectionRoundTrip']=float(np.linalg.norm(
                                 savedDirections[-1]-nativeDelta/np.linalg.norm(nativeDelta)))
+                    if nativeKrylov and nativeDelta is not None and np.linalg.norm(nativeDelta)>0.:
+                        g=np.zeros_like(x)
+                        g[free]=nativeDelta
+                        mapVelocity=u+unpack(g)[0]
+                        first=nativeDelta/np.linalg.norm(nativeDelta)
+                        basis=[first]
+                        added=[]
+                        mark('native-krylov-start')
+                        for j in range(4):
+                            axis=np.zeros_like(x)
+                            axis[free]=basis[-1]
+                            v=unpack(axis)[0]
+                            av=mixedExtraJacobianAction(s,u,v,actedOn=mapVelocity)
+                            reduced=np.r_[av.T.ravel(),np.zeros(len(x)-d*n)][free]
+                            # Native fixed-point derivative, directly in state coordinates.
+                            # This is -d - A^{-1}[A'(d)(u+g)]; no second factor is live.
+                            direction=-basis[-1]-factor.solve(reduced)
+                            originalLength=np.linalg.norm(direction)
+                            for _ in range(2):
+                                for q in basis:direction-=q*np.dot(q,direction)
+                            length=np.linalg.norm(direction)
+                            if length<=1e-9*max(originalLength,1e-300):break
+                            direction/=length
+                            basis.append(direction)
+                            nativeRhs=(factor.matrix@(direction/factor.cols))/factor.rows
+                            before=len(savedDirections)
+                            matvec(innerWeight*nativeRhs,saveTail=True)
+                            if len(savedDirections)>before:added.append(before)
+                        directionDetails['nativeDerivativeKrylovColumns']=len(added)
+                        mark('native-krylov-finish',columns=len(added))
+                    else:
+                        added=[]
                     if splitNative and nativeDelta is not None:
                         rows=np.flatnonzero(free)
                         nativeMasks=[('transverse',rows<(d-1)*n),('pressure',rows>=d*n)]
@@ -653,6 +686,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
+                                    if added:
+                                        directionDetails['nativeDerivativeSelectedCoefficients']=[float(coeff[idx]) for idx in added]
                                     if nativeSplitIndices:
                                         directionDetails['nativeSplitSelectedCoefficients']={name:float(coeff[idx]) for name,idx in nativeSplitIndices.items()}
                                     if directionDetails.get('nativeDefectDirectionAdded'):
