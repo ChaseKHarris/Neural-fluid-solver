@@ -33,6 +33,13 @@ def cellRule(x,z,pitch,r,s,t):
 class QuadraticFlowElements:
     def __init__(self,mesh,execution,*,deferMetric=False):
         self.mesh=mesh;self.cells=mesh.cells;self.points=mesh.points;self.xyz=mesh.points;self.n=mesh.nodeCount;self.dim=3;self.topology=mesh.faceTopology()
+        # In bounded mode finish the sparse sort before allocating the large
+        # dense quadrature caches: neither initialization uses the other.
+        if deferMetric:
+            print('FE_SETUP: building exact sparse contribution plan before quadrature',flush=True)
+            self.assembly=createAssembly(self.cells,self.n,execution)
+            if hasattr(self.assembly,'releaseMatrixKeys'):self.assembly.releaseMatrixKeys()
+            print('FE_SETUP: sparse plan ready; initializing exact quadrature',flush=True)
         self.N=np.zeros((mesh.cellCount,27,24));self.G=np.zeros((mesh.cellCount,27,24,3));self.W=np.zeros((mesh.cellCount,27));self.scaledJacobian=np.ones(mesh.cellCount);self._metric=None if deferMetric else np.zeros((mesh.cellCount,27,3,3))
         for n,ids in ((8,np.flatnonzero(mesh.widths==8)),(6,np.flatnonzero(mesh.widths==6))):
             if not len(ids):continue
@@ -46,9 +53,8 @@ class QuadraticFlowElements:
                     self.N[ids,it,:3*n]=N;self.G[ids,it,:3*n]=G;self.W[ids,it]=D*w*wt
                     self.scaledJacobian[ids]=np.minimum(self.scaledJacobian[ids],D/np.prod(np.linalg.norm(J,axis=1),axis=1));it+=1
         self.measure=self.W.sum(axis=1);self.h=self.measure**(1/3)
-        self.assembly=createAssembly(self.cells,self.n,execution)
-        if deferMetric and hasattr(self.assembly,'releaseMatrixKeys'):
-            self.assembly.releaseMatrixKeys()
+        if not deferMetric:self.assembly=createAssembly(self.cells,self.n,execution)
+        if deferMetric:print('FE_SETUP: quadrature initialized',flush=True)
     @property
     def metric(self):
         if self._metric is not None:return self._metric
