@@ -1,4 +1,4 @@
-name: Benchmark 003 frozen nt18 thermal streamline-scale diagnostic
+name: Benchmark 003 frozen nt40 conservative SUPG metric diagnostic
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -37,23 +37,24 @@ jobs:
           PY
       - uses: actions/download-artifact@v4
         with:
-          name: angular18-mid8-pocket-rc235-guarded
-          run-id: '50327671801'
+          name: angular40-mid8-pocket-rc235-thermalbounded-guarded
+          run-id: '50520792109'
           github-token: ${{ github.token }}
           path: saved3d
       - run: |
           set -euo pipefail
           b=benchmarks/003_stepped_annulus/steadyVerification
           ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
-          fluid="saved3d/3d_r18_z62_t18_angular18-mid8-pocket-rc235.npz"
+          fluid="saved3d/3d_r18_z62_t40_angular40-mid8-pocket-rc235-thermalbounded.npz"
+          echo 'c54e1fce947bd5b5f61b77c3d027e6b193929bfa1ef28c4684754b85d75a6d2e  '${fluid} | sha256sum -c -
           export TMPDIR="$RUNNER_TEMP"
-          common=(--dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$fluid" --nr 18 --nz 62 --nt 18 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --thermal-replay --cold-pocket-radius .010686187322507019 --radial-corner-ratio .235 --orbit-projection-rows 2048 --memory-bounded-momentum --spill-full-momentum --spill-quadrature)
-          # The unchanged tau=1 replay passed in 50350285601, artifact 17251900650,
-          # using this exact same source archive 50327671801.
-          for scale in 2; do
-          python -u "$b/run.py" "${common[@]}" --thermal-scheme conservative-supg --thermal-tau-scale "$scale" --tag "_scalar-tau-$scale" >"$b/results/scalar-tau-$scale-run.log" 2>&1 &
+          common=(--dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$fluid" --nr 18 --nz 62 --nt 40 --method orbit --corner-layers 6 --mid-outlet-from-inlet 8 --thermal-replay --cold-pocket-radius .010686187322507019 --radial-corner-ratio .235 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-quadrature)
+          for mode in default rz; do
+          scheme=conservative-supg
+          if [[ "$mode" == rz ]]; then scheme=conservative-supg-rz; fi
+          python -u "$b/run.py" "${common[@]}" --thermal-scheme "$scheme" --tag "_scalar-metric-$mode" >"$b/results/scalar-metric-$mode-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/scalar-tau-$scale-memory.log" <<'PY' &
+          python - "$pid" "$b/results/scalar-metric-$mode-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -94,13 +95,35 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/scalar-tau-$scale-memory.log"
-          tail -70 "$b/results/scalar-tau-$scale-run.log"
+          cat "$b/results/scalar-metric-$mode-memory.log"
+          tail -70 "$b/results/scalar-metric-$mode-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" "scalar-tau-$scale"
+          python "$b/compareFullPilot.py" "$ref" "scalar-metric-$mode"
           done
+          python - "$b/results" <<'PY'
+          from pathlib import Path
+          import json, sys
+          import numpy as np
+          root=Path(sys.argv[1])
+          report={}
+          fields={}
+          for mode,suffix in [('default',''),('rz','-rz')]:
+              stem=next(root.glob('*_scalar-metric-'+mode+'.json'))
+              row=json.loads(stem.read_text())
+              assert row['diagnosticOnly'] and row['hydraulicConverged'] and row['conservativeTransport']
+              assert row['thermalScheme']=='conservative-supg'+suffix
+              with np.load(stem.with_suffix('.npz'),allow_pickle=False) as a:
+                  t=a['temperature']; x=a['points'][t.argmin()]
+                  fields[mode]=t
+                  report[mode]={'minimum_K':float(t.min()),'r_m':float(np.hypot(*x[:2])),'z_m':float(x[2]),'strictResidual':row['relativeResidual'],'energyError':row['energyError']}
+          a,b=fields['default'],fields['rz']
+          report['maxAbsDifference_K']=float(np.max(np.abs(b-a)))
+          report['relativeNodalL2']=float(np.linalg.norm(b-a)/np.linalg.norm(a))
+          (root/'scalar-metric-audit.json').write_text(json.dumps(report,indent=2))
+          print(report,flush=True)
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: frozen-nt18-scalar-tau-diagnostic
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*scalar-tau-*
+          name: frozen-nt40-scalar-metric-diagnostic
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*scalar-metric-*
