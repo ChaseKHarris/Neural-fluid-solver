@@ -124,6 +124,11 @@ def _trustRefit(a,b,D,p,radius):
     return candidate[0],candidate[1],hi,candidate[2]
 
 
+def _residualBlendCoefficients(left, midpoint, right):
+    q=2.*(left+right-2.*midpoint)
+    return left,right-left-q,q
+
+
 def _convexNativeFit(blocks,limits):
     """Minimize velocity defect with convex norm limits, in compressed coordinates."""
     from scipy.optimize import minimize
@@ -295,6 +300,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     pressureAdjoint=residualAdjoint and os.environ.get('B4_NEWTON_PRESSURE_ADJOINT')=='1'
     tailAdjoint=pressureAdjoint and os.environ.get('B4_NEWTON_TAIL_ADJOINT')=='1'
     transverseTailAdjoint=tailAdjoint and os.environ.get('B4_NEWTON_TRANSVERSE_TAIL_ADJOINT')=='1'
+    blendNative=pressureAdjoint and os.environ.get('B4_NEWTON_QUADRATIC_BLEND')=='1'
     exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
     balanceScreen=exactNativeScreen and os.environ.get('B4_NEWTON_BALANCE_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
@@ -916,6 +922,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight,nativeScale)
                                 if convexNative:
+                                    convexChoices=[]
                                     pressureMargin=float(os.environ.get('B4_NEWTON_CONVEX_PRESSURE_MARGIN','1e-6'))
                                     if not np.isfinite(pressureMargin) or not 0.<pressureMargin<1.:
                                         raise ValueError('Projected native pressure margin must be in (0,1)')
@@ -946,6 +953,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                             predictedFractionOriginalRatio=original,predictedCappedContinuityRatio=cle,
                                             projectedStepRatio=cappedNorm,convexIterations=iterations,originalCurvatureReserve=reserve))
                                         ordering=(False,vv>=1.,vv,original,frac,vv,pp,cle)
+                                        if blendNative and vv<1.:
+                                            convexChoices.append((original,frac,zc))
                                         if best is None or ordering<best[0]:
                                             best=(ordering,zc,Z.shape[1],0.,0.)
                                     if best is None:
@@ -986,6 +995,16 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 if (directionDetails.get('fractionalNativeModelEligible',False) if fractionalNative
                                     else ratio<(1. if constrainFlux else min(1.,singleRatio))):
                                     if exactNativeScreen:nativeScreenDelta=tangentColumns@coeff
+                                    blendAlternative=None
+                                    if blendNative and convexNative:
+                                        distinct=[row for row in convexChoices if row[1]!=selectedOrdering[4]]
+                                        if distinct:
+                                            alt=min(distinct,key=lambda row:row[0])
+                                            ac=particular+Z@alt[2]
+                                            an=float(np.linalg.norm(directions@ac))
+                                            if np.isfinite(an) and an>0.:
+                                                ac*=min(1.,originalNorm/an)
+                                                blendAlternative=(alt[1],directions@ac,images@ac,tangentColumns@ac)
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
@@ -1059,6 +1078,38 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             best=None
             initialLocal=np.linalg.norm(res[d*n:])
             if exactNativeScreen:
+                if blendNative and blendAlternative is not None and (not wallLimit or perf_counter()-start<wallLimit-240.):
+                    af,av,aj,at=blendAlternative
+                    bf=predictedFraction
+                    left=x+bf*(candidate-x)
+                    right=x.copy()
+                    right[free]+=af*av
+                    left[fixed]=right[fixed]=values
+                    if fluxMeasure(left)['passed'] and fluxMeasure(right)['passed']:
+                        l=scale*assemble(left)[-1][free]
+                        h=scale*assemble(.5*(left+right))[-1][free]
+                        r=scale*assemble(right)[-1][free]
+                        a,b,c=_residualBlendCoefficients(l,h,r)
+                        choices=[]
+                        for t in np.linspace(0.,1.,17):
+                            ff=(1.-t)*bf+t*af
+                            model=defectMetric+(1.-t)*bf*nativeScreenDelta+t*af*at
+                            vm=float(np.linalg.norm(model[:d*n]))
+                            pm=float(np.linalg.norm(model[d*n:]))
+                            mm=float(np.linalg.norm(a+t*(b+t*c))/ref)
+                            if vm<1. and pm<1. and mm<err*(1.-1e-4*ff):
+                                choices.append((vm,mm,t,ff))
+                        if choices:
+                            vm,mm,t,ff=min(choices)
+                            if t>0.:
+                                candidate=x+((1.-t)*(left-x)+t*(right-x))/ff
+                                linearModel=((1.-t)*bf*linearModel+t*af*aj)/ff
+                                nativeScreenDelta=((1.-t)*bf*nativeScreenDelta+t*af*at)/ff
+                                predictedFraction=ff
+                            directionDetails['quadraticBlend']=dict(weight=float(t),fraction=float(ff),modelMerit=mm)
+                            mark('quadratic-blend-selected',**directionDetails['quadraticBlend'])
+                        del l,h,r,a,b,c
+                    del left,right
                 modelCenter=predictedFraction
                 eligible=[]
                 directionDetails['exactNativeScreen']=[]
