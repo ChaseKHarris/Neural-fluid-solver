@@ -124,6 +124,35 @@ def _trustRefit(a,b,D,p,radius):
     return candidate[0],candidate[1],hi,candidate[2]
 
 
+def _convexNativeFit(blocks,limits):
+    """Minimize velocity defect with convex norm limits, in compressed coordinates."""
+    from scipy.optimize import minimize
+    k=blocks[0][0].shape[1]
+    pairs=[]
+    for a,b in blocks:
+        R=np.linalg.qr(np.column_stack((a,b)),mode='r')
+        pairs.append((R[:,:k],R[:,k]))
+    _,sv,vh=np.linalg.svd(np.vstack([a for a,_ in pairs]),full_matrices=False)
+    keep=sv>1e-12*sv[0]
+    if not np.any(keep):return None
+    scale=vh[keep].T/sv[keep]
+    compact=[(a@scale,b) for a,b in pairs]
+    def val(pair,q):
+        a,b=pair
+        r=a@q+b
+        return float(r@r),2*(a.T@r)
+    constraints=[]
+    for pair,limit in zip(compact[1:],limits):
+        constraints.append(dict(type='ineq',fun=lambda q,p=pair,l=limit:l*l-val(p,q)[0],
+                                jac=lambda q,p=pair:-val(p,q)[1]))
+    opt=minimize(lambda q:val(compact[0],q),np.zeros(scale.shape[1]),jac=True,
+                 constraints=constraints,method='SLSQP',options={'maxiter':120,'ftol':1e-12})
+    norms=[float(np.sqrt(max(0.,val(pair,opt.x)[0]))) for pair in compact]
+    if not np.all(np.isfinite(norms)) or any(a>b+1e-8 for a,b in zip(norms[1:],limits)):
+        return None
+    return scale@opt.x,norms,int(opt.nit)
+
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                  velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False, outletTailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
@@ -209,6 +238,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     velocityPriority=fractionalNative and os.environ.get('B4_NEWTON_VELOCITY_PRIORITY')=='1'
     nativeFractions=(.125,.25,.375,.5,.625,.75) if velocityPriority else (.25,.5,.75)
     nativeKrylov=velocityPriority and os.environ.get('B4_NEWTON_NATIVE_KRYLOV')=='1'
+    convexNative=nativeKrylov and os.environ.get('B4_NEWTON_CONVEX_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -600,7 +630,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
                                 nativeScales=(.5,.65,.85,1.,1.5,2.) if fractionalNative else ((.5,1.,1.5,2.) if adaptiveNative else (1.,))
-                                for weight,nativeScale in ((w,m) for w in (0.,.03,.3,1.) for m in nativeScales):
+                                for weight,nativeScale in (() if convexNative else ((w,m) for w in (0.,.03,.3,1.) for m in nativeScales)):
                                     mark('projection-fit-start',weight=weight,nativeScale=nativeScale)
                                     gw=g*weight
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
@@ -648,6 +678,32 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                             predictedCappedContinuityRatio=trial[7], predictedFractionOriginalRatio=trial[3])
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight,nativeScale)
+                                if convexNative:
+                                    rn=max(np.linalg.norm(r0),1e-300)
+                                    cn=max(np.linalg.norm(c),1e-300)
+                                    limit=max(np.linalg.norm((candidate-x)[free]),1e-300)
+                                    for frac in (.25,.5,.75):
+                                        mark('convex-native-fit-start',fraction=frac)
+                                        bNative=defectMetric+frac*(tangentBase-defectMetric)
+                                        blocks=[(frac*tangentLhs[:d*n],bNative[:d*n]),
+                                                (frac*tangentLhs[d*n:],bNative[d*n:]),
+                                                (frac*lhs/rn,(r0+frac*(-rhs-r0))/rn),
+                                                (frac*CL/cn,(c+frac*(cr-c))/cn),
+                                                (DZ/limit,dp/limit)]
+                                        fit=_convexNativeFit(blocks,[.999999,1.-1e-4*frac-1e-6,.995,.98])
+                                        mark('convex-native-fit-finish',fraction=frac,feasible=fit is not None)
+                                        if fit is None:continue
+                                        zc,norms,iterations=fit
+                                        vv,pp,original,cle,cappedNorm=norms
+                                        directionDetails['localTradeoffCandidates'].append(dict(fraction=frac,
+                                            predictedNativeVelocityRatio=vv,predictedNativePressureRatio=pp,
+                                            predictedFractionOriginalRatio=original,predictedCappedContinuityRatio=cle,
+                                            projectedStepRatio=cappedNorm,convexIterations=iterations))
+                                        ordering=(False,vv>=1.,vv,original,frac,vv,pp,cle)
+                                        if best is None or ordering<best[0]:
+                                            best=(ordering,zc,Z.shape[1],0.,0.)
+                                    if best is None:
+                                        raise ValueError('No feasible convex native fit at tested fractions')
                                 selectedOrdering,reduced,rank,weight,nativeScale=best
                                 if fractionalNative:
                                     directionDetails['fractionalNativeModelEligible']=not any(selectedOrdering[:2])
