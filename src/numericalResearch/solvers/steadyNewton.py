@@ -206,6 +206,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     splitNative=nativeTangent and os.environ.get('B4_NEWTON_SPLIT_NATIVE')=='1'
     localizedNative=splitNative and os.environ.get('B4_NEWTON_LOCALIZED_NATIVE')=='1'
     fractionalNative=adaptiveNative and os.environ.get('B4_NEWTON_FRACTIONAL_NATIVE')=='1'
+    velocityPriority=fractionalNative and os.environ.get('B4_NEWTON_VELOCITY_PRIORITY')=='1'
+    nativeFractions=(.125,.25,.375,.5,.625,.75) if velocityPriority else (.25,.5,.75)
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -528,6 +530,14 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 del tangentImages
                                 tangentLhs=tangentColumns@Z
                                 tangentBase=defectMetric+tangentColumns@particular
+                                if velocityPriority:
+                                    nativeFitLhs=tangentLhs.copy()
+                                    nativeFitBase=tangentBase.copy()
+                                    nativeFitLhs[d*n:]*=.4
+                                    nativeFitBase[d*n:]*=.4
+                                    directionDetails['nativeFitPressureWeight']=.4
+                                else:
+                                    nativeFitLhs,nativeFitBase=tangentLhs,tangentBase
                                 nativeWeightScale=float(os.environ.get('B4_NEWTON_NATIVE_WEIGHT_SCALE','1'))
                                 if not np.isfinite(nativeWeightScale) or nativeWeightScale<=0.:
                                     raise ValueError('Native tangent weight scale must be finite and positive')
@@ -563,8 +573,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
                                     bfit=np.r_[rhs,-gw*cr] if gw else rhs
                                     if nativeTangent:
-                                        a=np.vstack((a,nativeScale*tangentWeight*tangentLhs))
-                                        bfit=np.r_[bfit,-nativeScale*tangentWeight*tangentBase]
+                                        a=np.vstack((a,nativeScale*tangentWeight*nativeFitLhs))
+                                        bfit=np.r_[bfit,-nativeScale*tangentWeight*nativeFitBase]
                                     if trustRefit:
                                         z,rk,lam,stepNorm=_trustRefit(a,bfit,DZ,dp,radius)
                                     else:
@@ -588,7 +598,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         rv=lhs@z-rhs-r0
                                         nv=tangentBase+tangentLhs@z-defectMetric
                                         trials=[]
-                                        for frac in (.25,.5,.75):
+                                        for frac in nativeFractions:
                                             vpred=defectMetric+frac*tau*nv
                                             vv=float(np.linalg.norm(vpred[:d*n]))
                                             pp=float(np.linalg.norm(vpred[d*n:]))
@@ -608,6 +618,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 selectedOrdering,reduced,rank,weight,nativeScale=best
                                 if fractionalNative:
                                     directionDetails['fractionalNativeModelEligible']=not any(selectedOrdering[:2])
+                                    directionDetails['fractionalNativeSelectedFraction']=selectedOrdering[4]
                                 if adaptiveNative:directionDetails['selectedNativeFitScale']=nativeScale
                                 directionDetails['rawLocalContinuityWeight']=float(g*weight)
                             else:
@@ -701,7 +712,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             directionDetails['initialTrialFraction']=step
         if probeMerit:
             sign=np.copysign(1.,step)
-            fractions=(.25,.5,.75) if nativeAccept else sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
+            fractions=nativeFractions if nativeAccept else sorted({step,sign*.25,sign*.5,sign*.75,sign},key=abs)
+            if velocityPriority:
+                predictedFraction=directionDetails['fractionalNativeSelectedFraction']
+                fractions=sorted(fractions,key=lambda a:(abs(a-predictedFraction),a))[:3]
             best=None
             initialLocal=np.linalg.norm(res[d*n:])
             for fraction in fractions:
