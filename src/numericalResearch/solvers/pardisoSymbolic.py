@@ -88,3 +88,12 @@ class PardisoSymbolic:
 
     def solve(self, rhs):
         return self.cols * self._call(33, self.matrix, self.rows * rhs)
+
+    def solveTranspose(self, rhs):
+        """Solve A.T with the current factor of diag(rows) A diag(cols)."""
+        previous=int(self.solver.iparm[11])
+        try:
+            self.solver.set_iparm(12,2)
+            return self.rows*self._call(33,self.matrix,self.cols*rhs)
+        finally:
+            self.solver.set_iparm(12,previous)
