@@ -202,6 +202,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeTangent=nativeAccept and os.environ.get('B4_NEWTON_NATIVE_TANGENT')=='1'
     if nativeTangent and velocityRegularization!=0:
         raise ValueError('Exact native fixed-point tangent requires an unshifted factor')
+    adaptiveNative=nativeTangent and os.environ.get('B4_NEWTON_ADAPTIVE_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -520,7 +521,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 CL=C@Z
                                 cr=c+C@particular
                                 best=None
-                                if trustRefit:
+                                if trustRefit or adaptiveNative:
                                     directionBasis=np.column_stack(savedDirections)
                                     DZ=directionBasis@Z
                                     dp=directionBasis@particular
@@ -530,14 +531,15 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         raise ValueError('Projected trust radius must be positive and finite')
                                     directionDetails['projectedTrustRadius']=radius
                                 directionDetails['localTradeoffCandidates']=[]
-                                for weight in (0.,.03,.3,1.):
-                                    mark('projection-fit-start',weight=weight)
+                                nativeScales=(.5,1.,1.5,2.) if adaptiveNative else (1.,)
+                                for weight,nativeScale in ((w,m) for w in (0.,.03,.3,1.) for m in nativeScales):
+                                    mark('projection-fit-start',weight=weight,nativeScale=nativeScale)
                                     gw=g*weight
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
                                     bfit=np.r_[rhs,-gw*cr] if gw else rhs
                                     if nativeTangent:
-                                        a=np.vstack((a,tangentWeight*tangentLhs))
-                                        bfit=np.r_[bfit,-tangentWeight*tangentBase]
+                                        a=np.vstack((a,nativeScale*tangentWeight*tangentLhs))
+                                        bfit=np.r_[bfit,-nativeScale*tangentWeight*tangentBase]
                                     if trustRefit:
                                         z,rk,lam,stepNorm=_trustRefit(a,bfit,DZ,dp,radius)
                                     else:
@@ -553,9 +555,33 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     if nativeTangent:
                                         directionDetails['localTradeoffCandidates'][-1]['predictedNativeDefectNorm']=nativePred
                                     ordering=(local>1. or score>=np.linalg.norm(r0), nativePred if local<=1. else local) if nativeTangent else (local>1., score if local<=1. else local)
+                                    if adaptiveNative:
+                                        cn=float(np.linalg.norm(dp+DZ@z))
+                                        limit=float(np.linalg.norm((candidate-x)[free]))
+                                        tau=min(1.,limit/max(cn,1e-300))
+                                        cv=cr+CL@z-c
+                                        rv=lhs@z-rhs-r0
+                                        nv=tangentBase+tangentLhs@z-defectMetric
+                                        trials=[]
+                                        for frac in (.25,.5,.75):
+                                            vpred=defectMetric+frac*tau*nv
+                                            vv=float(np.linalg.norm(vpred[:d*n]))
+                                            pp=float(np.linalg.norm(vpred[d*n:]))
+                                            cle=float(np.linalg.norm(c+frac*tau*cv)/max(np.linalg.norm(c),1e-300))
+                                            original=float(np.linalg.norm(r0+frac*tau*rv)/max(np.linalg.norm(r0),1e-300))
+                                            trials.append((original>=1. or cle>1., vv>=1. or pp>=1.,
+                                                           max(vv,pp),original,frac,vv,pp,cle))
+                                        trial=min(trials)
+                                        fullRatio=float(np.linalg.norm(r0+tau*rv)/max(np.linalg.norm(r0),1e-300))
+                                        ordering=(fullRatio>=1.,)+trial
+                                        directionDetails['localTradeoffCandidates'][-1].update(nativeScale=nativeScale,
+                                            cappedFullOriginalRatio=fullRatio, predictedBestFraction=trial[4],
+                                            predictedNativeVelocityRatio=trial[5],predictedNativePressureRatio=trial[6],
+                                            predictedCappedContinuityRatio=trial[7])
                                     if best is None or ordering<best[0]:
-                                        best=(ordering,z,rk,weight)
-                                _,reduced,rank,weight=best
+                                        best=(ordering,z,rk,weight,nativeScale)
+                                _,reduced,rank,weight,nativeScale=best
+                                if adaptiveNative:directionDetails['selectedNativeFitScale']=nativeScale
                                 directionDetails['rawLocalContinuityWeight']=float(g*weight)
                             else:
                                 reduced,_,rank,_=np.linalg.lstsq(lhs,rhs,rcond=1e-10)
