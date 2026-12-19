@@ -153,6 +153,41 @@ def _convexNativeFit(blocks,limits):
     return scale@opt.x,norms,int(opt.nit)
 
 
+def _transportDerivativeAdjoint(s,u,actedOn,dual,chunk=256):
+    """Adjoint in d of d -> A'(u;d) actedOn, on the active outlet branch."""
+    f=s.fe
+    out=np.zeros_like(u)
+    for first in range(0,len(f.cells),chunk):
+        sec=slice(first,first+chunk)
+        ids=f.cells[sec]; N=f.shape[sec]; G=f.G[sec]; W=f.W[sec]
+        uq=np.einsum('eqa,eai->eqi',N,u[ids])
+        aq=np.einsum('eqa,eai->eqi',N,actedOn[ids])
+        lq=np.einsum('eqa,eai->eqi',N,dual[ids])
+        Ga=np.einsum('eqak,eai->eqik',G,actedOn[ids])
+        Gl=np.einsum('eqak,eai->eqik',G,dual[ids])
+        q=.5*(np.einsum('eqik,eqi->eqk',Ga,lq)-np.einsum('eqik,eqi->eqk',Gl,aq))
+        if s.settings.gradDiv:
+            speed=np.linalg.norm(uq,axis=-1)
+            divProduct=np.trace(Ga,axis1=-2,axis2=-1)*np.trace(Gl,axis1=-2,axis2=-1)
+            weight=np.divide(s.settings.gradDiv*f.h[sec,None]*divProduct,speed,
+                             out=np.zeros_like(speed),where=speed>0.)
+            q+=weight[:,:,None]*uq
+        np.add.at(out,ids,np.einsum('eq,eqa,eqi->eai',W,N,q))
+    for bc,_,rules in s.bc.patches:
+        if bc.wall:continue
+        for ids,shape,_,area in rules:
+            if bc.pressure is not None and (shape@u[ids])@area<=0:continue
+            contraction=float((shape@actedOn[ids])@(shape@dual[ids]))
+            np.add.at(out,ids,.5*contraction*shape[:,None]*area)
+    return out
+
+
+def _projectContinuityAdjoint(factor, gradient, continuityRows):
+    dual=factor.solveTranspose(gradient)
+    dual=np.where(continuityRows,dual,0.)
+    return gradient-(factor.matrix.T@(dual/factor.rows))/factor.cols
+
+
 def _projectContinuityDirection(factor, direction, continuityRows):
     """Remove B d using one saddle backsolve, preserving zero fixed DOFs."""
     action=(factor.matrix@(direction/factor.cols))/factor.rows
@@ -254,6 +289,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     if fullNative:nativeFractions+=(.875,1.)
     solenoidalNative=fullNative and os.environ.get('B4_NEWTON_SOLENOIDAL_NATIVE')=='1'
     reseedNative=solenoidalNative and os.environ.get('B4_NEWTON_RESEED_NATIVE')=='1'
+    nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -495,7 +531,33 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         basis=[first]
                         added=[]
                         mark('native-krylov-start')
-                        for j in range(4):
+                        if nativeAdjoint:
+                            # Gradient of half the squared velocity defect:
+                            # g'(x)^T g_v = -g_v - K(u+g)^T A^{-T} g_v.
+                            target=np.where(continuityRows,0.,nativeDelta)
+                            adjointPacked=np.zeros_like(x)
+                            adjointPacked[free]=factor.solveTranspose(target)
+                            transposeResidual=(factor.matrix.T@(adjointPacked[free]/factor.rows))/factor.cols-target
+                            tError=float(np.linalg.norm(transposeResidual)/max(np.linalg.norm(target),1e-300))
+                            if not np.isfinite(tError) or tError>s.settings.linearTolerance:
+                                raise ValueError('Native transpose solve did not pass the strict residual gate')
+                            action=_transportDerivativeAdjoint(s,u,mapVelocity,unpack(adjointPacked)[0])
+                            gradient=-target-np.r_[action.T.ravel(),np.zeros(len(x)-d*n)][free]
+                            projected=_projectContinuityAdjoint(factor,gradient,continuityRows)
+                            q=-_projectContinuityDirection(factor,projected,continuityRows)
+                            dn=float(np.linalg.norm(q))
+                            if not np.isfinite(dn) or dn<=1e-12*max(np.linalg.norm(gradient),1e-300):
+                                raise ValueError('Native adjoint has no continuity-preserving descent')
+                            q/=dn
+                            slope=float(gradient@q)
+                            if not slope<0.:raise ValueError('Native adjoint slope is not negative')
+                            basis=[q]
+                            nativeRhs=(factor.matrix@(q/factor.cols))/factor.rows
+                            before=len(savedDirections)
+                            matvec(innerWeight*nativeRhs,saveTail=True)
+                            if len(savedDirections)>before:added.append(before)
+                            directionDetails['nativeVelocityAdjoint']=dict(slope=slope,linearResidual=tError)
+                        for j in range(3 if nativeAdjoint else 4):
                             direction=None
                             if reseedNative and j==2:
                                 rows=np.flatnonzero(free)
