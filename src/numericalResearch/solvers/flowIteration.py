@@ -4,9 +4,16 @@ Owns only nonlinear iteration policy; the IncompressibleSolver supplies
 the existing momentum and closure maps. Old-time fields are never replaced
 by the predictor. Temperature is solved separately at strict tolerance.
 """
+import os
 import numpy as np
 from .nonlinear import FieldLayout, AndersonAccelerator
 from .turbulenceIteration import TurbulenceIteration
+
+
+def _guardPseudoStep(baseline, proposed, massPassed, dt, growth):
+    if not massPassed or not np.isfinite(proposed) or not proposed<baseline:
+        return False,.4*dt
+    return True,dt*(growth if proposed<.995*baseline else 1.)
 
 
 class FlowIteration:
@@ -151,6 +158,7 @@ class FlowIteration:
 
     def solve(self, force, rate, *, checkpoint=None, pseudoCheckpoint=None):
         from .incompressible import FlowState
+        from .turbulence import Laminar
         solver,s = self.solver,self.settings
         fields = self.fields
         previousError = np.inf
@@ -165,11 +173,32 @@ class FlowIteration:
         # until projected nonlinear acceleration is independently validated.
         fullOrder = self.fullOrder
         previousMomentumError=np.inf
+        guardedPseudo=(self.dt is None and s.pseudoIterations>0
+                       and isinstance(solver.model,Laminar)
+                       and os.environ.get("B4_GUARDED_PSEUDO")=="1")
+        pseudoDt=s.pseudoTimeStep
+        pseudoState=None
+        def originalResidual(state, scale=None):
+            f=solver.fe
+            u=state["velocity"]
+            p=state["pressure"]/solver.liquid.density
+            if s.quadraticMixedPressure and hasattr(f,"pressureProlongation"):
+                p=p[f.pressureCornerIds]
+            uv=np.r_[u.T.ravel(),p]
+            A,b,ids,values=solver._momentum(u,np.zeros(f.W.shape),0.,u,self.time,force,assembleOnly=True)
+            uv[ids]=values
+            free=np.ones(len(uv),dtype=bool)
+            free[ids]=False
+            if scale is None:
+                scale=1./np.maximum(np.asarray(abs(A).max(axis=1).toarray()).ravel()[free],1e-30)
+            return float(np.linalg.norm(scale*(A@uv-b)[free])),scale
         for it in range(1,s.maxIterations+1):
             pseudo = self.dt is None and it<=s.pseudoIterations
             if pseudo or (self.dt is None and it==s.pseudoIterations+1):
                 self.accelerator.clear()
-            localRate = 1/(s.pseudoTimeStep*s.pseudoGrowth**(it-1)) if pseudo else rate
+            localRate = 1/(pseudoDt if guardedPseudo else s.pseudoTimeStep*s.pseudoGrowth**(it-1)) if pseudo else rate
+            if pseudo and guardedPseudo and pseudoState is None:
+                pseudoState=originalResidual(fields)
             reference = (FlowState(fields["velocity"].copy(),fields["pressure"].copy(),
                                    self.old.temperature,fields.get("k",self.old.k).copy(),
                                    fields.get("omega",self.old.omega).copy(),self.time,solver.meshId)
@@ -241,6 +270,17 @@ class FlowIteration:
                 elif error<.9*previousError:
                     relaxation=min(s.relaxation,1.05*relaxation)
             plain = self._enforce(self.layout.unpack(x+relaxation*(y-x)))
+            if pseudo and guardedPseudo:
+                baseline,scale=pseudoState
+                proposed,_=originalResidual(plain,scale)
+                mass=solver.massFlux.measure(plain["velocity"],s.conservation)
+                accepted,pseudoDt=_guardPseudoStep(baseline,proposed,mass['passed'],pseudoDt,s.pseudoGrowth)
+                if solver.progress is not None:
+                    solver.progress.emit(stage,"original residual ratio",proposed/max(baseline,1e-300),it,"nonlinear")
+                    solver.progress.emit(stage,"pseudo residual step accepted",float(accepted),it,"nonlinear")
+                if not accepted:
+                    continue
+                pseudoState=proposed,scale
             if pseudo and pseudoCheckpoint is not None:
                 pseudoCheckpoint(plain,it,error,localRate)
             if nested:
