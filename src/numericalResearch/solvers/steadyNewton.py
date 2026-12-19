@@ -203,6 +203,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     if nativeTangent and velocityRegularization!=0:
         raise ValueError('Exact native fixed-point tangent requires an unshifted factor')
     adaptiveNative=nativeTangent and os.environ.get('B4_NEWTON_ADAPTIVE_NATIVE')=='1'
+    splitNative=nativeTangent and os.environ.get('B4_NEWTON_SPLIT_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -381,6 +382,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 candidate[free] += factor.solve(y/innerWeight)
                 if matrixFreeAnalytic:
                     linearModel = linearResidual-res[free]-diagonal[free]*(candidate-x)[free]
+                    nativeSplitIndices={}
                     if nativeDelta is not None:
                         rhsNative=(factor.matrix@(nativeDelta/factor.cols))/factor.rows
                         oldCount=len(savedDirections)
@@ -392,6 +394,17 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         if len(savedDirections)>oldCount:
                             directionDetails['nativeDefectDirectionRoundTrip']=float(np.linalg.norm(
                                 savedDirections[-1]-nativeDelta/np.linalg.norm(nativeDelta)))
+                    if splitNative and nativeDelta is not None:
+                        rows=np.flatnonzero(free)
+                        for name,mask in [('transverse',rows<(d-1)*n),
+                                          ('pressure',rows>=d*n)]:
+                            axis=np.where(mask,nativeDelta,0.)
+                            if not np.any(axis):continue
+                            rhsAxis=(factor.matrix@(axis/factor.cols))/factor.rows
+                            index=len(savedDirections)
+                            matvec(innerWeight*rhsAxis,saveTail=True)
+                            if len(savedDirections)>index:nativeSplitIndices[name]=index
+                        directionDetails['nativeSplitAxes']=list(nativeSplitIndices)
                     if tailMerit:
                         rr=res[free]
                         originalRows=np.flatnonzero(free)
@@ -614,6 +627,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     candidate[free]=x[free]+directions@coeff
                                     linearModel=images@coeff
                                     directionDetails['krylovMeritSelected']=True
+                                    if nativeSplitIndices:
+                                        directionDetails['nativeSplitSelectedCoefficients']={name:float(coeff[idx]) for name,idx in nativeSplitIndices.items()}
                                     if directionDetails.get('nativeDefectDirectionAdded'):
                                         directionDetails['nativeDefectSelectedCoefficient']=float(coeff[nativeAxisIndex])
                     if meritSubspace:
