@@ -239,6 +239,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeFractions=(.125,.25,.375,.5,.625,.75) if velocityPriority else (.25,.5,.75)
     nativeKrylov=velocityPriority and os.environ.get('B4_NEWTON_NATIVE_KRYLOV')=='1'
     convexNative=nativeKrylov and os.environ.get('B4_NEWTON_CONVEX_NATIVE')=='1'
+    replaceDormant=convexNative and os.environ.get('B4_NEWTON_REPLACE_DORMANT')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -463,14 +464,15 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         added=[]
                     if splitNative and nativeDelta is not None:
                         rows=np.flatnonzero(free)
-                        nativeMasks=[('transverse',rows<(d-1)*n),('pressure',rows>=d*n)]
+                        nativeMasks=[('pressure',rows>=d*n)]
+                        if not replaceDormant:nativeMasks.insert(0,('transverse',rows<(d-1)*n))
                         if localizedNative:
                             zmesh=np.asarray(f.mesh.points)[:,-1]
                             axial=((d-1)*n<=rows)&(rows<d*n)
                             downstream=axial&(zmesh[rows%n]>.5*(zmesh.min()+zmesh.max()))
                             # Only split when a nonzero upstream axial remainder
                             # makes the localized axis independent of the existing split.
-                            if np.any(nativeDelta[downstream]) and np.any(nativeDelta[axial&~downstream]):
+                            if not replaceDormant and np.any(nativeDelta[downstream]) and np.any(nativeDelta[axial&~downstream]):
                                 nativeMasks.append(('axialDownstream',downstream))
                             directionDetails['nativeAxialDownstreamShare']=float(np.linalg.norm(nativeDelta[downstream])/
                                 max(np.linalg.norm(nativeDelta[axial]),1e-300))
