@@ -204,6 +204,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         raise ValueError('Exact native fixed-point tangent requires an unshifted factor')
     adaptiveNative=nativeTangent and os.environ.get('B4_NEWTON_ADAPTIVE_NATIVE')=='1'
     splitNative=nativeTangent and os.environ.get('B4_NEWTON_SPLIT_NATIVE')=='1'
+    localizedNative=splitNative and os.environ.get('B4_NEWTON_LOCALIZED_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -396,8 +397,18 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 savedDirections[-1]-nativeDelta/np.linalg.norm(nativeDelta)))
                     if splitNative and nativeDelta is not None:
                         rows=np.flatnonzero(free)
-                        for name,mask in [('transverse',rows<(d-1)*n),
-                                          ('pressure',rows>=d*n)]:
+                        nativeMasks=[('transverse',rows<(d-1)*n),('pressure',rows>=d*n)]
+                        if localizedNative:
+                            zmesh=np.asarray(f.mesh.points)[:,-1]
+                            axial=((d-1)*n<=rows)&(rows<d*n)
+                            downstream=axial&(zmesh[rows%n]>.5*(zmesh.min()+zmesh.max()))
+                            # Only split when a nonzero upstream axial remainder
+                            # makes the localized axis independent of the existing split.
+                            if np.any(nativeDelta[downstream]) and np.any(nativeDelta[axial&~downstream]):
+                                nativeMasks.append(('axialDownstream',downstream))
+                            directionDetails['nativeAxialDownstreamShare']=float(np.linalg.norm(nativeDelta[downstream])/
+                                max(np.linalg.norm(nativeDelta[axial]),1e-300))
+                        for name,mask in nativeMasks:
                             axis=np.where(mask,nativeDelta,0.)
                             if not np.any(axis):continue
                             rhsAxis=(factor.matrix@(axis/factor.cols))/factor.rows
@@ -583,7 +594,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                             cle=float(np.linalg.norm(c+frac*tau*cv)/max(np.linalg.norm(c),1e-300))
                                             original=float(np.linalg.norm(r0+frac*tau*rv)/max(np.linalg.norm(r0),1e-300))
                                             trials.append((original>=1. or cle>1., vv>=1. or pp>=1.,
-                                                           max(vv,pp),original,frac,vv,pp,cle))
+                                                           vv if localizedNative else max(vv,pp),original,frac,vv,pp,cle))
                                         trial=min(trials)
                                         fullRatio=float(np.linalg.norm(r0+tau*rv)/max(np.linalg.norm(r0),1e-300))
                                         ordering=(fullRatio>=1.,)+trial
