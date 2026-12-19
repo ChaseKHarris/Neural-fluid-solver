@@ -293,6 +293,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeAdjoint=solenoidalNative and os.environ.get('B4_NEWTON_NATIVE_ADJOINT')=='1'
     residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
     pressureAdjoint=residualAdjoint and os.environ.get('B4_NEWTON_PRESSURE_ADJOINT')=='1'
+    tailAdjoint=pressureAdjoint and os.environ.get('B4_NEWTON_TAIL_ADJOINT')=='1'
     exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
     balanceScreen=exactNativeScreen and os.environ.get('B4_NEWTON_BALANCE_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
@@ -574,6 +575,35 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             rAxis=-_projectContinuityDirection(factor,rProjected,continuityRows)
                         for j in range(3 if nativeAdjoint else 4):
                             direction=None
+                            if tailAdjoint and j==0:
+                                rows=np.flatnonzero(free)
+                                zmesh=np.asarray(f.mesh.points)[:,-1]
+                                down=(rows<d*n)&(zmesh[rows%n]>.5*(zmesh.min()+zmesh.max()))
+                                originalWeighted=scale*res[free]
+                                scopes=[down&(rows//n==i) for i in range(d)]
+                                norms=[float(np.linalg.norm(originalWeighted[m])) for m in scopes]
+                                comp=int(np.argmax(norms))
+                                if norms[comp]>0.:
+                                    dual=np.where(scopes[comp],scale*originalWeighted,0.)
+                                    dual/=max(np.linalg.norm(dual),1e-300)
+                                    pack=np.zeros_like(x)
+                                    pack[free]=dual
+                                    ad=_transportDerivativeAdjoint(s,u,u,unpack(pack)[0])
+                                    tg=(factor.matrix.T@(dual/factor.rows))/factor.cols
+                                    tg+=np.r_[ad.T.ravel(),np.zeros(len(x)-d*n)][free]
+                                    proj=_projectContinuityAdjoint(factor,tg,continuityRows)
+                                    qt=-_projectContinuityDirection(factor,proj,continuityRows)
+                                    for _ in range(2):
+                                        for ax in basis:qt-=ax*np.dot(ax,qt)
+                                    tn=float(np.linalg.norm(qt))
+                                    if np.isfinite(tn) and tn>1e-9*max(np.linalg.norm(tg),1e-300):
+                                        qt/=tn
+                                        ts=float(tg@qt)
+                                        if np.isfinite(ts) and ts!=0.:
+                                            direction=qt if ts<0. else -qt
+                                            directionDetails['tailMeritAdjoint']=dict(
+                                                component=comp,downstreamNorms=norms,slope=-abs(ts),
+                                                independentNorm=tn,globalSlope=float(rGrad@direction))
                             if pressureAdjoint and j==1:
                                 # Native pressure defect norm is measured on all nodes.
                                 # Pull its covector back through the mixed pressure prolongation.
