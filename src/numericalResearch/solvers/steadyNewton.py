@@ -294,6 +294,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     residualAdjoint=nativeAdjoint and os.environ.get('B4_NEWTON_RESIDUAL_ADJOINT')=='1'
     pressureAdjoint=residualAdjoint and os.environ.get('B4_NEWTON_PRESSURE_ADJOINT')=='1'
     tailAdjoint=pressureAdjoint and os.environ.get('B4_NEWTON_TAIL_ADJOINT')=='1'
+    transverseTailAdjoint=tailAdjoint and os.environ.get('B4_NEWTON_TRANSVERSE_TAIL_ADJOINT')=='1'
     exactNativeScreen=residualAdjoint and os.environ.get('B4_NEWTON_EXACT_SCREEN')=='1'
     balanceScreen=exactNativeScreen and os.environ.get('B4_NEWTON_BALANCE_SCREEN')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
@@ -583,8 +584,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                 scopes=[down&(rows//n==i) for i in range(d)]
                                 norms=[float(np.linalg.norm(originalWeighted[m])) for m in scopes]
                                 comp=int(np.argmax(norms))
-                                if norms[comp]>0.:
-                                    dual=np.where(scopes[comp],scale*originalWeighted,0.)
+                                scope=(scopes[0]|scopes[1]) if transverseTailAdjoint and d==3 else scopes[comp]
+                                if np.any(originalWeighted[scope]):
+                                    dual=np.where(scope,scale*originalWeighted,0.)
                                     dual/=max(np.linalg.norm(dual),1e-300)
                                     pack=np.zeros_like(x)
                                     pack[free]=dual
@@ -602,7 +604,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         if np.isfinite(ts) and ts!=0.:
                                             direction=qt if ts<0. else -qt
                                             directionDetails['tailMeritAdjoint']=dict(
-                                                component=comp,downstreamNorms=norms,slope=-abs(ts),
+                                                component=('transverse' if transverseTailAdjoint and d==3 else comp),downstreamNorms=norms,slope=-abs(ts),
                                                 independentNorm=tn,globalSlope=float(rGrad@direction))
                             if pressureAdjoint and j==1:
                                 # Native pressure defect norm is measured on all nodes.
