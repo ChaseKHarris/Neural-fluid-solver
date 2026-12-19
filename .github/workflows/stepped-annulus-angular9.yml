@@ -1,4 +1,4 @@
-name: Benchmark 003 thirty-two-sector streamed viscous coefficient refinement
+name: Benchmark 003 thirty-two-sector separated FE initialization
 on:
   push:
     branches: [research/stepped-annulus-verification]
@@ -189,9 +189,9 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           df -h "$TMPDIR"
           echo 'NT32_PREFLIGHT: original full volume, exact disk-backed CSR, 1024-row projection, unchanged 640 MiB reserve'
-          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 32 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular32-mid8-pocket-rc235-scaledspill >"$b/results/angular32-mid8-pocket-rc235-scaledspill-run.log" 2>&1 &
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 18 --nz 62 --nt 32 --cold-pocket-radius .010686187322507019 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag _angular32-mid8-pocket-rc235-splitsetup >"$b/results/angular32-mid8-pocket-rc235-splitsetup-run.log" 2>&1 &
           pid=$!
-          python - "$pid" "$b/results/angular32-mid8-pocket-rc235-scaledspill-memory.log" <<'PY' &
+          python - "$pid" "$b/results/angular32-mid8-pocket-rc235-splitsetup-memory.log" <<'PY' &
           import os,re,signal,sys,time
           from pathlib import Path
           pid=int(sys.argv[1])
@@ -232,16 +232,16 @@ jobs:
           rc=0
           wait "$pid" || rc=$?
           wait "$monitor" || true
-          cat "$b/results/angular32-mid8-pocket-rc235-scaledspill-memory.log"
-          tail -70 "$b/results/angular32-mid8-pocket-rc235-scaledspill-run.log"
+          cat "$b/results/angular32-mid8-pocket-rc235-splitsetup-memory.log"
+          tail -70 "$b/results/angular32-mid8-pocket-rc235-splitsetup-run.log"
           test "$rc" -eq 0
-          python "$b/compareFullPilot.py" "$ref" angular32-mid8-pocket-rc235-scaledspill
-          base="$b/results/3d_r18_z62_t32_angular32-mid8-pocket-rc235-scaledspill"
+          python "$b/compareFullPilot.py" "$ref" angular32-mid8-pocket-rc235-splitsetup
+          base="$b/results/3d_r18_z62_t32_angular32-mid8-pocket-rc235-splitsetup"
           cp "${base}_comparison.json" "${base}_comparison_z120.json"
-          python "$b/compareFullPilot.py" ref136/2d_r64_z136_t8_refcheck.npz angular32-mid8-pocket-rc235-scaledspill
+          python "$b/compareFullPilot.py" ref136/2d_r64_z136_t8_refcheck.npz angular32-mid8-pocket-rc235-splitsetup
           cp "${base}_comparison.json" "${base}_comparison_z136.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: angular32-mid8-pocket-rc235-scaledspill-guarded
-          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular32-mid8-pocket-rc235-scaledspill*
+          name: angular32-mid8-pocket-rc235-splitsetup-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*angular32-mid8-pocket-rc235-splitsetup*
