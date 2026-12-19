@@ -240,6 +240,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeKrylov=velocityPriority and os.environ.get('B4_NEWTON_NATIVE_KRYLOV')=='1'
     convexNative=nativeKrylov and os.environ.get('B4_NEWTON_CONVEX_NATIVE')=='1'
     replaceDormant=convexNative and os.environ.get('B4_NEWTON_REPLACE_DORMANT')=='1'
+    budgetNative=replaceDormant and os.environ.get('B4_NEWTON_BUDGET_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -864,6 +865,17 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             up,pp=unpack(v)
                             checkpoint(dict(velocity=up,pressure=pp*s.liquid.density),k+1,measured)
                             mark('accepted-candidate-checkpoint',fraction=fraction,merit=measured,nativeVelocity=score)
+                    if budgetNative and fraction==predictedFraction:
+                        model=next((item for item in directionDetails['localTradeoffCandidates']
+                                    if item.get('fraction')==fraction),None)
+                        if model is not None:
+                            predictedGain=1.-model['predictedNativeVelocityRatio']
+                            actualGain=1.-score/base['updates']['velocity']
+                            if predictedGain>0. and actualGain>=.75*predictedGain:
+                                directionDetails['nativeEarlyStop']=dict(fraction=fraction,predictedGain=predictedGain,
+                                    actualGain=actualGain,remainingMapsSkipped=len(fractions)-len(lineSearch))
+                                mark('native-early-stop',**directionDetails['nativeEarlyStop'])
+                                break
                     if nativeAccept:continue
                 del Bt
             e=min(t['actualMerit'] for t in lineSearch if t['actualMerit'] is not None) if any(t['actualMerit'] is not None for t in lineSearch) else np.inf
