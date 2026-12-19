@@ -33,59 +33,19 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,pardiso]'
-      # Same mesh, same equations; the earlier result is an initializer only.
-      - uses: actions/download-artifact@v4
-        with:
-          name: reference-a42-r12-unshiftedk14dualpressureblend
-          github-token: ${{ github.token }}
-          run-id: '50539339811'
-          path: previous-reference
-      - uses: actions/download-artifact@v4
-        with:
-          name: reference-a42-r12
-          github-token: ${{ github.token }}
-          run-id: '50063647285'
-          path: original-reference
       - run: |
-          set -euo pipefail
+          set -uo pipefail
           b=benchmarks/meshConvergence004
-          seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14dualpressureblend_a42-r12_pass2_seed.npz
-          test -s "$seed"
-          PYTHONPATH="$b" python - "$seed" original-reference/quadratic_t0_a42_r12_mesh_a42-r12_mesh.npz <<'PY'
-          import sys
-          import numpy as np
-          from run import build
-          mesh = build('quadratic', 0, 42, 'wall_inlet_graded', radial_layers=12)
-          # Fingerprints hash floating bytes; compare node-order geometry and exact topology.
-          expected = dict(mesh.section, fieldZ=mesh.fieldZ)
-          with np.load(sys.argv[2], allow_pickle=False) as saved:
-              assert set(saved.files) == set(expected), 'Mesh keys changed'
-              for key, values in expected.items():
-                  old = saved[key]
-                  new = np.asarray(values)
-                  assert old.shape == new.shape, f'{key}: shape changed'
-                  if np.issubdtype(new.dtype, np.floating):
-                      np.testing.assert_allclose(new, old, rtol=0., atol=1e-15, err_msg=key)
-                  else:
-                      np.testing.assert_array_equal(new, old, err_msg=key)
-          print('Rebuilt mesh fingerprint:', mesh.fingerprint(), flush=True)
-          with np.load(sys.argv[1], allow_pickle=False) as state:
-              drift = float(np.max(np.abs(mesh.points - state['points'])))
-              np.testing.assert_allclose(mesh.points, state['points'], rtol=0., atol=1e-15)
-              print('Maximum checkpoint coordinate drift (m):', drift, flush=True)
-              assert state['velocity'].shape == (mesh.nodeCount, 3)
-              assert state['pressure'].shape == (mesh.nodeCount,)
-              assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
-          PY
-          common=(--family quadratic --level 0 --intervals 42 --mesh-policy wall_inlet_graded --radial-layers 12 --mixed-pressure)
           mkdir -p "$b/results"
-          export B4_CONVECTION_CONTINUATION=1
-          tag=_unshiftedk14advectionhomotopy_a42-r12
-          /usr/bin/time -v timeout --signal=TERM --kill-after=15s 1440s python -u "$b/run.py" "${common[@]}" --method pardiso-symbolic --equilibration 4 --symbolic-preconditioner --helical-templates --no-reuse --restart 18 --cycles 1 --warm --from-state "$seed" --picard-relaxation .30 --maxit 8 --wall-limit 1160 --checkpoint --checkpoint-best --tag "$tag"
-      # Preserve stage timings independently of the final solve result.
-      # Upload even after the solver-only watchdog fires; this runs before the job cap.
+          for mode in oseen assembled; do
+            export B4_PROFILE_EXACT_J="$mode"
+            export B4_NEWTON_TIMINGS="$b/results/exact-j-profile-$mode.jsonl"
+            /usr/bin/time -v timeout --signal=TERM --kill-after=15s 720s python -u "$b/run.py" --family quadratic --level 0 --intervals 24 --mesh-policy wall_inlet_graded --radial-layers 7 --mixed-pressure --helical-templates --method pardiso-symbolic --newton-initialize --newton-iterations 1 --newton-seed-only --tag "_medium_exactj_$mode" 2>&1 | tee "$b/results/exact-j-profile-$mode.log"
+            printf 'Probe exit code: %s\n' "${PIPESTATUS[0]}" >> "$b/results/exact-j-profile-$mode.log"
+          done
+          python -c 'import json,sys; jobs=[list(map(json.loads,open(p))) for p in sys.argv[1:]]; assert all(any(r["phase"]=="profile-result" for r in rows) for rows in jobs); a,b=[[r for r in rows if r["phase"]=="profile-baseline"][0] for rows in jobs]; assert all(a[k]==b[k] for k in ("nodes","dofs","nnz","scaledRhsNorm","fingerprint")), (a,b)' "$b/results/exact-j-profile-oseen.jsonl" "$b/results/exact-j-profile-assembled.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: reference-a42-r12-unshiftedk14advectionhomotopy
-          path: benchmarks/meshConvergence004/results/*_unshiftedk14advectionhomotopy_a42-r12*
+          name: b4-medium-exact-j-profile
+          path: benchmarks/meshConvergence004/results/exact-j-profile-*
