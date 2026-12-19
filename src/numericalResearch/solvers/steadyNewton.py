@@ -253,6 +253,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     fullNative=momentumNative and os.environ.get('B4_NEWTON_FULL_NATIVE')=='1'
     if fullNative:nativeFractions+=(.875,1.)
     solenoidalNative=fullNative and os.environ.get('B4_NEWTON_SOLENOIDAL_NATIVE')=='1'
+    reseedNative=solenoidalNative and os.environ.get('B4_NEWTON_RESEED_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -495,16 +496,32 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                         added=[]
                         mark('native-krylov-start')
                         for j in range(4):
-                            axis=np.zeros_like(x)
-                            axis[free]=basis[-1]
-                            v=unpack(axis)[0]
-                            av=mixedExtraJacobianAction(s,u,v,actedOn=mapVelocity)
-                            reduced=np.r_[av.T.ravel(),np.zeros(len(x)-d*n)][free]
-                            # Native fixed-point derivative, directly in state coordinates.
-                            # This is -d - A^{-1}[A'(d)(u+g)]; no second factor is live.
-                            direction=-basis[-1]-factor.solve(reduced)
-                            if solenoidalNative:
-                                direction=_projectContinuityDirection(factor,direction,continuityRows)
+                            direction=None
+                            if reseedNative and j==2:
+                                rows=np.flatnonzero(free)
+                                bestSeed=0.
+                                for comp in range(d):
+                                    masked=np.where((rows//n)==comp,nativeDelta,0.)
+                                    q=_projectContinuityDirection(factor,masked,continuityRows)
+                                    for _ in range(2):
+                                        for oldAxis in basis:q-=oldAxis*np.dot(oldAxis,q)
+                                    width=float(np.linalg.norm(q))
+                                    if width>bestSeed and width>1e-7*max(np.linalg.norm(masked),1e-300):
+                                        bestSeed=width
+                                        direction=q
+                                        directionDetails['nativeRestartComponent']=comp
+                                        directionDetails['nativeRestartIndependentNorm']=width
+                            if direction is None:
+                                axis=np.zeros_like(x)
+                                axis[free]=basis[-1]
+                                v=unpack(axis)[0]
+                                av=mixedExtraJacobianAction(s,u,v,actedOn=mapVelocity)
+                                reduced=np.r_[av.T.ravel(),np.zeros(len(x)-d*n)][free]
+                                # Native fixed-point derivative, directly in state coordinates.
+                                # This is -d - A^{-1}[A'(d)(u+g)]; no second factor is live.
+                                direction=-basis[-1]-factor.solve(reduced)
+                                if solenoidalNative:
+                                    direction=_projectContinuityDirection(factor,direction,continuityRows)
                             originalLength=np.linalg.norm(direction)
                             for _ in range(2):
                                 for q in basis:direction-=q*np.dot(q,direction)
@@ -517,6 +534,12 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             matvec(innerWeight*nativeRhs,saveTail=True)
                             if len(savedDirections)>before:added.append(before)
                         directionDetails['nativeDerivativeKrylovColumns']=len(added)
+                        if reseedNative:
+                            rr0=scale*res[free]
+                            rrNorm=max(np.linalg.norm(rr0),1e-300)
+                            directionDetails['nativeArnoldiOriginalCosines']=[
+                                float(rr0@(scale*savedImages[idx])/max(rrNorm*np.linalg.norm(scale*savedImages[idx]),1e-300))
+                                for idx in added]
                         if solenoidalNative:
                             directionDetails['nativeSolenoidalAxisContinuityNorms']=[
                                 float(np.linalg.norm(((factor.matrix@(q/factor.cols))/factor.rows)[continuityRows]))
