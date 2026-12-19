@@ -50,3 +50,22 @@ def test_quadratic_chunked_kernels_preserve_local_matrices():
     gb=(fe.G*(fe.W*c)[...,None,None]).transpose(0,1,3,2).reshape(n,-1,24)
     np.testing.assert_array_equal(fe.bilinear(left,right),bilinear)
     np.testing.assert_array_equal(fe.diffusion(c),ga.swapaxes(1,2)@gb)
+
+def test_nested_radial_warm_start_preserves_rotation_and_linear_profiles():
+    from numericalResearch.diagnostics.steppedInterpolation import warmStartNestedRadial
+    nt=8
+    theta=np.arange(nt)*2*np.pi/nt
+    def nodes(rad):
+        return np.array([[r*np.cos(t),r*np.sin(t),z]
+                         for r in rad for z in (.0,.01)
+                         for phase in (0.,np.pi/nt) for t in theta+phase])
+    src=nodes([.01,.011,.012]); dst=nodes([.01,.01025,.0105,.011,.0115,.012])
+    def field(p):
+        R=np.linalg.norm(p[:,:2],axis=1); t=np.arctan2(p[:,1],p[:,0])
+        ur=2*R; ut=R; uz=3*R+p[:,2]
+        return np.column_stack((ur*np.cos(t)-ut*np.sin(t),ur*np.sin(t)+ut*np.cos(t),uz)),4*R+2*p[:,2]
+    u,p=field(src); expected,ep=field(dst)
+    orbit=np.repeat(np.arange(len(dst)//nt),nt)
+    v,q,_=warmStartNestedRadial(src,u,p,dst,nt,orbit)
+    np.testing.assert_allclose(v,expected,atol=1e-14,rtol=0)
+    np.testing.assert_allclose(q,ep,atol=1e-14,rtol=0)

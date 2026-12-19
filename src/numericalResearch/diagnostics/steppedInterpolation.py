@@ -59,3 +59,62 @@ def warmStartAngular(points,velocity,pressure,target,sourceSectors,targetSectors
     if largest>1.e-4 or not (np.isfinite(out).all() and np.isfinite(p).all()):
         raise ValueError(f'Angular warm transfer incompatible with source sector ({largest:.3e} m)')
     return out,p,largest
+
+
+def warmStartNestedRadial(points, velocity, pressure, target, sectors, targetOrbit):
+    """Interpolate cylindrical components along unchanged z/phase lines.
+
+    Construct one value per target rotational orbit before rotating to
+    Cartesian coordinates. Independent nearest-neighbor ties at new midsides
+    can otherwise break symmetry of the advecting velocity and make the
+    orbit linear solve incompatible with the original full rows. Only the
+    initializer is transferred; no target equation or residual is altered.
+    """
+    period=2*np.pi/sectors
+    def coordinates(p):
+        theta=np.arctan2(p[:,1],p[:,0])
+        phase=np.mod(theta,period)
+        phase[np.isclose(phase,period,atol=1e-8,rtol=0)|np.isclose(phase,0.,atol=1e-8,rtol=0)]=0.
+        return theta,np.hypot(p[:,0],p[:,1]),np.column_stack((np.round(p[:,2],11),np.round(phase,8)))
+    theta=np.arctan2(points[:,1],points[:,0])
+    ids=np.flatnonzero((theta>=-1e-10)&(theta<period-1e-10))
+    st,sr,sk=coordinates(points[ids])
+    su=velocity[ids]
+    data=np.column_stack((su[:,0]*np.cos(st)+su[:,1]*np.sin(st),
+                          -su[:,0]*np.sin(st)+su[:,1]*np.cos(st),
+                          su[:,2],pressure[ids]))
+    orbit=np.asarray(targetOrbit).ravel()
+    n=int(orbit.max())+1
+    rep=np.full(n,len(target),dtype=np.int64)
+    np.minimum.at(rep,orbit,np.arange(len(target)))
+    if np.any(rep==len(target)):raise ValueError('Empty target orbit')
+    _,tr,tk=coordinates(target[rep])
+    def groups(keys):
+        unique,inv=np.unique(keys,axis=0,return_inverse=True)
+        order=np.argsort(inv,kind='stable')
+        offsets=np.r_[0,np.cumsum(np.bincount(inv))]
+        return {tuple(k):order[offsets[i]:offsets[i+1]] for i,k in enumerate(unique)}
+    sg,tg=groups(sk),groups(tk)
+    values=np.empty((n,4));largest=0.
+    for key,j in tg.items():
+        if key not in sg:raise ValueError(f'Radial warm start missing unchanged z/phase line {key}')
+        i=sg[key];order=np.argsort(sr[i],kind='stable');i=i[order]
+        radii=sr[i]
+        # Duplicate coincident radii (if present) are the same source point.
+        unique,first=np.unique(np.round(radii,11),return_index=True)
+        i=i[first];radii=sr[i]
+        q=tr[j]
+        if q.min()<radii[0]-1e-10 or q.max()>radii[-1]+1e-10:
+            raise ValueError('Radial warm start outside source line')
+        hi=np.searchsorted(radii,q).clip(0,len(radii)-1)
+        lo=np.maximum(hi-1,0)
+        largest=max(largest,float(np.max(np.minimum(abs(q-radii[lo]),abs(q-radii[hi])))))
+        for k in range(4):values[j,k]=np.interp(q,radii,data[i,k])
+    u=np.empty_like(target);p=np.empty(len(target))
+    for lo in range(0,len(target),65536):
+        s=slice(lo,lo+65536);v=values[orbit[s]]
+        ang=np.arctan2(target[s,1],target[s,0]);co=np.cos(ang);si=np.sin(ang)
+        u[s,0]=v[:,0]*co-v[:,1]*si;u[s,1]=v[:,0]*si+v[:,1]*co
+        u[s,2]=v[:,2];p[s]=v[:,3]
+    if not (np.isfinite(u).all() and np.isfinite(p).all()):raise ValueError('Nonfinite radial warm start')
+    return u,p,largest

@@ -1,0 +1,2 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,883.73834981,,,1017.8277638590001

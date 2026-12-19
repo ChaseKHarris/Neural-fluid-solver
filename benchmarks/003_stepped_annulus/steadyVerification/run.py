@@ -14,7 +14,7 @@ from numericalResearch.solvers.conservation import ConservationSettings
 from numericalResearch.solvers.nonlinear import AndersonSettings
 from numericalResearch.diagnostics.progress import SolverProgress
 from numericalResearch.execution import ExecutionSettings
-from numericalResearch.diagnostics.steppedInterpolation import interpolateStep, warmStartAngular
+from numericalResearch.diagnostics.steppedInterpolation import interpolateStep, warmStartAngular, warmStartNestedRadial
 from numericalResearch.solvers.blockSchur import SchurSettings
 from numericalResearch.solvers.rotationalOrbit import RotationalOrbitReducer,spillQuadratureBacking
 from numericalResearch.materials import Water
@@ -187,6 +187,9 @@ def run(args):
                             uv+=(uv1-uv)*f[:,None]; pp+=(pp1-pp)*f
                             dist=max(dist,dist1)
                             del first,second,src,srcV,srcP,uv1,pp1,planes,hi,lo,f
+                        elif args.radial_warm_interpolation:
+                            uv,pp,dist=warmStartNestedRadial(prior['points'],prior['velocity'],prior['pressure'],m.points,args.nt,reducer.scalar.indices)
+                            print('RADIAL WARM START: one interpolant per complete target orbit',flush=True)
                         else:
                             np.testing.assert_array_equal(prior['z'],z)
                             uv,pp,dist=warmStartAngular(prior['points'],prior['velocity'],prior['pressure'],m.points,args.angular_warm_source_nt,args.nt)
