@@ -229,3 +229,27 @@ Actual [pilot JSON diagnostics and progress CSVs](archive/run-49926016803/full-p
 Next campaign: reuse the permanently archived qualified 2D NPZ directly, rather than needlessly rerun the reference. An orbit solution is only a symmetric-subspace initializer; when the full scalar residual exceeds its original gate, solve the residual correction with right-diagonally-preconditioned GMRES on the unrestricted original free rows, with a bounded Krylov basis and explicit recomputation of the true original residual after every accepted update. The gate is unchanged and will reject a nonconverged correction. The diagnostic reports before/after and accepted correction counts. The new unit regression intentionally uses nonidentical orbit rows and requires a genuinely unrestricted scalar answer to the unchanged tolerance. The momentum accelerator is still **not** unrestricted; a separate same-grid unrestricted LU warm-start pilot checks the full solver and remains unqualified until all physical and convergence requirements pass. A 3D momentum-only restart is now persisted before thermal assembly to avoid losing expensive hydraulic work. It has no temperature and must never be used as a verified result.
 
 The continuation matrix includes independent radial, axial and corner paths to r24/z40/θ8/c6 and angular variation on the smaller r16/z24 grid, pending physical success and memory evidence. An independent angular check on the selected final mesh is still mandatory. The primary report remains verified-only; no timing comparison or full-domain qualification is asserted.
+
+
+## 2026-12-19: full-domain angular-40 cold-cell refinement checkpoint
+
+[Run 50536235556](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50536235556), commit `7fa47d9fae0bf3838b79dfaeae8c66ab3a4e2e38`, solved the actual full 360° r18/z62/θ40/c6 mesh (2,215,600 nodes, 366,600 elements), using the current disk-backed original full-row momentum assembly and bounded conservative SUPG thermal assembly. The measured original momentum residual was 2.12045e−11; full unrestricted scalar defect correction reduced 2.00823e−9 to 6.63805e−10. The nonlinear update was 1.86960e−5. Peak sampled process RSS was 15,030,382,592 bytes, including mapped file pages.
+
+| Quantity | Measured pilot |
+|---|---:|
+| Peak heated-wall rise (K) | 77.971633 |
+| Pressure drop (Pa) | 4.228993 |
+| Bulk rise (K) | 1.183445 |
+| Full-wall gradient L2 error | 0.970759% |
+| Physical energy error | 0.00329825% |
+| Mass error | 2.41566e−9 |
+| Outlet backflow | 0 |
+| Minimum rise (K) | **−0.0010486501** |
+| Velocity / temperature L2 difference vs qualified z120 2D | 0.090805% / 0.854560% |
+| Velocity / temperature L2 difference vs finer z136 2D diagnostic | 0.090408% / 0.806332% |
+
+The candidate **fails** the unchanged 1 mK undershoot gate; all other physical gates and the cross-family global field limits pass. This is not a mesh-qualified 3D result. The solved artifact was downloaded and examined directly: 40 nodes (one angular orbit) violate the minimum gate, at r=10.85291843 mm and z=10.88455841 mm. The deepest rise is −1.048650 mK. The adjacent radial edges are approximately 10.68618732 and 11.01964954 mm; the existing minimum location is an edge in the radial partition. No clipping, gate relaxation, or temperature substitution is used.
+
+Next: strictly bisect both adjoining radial intervals, preserving **every** old radial edge and the complete existing axial, angular, and corner grid. The added edges are approximately 10.769553 and 10.936284 mm. The target mesh independently solves the original momentum and thermal equations; the archived prior full nodal field is solely a warm initializer and the target boundary values are reapplied. This is a local radial refinement path, not a complete independent global-radial or all-direction convergence certification. Independent axial, angular and corner checks and an unrestricted solver check remain outstanding. The original 640 MiB runner headroom guard is retained. Local partition-generation checks against the actual saved artifact passed to 1e−14 m, with identical axial partition and no removed radial edges.
+
+[Actual diagnostics, comparison JSON and sampled memory log](archive/run-50536235556/) are archived; original solved and restart NPZs and figures are available from [artifact 17329952916](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50536235556/artifacts/17329952916). Solved NPZ SHA-256: `65357262e61cdfdfb4fe927bb1add7d1ae963dc5df2ccf36cd412321364e6c66`. The primary README remains restricted to verified results, with the full 3D comparison withheld.

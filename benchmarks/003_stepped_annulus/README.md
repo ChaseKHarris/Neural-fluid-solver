@@ -1,6 +1,6 @@
 # Benchmark 003 — Steady heated stepped annulus
 
-**Status:** The steady 2D axisymmetric reference is verified. The finest full-volume 3D candidate matches the principal scalar quantities, but the temperature field has not qualified. No final pair is claimed.
+**Status:** The independent steady 2D axisymmetric reference is verified. Full 360° quadratic 3D qualification is pending. The final benchmark comparison will be published here only after both models independently qualify.
 
 ## 1. Problem description
 
@@ -19,35 +19,26 @@
 
 Developed annular velocity, no-slip walls, adiabatic duct, pressure outlet with developed tangential traction. Both models use identical geometry, material, governing equations and boundary conditions.
 
-## 2. Mesh and mesh convergence
+## 2. Verified reference mesh
 
 ![Verified 2D mesh](steadyVerification/archive/run-49926016803/axisymmetric_mesh.png)
 
-| Model | Elements | Nodes | Verification |
-|---|---|---:|---|
-| Independent axisymmetric 2D | Q2 velocity/temperature, Q1 pressure | 196,069 | Independent radial, axial and corner refinements passed |
-| Full 360° 3D candidate | Curved 24-node hexes and 18-node wedges, mixed linear pressure | 377,232 | Steady flow and strict scalar residual passed; temperature qualification open |
+The selected independent axisymmetric Q2/Q1 reference has 196,069 nodes and 48,720 cells. Independent radial, axial and corner refinement passed the unchanged verification criteria.
 
-[2D refinement figures](steadyVerification/archive/run-49926016803/axisymmetric_convergence.png) · [2D acceptance data](steadyVerification/archive/run-49926016803/axisymmetric_assessment.json) · [Full-volume 3D campaign and artifacts](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49987979343)
+[Reference refinement figures](steadyVerification/archive/run-49926016803/axisymmetric_convergence.png) · [Reference acceptance data](steadyVerification/archive/run-49926016803/axisymmetric_assessment.json)
 
-## 3. Measured comparison
+## 3. Verified reference results
 
-| Quantity | Verified 2D | Finest 3D candidate |
-|---|---:|---:|
-| Pressure drop (Pa) | 4.22883 | 4.23201 |
-| Peak wall temperature rise (K) | 78.06320 | 77.73483 |
-| Bulk temperature rise (K) | 1.18345 | 1.18296 |
-| Wall-gradient relative L2 error | 0.771% | 0.930% |
-| Heat imbalance | 0.00156% | 0.00278% |
-| Minimum temperature rise (K) | −0.0000025 | **−0.03185** |
-| Strict scalar residual | 4.64e−10 | 3.81e−10 |
+![Verified 2D fields](steadyVerification/archive/run-49926016803/axisymmetric_fields.png)
 
-The finest 3D candidate differs from the 2D reference by 0.70% in velocity L2
-and 7.77% in **temperature-rise** L2. It fails both the 1% thermal field
-criterion and the 1 mK undershoot limit, despite passing mass, heat balance,
-wall-gradient and algebraic checks. No criterion was relaxed. The 3D model
-assembles the full 360° mesh and checks its full rows; the orbit momentum
-solve uses the rotationally symmetric algebraic subspace. The separate
-unrestricted LU pilot is coarser and did not qualify.
+| Quantity | Verified 2D |
+|---|---:|
+| Pressure drop (Pa) | 4.228827 |
+| Peak wall temperature rise (K) | 78.063196 |
+| Bulk temperature rise (K) | 1.183446 |
+| Wall-gradient relative L2 error | 0.770531% |
+| Heat imbalance | 0.001562% |
+| Minimum temperature rise (K) | −0.00000251 |
+| Strict scalar residual | 4.64e−10 |
 
-[Verified 2D fields](steadyVerification/archive/run-49926016803/axisymmetric_fields.png) · [Finest 3D job](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49987979343/job/154084772143) · [Detailed development history](DETAILS.md)
+The selected full 3D mesh, independent convergence figures, side-by-side fields and quantitative solver comparison, including controlled timings, will be added upon qualification. [Detailed development history](DETAILS.md).
