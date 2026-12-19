@@ -100,7 +100,10 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
             activeTau=tau[active]
             if not len(activeTau) or not np.all(np.isfinite(activeTau) & (activeTau>0)):
                 raise ValueError('Invalid active SUPG stabilization')
-            streamline=np.zeros_like(adv)
+            if bounded:
+                streamline=adv
+                streamline[~active]=0.
+            else:streamline=np.zeros_like(adv)
             np.multiply(tau[...,None],adv,out=streamline,where=active[...,None])
             if bounded:
                 del adv
