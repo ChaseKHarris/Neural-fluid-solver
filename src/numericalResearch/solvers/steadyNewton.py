@@ -153,6 +153,13 @@ def _convexNativeFit(blocks,limits):
     return scale@opt.x,norms,int(opt.nit)
 
 
+def _projectContinuityDirection(factor, direction, continuityRows):
+    """Remove B d using one saddle backsolve, preserving zero fixed DOFs."""
+    action=(factor.matrix@(direction/factor.cols))/factor.rows
+    rhs=np.where(continuityRows,action,0.)
+    return direction-factor.solve(rhs)
+
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                  velocityRegularization=0., velocityMassShift=False, matrixFree=False, matrixFreeRestart=8, matrixFreeCentral=False, matrixFreeAnalytic=False, matrixFreeBalanced=False, modelStep=False, signedModelStep=False, meritSubspace=False, krylovMerit=0, probeMerit=False, tailMerit=False, axialTailMerit=False, outletTailMerit=False):
     """Decrease the assembled steady residual, optionally regularizing the step.
@@ -245,6 +252,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     momentumNative=nativeKrylov and os.environ.get('B4_NEWTON_MOMENTUM_NATIVE')=='1'
     fullNative=momentumNative and os.environ.get('B4_NEWTON_FULL_NATIVE')=='1'
     if fullNative:nativeFractions+=(.875,1.)
+    solenoidalNative=fullNative and os.environ.get('B4_NEWTON_SOLENOIDAL_NATIVE')=='1'
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -476,6 +484,13 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             weightedFirst=momentumSeed/nms
                             directionDetails['nativeMomentumSeedOverlap']=abs(float(first@weightedFirst))
                             first=weightedFirst
+                        if solenoidalNative:
+                            continuityRows=np.flatnonzero(free)>=d*n
+                            solenoidalFirst=_projectContinuityDirection(factor,first,continuityRows)
+                            firstSize=float(np.linalg.norm(solenoidalFirst))
+                            if not np.isfinite(firstSize) or firstSize<=1e-10:
+                                raise ValueError('Velocity Arnoldi seed disappeared under continuity projection')
+                            first=solenoidalFirst/firstSize
                         basis=[first]
                         added=[]
                         mark('native-krylov-start')
@@ -488,6 +503,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             # Native fixed-point derivative, directly in state coordinates.
                             # This is -d - A^{-1}[A'(d)(u+g)]; no second factor is live.
                             direction=-basis[-1]-factor.solve(reduced)
+                            if solenoidalNative:
+                                direction=_projectContinuityDirection(factor,direction,continuityRows)
                             originalLength=np.linalg.norm(direction)
                             for _ in range(2):
                                 for q in basis:direction-=q*np.dot(q,direction)
@@ -500,6 +517,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             matvec(innerWeight*nativeRhs,saveTail=True)
                             if len(savedDirections)>before:added.append(before)
                         directionDetails['nativeDerivativeKrylovColumns']=len(added)
+                        if solenoidalNative:
+                            directionDetails['nativeSolenoidalAxisContinuityNorms']=[
+                                float(np.linalg.norm(((factor.matrix@(q/factor.cols))/factor.rows)[continuityRows]))
+                                for q in basis]
                         mark('native-krylov-finish',columns=len(added))
                     else:
                         added=[]
