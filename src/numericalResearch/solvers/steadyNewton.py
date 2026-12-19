@@ -281,6 +281,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     nativeFractions=(.125,.25,.375,.5,.625,.75) if velocityPriority else (.25,.5,.75)
     nativeKrylov=velocityPriority and os.environ.get('B4_NEWTON_NATIVE_KRYLOV')=='1'
     convexNative=nativeKrylov and os.environ.get('B4_NEWTON_CONVEX_NATIVE')=='1'
+    curvatureNative=convexNative and os.environ.get('B4_NEWTON_CURVATURE_REFIT')=='1'
     replaceDormant=convexNative and os.environ.get('B4_NEWTON_REPLACE_DORMANT')=='1'
     budgetNative=replaceDormant and os.environ.get('B4_NEWTON_BUDGET_NATIVE')=='1'
     recyclePath=os.environ.get('B4_NEWTON_RECYCLE_STATE') if budgetNative else None
@@ -890,7 +891,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     rn=max(np.linalg.norm(r0),1e-300)
                                     cn=max(np.linalg.norm(c),1e-300)
                                     limit=max(np.linalg.norm((candidate-x)[free]),1e-300)
-                                    for frac in ((.25,.5,.75,1.) if fullNative else (.25,.5,.75)):
+                                    fitFractions=(.125,.1875,.25,.375,.5,.75,1.) if curvatureNative else ((.25,.5,.75,1.) if fullNative else (.25,.5,.75))
+                                    for frac in fitFractions:
                                         mark('convex-native-fit-start',fraction=frac)
                                         bNative=defectMetric+frac*(tangentBase-defectMetric)
                                         blocks=[(frac*tangentLhs[:d*n],bNative[:d*n]),
@@ -898,7 +900,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                                 (frac*lhs/rn,(r0+frac*(-rhs-r0))/rn),
                                                 (frac*CL/cn,(c+frac*(cr-c))/cn),
                                                 (DZ/limit,dp/limit)]
-                                        fit=_convexNativeFit(blocks,[1.-pressureMargin,1.-1e-4*frac-1e-6,.995,.98])
+                                        # Reserve room for O(alpha^2) nonlinear momentum curvature.
+                                        # This changes the fitted direction, not the measured Armijo test.
+                                        reserve=.02*frac*frac if curvatureNative else 0.
+                                        fit=_convexNativeFit(blocks,[1.-pressureMargin,1.-1e-4*frac-1e-6-reserve,.995,.98])
                                         del blocks
                                         mark('convex-native-fit-finish',fraction=frac,feasible=fit is not None)
                                         if fit is None:continue
@@ -907,7 +912,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                         directionDetails['localTradeoffCandidates'].append(dict(fraction=frac,
                                             predictedNativeVelocityRatio=vv,predictedNativePressureRatio=pp,
                                             predictedFractionOriginalRatio=original,predictedCappedContinuityRatio=cle,
-                                            projectedStepRatio=cappedNorm,convexIterations=iterations))
+                                            projectedStepRatio=cappedNorm,convexIterations=iterations,originalCurvatureReserve=reserve))
                                         ordering=(False,vv>=1.,vv,original,frac,vv,pp,cle)
                                         if best is None or ordering<best[0]:
                                             best=(ordering,zc,Z.shape[1],0.,0.)
