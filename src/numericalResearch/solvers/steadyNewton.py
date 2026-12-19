@@ -61,7 +61,7 @@ def extraJacobian(s,u,p,force,time=0.):
     blocks.append(prow+[csr_matrix((npres,npres))])
     return bmat(blocks,format='csr')
 
-def mixedExtraJacobianAction(s,u,du,chunk=256):
+def mixedExtraJacobianAction(s,u,du,chunk=256,actedOn=None):
     """Apply D[A(u)](du)u for mixed Q2/Q1 skew convection, without global assembly."""
     f=s.fe
     if not (s.settings.quadraticMixedPressure and hasattr(f,'pressureProlongation') and s.settings.skewConvection):
@@ -71,12 +71,14 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
         sec=slice(first,first+chunk)
         ids=f.cells[sec]; N=f.shape[sec]; G=f.G[sec]; W=f.W[sec]
         local=u[ids]; perturb=du[ids]
+        actionLocal=local if actedOn is None else actedOn[ids]
         w=np.einsum('eqa,eai->eqi',N,local)
+        transported=w if actedOn is None else np.einsum('eqa,eai->eqi',N,actionLocal)
         dw=np.einsum('eqa,eai->eqi',N,perturb)
-        grad=np.einsum('eqak,eai->eqik',G,local)
+        grad=np.einsum('eqak,eai->eqik',G,actionLocal)
         conv=.5*np.einsum('eqik,eqk->eqi',grad,dw)
         adv=np.einsum('eqak,eqk->eqa',G,dw)
-        part=np.einsum('eq,eqa,eqi->eai',W,N,conv)-.5*np.einsum('eq,eqa,eqi->eai',W,adv,w)
+        part=np.einsum('eq,eqa,eqi->eai',W,N,conv)-.5*np.einsum('eq,eqa,eqi->eai',W,adv,transported)
         if s.settings.gradDiv:
             speed=np.linalg.norm(w,axis=-1)
             ds=np.divide(np.sum(w*dw,axis=-1),speed,out=np.zeros_like(speed),where=speed>0)
@@ -89,7 +91,8 @@ def mixedExtraJacobianAction(s,u,du,chunk=256):
             vel=shape@u[ids]
             if bc.pressure is not None and vel@area<=0:continue
             df=(shape@du[ids])@area
-            np.add.at(out,ids,.5*shape[:,None]*df*vel)
+            value=vel if actedOn is None else shape@actedOn[ids]
+            np.add.at(out,ids,.5*shape[:,None]*df*value)
     return out
 
 def _trustRefit(a,b,D,p,radius):
@@ -185,6 +188,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     protectLocal=constrainFlux and os.environ.get('B4_NEWTON_PROTECT_LOCAL')=='1'
     nativeTail=protectLocal and os.environ.get('B4_NEWTON_NATIVE_TAIL')=='1'
     nativeAccept=nativeTail and os.environ.get('B4_NEWTON_NATIVE_ACCEPT')=='1'
+    nativeTangent=nativeAccept and os.environ.get('B4_NEWTON_NATIVE_TANGENT')=='1'
+    if nativeTangent and velocityRegularization!=0:
+        raise ValueError('Exact native fixed-point tangent requires an unshifted factor')
     componentTail=protectLocal and os.environ.get('B4_NEWTON_COMPONENT_TAIL')=='1'
     trustRefit=protectLocal and os.environ.get('B4_NEWTON_TRUST_REFIT')=='1'
     probePicard=constrainFlux and os.environ.get('B4_NEWTON_PICARD_PROBE')=='1'
@@ -446,6 +452,34 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                             Z=vh[1:].T
                             lhs=columns@Z
                             rhs=-r0-columns@particular
+                            if nativeTangent:
+                                if nativeDelta is None:
+                                    raise ValueError('Strict native defect unavailable for tangent fit')
+                                nativePacked=np.zeros_like(x)
+                                nativePacked[free]=nativeDelta
+                                gVelocity,gPressure=unpack(nativePacked)
+                                def nativeMetric(perturb):
+                                    gu,gp=unpack(perturb)
+                                    return np.r_[gu.ravel()/max(np.linalg.norm(gVelocity),1e-300),
+                                                 gp/max(np.linalg.norm(gPressure),1e-300)]
+                                defectMetric=nativeMetric(nativePacked)
+                                tangentImages=[]
+                                for axis,image in zip(savedDirections,savedImages):
+                                    perturb=np.zeros_like(x)
+                                    perturb[free]=axis
+                                    dVelocity=unpack(perturb)[0]
+                                    ag=mixedExtraJacobianAction(s,u,dVelocity,actedOn=gVelocity)
+                                    agFull=np.r_[ag.T.ravel(),np.zeros(len(x)-d*n)]
+                                    imageFull=np.zeros_like(x)
+                                    imageFull[free]=factor.solve(-image-agFull[free])
+                                    tangentImages.append(nativeMetric(imageFull))
+                                tangentColumns=np.column_stack(tangentImages)
+                                del tangentImages
+                                tangentLhs=tangentColumns@Z
+                                tangentBase=defectMetric+tangentColumns@particular
+                                tangentWeight=np.linalg.norm(r0)/max(np.linalg.norm(defectMetric),1e-300)
+                                directionDetails['nativeTangentColumns']=len(savedDirections)
+                                directionDetails['nativeTangentWeight']=float(tangentWeight)
                             if protectLocal:
                                 mask=np.flatnonzero(free)>=d*n
                                 c=res[free][mask]
@@ -471,6 +505,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     gw=g*weight
                                     a=np.vstack((lhs,gw*CL)) if gw else lhs
                                     bfit=np.r_[rhs,-gw*cr] if gw else rhs
+                                    if nativeTangent:
+                                        a=np.vstack((a,tangentWeight*tangentLhs))
+                                        bfit=np.r_[bfit,-tangentWeight*tangentBase]
                                     if trustRefit:
                                         z,rk,lam,stepNorm=_trustRefit(a,bfit,DZ,dp,radius)
                                     else:
@@ -481,7 +518,10 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                                     directionDetails['localTradeoffCandidates'].append(dict(weight=weight,
                                         predictedContinuityRatio=local,predictedOriginalNorm=score,
                                         **({'trustPenalty':lam,'projectedStepNorm':stepNorm} if trustRefit else {})))
-                                    ordering=(local>1., score if local<=1. else local)
+                                    nativePred=float(np.linalg.norm(tangentBase+tangentLhs@z)) if nativeTangent else score
+                                    if nativeTangent:
+                                        directionDetails['localTradeoffCandidates'][-1]['predictedNativeDefectNorm']=nativePred
+                                    ordering=(local>1. or score>=np.linalg.norm(r0), nativePred if local<=1. else local) if nativeTangent else (local>1., score if local<=1. else local)
                                     if best is None or ordering<best[0]:
                                         best=(ordering,z,rk,weight)
                                 _,reduced,rank,weight=best
