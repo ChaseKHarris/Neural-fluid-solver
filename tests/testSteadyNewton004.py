@@ -170,3 +170,164 @@ def test_exact_ooc_single_step_mixed_q2(monkeypatch,tmp_path,shift):
     assert not _exactOocScreen(1.,1.,.8,.9,.5,False)
     assert not _exactOocNativeGate(dict(mass={"passed":True},linearDefect=0.,
         updates={"velocity":.1,"pressure":.4}),dict(velocity=.2,pressure=.3),1e-9)
+
+
+def test_exact_shifted_native_metric_small_q2(monkeypatch,tmp_path):
+    """Small-only diagnostic: compare two projected normal metrics, not PDEs."""
+    import ctypes as ct
+    import json
+    from scipy.sparse import diags
+    from scipy.sparse.linalg import spsolve
+    pytest.importorskip("pypardiso")
+    from testQuadraticSweep import bareSection
+    from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+    from numericalResearch.solvers.incompressible import IncompressibleSolver,FlowSettings,ConservationSettings
+    from numericalResearch.solvers.flowBoundary import Boundary
+    from numericalResearch.solvers.pardisoSymbolic import PardisoSymbolic
+    from numericalResearch.solvers.nonlinear import FieldLayout
+    from numericalResearch.solvers.steadyNewton import (
+        _projectContinuityDirection,_projectContinuityAdjoint,_transportDerivativeAdjoint,
+        mixedExtraJacobianAction,extraJacobian,_exactOocScreen,_exactOocNativeGate)
+    from numericalResearch.execution import ExecutionSettings
+
+    mesh=QuadraticSweepMesh(bareSection(),[0.,.001,.002])
+    bc={name:Boundary.noSlip() for name in ("pin","duct")}
+    bc.update(inlet=Boundary.inlet((0.,0.,.02)),outlet=Boundary.outlet())
+    s=IncompressibleSolver(mesh,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,
+        quadraticMixedPressure=True,linearTolerance=1e-9,
+        conservation=ConservationSettings(massImbalanceTolerance=5e-7)),execution=ExecutionSettings("csr"))
+    f=s.fe;n=f.n;d=f.dim;P=f.pressureProlongation();rho=s.liquid.density
+    force=np.zeros((n,d));nut=np.zeros(f.W.shape)
+    def unpack(x):return x[:d*n].reshape(d,n).T,P@x[d*n:]
+    def asm(x):
+        u,_=unpack(x)
+        return s._momentum(u,nut,0.,u,0.,force,assembleOnly=True)
+    def full(v):
+        out=np.zeros_like(x);out[free]=v;return out
+    x=np.zeros(d*n+P.shape[1])
+    A,b,ids,values=asm(x);x[ids]=values
+    free=np.ones(len(x),bool);free[ids]=False
+    # Conservative Stokes seed then an interior perturbation (boundary trace unchanged).
+    x[free]=spsolve(A[free][:,free],(b-A@x)[free])
+    rng=np.random.default_rng(497)
+    z=mesh.points[:,-1];inside=(z>z.min())&(z<z.max())
+    perturb=.001*rng.normal(size=(d,n))*inside
+    x[:d*n]+=perturb.ravel();x[ids]=values
+    A,b,_,_=asm(x);R=A@x-b
+    B=A[free][:,free].tocsr();u,p=unpack(x)
+    cont=np.flatnonzero(free)>=d*n
+    scale=1./np.maximum(np.asarray(abs(B).max(axis=1).toarray()).ravel(),1e-30)
+    J=(A+extraJacobian(s,u,p,force))[free][:,free].tocsr()
+    def flux(v):return s.massFlux.measure(unpack(v)[0],s.settings.conservation)
+    def defect(v):
+        M,bv,_,_=asm(v);rv=M@v-bv
+        dv=spsolve(M[free][:,free],-rv[free])
+        return full(dv),rv
+    def metrics(v,g):
+        a,bp=unpack(v);c,dp=unpack(v+g)
+        lay=FieldLayout(dict(velocity=a,pressure=rho*bp))
+        q=lay.pack(dict(velocity=a,pressure=rho*bp));qm=lay.pack(dict(velocity=c,pressure=rho*dp))
+        return lay.updates(q,qm,lay.scales(q,qm))
+    original=PardisoSymbolic()
+    try:
+        original.factor(B,4)
+        g0=full(original.solve(-R[free]))
+        W=unpack(x+g0)[0]
+        targetV=np.r_[g0[:d*n],np.zeros(len(x)-d*n)][free]
+        targetP=np.r_[np.zeros(d*n), P.T@(P@g0[d*n:])][free]
+        targets=[targetV,targetP]
+        gradients=[]
+        for target in targets:
+            dual=full(original.solveTranspose(target))
+            ad=_transportDerivativeAdjoint(s,u,W,unpack(dual)[0])
+            gradients.append(-target-np.r_[ad.T.ravel(),np.zeros(len(x)-d*n)][free])
+        probe=rng.normal(size=len(R[free]));probe/=np.linalg.norm(probe)
+        adv=mixedExtraJacobianAction(s,u,unpack(full(probe))[0],actedOn=W)
+        tangent=full(-probe-original.solve(np.r_[adv.T.ravel(),np.zeros(len(x)-d*n)][free]))
+        epsilon=1e-6
+        fd=(defect(x+epsilon*full(probe))[0]-defect(x-epsilon*full(probe))[0])/(2.*epsilon)
+        tangentError=float(np.linalg.norm(fd-tangent)/np.linalg.norm(tangent))
+        assert tangentError<2e-5
+        for tag,grad in zip(targets,gradients):
+            np.testing.assert_allclose(grad@probe,tag@tangent[free],rtol=1e-8,atol=1e-12)
+        gradients.append(J.T@(scale**2*R[free]))
+        def axes(factor):
+            directions=[]
+            for grad in gradients:
+                gp=_projectContinuityAdjoint(factor,grad,cont)
+                q=-_projectContinuityDirection(factor,factor.solve(factor.solveTranspose(gp)),cont)
+                norm=np.linalg.norm(q)
+                assert norm>0. and np.isfinite(norm) and grad@q<0.
+                directions.append(q/norm)
+            return np.column_stack(directions)
+        oldAxes=axes(original)
+    finally:
+        original.close()
+
+    local=np.einsum('eq,eqa,eqa->ea',f.W,f.shape,f.shape)
+    nodal=np.bincount(f.cells.ravel(),weights=local.ravel(),minlength=n)
+    shift=np.r_[150.*np.tile(nodal,d),np.zeros(len(x)-d*n)][free]
+    Jshift=J+diags(shift,format='csr')
+    scratch=tmp_path/"metric_scratch";scratch.mkdir()
+    monkeypatch.setenv("MKL_PARDISO_OOC_FILE_NAME",str(scratch/"factor"))
+    monkeypatch.setenv("MKL_PARDISO_OOC_MAX_CORE_SIZE","4096")
+    class ForcedOoc(PardisoSymbolic):
+        def _call(self,phase,matrix,rhs):
+            if phase==11:
+                init=self.solver.libmkl.pardisoinit
+                init.argtypes=(ct.c_void_p,ct.POINTER(ct.c_int32),ct.POINTER(ct.c_int32))
+                init.restype=None
+                mtype=ct.c_int32(11)
+                init(ct.c_void_p(self.solver.pt.ctypes.data),ct.byref(mtype),
+                     self.solver.iparm.ctypes.data_as(ct.POINTER(ct.c_int32)))
+                self.solver.iparm[0]=1
+                self.solver.iparm[59]=2
+            result=super()._call(phase,matrix,rhs)
+            if phase in (11,22,33):assert self.solver.iparm[59]==2
+            return result
+    shifted=ForcedOoc()
+    try:
+        shifted.factor(Jshift,4)
+        derror=float(np.linalg.norm(Jshift@shifted.solve(probe)-probe))
+        terror=float(np.linalg.norm(Jshift.T@shifted.solveTranspose(probe)-probe))
+        assert derror<1e-9 and terror<1e-9
+        diskBytes=sum(q.stat().st_blocks*512 for q in scratch.iterdir() if q.is_file())
+        assert diskBytes>0
+        newAxes=axes(shifted)
+    finally:
+        shifted.close()
+    assert not any(q.is_file() and q.stat().st_blocks for q in scratch.iterdir())
+    assert flux(x)["passed"]
+    before=metrics(x,g0)
+    merit0=float(np.linalg.norm(scale*R[free]));local0=float(np.linalg.norm(R[d*n:]))
+    comparisons={}
+    coeffs=[np.eye(3)[i] for i in range(3)]+[np.array([a,b,c],float) for a in (-1,0,1) for b in (-1,0,1) for c in (-1,0,1) if a and b]
+    budget=.1*np.linalg.norm(g0[free])
+    for name,Z in (("oseen",oldAxes),("exactOoc",newAxes)):
+        massChange=float(np.max(np.abs((B@Z)[cont])))
+        feasible=[]
+        for coeff in coeffs:
+            direction=Z@coeff
+            dn=np.linalg.norm(direction)
+            if dn<1e-15:continue
+            dv=budget*direction/dn
+            if any(grad@dv>=0. for grad in gradients):continue
+            for fraction in (1.,.25):
+                v=x+fraction*full(dv)
+                aa,bb,_,_=asm(v);rv=aa@v-bb
+                merit=float(np.linalg.norm(scale*rv[free]))
+                if _exactOocScreen(merit0,local0,merit,float(np.linalg.norm(rv[d*n:])),fraction,flux(v)["passed"]):
+                    feasible.append((float(gradients[0]@(fraction*dv)),merit,v,rv))
+        entry=dict(feasibleCandidates=len(feasible),projectedContinuityAction=massChange)
+        if feasible:
+            _,merit,v,rv=min(feasible,key=lambda a:a[0])
+            g,reread=defect(v)
+            aa,_,_,_=asm(v)
+            aud=float(np.linalg.norm((aa@g+reread)[free])/np.linalg.norm(rv[free]))
+            trial=dict(updates=metrics(v,g),mass=flux(v+g),linearDefect=aud)
+            entry.update(accepted=_exactOocNativeGate(trial,before,s.settings.linearTolerance),
+                         native=trial,meritRatio=merit/merit0)
+        comparisons[name]=entry
+    print("B4_SMALL_NATIVE_METRIC "+json.dumps(dict(tangentRelativeError=tangentError,
+        exactForwardError=derror,exactTransposeError=terror,scratchBytes=diskBytes,baseline=before,
+        nodeCount=n,comparison=comparisons)))
