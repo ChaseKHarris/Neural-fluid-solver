@@ -106,3 +106,20 @@ def test_corner_tip_bisection_is_strictly_nested():
         assert np.all(np.diff(new)>0)
         assert np.all(np.isin(old,new))
         np.testing.assert_allclose(np.diff(new).min(),.5*np.diff(old).min(),rtol=1e-7,atol=1e-15)
+
+
+def testCornerWarmStartOrbitConsistency():
+    from numericalResearch.diagnostics.steppedInterpolation import warmStartNestedCorner
+    import numpy as np
+    sectors=8
+    a=np.arange(sectors)*2*np.pi/sectors
+    points=np.array([[r*np.cos(t),r*np.sin(t),z] for r in (.01,.0101) for z in (0.,.0001) for t in a])
+    velocity=np.column_stack((points[:,0]*100,points[:,1]*100,1+points[:,2]))
+    pressure=points[:,2]*1000
+    target=np.array([[.010000001*np.cos(t),.010000001*np.sin(t),.000000001] for t in a])
+    u,p,d=warmStartNestedCorner(points,velocity,pressure,target,sectors,np.zeros(sectors,int))
+    np.testing.assert_allclose(u[:,0]*np.cos(a)+u[:,1]*np.sin(a),1.,atol=1e-14)
+    np.testing.assert_allclose(-u[:,0]*np.sin(a)+u[:,1]*np.cos(a),0.,atol=1e-14)
+    np.testing.assert_allclose(u[:,2],1.,atol=1e-14)
+    np.testing.assert_allclose(p,0.,atol=1e-14)
+    assert d<1.e-8

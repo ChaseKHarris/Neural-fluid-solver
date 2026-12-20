@@ -118,3 +118,24 @@ def warmStartNestedRadial(points, velocity, pressure, target, sectors, targetOrb
         u[s,2]=v[:,2];p[s]=v[:,3]
     if not (np.isfinite(u).all() and np.isfinite(p).all()):raise ValueError('Nonfinite radial warm start')
     return u,p,largest
+
+
+def warmStartNestedCorner(points, velocity, pressure, target, sectors, targetOrbit):
+    """Nearest source guess for new local corner midsides, consistent per orbit."""
+    orbit=np.asarray(targetOrbit).ravel()
+    n=int(orbit.max())+1
+    rep=np.full(n,len(target),dtype=np.int64)
+    np.minimum.at(rep,orbit,np.arange(len(target)))
+    if np.any(rep==len(target)):raise ValueError('Empty target orbit')
+    v,p,largest=warmStartAngular(points,velocity,pressure,target[rep],sectors,sectors)
+    a=np.arctan2(target[rep,1],target[rep,0])
+    values=np.column_stack((v[:,0]*np.cos(a)+v[:,1]*np.sin(a),
+                            -v[:,0]*np.sin(a)+v[:,1]*np.cos(a),v[:,2],p))
+    u=np.empty_like(target);pp=np.empty(len(target))
+    for lo in range(0,len(target),65536):
+        sl=slice(lo,lo+65536);w=values[orbit[sl]]
+        a=np.arctan2(target[sl,1],target[sl,0]); co=np.cos(a); si=np.sin(a)
+        u[sl,0]=w[:,0]*co-w[:,1]*si
+        u[sl,1]=w[:,0]*si+w[:,1]*co
+        u[sl,2]=w[:,2];pp[sl]=w[:,3]
+    return u,pp,largest
