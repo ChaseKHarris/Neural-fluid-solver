@@ -79,8 +79,8 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           mkdir -p "$b/results"
-          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_PROFILE_SYMBOLIC_ONLY=1
-          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-symbolic-stages.jsonl"
+          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1
+          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-numeric-stages.jsonl"
           python - "$b" "$seed" <<'PY'
           import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
           from pathlib import Path
@@ -124,19 +124,19 @@ jobs:
                "--family","quadratic","--level","0","--intervals","42","--mesh-policy","wall_inlet_graded",
                "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
                "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-seed-only",
-               "--tag","_fine_exactj_ooc_symbolic_a42-r12"]
+               "--tag","_fine_exactj_ooc_numeric_a42-r12"]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-fine-symbolic-memory.jsonl","w",buffering=1) as log:
+          with open(out/"exact-j-ooc-fine-numeric-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
                   if kind!="sample": print(line,flush=True)
               pre=sample()
               event("preflight",**pre)
-              if pre["headroom"]<2*reserve or pre["diskFree"]<3*diskReserve:
+              if pre["headroom"]<2*reserve or pre["diskFree"]<19538124336+diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-fine-symbolic-process.log","w",buffering=1) as stream:
+              with open(out/"exact-j-ooc-fine-numeric-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
@@ -159,23 +159,15 @@ jobs:
                   event("process-exit",code=proc.returncode,**sample())
                   if proc.returncode==0:
                       stages=list(map(json.loads,Path(os.environ["B4_NEWTON_TIMINGS"]).read_text().splitlines()))
-                      assert any(z["phase"]=="profile-symbolic-only-complete" for z in stages)
-                      assert not any(z.get("phaseNumber")==22 for z in stages)
-                      report=next(z for z in stages if z["phase"]=="profile-ooc-settings" and z["phaseNumber"]==11)
-                      count=report["factorNonzeros"]
-                      # Per-factor storage proxy and 50% contingency over actual medium scratch scaling.
-                      estimate=max(16*count, int(1.5*2784436224*count/302998540)) if count>0 else None
-                      current=sample()
-                      oocMin=(max(report["peakSymbolicKiB"],report["permanentSymbolicKiB"]+report["minOocNumericKiB"])*1024
-                              if report["minOocNumericKiB"]>0 else None)
-                      event("symbolic-sizing",factorNonzeros=count,estimatedScratchBudgetBytes=estimate,
-                            oocReportedMinimumBytes=oocMin,minimumObservedHeadroom=minHead,
-                            scratchMarginAfterReserve=None if estimate is None else current["diskFree"]-diskReserve-estimate,
-                            headroomAfterConfiguredCoreAndGuard=minHead-2048*1024**2-reserve,**current)
+                      assert any(z["phase"]=="profile-factor-finish" and z.get("phaseNumber")==22 for z in stages)
+                      result=next(z for z in stages if z["phase"]=="profile-result")
+                      assert result["relativeOriginalScaledResidual"]<=1e-9 and result["actionRelativeDifference"]<=1e-9
+                      assert scratchPeak>0
+                      event("numeric-verified",minimumObservedHeadroom=minHead,**sample())
                   sys.exit(proc.returncode)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: b4-fine-exact-j-ooc-symbolic-sizing
-          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-symbolic-*
+          name: b4-fine-exact-j-ooc-numeric-profile
+          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-numeric-*
