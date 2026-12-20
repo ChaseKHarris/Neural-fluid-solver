@@ -33,23 +33,65 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,pardiso]'
+      # Same mesh, same equations; the earlier result is an initializer only.
+      - uses: actions/download-artifact@v4
+        with:
+          name: reference-a42-r12-unshiftedk14dualpressureblend
+          github-token: ${{ github.token }}
+          run-id: '50539339811'
+          path: previous-reference
+      - uses: actions/download-artifact@v4
+        with:
+          name: reference-a42-r12
+          github-token: ${{ github.token }}
+          run-id: '50063647285'
+          path: original-reference
       - run: |
           set -euo pipefail
           b=benchmarks/meshConvergence004
+          seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14dualpressureblend_a42-r12_pass2_seed.npz
+          test -s "$seed"
+          printf '%s  %s\n' d2510bb29402362e199ccb66e0d0cb2bdd95d061e47f4e56365e0d6d5b6bcfce "$seed" | sha256sum -c -
+          PYTHONPATH="$b" python - "$seed" original-reference/quadratic_t0_a42_r12_mesh_a42-r12_mesh.npz <<'PY'
+          import sys
+          import numpy as np
+          from run import build
+          mesh = build('quadratic', 0, 42, 'wall_inlet_graded', radial_layers=12)
+          # Fingerprints hash floating bytes; compare node-order geometry and exact topology.
+          expected = dict(mesh.section, fieldZ=mesh.fieldZ)
+          with np.load(sys.argv[2], allow_pickle=False) as saved:
+              assert set(saved.files) == set(expected), 'Mesh keys changed'
+              for key, values in expected.items():
+                  old = saved[key]
+                  new = np.asarray(values)
+                  assert old.shape == new.shape, f'{key}: shape changed'
+                  if np.issubdtype(new.dtype, np.floating):
+                      np.testing.assert_allclose(new, old, rtol=0., atol=1e-15, err_msg=key)
+                  else:
+                      np.testing.assert_array_equal(new, old, err_msg=key)
+          print('Rebuilt mesh fingerprint:', mesh.fingerprint(), flush=True)
+          with np.load(sys.argv[1], allow_pickle=False) as state:
+              drift = float(np.max(np.abs(mesh.points - state['points'])))
+              np.testing.assert_allclose(mesh.points, state['points'], rtol=0., atol=1e-15)
+              print('Maximum checkpoint coordinate drift (m):', drift, flush=True)
+              assert state['velocity'].shape == (mesh.nodeCount, 3)
+              assert state['pressure'].shape == (mesh.nodeCount,)
+              assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
+          PY
           mkdir -p "$b/results"
-          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1
-          export B4_PROFILE_EXPECTED_HASH=89762a80eb581c9076f6f4aad0d7932e0fef8307e7fa0d418a79b54c4c5a07b9
-          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-medium-stages.jsonl"
-          python - "$b" <<'PY'
+          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_PROFILE_SYMBOLIC_ONLY=1
+          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-symbolic-stages.jsonl"
+          python - "$b" "$seed" <<'PY'
           import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
           from pathlib import Path
-          b=sys.argv[1]
+          b,seed=sys.argv[1:]
           scratch=Path(tempfile.mkdtemp(prefix='b4-pardiso-ooc-',dir=os.environ.get('RUNNER_TEMP')))
           atexit.register(shutil.rmtree,scratch,ignore_errors=True)
           os.environ['MKL_PARDISO_OOC_FILE_NAME']=str(scratch/'factor')
           os.environ['MKL_PARDISO_OOC_MAX_CORE_SIZE']='2048'
           diskReserve=2*1024**3
           scratchPeak=0
+          minHead=None
           out=Path(b)/"results"
           reserve=1280*1024**2
           roots=[Path("/sys/fs/cgroup")]
@@ -69,7 +111,8 @@ jobs:
                       counts={k:int(v) for k,v in (line.split() for line in events.read_text().splitlines())} if events.exists() else {}
                       limits.append(dict(path=str(path),current=current,limit=None if value=="max" else int(value),events=counts))
               head=min([avail]+[v["limit"]-v["current"] for v in limits if v["limit"] is not None])
-              global scratchPeak
+              global scratchPeak,minHead
+              minHead=head if minHead is None else min(minHead,head)
               allocated=0
               for path in scratch.iterdir():
                   try: allocated+=path.stat().st_blocks*512
@@ -78,12 +121,12 @@ jobs:
               return dict(available=avail,cgroups=limits,headroom=head,scratchBytes=allocated,
                           scratchPeakBytes=scratchPeak,diskFree=shutil.disk_usage(scratch).free)
           cmd=["/usr/bin/time","-v",sys.executable,"-u",b+"/run.py",
-               "--family","quadratic","--level","0","--intervals","24","--mesh-policy","wall_inlet_graded",
-               "--radial-layers","7","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
-               "--newton-initialize","--newton-iterations","1","--newton-seed-only",
-               "--tag","_medium_exactj_ooc"]
+               "--family","quadratic","--level","0","--intervals","42","--mesh-policy","wall_inlet_graded",
+               "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
+               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-seed-only",
+               "--tag","_fine_exactj_ooc_symbolic_a42-r12"]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-medium-memory.jsonl","w",buffering=1) as log:
+          with open(out/"exact-j-ooc-fine-symbolic-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
@@ -93,7 +136,7 @@ jobs:
               if pre["headroom"]<2*reserve or pre["diskFree"]<3*diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-medium-process.log","w",buffering=1) as stream:
+              with open(out/"exact-j-ooc-fine-symbolic-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
@@ -114,13 +157,25 @@ jobs:
                           sys.exit(75)
                       time.sleep(.1)
                   event("process-exit",code=proc.returncode,**sample())
-                  if proc.returncode==0 and scratchPeak==0:
-                      event("no-ooc-files-observed")
-                      sys.exit(76)
+                  if proc.returncode==0:
+                      stages=list(map(json.loads,Path(os.environ["B4_NEWTON_TIMINGS"]).read_text().splitlines()))
+                      assert any(z["phase"]=="profile-symbolic-only-complete" for z in stages)
+                      assert not any(z.get("phaseNumber")==22 for z in stages)
+                      report=next(z for z in stages if z["phase"]=="profile-ooc-settings" and z["phaseNumber"]==11)
+                      count=report["factorNonzeros"]
+                      # Per-factor storage proxy and 50% contingency over actual medium scratch scaling.
+                      estimate=max(16*count, int(1.5*2784436224*count/302998540)) if count>0 else None
+                      current=sample()
+                      oocMin=(max(report["peakSymbolicKiB"],report["permanentSymbolicKiB"]+report["minOocNumericKiB"])*1024
+                              if report["minOocNumericKiB"]>0 else None)
+                      event("symbolic-sizing",factorNonzeros=count,estimatedScratchBudgetBytes=estimate,
+                            oocReportedMinimumBytes=oocMin,minimumObservedHeadroom=minHead,
+                            scratchMarginAfterReserve=None if estimate is None else current["diskFree"]-diskReserve-estimate,
+                            headroomAfterConfiguredCoreAndGuard=minHead-2048*1024**2-reserve,**current)
                   sys.exit(proc.returncode)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: b4-medium-exact-j-ooc-profile
-          path: benchmarks/meshConvergence004/results/exact-j-ooc-medium-*
+          name: b4-fine-exact-j-ooc-symbolic-sizing
+          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-symbolic-*
