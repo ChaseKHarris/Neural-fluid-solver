@@ -24,7 +24,6 @@ jobs:
       - run: pip install -e '.[dev,pardiso]'
       - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py tests/testNonlinear.py
   reference:
-    if: ${{ false }}
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
