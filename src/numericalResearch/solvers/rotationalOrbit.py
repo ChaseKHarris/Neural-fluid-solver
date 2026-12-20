@@ -7,7 +7,7 @@ solver or a test for symmetry-breaking branches.
 """
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag,csr_matrix
-from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic
+from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic, widerResidual
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 import mmap, os, shutil, tempfile
@@ -199,6 +199,31 @@ class RotationalOrbitReducer:
             if residual>min(rtol,self.tol):
                 stat['scalarRoundoffDiagnostic']=residualRoundoffDiagnostic(B,rhs,v)
                 print('FULL_SCALAR_ROUNDOFF:',stat['scalarRoundoffDiagnostic'],flush=True)
+                # Strong full-space angular inverse for the accurately
+                # accumulated original defect; retain the raw gate as well.
+                from .allAngular import allAngularSolve
+                wide=widerResidual(B,rhs,v)
+                wideNorm=float(np.linalg.norm(wide))
+                historyWide=[wideNorm/rhsNorm]
+                for _ in range(3):
+                    if residual<=min(rtol,self.tol):break
+                    defect=np.zeros(len(b));defect[free]=-np.asarray(wide,dtype=float)
+                    dv,detail=allAngularSolve(A,defect,free,Q,self.momentumPhase[:len(b)],self.sectors)
+                    accepted=False
+                    for frac in (1.,.5,.25,1.5):
+                        trial=v+frac*dv[free]
+                        rw=widerResidual(B,rhs,trial)
+                        norm=float(np.linalg.norm(rw))
+                        rawNorm=float(np.linalg.norm(B@trial-rhs)/rhsNorm)
+                        if np.isfinite(norm) and (norm<wideNorm or (rawNorm<=min(rtol,self.tol) and norm<=min(rtol,self.tol)*rhsNorm)):
+                            v,wide,wideNorm=trial,rw,norm
+                            residual=rawNorm
+                            historyWide.append(wideNorm/rhsNorm);accepted=True;break
+                    if not accepted:break
+                stat['fullScalarExtendedPrecisionDefect']=dict(history=historyWide,rawFloat64Relative=residual,precisionBits=int(np.finfo(np.longdouble).nmant),unrestricted=True)
+                print('FULL_SCALAR_ACCURATE_ORIGINAL_ROWS:',stat['fullScalarExtendedPrecisionDefect'],flush=True)
+                # Both independently accumulated residuals must pass.
+                residual=max(residual,wideNorm/rhsNorm)
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if spilled and self.directFilePack:
             # The strict original-row check reread the full CSR. Evict it

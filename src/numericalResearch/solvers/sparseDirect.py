@@ -83,6 +83,16 @@ def fullDefectCorrection(A, b, x, target, *, maxCorrections=6, restart=24, stagn
     return x,history
 
 
+def widerResidual(A,b,x,*,rows=4096):
+    """Original stored coefficients and vector, accumulated in extended precision."""
+    result=np.empty(len(b),dtype=np.longdouble)
+    xx=np.asarray(x,dtype=np.longdouble)
+    for lo in range(0,len(b),rows):
+        sl=slice(lo,min(lo+rows,len(b)))
+        result[sl]=A[sl].astype(np.longdouble)@xx-np.asarray(b[sl],dtype=np.longdouble)
+    return result
+
+
 def residualRoundoffDiagnostic(A,b,x,*,rows=4096):
     """Compare original float64 row accumulation to wider accumulation.
 

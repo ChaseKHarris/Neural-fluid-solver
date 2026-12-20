@@ -1,0 +1,27 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,507.2819011319999,,,607.2688129420001
+1,0.0,0.0,momentum/pressure,full rotational lift residual,6.074319664141796e-11,,,980.666856883
+1,0.0,0.0,Picard,relative velocity update,3.742384906929387e-05,1,nonlinear,982.3090613070001
+1,0.0,0.0,Picard,relative pressure update,0.4460200685622473,1,nonlinear,982.309354685
+1,0.0,0.0,Picard,relative field update,0.4460200685622473,1,nonlinear,982.3093576190001
+1,0.0,0.0,Picard,linear tolerance,1e-09,1,nonlinear,982.3094981090001
+1,0.0,0.0,momentum/pressure,assembly seconds,522.985815174,,,1505.351124393
+1,0.0,0.0,momentum/pressure,full rotational lift residual,5.7722709975927883e-11,,,1872.116153534
+1,0.0,0.0,Picard,relative velocity update,1.1600942879658065e-05,2,nonlinear,1873.4432000250001
+1,0.0,0.0,Picard,relative pressure update,0.13380707888158844,2,nonlinear,1873.4437525800001
+1,0.0,0.0,Picard,relative field update,0.13380707888158844,2,nonlinear,1873.443755455
+1,0.0,0.0,Picard,linear tolerance,1e-09,2,nonlinear,1873.4439205810002
+1,0.0,0.0,momentum/pressure,assembly seconds,476.758923438,,,2350.2692815660002
+1,0.0,0.0,momentum/pressure,full rotational lift residual,6.001874019709391e-11,,,2700.93760039
+1,0.0,0.0,Picard,relative velocity update,4.283487447937753e-06,3,nonlinear,2702.7000928820003
+1,0.0,0.0,Picard,relative pressure update,0.04014281071930499,3,nonlinear,2702.700382124
+1,0.0,0.0,Picard,relative field update,0.04014281071930499,3,nonlinear,2702.700384798
+1,0.0,0.0,Picard,linear tolerance,1e-09,3,nonlinear,2702.700677375
+1,0.0,0.0,momentum/pressure,assembly seconds,485.23314100000016,,,3190.797132784
+1,0.0,0.0,momentum/pressure,full rotational lift residual,6.079928679506579e-11,,,3551.92398397
+1,0.0,0.0,Picard,relative velocity update,2.575647903808463e-06,4,nonlinear,3553.610244943
+1,0.0,0.0,Picard,relative pressure update,5.981981337620853e-07,4,nonlinear,3553.610882165
+1,0.0,0.0,Picard,relative field update,2.575647903808463e-06,4,nonlinear,3553.610884408
+1,0.0,0.0,Picard,linear tolerance,1e-09,4,nonlinear,3553.611017086
+1,0.0,0.0,Picard,candidate mass imbalance fraction,5.2238778177978605e-15,4,conservation,3553.923573093
+1,0.0,0.0,Picard,strict map mass imbalance fraction,1.6716409016953155e-15,4,conservation,3553.923586893
