@@ -1,0 +1,58 @@
+[
+  {
+    "family": "2D",
+    "direction": "radial",
+    "velocityPct": 0.00545259758218165,
+    "temperaturePct": 0.014520150921323059,
+    "scalarPct": 0.0010431759634177747
+  },
+  {
+    "family": "2D",
+    "direction": "axial",
+    "velocityPct": 0.02697383448021889,
+    "temperaturePct": 0.743657138511156,
+    "scalarPct": 0.13337351485986823
+  },
+  {
+    "family": "2D",
+    "direction": "corner",
+    "velocityPct": 3.03054045662846e-07,
+    "temperaturePct": 4.3190315224350164e-07,
+    "scalarPct": 4.471094867150863e-07
+  },
+  {
+    "family": "3D",
+    "direction": "Global radial",
+    "velocityPct": 0.08593137457695472,
+    "temperaturePct": 0.4264323882576819,
+    "scalarPct": 0.01279251022401754
+  },
+  {
+    "family": "3D",
+    "direction": "Axial",
+    "velocityPct": 0.09520547669434418,
+    "temperaturePct": 0.8080907274494599,
+    "scalarPct": 0.11154024068012369
+  },
+  {
+    "family": "3D",
+    "direction": "Angular",
+    "velocityPct": 0.011268060273481383,
+    "temperaturePct": 0.1869825825794246,
+    "scalarPct": 0.004707445702585073
+  },
+  {
+    "family": "3D",
+    "direction": "Local radial",
+    "velocityPct": 0.009930765614027568,
+    "temperaturePct": 0.020357976053760614,
+    "scalarPct": 0.008107475232296723
+  },
+  {
+    "family": "3D",
+    "direction": "Corner",
+    "velocityPct": 0.0014559902915414838,
+    "temperaturePct": 0.0024875292442722036,
+    "scalarPct": 0.0007704051368467107
+  }
+]
