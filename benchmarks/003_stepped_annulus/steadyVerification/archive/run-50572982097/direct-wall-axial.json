@@ -1,0 +1,162 @@
+{
+  "candidate": {
+    "area_m2": 0.0040131205130950216,
+    "temperatureL2": 0.009975113709890323,
+    "gradientL2": 0.0005762543324408772,
+    "integrationGradientError": 0.009707959696232947,
+    "referenceGradientError": 0.009764761778398919,
+    "patches": {
+      "pin": {
+        "area_m2": 0.0034050721031822374,
+        "temperatureL2": 0.010993729027784255,
+        "gradientL2": 0.00014459222635957117,
+        "integrationGradientError": 0.0029999396099322307,
+        "referenceGradientError": 0.0030579149408828895
+      },
+      "stepWall": {
+        "area_m2": 0.00032429258125545116,
+        "temperatureL2": 0.012431936044679699,
+        "gradientL2": 0.0015717881338527483,
+        "integrationGradientError": 0.02105960656630279,
+        "referenceGradientError": 0.021795940787942312
+      },
+      "upstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.00011822356340296233,
+        "gradientL2": 0.00020157489505293248,
+        "integrationGradientError": 0.0031482311256905695,
+        "referenceGradientError": 0.0030928083537102254
+      },
+      "downstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.0015816672362433273,
+        "gradientL2": 0.001788093730867693,
+        "integrationGradientError": 0.03776427216697673,
+        "referenceGradientError": 0.03711085733330728
+      }
+    },
+    "maxSampleTemperatureDifference_K": 1.6696547586915926,
+    "maxSampleNormalGradientDifference_K_m": 172163.73394061715,
+    "maximumWallProjection_m": 0.0,
+    "quadratureOrder": 3,
+    "triangleRule": "degree-five fixed",
+    "maxTemperatureSample": {
+      "tag": "pin",
+      "nominalRadius_m": 0.00762,
+      "theta_rad": 3.0630528372500483,
+      "z_m": 0.03194775936353361,
+      "integrationValue": 20.661801896138115,
+      "referenceValue": 18.992147137446523
+    },
+    "maxGradientSample": {
+      "tag": "stepWall",
+      "nominalRadius_m": 0.01016,
+      "theta_rad": 5.576326960121883,
+      "z_m": 0.015239999427462583,
+      "integrationValue": 169267.7397089102,
+      "referenceValue": -2895.9942317069604
+    }
+  },
+  "axial": {
+    "area_m2": 0.0040131205130950216,
+    "temperatureL2": 0.009991015929917073,
+    "gradientL2": 0.0006867279134346219,
+    "integrationGradientError": 0.009759523073138104,
+    "referenceGradientError": 0.009718304006989325,
+    "patches": {
+      "pin": {
+        "area_m2": 0.0034050721031822374,
+        "temperatureL2": 0.011029244928916724,
+        "gradientL2": 0.00016091854937108795,
+        "integrationGradientError": 0.003059255226003308,
+        "referenceGradientError": 0.003001784154417519
+      },
+      "stepWall": {
+        "area_m2": 0.00032429258125545116,
+        "temperatureL2": 0.01157097638825579,
+        "gradientL2": 0.0020357398126502908,
+        "integrationGradientError": 0.02176490773160501,
+        "referenceGradientError": 0.0211158130644241
+      },
+      "upstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.00011822795623345761,
+        "gradientL2": 0.00020157484389300164,
+        "integrationGradientError": 0.0030928083537102254,
+        "referenceGradientError": 0.0031482311256905695
+      },
+      "downstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.0015841333369062793,
+        "gradientL2": 0.001788048941768268,
+        "integrationGradientError": 0.03711085733330728,
+        "referenceGradientError": 0.03776427216697673
+      }
+    },
+    "maxSampleTemperatureDifference_K": 1.6187518617478638,
+    "maxSampleNormalGradientDifference_K_m": 276639.6373147989,
+    "maximumWallProjection_m": 0.0,
+    "quadratureOrder": 3,
+    "triangleRule": "degree-five fixed",
+    "maxTemperatureSample": {
+      "tag": "pin",
+      "nominalRadius_m": 0.00762,
+      "theta_rad": 3.0630528372500483,
+      "z_m": 0.03233338258157726,
+      "integrationValue": 18.733091558311916,
+      "referenceValue": 20.35184342005978
+    },
+    "maxGradientSample": {
+      "tag": "stepWall",
+      "nominalRadius_m": 0.01016,
+      "theta_rad": 5.576326960121883,
+      "z_m": 0.015239999318513706,
+      "integrationValue": 38500.27372206282,
+      "referenceValue": 315139.9110368617
+    }
+  },
+  "self": {
+    "area_m2": 0.0040131205130950216,
+    "temperatureL2": 0.0,
+    "gradientL2": 0.0,
+    "integrationGradientError": 0.009707959696232947,
+    "referenceGradientError": 0.009707959696232947,
+    "patches": {
+      "pin": {
+        "area_m2": 0.0034050721031822374,
+        "temperatureL2": 0.0,
+        "gradientL2": 0.0,
+        "integrationGradientError": 0.0029999396099322307,
+        "referenceGradientError": 0.0029999396099322307
+      },
+      "stepWall": {
+        "area_m2": 0.00032429258125545116,
+        "temperatureL2": 0.0,
+        "gradientL2": 0.0,
+        "integrationGradientError": 0.02105960656630279,
+        "referenceGradientError": 0.02105960656630279
+      },
+      "upstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.0,
+        "gradientL2": 0.0,
+        "integrationGradientError": 0.0031482311256905695,
+        "referenceGradientError": 0.0031482311256905695
+      },
+      "downstreamShoulder": {
+        "area_m2": 0.0001418779143286663,
+        "temperatureL2": 0.0,
+        "gradientL2": 0.0,
+        "integrationGradientError": 0.03776427216697673,
+        "referenceGradientError": 0.03776427216697673
+      }
+    },
+    "maxSampleTemperatureDifference_K": 0.0,
+    "maxSampleNormalGradientDifference_K_m": 0.0,
+    "maximumWallProjection_m": 0.0,
+    "quadratureOrder": 3,
+    "triangleRule": "degree-five fixed",
+    "maxTemperatureSample": null,
+    "maxGradientSample": null
+  }
+}
