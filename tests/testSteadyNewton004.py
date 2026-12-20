@@ -123,7 +123,8 @@ def test_legacy_steady_newton_derivative():
     check(s,u,p)
 
 
-def test_exact_ooc_single_step_mixed_q2(monkeypatch,tmp_path):
+@pytest.mark.parametrize('shift',[0.,150.])
+def test_exact_ooc_single_step_mixed_q2(monkeypatch,tmp_path,shift):
     import json
     pytest.importorskip("pypardiso")
     from testQuadraticSweep import bareSection
@@ -147,11 +148,17 @@ def test_exact_ooc_single_step_mixed_q2(monkeypatch,tmp_path):
         MKL_PARDISO_OOC_FILE_NAME=str(scratch/"factor"),MKL_PARDISO_OOC_MAX_CORE_SIZE="4096").items():
         monkeypatch.setenv(key,value)
     saves=[]
-    state,summary=steadyNewton(solver,initial,maximumIterations=1,checkpoint=lambda *v:saves.append(v))
+    if shift:monkeypatch.setenv("B4_OOC_TRUST_COMPARISON","1")
+    state,summary=steadyNewton(solver,initial,maximumIterations=1,checkpoint=lambda *v:saves.append(v),
+        velocityRegularization=shift,velocityMassShift=bool(shift))
     phases=[json.loads(v)["phase"] for v in timing.read_text().splitlines()]
     assert phases.index("profile-result")<phases.index("exact-ooc-factor-released")<phases.index("exact-ooc-step-result")
     h=summary["newtonHistory"][0]
-    assert h["relativeOriginalScaledResidual"]<=solver.settings.linearTolerance
+    assert h["relativeShiftedScaledResidual"]<=solver.settings.linearTolerance
+    assert h["directionShift"]==shift
+    if shift:
+        assert np.isfinite(h["relativeOriginalScaledResidual"])
+        assert "exact-ooc-trust-native-baseline" in phases
     assert h["actionRelativeDifference"]<=1e-9
     assert bool(saves)==h["accepted"]
     if h["accepted"]:
