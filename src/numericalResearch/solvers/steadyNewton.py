@@ -443,6 +443,139 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             fingerprint.update(memoryview(np.ascontiguousarray(array)))
         mark("profile-baseline",kind=profile,nodes=n,dofs=len(rhs),fingerprint=fingerprint.hexdigest(),
              scaledRhsNorm=rhsNorm,nnz=base.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+        pairedMode=os.environ.get("B4_PROFILE_NATIVE_METRIC")
+        if pairedMode in ("oseen","exact"):
+            if not outOfCore or symbolicOnly or not mixed or massDiagonal is None or velocityRegularization!=150.:
+                raise ValueError("Paired native pilot expects mixed Q2, forced OOC and 150 s^-1 lumped mass")
+            startPair=perf_counter()
+            rows=np.flatnonzero(free)
+            cr=rows>=d*n
+            def lift(z):
+                v=np.zeros_like(x)
+                v[free]=z
+                return v
+            def normalSpan(fac,grads):
+                columns=[]
+                for grad in grads:
+                    pg=_projectContinuityAdjoint(fac,grad,cr)
+                    q=-_projectContinuityDirection(fac,fac.solve(fac.solveTranspose(pg)),cr)
+                    length=float(np.linalg.norm(q))
+                    if not np.isfinite(length) or length<=0. or grad@q>=0.:
+                        raise ValueError("Non-descent normal-metric direction")
+                    columns.append(q/length)
+                return np.column_stack(columns)
+            mark("metric-factor-start",kind="original-oseen")
+            origin=PardisoSymbolic()
+            try:
+                origin.factor(base,4)
+                g0=origin.solve(rhs)
+                err0=float(np.linalg.norm(base@g0-rhs)/max(np.linalg.norm(rhs),1e-300))
+                incumbent=nativeMapStats(x,lift(g0),err0)
+                if not incumbent["mass"]["passed"] or not np.isfinite(err0) or err0>s.settings.linearTolerance:
+                    raise ValueError("Original native baseline fails strict checks")
+                W=unpack(x+lift(g0))[0]
+                raw=lift(g0)
+                targets=[np.r_[raw[:d*n],np.zeros(len(x)-d*n)][free],
+                         np.r_[np.zeros(d*n),P.T@(P@raw[d*n:])][free]]
+                gradients=[]
+                for v in targets:
+                    dual=origin.solveTranspose(v)
+                    tr=float(np.linalg.norm(base.T@dual-v)/max(np.linalg.norm(v),1e-300))
+                    if not np.isfinite(tr) or tr>s.settings.linearTolerance:
+                        raise ValueError("Original native transpose strict residual failed")
+                    ad=_transportDerivativeAdjoint(s,u,W,unpack(lift(dual))[0])
+                    gradients.append(-v-np.r_[ad.T.ravel(),np.zeros(len(x)-d*n)][free])
+                meritDual=scale*scale*res[free]
+                ad=_transportDerivativeAdjoint(s,u,u,unpack(lift(meritDual))[0])
+                gradients.append(base.T@meritDual+np.r_[ad.T.ravel(),np.zeros(len(x)-d*n)][free])
+                span=normalSpan(origin,gradients) if pairedMode=="oseen" else None
+            finally:
+                origin.close()
+            mark("metric-factor-release",kind="original-oseen",**incumbent)
+            if pairedMode=="exact":
+                exact=ProfiledPardiso()
+                J=base+extraJacobian(s,u,p,force,state.time)[free][:,free]
+                md=np.r_[150.*massDiagonal,np.zeros(len(x)-d*n)][free]
+                J.setdiag(J.diagonal()+md)
+                try:
+                    exact.factor(J,4)
+                    q=rhs/max(np.linalg.norm(rhs),1e-300)
+                    dres=float(np.linalg.norm(J@exact.solve(q)-q))
+                    tres=float(np.linalg.norm(J.T@exact.solveTranspose(q)-q))
+                    if not np.isfinite(dres+tres) or max(dres,tres)>s.settings.linearTolerance:
+                        raise ValueError("Exact shifted forward or transpose strict residual failed")
+                    span=normalSpan(exact,gradients)
+                    mark("metric-exact-check",forwardResidual=dres,transposeResidual=tres)
+                finally:
+                    exact.close()
+                del J
+                from pathlib import Path
+                scratch=Path(os.environ["MKL_PARDISO_OOC_FILE_NAME"]).parent
+                if any(f.is_file() and f.stat().st_blocks for f in scratch.iterdir()):
+                    raise ValueError("Exact factor scratch remains after release")
+                mark("metric-factor-release",kind="exact-shifted-ooc")
+            continuityAction=float(np.max(np.abs((base@span)[cr,:])))
+            del base
+            limits=incumbent["updates"]
+            err=merit(res);local=float(np.linalg.norm(res[d*n:]))
+            directions=[np.eye(3)[i] for i in range(3)]+[
+                np.array([a,b,c],float) for a in (-1,1) for b in (-1,1) for c in (-1,0,1)]
+            predicted=[]
+            budget=.1*float(np.linalg.norm(g0))
+            for coeff in directions:
+                q=span@coeff
+                length=float(np.linalg.norm(q))
+                if length<=1e-20:continue
+                q=q*(budget/length)
+                slopes=[float(grad@q) for grad in gradients]
+                if all(v<0. for v in slopes):
+                    for fraction in (1.,.25):
+                        predicted.append((fraction*slopes[0],fraction,coeff,q))
+            measured=[]
+            screens=[]
+            for _,fraction,coeff,q in sorted(predicted,key=lambda item:item[0])[:6]:
+                if wallLimit and perf_counter()-start>=wallLimit-200.:break
+                v=x+fraction*lift(q)
+                v[fixed]=values
+                At,_,_,_,r=assemble(v)
+                del At
+                actual=merit(r)
+                localTrial=float(np.linalg.norm(r[d*n:]))
+                mass=fluxMeasure(v)
+                passing=_exactOocScreen(err,local,actual,localTrial,fraction,mass["passed"])
+                record=dict(fraction=fraction,coefficients=coeff.tolist(),merit=actual,
+                            local=localTrial,mass=mass,eligible=passing)
+                screens.append(record)
+                mark("metric-physical-screen",**record)
+                if passing:measured.append((v,record))
+            checked=[]
+            accepted=[]
+            for v,record in measured[:2]:
+                if wallLimit and perf_counter()-start>=wallLimit-120.:break
+                At,_,_,_,r=assemble(v)
+                K=At[free][:,free].tocsr()
+                del At
+                fac=PardisoSymbolic()
+                try:
+                    fac.factor(K,4)
+                    z=fac.solve(-r[free])
+                    defect=float(np.linalg.norm(K@z+r[free])/max(np.linalg.norm(r[free]),1e-300))
+                    candidate=nativeMapStats(v,lift(z),defect)
+                finally:
+                    fac.close()
+                del K
+                ok=_exactOocNativeGate(candidate,limits,s.settings.linearTolerance)
+                result=dict(accepted=ok,physical=record,native=candidate)
+                checked.append(result)
+                if ok:accepted.append(result)
+                mark("metric-native-result",**result)
+            chosen=min(accepted,key=lambda a:a["native"]["updates"]["velocity"]) if accepted else None
+            report=dict(kind=pairedMode,incumbent=incumbent,continuityAction=continuityAction,
+                        predictedCandidates=len(predicted),physicalProbes=len(screens),nativeChecks=len(checked),
+                        chosen=chosen,elapsed=perf_counter()-startPair,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+            mark("profile-native-metric-result",**report)
+            return replace(state,velocity=u,pressure=p*s.liquid.density),dict(
+                newtonHistory=[report],newtonScaledResidual=err,profileOnly=True)
         expected=os.environ.get("B4_PROFILE_EXPECTED_HASH")
         if expected and expected!=fingerprint.hexdigest():
             raise ValueError("Frozen matrix/RHS fingerprint differs from incumbent profile")
