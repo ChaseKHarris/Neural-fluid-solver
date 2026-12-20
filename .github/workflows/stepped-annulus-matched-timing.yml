@@ -1,0 +1,71 @@
+name: Benchmark 003 matched warm steady verification timing
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-matched-timing.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  MALLOC_ARENA_MAX: '2'
+jobs:
+  matched:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bounded-all-angle-guarded
+          run-id: '50610348358'
+          github-token: ${{ github.token }}
+          path: checkpoint
+      - name: Same runner, same warm-start protocol
+        run: |
+          set -euo pipefail
+          b=benchmarks/003_stepped_annulus/steadyVerification
+          ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
+          initial=checkpoint/3d_r18_z62_t40_bounded-all-angle.npz
+          echo "74f8cb3b1eed4192f136d1ac026d3ee1a256898b68645ac96676ce54940965af  $initial" | sha256sum -c -
+          mkdir -p "$b/results"
+          export TMPDIR="$RUNNER_TEMP"
+          { lscpu; free -b; df -h "$TMPDIR"; python -V; pip freeze; sha256sum "$ref" "$initial"; } > "$b/results/timing-hardware.txt"
+          # Both start with their own previously converged velocity and pressure,
+          # while temperature is solved anew; no transient or thermal replay.
+          /usr/bin/time -v python -u "$b/run.py" --dim 2 --outlet-extension .0508 --radial-stretch 3.5 --axial-stretch 3.5 --downstream-split .01016 --initial "$ref" --nr 64 --nz 120 --corner-layers 6 --tag _timing-2d > "$b/results/timing-2d.log" 2>&1
+          common=(--dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$initial" --thermal-scheme conservative-supg-localdiffusion --nr 18 --nz 62 --nt 40 --cold-pocket-z .010884558412879705 --cold-pocket-radius .010686187322507019 --radial-refine-at .010852918430869291 --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --corner-layers 6 --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8)
+          for method in orbit all-angle; do
+            /usr/bin/time -v python -u "$b/run.py" "${common[@]}" --method "$method" --tag "_timing-$method" > "$b/results/timing-$method.log" 2>&1
+            tail -30 "$b/results/timing-$method.log"
+          done
+          python "$b/compareFullPilot.py" "$ref" timing-all-angle
+          python "$b/compareFullPilot.py" "$ref" timing-orbit
+          python - "$b/results" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          for tag in ('2d','orbit','all-angle'):
+              f,=p.glob('*_timing-'+tag+'.json')
+              d=json.loads(f.read_text())
+              assert d['status']=='solved' and d['physicalPassed'], d
+              assert d['nodes']==(196069 if tag=='2d' else 2316640), d
+              if tag!='2d':
+                  assert not d['sector'] and d['hydraulicConverged'], d
+                  assert d['meshFingerprint']=='ff8106bc36e22a61c44b9c890d6edb7d59b4ec057ef689728aeaeed546e80d5a', d
+                  c=json.loads(f.with_name(f.stem+'_comparison.json').read_text())
+                  assert c['velocityL2']<.01 and c['temperatureL2']<.01, c
+              print(tag, d['solve_s'], d['elapsed_s'], d['gates'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: matched-warm-timing
+          path: |
+            benchmarks/003_stepped_annulus/steadyVerification/results/*timing*
