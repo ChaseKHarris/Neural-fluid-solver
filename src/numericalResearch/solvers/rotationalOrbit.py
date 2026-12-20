@@ -7,7 +7,7 @@ solver or a test for symmetry-breaking branches.
 """
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag,csr_matrix
-from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic, widerResidual
+from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic, widerResidual, polishDualResidual
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 import mmap, os, shutil, tempfile
@@ -224,6 +224,12 @@ class RotationalOrbitReducer:
                 print('FULL_SCALAR_ACCURATE_ORIGINAL_ROWS:',stat['fullScalarExtendedPrecisionDefect'],flush=True)
                 # Both independently accumulated residuals must pass.
                 residual=max(residual,wideNorm/rhsNorm)
+                if residual>min(rtol,self.tol):
+                    v,dual=polishDualResidual(B,rhs,v,min(rtol,self.tol)*rhsNorm)
+                    residual=max(dual[-1])/rhsNorm
+                    stat['dualResidualPolish']={'relativeHistory':[[float(x/rhsNorm) for x in row] for row in dual],
+                                                'acceptedCorrections':len(dual)-1,'unrestricted':True}
+                    print('FULL_SCALAR_DUAL_POLISH:',stat['dualResidualPolish'],flush=True)
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if spilled and self.directFilePack:
             # The strict original-row check reread the full CSR. Evict it

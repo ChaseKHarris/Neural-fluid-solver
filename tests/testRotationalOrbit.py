@@ -135,3 +135,16 @@ def test_all_angular_basis_solves_nonsymmetric_cartesian_rhs():
     assert stats['fourierModes']==sectors
     assert stats['fullFreeUnknowns']==len(b)
     assert np.linalg.norm(A@x-b)/np.linalg.norm(b)<1e-12
+
+
+def testDualResidualPolishChecksBothOriginalNorms():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.sparseDirect import polishDualResidual, widerResidual
+    import numpy as np
+    A=csr_matrix([[3.,-1.,.5],[.25,4.,1.],[-.5,.25,2.]])
+    b=np.array([1.,2.,3.])
+    x,history=polishDualResidual(A,b,np.zeros(3),1e-11)
+    assert max(history[-1])<1e-11
+    assert all(max(y)<max(z) for z,y in zip(history,history[1:]))
+    assert np.linalg.norm(A@x-b)<1e-11
+    assert np.linalg.norm(widerResidual(A,b,x))<1e-11

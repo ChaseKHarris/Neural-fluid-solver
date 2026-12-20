@@ -116,3 +116,46 @@ def residualRoundoffDiagnostic(A,b,x,*,rows=4096):
                 largestFreeRows=[int(k) for k in top],
                 rawValues=[float(raw[k]) for k in top],
                 widerValues=[float(wider[k]) for k in top])
+
+
+def polishDualResidual(A,b,x,target,*,maxCorrections=12,restart=24):
+    """Minimize both original-row residual accumulations on one float64 field.
+
+    Near cancellation, an accurate defect correction can reduce the true
+    residual while leaving the naive CSR accumulation above target. Search
+    along full-space Krylov increments using BOTH norms, with no change to
+    stored coefficients, unknown precision, or either acceptance limit.
+    """
+    from scipy.sparse.linalg import gmres, LinearOperator
+    x=np.asarray(x).copy()
+    raw=A@x-b;wide=widerResidual(A,b,x)
+    norms=lambda a,w:(float(np.linalg.norm(a)),float(np.linalg.norm(w)))
+    rn,wn=norms(raw,wide)
+    history=[(rn,wn)]
+    diagonal=A.diagonal()
+    if not np.all(np.isfinite(diagonal)) or np.any(diagonal==0):return x,history
+    inv=1/diagonal
+    op=LinearOperator(A.shape,matvec=lambda y:A@(inv*y),dtype=A.dtype)
+    for _ in range(maxCorrections):
+        if max(rn,wn)<=target:break
+        best=max(rn,wn);chosen=None
+        for defect in (raw,np.asarray(wide,dtype=float),.5*(raw+np.asarray(wide,dtype=float))):
+            scale=float(np.linalg.norm(defect))
+            if scale==0:continue
+            direction,_=gmres(op,-defect/scale,rtol=.05,atol=0.,restart=restart,maxiter=3)
+            correction=inv*direction*scale
+            for fraction in (1.,.75,.5,.25,.125,1.5,2.):
+                trial=x+fraction*correction
+                rr=A@trial-b
+                nr=float(np.linalg.norm(rr))
+                if nr>=best:continue
+                ww=widerResidual(A,b,trial)
+                nw=float(np.linalg.norm(ww))
+                if np.isfinite(nw) and max(nr,nw)<best:
+                    chosen=(trial,rr,ww,nr,nw);best=max(nr,nw)
+                if best<=target:break
+            if best<=target:break
+        if chosen is None:break
+        x,raw,wide,rn,wn=chosen
+        history.append((rn,wn))
+    return x,history
