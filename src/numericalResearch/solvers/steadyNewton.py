@@ -335,14 +335,36 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         from hashlib import sha256
         from scipy.sparse.linalg import LinearOperator, gmres
         from .pardisoSymbolic import PardisoSymbolic
+        outOfCore=os.environ.get("B4_PROFILE_OOC")=="1"
         class ProfiledPardiso(PardisoSymbolic):
             def _call(self,phase,matrix,rhs):
                 if phase not in (11,22):
                     return super()._call(phase,matrix,rhs)
+                if outOfCore and phase==11:
+                    # pypardiso starts with iparm[0]=0 (defaults), which
+                    # would overwrite custom settings on PARDISO entry.
+                    # Populate MKL defaults first, then select OOC (C index 59).
+                    import ctypes as ct
+                    init=self.solver.libmkl.pardisoinit
+                    init.argtypes=(ct.c_void_p,ct.POINTER(ct.c_int32),ct.POINTER(ct.c_int32))
+                    init.restype=None
+                    mtype=ct.c_int32(11)
+                    init(ct.c_void_p(self.solver.pt.ctypes.data),ct.byref(mtype),
+                         self.solver.iparm.ctypes.data_as(ct.POINTER(ct.c_int32)))
+                    self.solver.iparm[0]=1
+                    self.solver.iparm[59]=2
                 t=perf_counter()
                 mark("profile-factor-start",kind=profile,phaseNumber=phase,
                      nnz=matrix.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
                 result=super()._call(phase,matrix,rhs)
+                if outOfCore:
+                    a=self.solver.iparm
+                    if a[59]!=2:
+                        raise ValueError("PARDISO did not retain forced OOC mode")
+                    mark("profile-ooc-settings",phaseNumber=phase,mode=int(a[59]),
+                         peakSymbolicKiB=int(a[14]),permanentSymbolicKiB=int(a[15]),
+                         inCoreNumericKiB=int(a[16]),minOocNumericKiB=int(a[62]),
+                         factorNonzeros=int(a[17]))
                 mark("profile-factor-finish",kind=profile,phaseNumber=phase,
                      elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
                 return result
@@ -361,6 +383,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             fingerprint.update(memoryview(np.ascontiguousarray(array)))
         mark("profile-baseline",kind=profile,nodes=n,dofs=len(rhs),fingerprint=fingerprint.hexdigest(),
              scaledRhsNorm=rhsNorm,nnz=base.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+        expected=os.environ.get("B4_PROFILE_EXPECTED_HASH")
+        if expected and expected!=fingerprint.hexdigest():
+            raise ValueError("Frozen matrix/RHS fingerprint differs from incumbent profile")
         factor=ProfiledPardiso()
         t=perf_counter()
         try:
@@ -385,6 +410,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             result=dict(kind=profile,relativeOriginalScaledResidual=ratio,
                         actionRelativeDifference=actionError,solverInfo=int(info),
                         elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+            if outOfCore and (not np.isfinite(ratio) or ratio>s.settings.linearTolerance):
+                raise ValueError("OOC factor failed original scaled linear gate")
             mark("profile-result",**result)
         finally:
             factor.close()
