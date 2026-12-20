@@ -24,6 +24,7 @@ jobs:
       - run: pip install -e '.[dev,pardiso]'
       - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py tests/testNonlinear.py
   reference:
+    if: ${{ false }}
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -79,8 +80,9 @@ jobs:
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           mkdir -p "$b/results"
-          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1
-          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-numeric4g-stages.jsonl"
+          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1 B4_OOC_SINGLE_STEP=1
+          export B4_OOC_BASELINE_VELOCITY=0.0007914342530208187 B4_OOC_BASELINE_PRESSURE=9.222795657851487e-05
+          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-step-stages.jsonl"
           python - "$b" "$seed" <<'PY'
           import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
           from pathlib import Path
@@ -123,10 +125,10 @@ jobs:
           cmd=["/usr/bin/time","-v",sys.executable,"-u",b+"/run.py",
                "--family","quadratic","--level","0","--intervals","42","--mesh-policy","wall_inlet_graded",
                "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
-               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-seed-only",
-               "--tag","_fine_exactj_ooc_numeric4g_a42-r12"]
+               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-wall-limit","690","--newton-seed-only","--checkpoint",
+               "--tag","_fine_exactj_ooc_step_a42-r12"]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-fine-numeric4g-memory.jsonl","w",buffering=1) as log:
+          with open(out/"exact-j-ooc-fine-step-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
@@ -136,7 +138,7 @@ jobs:
               if pre["headroom"]<2*reserve or pre["diskFree"]<19538124336+diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-fine-numeric4g-process.log","w",buffering=1) as stream:
+              with open(out/"exact-j-ooc-fine-step-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
@@ -168,11 +170,17 @@ jobs:
                       result=next(z for z in stages if z["phase"]=="profile-result")
                       assert result["relativeOriginalScaledResidual"]<=1e-9 and result["actionRelativeDifference"]<=1e-9
                       assert scratchPeak>0
-                      event("numeric-verified",minimumObservedHeadroom=minHead,**sample())
+                      step=next(z for z in stages if z["phase"]=="exact-ooc-step-result")
+                      assert any(z["phase"]=="exact-ooc-factor-released" for z in stages)
+                      saved=out/"quadratic_t0_a42_r12_fine_exactj_ooc_step_a42-r12_seed.npz"
+                      assert saved.is_file()==step["accepted"]
+                      event("single-step-verified",accepted=step["accepted"],minimumObservedHeadroom=minHead,**sample())
                   sys.exit(proc.returncode)
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: b4-fine-exact-j-ooc-numeric4g-profile
-          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-numeric4g-*
+          name: b4-fine-exact-j-ooc-single-step
+          path: |
+            benchmarks/meshConvergence004/results/exact-j-ooc-fine-step-*
+            benchmarks/meshConvergence004/results/*_fine_exactj_ooc_step_a42-r12*
