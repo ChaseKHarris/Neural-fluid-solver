@@ -159,3 +159,13 @@ def polishDualResidual(A,b,x,target,*,maxCorrections=12,restart=24):
         x,raw,wide,rn,wn=chosen
         history.append((rn,wn))
     return x,history
+
+
+def precisionMatvec(A,x,*,rows=4096):
+    """Apply stored CSR to the actual state dtype, with bounded allocation."""
+    if np.asarray(x).dtype.itemsize<=np.dtype(float).itemsize:return A@x
+    result=np.empty(A.shape[0],dtype=np.result_type(A.dtype,x.dtype))
+    for lo in range(0,len(result),rows):
+        sl=slice(lo,min(lo+rows,len(result)))
+        result[sl]=A[sl]@x
+    return result

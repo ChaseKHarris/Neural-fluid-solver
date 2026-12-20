@@ -1,0 +1,174 @@
+{
+  "name": "3d_r18_z62_t40_bounded-corner-half-dual",
+  "dimension": 3,
+  "nr": 18,
+  "nz": 62,
+  "nt": 40,
+  "stretch": 2.5,
+  "heatFlux": 20000.0,
+  "length_m": 0.07619999999999999,
+  "outletExtension_m": 0.0508,
+  "radialStretch": 3.0,
+  "axialStretch": 3.5,
+  "downstreamSplit": 0.01016,
+  "initialization": "checkpoint/3d_r18_z62_t40_bounded-corner-half-scalar_restart.npz",
+  "linearMethod": "orbit",
+  "cornerLayers": 6,
+  "cornerRatio": 0.25,
+  "collarAxialExtra": 0,
+  "collarFromInlet": 0,
+  "midOutletFromInlet": 8,
+  "shoulderOutletFromInlet": 0,
+  "outerRadialBias": 0.0,
+  "inletShoulderShift": 0,
+  "inletShoulderWindow": 0.00216,
+  "coldPocketRadius": 0.010686187322507019,
+  "downstreamCornerRatio": null,
+  "radialCornerRatio": 0.235,
+  "coldPocketZ": 0.010884558412879705,
+  "secondPocketRadial": false,
+  "radialRefineAt": 0.010852918430869291,
+  "cornerTipRatio": 0.5,
+  "thermalScheme": "conservative-supg-localdiffusion",
+  "thermalTauScale": 1.0,
+  "minRadial_um": 0.0005013218347393877,
+  "minAxial_um": 0.0002864404841790291,
+  "radialCells": 52,
+  "axialCells": 214,
+  "sector": false,
+  "nodes": 2445720,
+  "cells": 404800,
+  "hex24": 391440,
+  "wedge18": 13360,
+  "meshFingerprint": "72cb76156430d85caaea519dfe9d52822bbcb4c40bec3bd4f521b53c105d385b",
+  "physicalSurfaces": [
+    "inlet",
+    "pin",
+    "duct",
+    "stepShoulders",
+    "stepWall",
+    "outlet"
+  ],
+  "meshSetup_s": 25.931131171999994,
+  "quadratureCacheLowerBound_bytes": 9268300800,
+  "status": "failed",
+  "diskBackedQuadratureBytes": 8393932800,
+  "pressureNodes": 409800,
+  "minScaledJacobian": 0.2722715436807874,
+  "setup_s": 133.18583153999998,
+  "gradDiv": 0,
+  "pseudoIterations": 0,
+  "hydraulic_s": 873.276219545,
+  "iterations": 1,
+  "nonlinearUpdate": 2.575647903808463e-06,
+  "hydraulicConverged": true,
+  "linear": {
+    "momentum": {
+      "solves": 1,
+      "maximumStrictResidual": 6.079928679506579e-11,
+      "reducedUnknowns": 187605,
+      "fullUnknowns": 7504200,
+      "seconds": 443.7805687619999,
+      "sectorProjection": false,
+      "streamedMomentum": true,
+      "projectionRows": 1024,
+      "diskBackedFullCSRBytes": 19220067256
+    },
+    "temperature": {
+      "solves": 1,
+      "maximumStrictResidual": 1.1403968156205791e-09,
+      "reducedUnknowns": 60984,
+      "fullUnknowns": 2439360,
+      "seconds": 519.1120260700002,
+      "sectorProjection": false,
+      "streamedMomentum": false,
+      "projectionRows": 1024,
+      "fullScalarDefectCorrection": {
+        "before": 4.855044645706963e-09,
+        "after": 1.8231878695799534e-09,
+        "acceptedCorrections": 4,
+        "unrestricted": true,
+        "budget": 24,
+        "stagnationCycles": 12,
+        "relativeHistory": [
+          4.855044645706963e-09,
+          2.023805436244424e-09,
+          1.8844343476453303e-09,
+          1.8482682767150717e-09,
+          1.8231878695799534e-09
+        ]
+      },
+      "scalarRoundoffDiagnostic": {
+        "rawRelative": 1.8231878695799534e-09,
+        "widerRelative": 1.4514137545517024e-09,
+        "accumulationDifferenceRelative": 1.1296478666928487e-09,
+        "precisionBits": 63,
+        "largestFreeRows": [
+          1081109,
+          1068391,
+          1081071,
+          1074633,
+          1068341,
+          1081087,
+          1068452,
+          1074749
+        ],
+        "rawValues": [
+          -3.9898639947466563e-17,
+          -3.642919299551295e-17,
+          -3.382710778154774e-17,
+          -3.2959746043559335e-17,
+          -3.122502256758253e-17,
+          -3.0357660829594124e-17,
+          -2.949029909160572e-17,
+          -2.938187887435717e-17
+        ],
+        "widerValues": [
+          -3.043135269600525e-17,
+          -2.296348671653771e-17,
+          -1.9795583493806626e-17,
+          -2.2348937843525113e-17,
+          -2.5340684683006903e-17,
+          -1.9784148549018693e-17,
+          -1.468776306362638e-17,
+          -1.8304329050606227e-17
+        ]
+      },
+      "fullScalarExtendedPrecisionDefect": {
+        "history": [
+          1.4514137545517024e-09,
+          2.7334799305708954e-10,
+          2.717679952822361e-10,
+          2.5979055753199947e-10
+        ],
+        "rawFloat64Relative": 1.1472863819213183e-09,
+        "precisionBits": 63,
+        "unrestricted": true
+      },
+      "dualResidualPolish": {
+        "relativeHistory": [
+          [
+            1.1472863819213183e-09,
+            2.5979055753199947e-10
+          ],
+          [
+            1.1434267423034875e-09,
+            2.346897605327896e-10
+          ],
+          [
+            1.1403968157578315e-09,
+            2.1508377847851808e-10
+          ],
+          [
+            1.1403968156205791e-09,
+            2.150837784093111e-10
+          ]
+        ],
+        "acceptedCorrections": 3,
+        "unrestricted": true
+      }
+    }
+  },
+  "error": "Rotational lift failed full-system residual gate: 1.140e-09",
+  "elapsed_s": 1783.302369697
+}

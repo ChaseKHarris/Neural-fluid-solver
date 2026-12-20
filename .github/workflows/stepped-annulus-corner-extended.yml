@@ -1,0 +1,115 @@
+name: Benchmark 003 half-corner extended scalar state
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-corner-extended.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MALLOC_ARENA_MAX: '2'
+jobs:
+  full_volume:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: corner-half-extended
+            nr: 18
+            nz: 62
+            nt: 40
+            corner: 6
+            initial: candidate
+            radial: nested
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      TAG: bounded-${{ matrix.tag }}
+      INIT: ${{ matrix.initial }}
+      RADIAL: ${{ matrix.radial }}
+      NR: ${{ matrix.nr }}
+      NZ: ${{ matrix.nz }}
+      NT: ${{ matrix.nt }}
+      CORNER: ${{ matrix.corner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testQuadraticStep.py tests/testRotationalOrbit.py tests/testSteadyAnnularEnergy.py tests/testThermalLocalDiffusion.py tests/testAnnulusFieldComparison.py tests/testAnnulusWallComparison.py
+      - uses: actions/download-artifact@v4
+        if: matrix.initial == 'candidate'
+        with:
+          name: bounded-corner-half-dual-guarded
+          run-id: '50640390306'
+          github-token: ${{ github.token }}
+          path: checkpoint
+      - run: |
+          set -euo pipefail
+          b=benchmarks/003_stepped_annulus/steadyVerification
+          ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
+          mkdir -p "$b/results"
+          initial="$ref"
+          if [[ "$INIT" == candidate ]]; then
+            initial=checkpoint/3d_r18_z62_t40_bounded-corner-half-dual_restart.npz
+            echo '6e4fa90a3b8e04977d597a45fc6e2e4b9e6fe4b82fa0e3e8ceba5537fbdd0356  '${initial} | sha256sum -c -
+          fi
+          radial=()
+          if [[ "$RADIAL" == nested ]]; then radial+=(--cold-pocket-radius .010686187322507019 --radial-refine-at .010852918430869291); fi
+          if [[ "$RADIAL" == finer ]]; then radial+=(--cold-pocket-radius .010590045532714658 --radial-refine-at .010866927948440006); fi
+          export TMPDIR="$RUNNER_TEMP"
+          python -u "$b/run.py" --dim 3 --outlet-extension .0508 --radial-stretch 3.0 --axial-stretch 3.5 --downstream-split .01016 --initial "$initial" --thermal-scheme conservative-supg-localdiffusion --nr "$NR" --nz "$NZ" --nt "$NT" --cold-pocket-z .010884558412879705 "${radial[@]}" --orbit-projection-rows 1024 --memory-bounded-momentum --spill-full-momentum --direct-file-pack --spill-momentum-blocks --spill-quadrature --method orbit --corner-tip-ratio .5 --corner-layers "$CORNER" --corner-ratio .25 --radial-corner-ratio .235 --mid-outlet-from-inlet 8 --tag "_$TAG" >"$b/results/$TAG-run.log" 2>&1 &
+          pid=$!
+          python - "$pid" "$b/results/${TAG}-memory.log" <<'PY' &
+          import os,re,signal,sys,time
+          from pathlib import Path
+          pid=int(sys.argv[1])
+          status=Path(f'/proc/{pid}/status')
+          margin=640*1024**2
+          peak=0
+          def cgroup_headroom():
+              base=Path('/sys/fs/cgroup')
+              try:
+                  cap=(base/'memory.max').read_text().strip()
+                  return int(cap)-int((base/'memory.current').read_text()) if cap!='max' else float('inf')
+              except (FileNotFoundError,ValueError):
+                  return float('inf')
+          with open(sys.argv[2],'w',buffering=1) as out:
+              while status.exists():
+                  try:
+                      line=status.read_text()
+                      state=re.search(r'^State:\s+(\S+)',line,re.M)
+                      if state and state[1]=='Z':break
+                      r=re.search(r'^VmRSS:\s+(\d+)',line,re.M)
+                      host=int(re.search(r'^MemAvailable:\s+(\d+)',Path('/proc/meminfo').read_text(),re.M)[1])*1024
+                      available=min(host,cgroup_headroom())
+                      rss=(int(r[1])*1024) if r else 0
+                      anon=re.search(r'^RssAnon:\s+(\d+)',line,re.M)
+                      file=re.search(r'^RssFile:\s+(\d+)',line,re.M)
+                      if rss>peak+64*1024**2:
+                          peak=rss
+                          print(f'RSS {rss} bytes; anon KiB {anon[1] if anon else None}; file KiB {file[1] if file else None}; available {available}',file=out)
+                      if available<margin:
+                          print(f'MEMORY GUARD: stopped at RSS={rss}, headroom={available}',file=out)
+                          os.kill(pid,signal.SIGTERM)
+                          break
+                  except (FileNotFoundError,ProcessLookupError):break
+                  time.sleep(.10)
+              print(f'Peak sampled RSS {peak} bytes',file=out)
+          PY
+          monitor=$!
+          rc=0
+          wait "$pid" || rc=$?
+          wait "$monitor" || true
+          cat "$b/results/${TAG}-memory.log"
+          tail -70 "$b/results/${TAG}-run.log"
+          test "$rc" -eq 0
+          python "$b/compareFullPilot.py" "$ref" "$TAG"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bounded-${{ matrix.tag }}-guarded
+          path: benchmarks/003_stepped_annulus/steadyVerification/results/*bounded-${{ matrix.tag }}*

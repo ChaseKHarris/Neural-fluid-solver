@@ -7,7 +7,7 @@ solver or a test for symmetry-breaking branches.
 """
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag,csr_matrix
-from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic, widerResidual, polishDualResidual
+from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic, widerResidual, polishDualResidual, precisionMatvec
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 import mmap, os, shutil, tempfile
@@ -230,6 +230,30 @@ class RotationalOrbitReducer:
                     stat['dualResidualPolish']={'relativeHistory':[[float(x/rhsNorm) for x in row] for row in dual],
                                                 'acceptedCorrections':len(dual)-1,'unrestricted':True}
                     print('FULL_SCALAR_DUAL_POLISH:',stat['dualResidualPolish'],flush=True)
+                if residual>min(rtol,self.tol) and np.finfo(np.longdouble).nmant>np.finfo(float).nmant:
+                    # Precision escalation of the *solution*, not a relaxed
+                    # relative residual. Keep the actual wider unknowns and
+                    # evaluate the original unscaled CSR on those unknowns.
+                    # Never cast the accepted state back to float64 here.
+                    v=np.asarray(v,dtype=np.longdouble)
+                    wide=widerResidual(B,rhs,v)
+                    beforeWide=float(np.linalg.norm(wide)/rhsNorm)
+                    for _ in range(3):
+                        if float(np.linalg.norm(wide)/rhsNorm)<=min(rtol,self.tol):break
+                        defect=np.zeros(len(b));defect[free]=-np.asarray(wide,dtype=float)
+                        dv,_=allAngularSolve(A,defect,free,Q,self.momentumPhase[:len(b)],self.sectors)
+                        trial=v+dv[free].astype(np.longdouble)
+                        rw=widerResidual(B,rhs,trial)
+                        if np.linalg.norm(rw)>=np.linalg.norm(wide):break
+                        v,wide=trial,rw
+                    actual=float(np.linalg.norm(precisionMatvec(B,v)-rhs)/rhsNorm)
+                    independent=float(np.linalg.norm(wide)/rhsNorm)
+                    stat['extendedScalarState']=dict(dtype=str(v.dtype),precisionBits=int(np.finfo(v.dtype).nmant),
+                        before=beforeWide,originalCSRRelative=actual,independentWidenedCSRRelative=independent,
+                        castFloat64Relative=float(np.linalg.norm(B@v.astype(float)-rhs)/rhsNorm))
+                    residual=max(actual,independent)
+                    x=x.astype(np.longdouble)
+                    print('FULL_SCALAR_EXTENDED_STATE:',stat['extendedScalarState'],flush=True)
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if spilled and self.directFilePack:
             # The strict original-row check reread the full CSR. Evict it

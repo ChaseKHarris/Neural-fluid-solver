@@ -1,6 +1,7 @@
 """Steady scalar energy on the existing three-dimensional FE operator."""
 import numpy as np
 from scipy.sparse.linalg import spsolve
+from .sparseDirect import precisionMatvec
 
 def meridionalTau(xyz, velocity, dr, dz, diffusivity, weights):
     """Evaluate axisymmetric length scales only at physical quadrature points."""
@@ -167,16 +168,16 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
             raise ValueError('Unexpected scalar orbit support')
         baseline=T.copy()
         T,D,correction=solveLocalDiffusion(A,q,T,free,solve,orbit)
-        added=D@T
+        added=precisionMatvec(D,T)
         units=solver.liquid.density*solver.liquid.specificHeat
         correction.update(baselineMinimumRise_K=float(baseline.min()),
                           maximumChange_K=float(np.max(np.abs(T-baseline))),
-                          unmodifiedSUPGResidual=float(np.linalg.norm((A@T-q)[free])/max(np.linalg.norm(q[free]),1.e-30)),
+                          unmodifiedSUPGResidual=float(np.linalg.norm((precisionMatvec(A,T)-q)[free])/max(np.linalg.norm(q[free]),1.e-30)),
                           correctionSum_W=float(added.sum())*units,
                           correctionAbsoluteRowSum_W=float(np.abs(added).sum())*units,
                           correctionFixedRowSum_W=float(added[i].sum())*units)
-        e=A@T+added-q
-    else:e=A@T-q
+        e=precisionMatvec(A,T)+added-q
+    else:e=precisionMatvec(A,T)-q
     if linearReducer is not None and getattr(linearReducer,"sector",False):
         R=linearReducer.scalar[free]
         relative=float(np.linalg.norm(R.T@e[free])/max(np.linalg.norm(R.T@q[free]),1e-30))
@@ -184,12 +185,12 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
     if not np.isfinite(T).all() or not np.isfinite(relative) or relative>solver.settings.linearTolerance:
         raise RuntimeError(f'Steady energy residual failure: {relative:.3e}')
     units=solver.liquid.density*solver.liquid.specificHeat
-    report=dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*units,
+    report=dict(relativeResidual=relative,scalarStateDtype=str(T.dtype),inletReactionHeat_W=-float(e[i].sum())*units,
                 freeRowResidualSum_W=float(e[free].sum())*units,
                 sourceLoad_W=float(q.sum())*units)
     if correction is not None:report['localDiffusion']=correction
     if conservative:
-        report.update(discreteBoundaryAdvection_W=float((B@T).sum())*units,
+        report.update(discreteBoundaryAdvection_W=float(precisionMatvec(B,T).sum())*units,
                       conservativeTransport=True)
     if scheme.startswith('conservative-supg'):
         report.update(supgGlobalContribution_W=float(supgBalance@T)*units,

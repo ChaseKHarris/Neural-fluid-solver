@@ -148,3 +148,16 @@ def testDualResidualPolishChecksBothOriginalNorms():
     assert all(max(y)<max(z) for z,y in zip(history,history[1:]))
     assert np.linalg.norm(A@x-b)<1e-11
     assert np.linalg.norm(widerResidual(A,b,x))<1e-11
+
+
+def testPrecisionMatvecUsesActualExtendedState():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.sparseDirect import precisionMatvec, widerResidual
+    import numpy as np
+    if np.finfo(np.longdouble).nmant<=np.finfo(float).nmant:return
+    A=csr_matrix([[1e17,1.,-1e17],[1.,2.,3.]])
+    x=np.ones(3,dtype=np.longdouble)
+    b=np.array([1.,6.])
+    assert np.linalg.norm(A@x.astype(float)-b)>0.5
+    np.testing.assert_array_equal(precisionMatvec(A,x,rows=1),b)
+    np.testing.assert_array_equal(widerResidual(A,b,x,rows=1),np.zeros(2))
