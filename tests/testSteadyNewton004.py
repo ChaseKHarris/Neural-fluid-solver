@@ -121,3 +121,45 @@ def test_legacy_steady_newton_derivative():
     s,*_=setup(m,a)
     rng=np.random.default_rng(2);u=rng.normal(size=(m.nodeCount,3))*.04;u[:,2]+=.5;p=rng.normal(size=m.nodeCount)*.01
     check(s,u,p)
+
+
+def test_exact_ooc_single_step_mixed_q2(monkeypatch,tmp_path):
+    import json
+    pytest.importorskip("pypardiso")
+    from testQuadraticSweep import bareSection
+    from numericalResearch.meshing.quadraticSweep import QuadraticSweepMesh
+    from numericalResearch.solvers.flowBoundary import Boundary
+    from numericalResearch.solvers.incompressible import IncompressibleSolver,FlowSettings
+    from numericalResearch.solvers.steadyNewton import steadyNewton,_exactOocScreen,_exactOocNativeGate
+    from numericalResearch.execution import ExecutionSettings
+    mesh=QuadraticSweepMesh(bareSection(),[0.,.001,.002])
+    bc={name:Boundary.noSlip() for name in ("pin","duct")}
+    bc.update(inlet=Boundary.inlet((0.,0.,.02)),outlet=Boundary.outlet())
+    solver=IncompressibleSolver(mesh,bc,settings=FlowSettings(skewConvection=True,gradDiv=.15,
+        quadraticMixedPressure=True),execution=ExecutionSettings("csr"))
+    rng=np.random.default_rng(16)
+    initial=solver.initial(velocity=(0.,0.,.02))
+    initial.velocity[:]+=rng.normal(scale=.001,size=initial.velocity.shape)
+    scratch=tmp_path/"scratch";scratch.mkdir()
+    timing=tmp_path/"stages.jsonl"
+    for key,value in dict(B4_PROFILE_EXACT_J="assembled",B4_PROFILE_OOC="1",B4_OOC_SINGLE_STEP="1",
+        B4_OOC_BASELINE_VELOCITY="1",B4_OOC_BASELINE_PRESSURE="1",B4_NEWTON_TIMINGS=str(timing),
+        MKL_PARDISO_OOC_FILE_NAME=str(scratch/"factor"),MKL_PARDISO_OOC_MAX_CORE_SIZE="4096").items():
+        monkeypatch.setenv(key,value)
+    saves=[]
+    state,summary=steadyNewton(solver,initial,maximumIterations=1,checkpoint=lambda *v:saves.append(v))
+    phases=[json.loads(v)["phase"] for v in timing.read_text().splitlines()]
+    assert phases.index("profile-result")<phases.index("exact-ooc-factor-released")<phases.index("exact-ooc-step-result")
+    h=summary["newtonHistory"][0]
+    assert h["relativeOriginalScaledResidual"]<=solver.settings.linearTolerance
+    assert h["actionRelativeDifference"]<=1e-9
+    assert bool(saves)==h["accepted"]
+    if h["accepted"]:
+        assert _exactOocNativeGate(h["nativeMap"],h["baselineNativeUpdates"],solver.settings.linearTolerance)
+        assert phases.index("exact-ooc-factor-released")<phases.index("exact-ooc-native-map-start")
+    ids,vals=solver.bc.fixed("velocity",0.)
+    np.testing.assert_array_equal(state.velocity[ids],vals)
+    assert not _exactOocScreen(1.,1.,.8,1.1,.5,True)
+    assert not _exactOocScreen(1.,1.,.8,.9,.5,False)
+    assert not _exactOocNativeGate(dict(mass={"passed":True},linearDefect=0.,
+        updates={"velocity":.1,"pressure":.4}),dict(velocity=.2,pressure=.3),1e-9)
