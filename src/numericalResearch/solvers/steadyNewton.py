@@ -358,7 +358,20 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                          self.solver.iparm.ctypes.data_as(ct.POINTER(ct.c_int32)))
                     self.solver.iparm[0]=1
                     self.solver.iparm[59]=2
-                    if symbolicOnly: self.solver.iparm[17]=-1
+                    if symbolicOnly or os.environ.get("B4_OOC_NUMERIC_DISK_GUARD")=="1":
+                        self.solver.iparm[17]=-1
+                if outOfCore and phase==22 and os.environ.get("B4_OOC_NUMERIC_DISK_GUARD")=="1":
+                    from pathlib import Path
+                    from shutil import disk_usage
+                    count=int(self.solver.iparm[17])
+                    freeBytes=disk_usage(Path(os.environ["MKL_PARDISO_OOC_FILE_NAME"]).parent).free
+                    if count<=0 or self.solver.iparm[59]!=2:
+                        raise ValueError("No valid forced-OOC factor count before phase 22")
+                    estimate=max(16*count,int(1.5*2784436224*count/302998540))
+                    mark("profile-ooc-numeric-disk-check",factorNonzeros=count,freeBytes=freeBytes,
+                         estimatedScratchBytes=estimate,reserveBytes=2*1024**3)
+                    if freeBytes<estimate+2*1024**3:
+                        raise ValueError("Insufficient fresh disk margin for exact OOC phase 22")
                 t=perf_counter()
                 mark("profile-factor-start",kind=profile,phaseNumber=phase,
                      nnz=matrix.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
