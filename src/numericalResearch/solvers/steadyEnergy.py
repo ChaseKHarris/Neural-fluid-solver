@@ -30,7 +30,7 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
     Returns absolute temperature and true free-row residual.
     """
     if not np.isfinite(tauScale) or tauScale <= 0:raise ValueError('Invalid streamline scale')
-    if scheme not in ('galerkin','supg','conservative-galerkin','conservative-supg','conservative-supg-rz'):raise ValueError('Unknown steady scalar scheme')
+    if scheme not in ('galerkin','supg','conservative-galerkin','conservative-supg','conservative-supg-rz','conservative-supg-localdiffusion'):raise ValueError('Unknown steady scalar scheme')
     f=solver.fe;i,v=solver.bc.fixed('temperature',0.)
     if not len(i) or not np.allclose(v,v[0]):raise ValueError('Uniform prescribed temperature required')
     _,q=solver.bc.loads(0,solver.liquid.density,solver.liquid.specificHeat)
@@ -129,9 +129,34 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
         if trim is not None:trim(0)
         print('THERMAL_PHASE: original scalar matrix assembled; solving',flush=True)
     free=np.ones(f.n,bool);free[i]=False;T=np.zeros(f.n)
-    if linearReducer is None:T[free]=spsolve(A[free][:,free].tocsc(),q[free])
-    else:T=linearReducer.solve(A,q,i,np.zeros(len(i)),solver.settings.linearTolerance,field="temperature")
-    e=A@T-q
+    def solve(M):
+        if linearReducer is None:
+            result=np.zeros(f.n)
+            result[free]=spsolve(M[free][:,free].tocsc(),q[free])
+            return result
+        return linearReducer.solve(M,q,i,np.zeros(len(i)),solver.settings.linearTolerance,field="temperature")
+    T=solve(A)
+    correction=None
+    if scheme=='conservative-supg-localdiffusion':
+        if linearReducer is not None and getattr(linearReducer,'sector',False):
+            raise ValueError('Local diffusion requires full-domain rows')
+        from .thermalLocalDiffusion import solveLocalDiffusion
+        orbit=None if linearReducer is None else linearReducer.scalar
+        # Each full node must have exactly one scalar orbit coefficient.
+        if orbit is not None and not np.all(np.diff(orbit.indptr)==1):
+            raise ValueError('Unexpected scalar orbit support')
+        baseline=T.copy()
+        T,D,correction=solveLocalDiffusion(A,q,T,free,solve,orbit)
+        added=D@T
+        units=solver.liquid.density*solver.liquid.specificHeat
+        correction.update(baselineMinimumRise_K=float(baseline.min()),
+                          maximumChange_K=float(np.max(np.abs(T-baseline))),
+                          unmodifiedSUPGResidual=float(np.linalg.norm((A@T-q)[free])/max(np.linalg.norm(q[free]),1.e-30)),
+                          correctionSum_W=float(added.sum())*units,
+                          correctionAbsoluteRowSum_W=float(np.abs(added).sum())*units,
+                          correctionFixedRowSum_W=float(added[i].sum())*units)
+        e=A@T+added-q
+    else:e=A@T-q
     if linearReducer is not None and getattr(linearReducer,"sector",False):
         R=linearReducer.scalar[free]
         relative=float(np.linalg.norm(R.T@e[free])/max(np.linalg.norm(R.T@q[free]),1e-30))
@@ -142,6 +167,7 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
     report=dict(relativeResidual=relative,inletReactionHeat_W=-float(e[i].sum())*units,
                 freeRowResidualSum_W=float(e[free].sum())*units,
                 sourceLoad_W=float(q.sum())*units)
+    if correction is not None:report['localDiffusion']=correction
     if conservative:
         report.update(discreteBoundaryAdvection_W=float((B@T).sum())*units,
                       conservativeTransport=True)

@@ -264,3 +264,29 @@ The previous warm transfer used independent nearest-node queries for each Cartes
 Replace that transfer for nested radial refinement with linear interpolation of the old cylindrical velocity components and pressure along the unchanged axial/azimuthal phase lines on one representative per target orbit, then rotate those values to all original Cartesian nodes. The same actual-source quarter-point regression reduced spreads to 1.39e−17, 8.67e−18, 0 m/s and 0 Pa respectively. An identity-transfer check on all 2,215,600 source nodes reproduced velocity to 3.16e−16 m/s and pressure exactly. A synthetic regression also reproduced prescribed linear radial profiles. Only the starting guess is changed; all target equations, boundary values, full momentum residual and physical gates remain unchanged. Rerun the exact nested mesh, not a different physical case.
 
 [Failed run JSON, actual solver log, progress CSV, and sampled memory log](archive/run-50550792612/) are archived; original [artifact 17335998172](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50550792612/artifacts/17335998172). No final 3D qualification or timing claim.
+
+
+### Nested radial solve and conservative scalar diagnostic (December 19)
+
+[Run 50556492958](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50556492958) solved the strictly nested 2,316,640-node / 383,400-element full volume with the orbit-consistent starting field. Six momentum iterations reached nonlinear update 1.16932e−5 and maximum original full-row linear residual 2.42858e−11. Unrestricted full scalar defect correction reduced the original SUPG residual from 2.00988e−9 to 6.66442e−10.
+
+| Metric | Original full-volume nested refinement |
+|---|---:|
+| Pressure drop | 4.22894158 Pa |
+| Peak pin/wall rise | 77.97415745 K |
+| Bulk rise | 1.18344548 K |
+| Mean wall rise | 24.69443244 K |
+| Full heated-wall gradient relative L2 | 0.970794% |
+| Heat imbalance | 0.00329826% |
+| Mass imbalance | 2.13645e−8 (fraction) |
+| Minimum rise | −1.208462 mK (**fails unchanged gate**) |
+| Volume-weighted velocity / temperature L2 vs qualified 2D | 0.089863% / 0.853660% |
+| Volume-weighted velocity / temperature L2 vs z136 diagnostic | 0.089482% / 0.805500% |
+
+Actual NPZ inspection locates the new minimum at radius 10.686187323 mm and z=10.479610509 mm, not the previous refined edge. Exactly 40 nodes lie below −1 mK; 12,160 below −0.1 mK. Local refinement therefore worsened the minimum rather than establishing monotonic convergence. All other physical gates pass. Peak sampled RSS 15,924,539,392 bytes includes mapped pages; disk-backed full momentum CSR was 18,193,203,028 bytes. Actual solve time 5146.28 s (4797.04 s hydraulics), elapsed 5390.89 s. These are historical diagnostic times, not matched benchmark timings.
+
+[Actual result JSON, comparisons, progress and logs](archive/run-50556492958/) retained. Original complete [artifact 17341220710](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50556492958/artifacts/17341220710), solved NPZ SHA-256 `ec3fe2a8675d57ee21e47d9d1f955da9655a2919ff5538a297d26618c1337eb3`, downloaded artifact ZIP SHA-256 `28aa5d4c4d91f2d91ed3947e52035bc873bf47a7ffa2c4c375cdda6e5c0b0117`.
+
+**Next diagnostic:** hold the actual full-volume hydraulic field and exact mesh fingerprint fixed. Start from the original conservative quadratic SUPG FE matrix and test localized conservative algebraic diffusion on actual assembled rows: activate nodes below −0.1 mK (ten times stricter than the unchanged physical gate), cancel positive off-diagonal entries of activated rows with equal/opposite pair fluxes, and iteratively grow the active support while solving the complete modified FE equations. Symmetric support preserves orbit acceleration; all full modified rows still undergo the original residual test. No clipping or substitution of graph transport for the FE operator; record the untouched SUPG residual separately, net correction, absolute correction row flux, fixed-row correction, maximum temperature change and each active-set pass. The added term vanishes on spatially constant fields and conserves the global equation including fixed-row reactions; this is **not yet proof** of consistency under mesh refinement. A maximum of eight diagnostic passes is permitted; if the bound is not achieved it is reported, not forced. Both small local regression checks passed (conservation, original/modified residual distinction, admissible state unchanged); the full 3D test is pending.
+
+Even a successful replay is explicitly diagnostic-only. It cannot qualify a 3D mesh, alter the physical gates, or substitute for independent directional refinements, verification of the correction magnitude under refinement, and an unrestricted full solver check. Geometry, heat input and the main README are unchanged.
