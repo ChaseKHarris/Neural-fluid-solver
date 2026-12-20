@@ -494,7 +494,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             if any(path.is_file() and path.stat().st_blocks for path in scratch.iterdir()):
                 raise RuntimeError("Exact factor scratch remains after release; refusing native factor")
             mark("exact-ooc-factor-released")
-            if trustCompare:
+            # A hash-verified exact incumbent checkpoint may carry its
+            # already measured original strict native map to avoid a refactor.
+            if trustCompare and os.environ.get("B4_OOC_ARCHIVED_BASELINE")!="1":
                 native0=PardisoSymbolic()
                 try:
                     native0.factor(base,4)
@@ -516,6 +518,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             if not all(np.isfinite(v) and v>0. for v in limits.values()):
                 raise ValueError("Invalid verified incumbent native map updates")
             mark("exact-ooc-step-baseline",nativeUpdates=limits,merit=merit(res),
+                 archived=os.environ.get("B4_OOC_ARCHIVED_BASELINE")=="1",
                  local=float(np.linalg.norm(res[d*n:])))
             del base
             merit0=merit(res)
