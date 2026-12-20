@@ -22,4 +22,145 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev,pardiso]'
-      - run: python -m pytest -q -s tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py tests/testNonlinear.py
+      - run: python -m pytest -q tests/testPardisoSymbolic.py tests/testRadial004.py tests/testQuadraticSweep.py tests/testHelicalTemplates.py tests/testSteadyNewton004.py tests/testNonlinear.py
+  reference:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,pardiso]'
+      # Same mesh, same equations; the earlier result is an initializer only.
+      - uses: actions/download-artifact@v4
+        with:
+          name: reference-a42-r12-unshiftedk14dualpressureblend
+          github-token: ${{ github.token }}
+          run-id: '50539339811'
+          path: previous-reference
+      - run: |
+          set -euo pipefail
+          b=benchmarks/meshConvergence004
+          seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14dualpressureblend_a42-r12_pass2_seed.npz
+          test -s "$seed"
+          printf '%s  %s\n' d2510bb29402362e199ccb66e0d0cb2bdd95d061e47f4e56365e0d6d5b6bcfce "$seed" | sha256sum -c -
+          PYTHONPATH="$b" python - "$seed" <<'PY'
+          import sys,numpy as np
+          from run import build
+          m=build('quadratic',0,18,'wall_inlet_graded',radial_layers=12)
+          with np.load(sys.argv[1],allow_pickle=False) as state:
+              q=state['points']
+              n=int(np.count_nonzero(q[:,2]==0))
+              assert n==m.nSection and q[0,2]==m.fieldZ[0] and q[-1,2]==m.fieldZ[-1]
+              np.testing.assert_allclose(q[:n,:2],m.section['points'],rtol=0.,atol=1e-15)
+              assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
+          PY
+          mkdir -p "$b/results"
+          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1
+          export B4_OOC_SINGLE_STEP=0
+          for mode in oseen exact; do
+            python - "$b" "$seed" "$mode" <<'PY'
+          import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
+          from pathlib import Path
+          b,seed,mode=sys.argv[1:]
+          os.environ["B4_PROFILE_NATIVE_METRIC"]=mode
+          os.environ['B4_NEWTON_TIMINGS']=b+'/results/b4-medium-native-metric-'+mode+'-stages.jsonl'
+          scratch=Path(tempfile.mkdtemp(prefix='b4-pardiso-ooc-',dir=os.environ.get('RUNNER_TEMP')))
+          atexit.register(shutil.rmtree,scratch,ignore_errors=True)
+          os.environ['MKL_PARDISO_OOC_FILE_NAME']=str(scratch/'factor')
+          os.environ['MKL_PARDISO_OOC_MAX_CORE_SIZE']='4096'
+          diskReserve=2*1024**3
+          scratchPeak=0
+          minHead=None
+          out=Path(b)/"results"
+          reserve=1280*1024**2
+          roots=[Path("/sys/fs/cgroup")]
+          for line in Path("/proc/self/cgroup").read_text().splitlines():
+              if line.startswith("0::"):
+                  roots.insert(0,roots[-1]/line[3:].lstrip("/"))
+          roots=list(dict.fromkeys([p for leaf in roots for p in (leaf,*leaf.parents) if p.is_relative_to("/sys/fs/cgroup")]))
+          def sample():
+              avail=next(int(s.split()[1])*1024 for s in Path("/proc/meminfo").read_text().splitlines() if s.startswith("MemAvailable:"))
+              limits=[]
+              for path in dict.fromkeys(roots):
+                  cap=path/"memory.max";use=path/"memory.current"
+                  if cap.exists() and use.exists():
+                      value=cap.read_text().strip()
+                      current=int(use.read_text())
+                      events=path/"memory.events"
+                      counts={k:int(v) for k,v in (line.split() for line in events.read_text().splitlines())} if events.exists() else {}
+                      limits.append(dict(path=str(path),current=current,limit=None if value=="max" else int(value),events=counts))
+              head=min([avail]+[v["limit"]-v["current"] for v in limits if v["limit"] is not None])
+              global scratchPeak,minHead
+              minHead=head if minHead is None else min(minHead,head)
+              allocated=0
+              for path in scratch.iterdir():
+                  try: allocated+=path.stat().st_blocks*512
+                  except FileNotFoundError: continue
+              scratchPeak=max(scratchPeak,allocated)
+              return dict(available=avail,cgroups=limits,headroom=head,scratchBytes=allocated,
+                          scratchPeakBytes=scratchPeak,diskFree=shutil.disk_usage(scratch).free)
+          cmd=["/usr/bin/time","-v",sys.executable,"-u",b+"/run.py",
+               "--family","quadratic","--level","0","--intervals","18","--mesh-policy","wall_inlet_graded",
+               "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
+               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-wall-limit","690","--newton-seed-only","--newton-mass-shift","--newton-velocity-regularization","150",
+               "--tag","_medium_native_metric_"+mode]
+          start=time.monotonic()
+          with open(out/f"b4-medium-native-metric-{mode}-memory.jsonl","w",buffering=1) as log:
+              def event(kind,**kw):
+                  line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
+                  print(line,file=log,flush=True)
+                  if kind!="sample": print(line,flush=True)
+              pre=sample()
+              event("preflight",**pre)
+              if pre["headroom"]<2*reserve or pre["diskFree"]<3*diskReserve:
+                  event("guard-refused",**pre)
+                  sys.exit(75)
+              with open(out/f"b4-medium-native-metric-{mode}-process.log","w",buffering=1) as stream:
+                  proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
+                  last=-1
+                  while proc.poll() is None:
+                      m=sample()
+                      t=time.monotonic()-start
+                      if t-last>=1.:
+                          event("sample",**m)
+                          last=t
+                      if m["headroom"]<=reserve or m["diskFree"]<=diskReserve or t>=720:
+                          event("guard-stop",reason="headroom" if m["headroom"]<=reserve else ("disk" if m["diskFree"]<=diskReserve else "time"),**m)
+                          try: os.killpg(proc.pid,signal.SIGTERM)
+                          except ProcessLookupError: pass
+                          try: proc.wait(timeout=2)
+                          except subprocess.TimeoutExpired:
+                              try: os.killpg(proc.pid,signal.SIGKILL)
+                              except ProcessLookupError: pass
+                              proc.wait()
+                          sys.exit(75)
+                      time.sleep(.1)
+                  event("process-exit",code=proc.returncode,**sample())
+                  if proc.returncode==0:
+                      stages=list(map(json.loads,Path(os.environ["B4_NEWTON_TIMINGS"]).read_text().splitlines()))
+                      reported=[z for z in stages if z["phase"]=="profile-error"]
+                      if reported:
+                          message=reported[-1]["error"]
+                          event("profile-error",error=message)
+                          sys.exit("Exact OOC diagnostic failed: "+message)
+                      result=next(z for z in stages if z["phase"]=="profile-native-metric-result")
+                      assert result["kind"]==mode and result["nativeChecks"]<=2 and result["physicalProbes"]<=6
+                      if mode=="exact":
+                          check=next(z for z in stages if z["phase"]=="metric-exact-check")
+                          assert max(check["forwardResidual"],check["transposeResidual"])<=1e-9 and scratchPeak>0
+                          assert any(z["phase"]=="metric-factor-release" and z["kind"]=="exact-shifted-ooc" for z in stages)
+                      else:
+                          assert not any(z.get("phaseNumber")==22 for z in stages)
+                      event("native-metric-verified",mode=mode,minimumObservedHeadroom=minHead,**sample())
+                  sys.exit(proc.returncode)
+          PY
+          done
+          python -c 'import json,sys; rows=[[v for x in open(p) if (v:=json.loads(x))["phase"] in ("profile-baseline","metric-factor-release")] for p in sys.argv[1:]]; assert rows[0][0]["fingerprint"]==rows[1][0]["fingerprint"]; assert rows[0][1]["updates"]==rows[1][1]["updates"]' "$b/results/b4-medium-native-metric-oseen-stages.jsonl" "$b/results/b4-medium-native-metric-exact-stages.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: b4-medium-native-metric-paired
+          path: benchmarks/meshConvergence004/results/b4-medium-native-metric-*
