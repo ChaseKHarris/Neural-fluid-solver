@@ -124,6 +124,18 @@ def _trustRefit(a,b,D,p,radius):
     return candidate[0],candidate[1],hi,candidate[2]
 
 
+def _exactOocScreen(merit0, local0, trialMerit, trialLocal, fraction, massPassed):
+    return bool(massPassed and np.isfinite(trialMerit) and np.isfinite(trialLocal)
+                and trialMerit<merit0*(1.-1e-4*fraction) and trialLocal<=local0)
+
+
+def _exactOocNativeGate(trial, limits, linearTolerance):
+    return bool(trial['mass']['passed'] and np.isfinite(trial['linearDefect'])
+                and trial['linearDefect']<=linearTolerance
+                and all(np.isfinite(trial['updates'][field]) and trial['updates'][field]<limits[field]
+                        for field in ('velocity','pressure')))
+
+
 def _residualBlendCoefficients(left, midpoint, right):
     q=2.*(left+right-2.*midpoint)
     return left,right-left-q,q
@@ -337,6 +349,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         from .pardisoSymbolic import PardisoSymbolic
         outOfCore=os.environ.get("B4_PROFILE_OOC")=="1"
         symbolicOnly=outOfCore and os.environ.get("B4_PROFILE_SYMBOLIC_ONLY")=="1"
+        stepProbe=outOfCore and not symbolicOnly and profile=="assembled" and os.environ.get("B4_OOC_SINGLE_STEP")=="1"
         class SymbolicDone(Exception):
             pass
         class ProfiledPardiso(PardisoSymbolic):
@@ -462,8 +475,73 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             raise
         finally:
             factor.close()
+        if stepProbe:
+            from pathlib import Path
+            scratch=Path(os.environ["MKL_PARDISO_OOC_FILE_NAME"]).parent
+            if any(path.is_file() and path.stat().st_blocks for path in scratch.iterdir()):
+                raise RuntimeError("Exact factor scratch remains after release; refusing native factor")
+            mark("exact-ooc-factor-released")
+            limits={k:float(os.environ["B4_OOC_BASELINE_"+k.upper()]) for k in ("velocity","pressure")}
+            if not all(np.isfinite(v) and v>0. for v in limits.values()):
+                raise ValueError("Invalid verified incumbent native map updates")
+            mark("exact-ooc-step-baseline",nativeUpdates=limits,merit=merit(res),
+                 local=float(np.linalg.norm(res[d*n:])))
+            del base
+            merit0=merit(res)
+            local0=float(np.linalg.norm(res[d*n:]))
+            direction=np.zeros_like(x)
+            direction[free]=delta
+            trials=[]
+            best=None
+            for fraction in (1.,.5,.25,.125,.0625,.03125):
+                if wallLimit and perf_counter()-start>=wallLimit-220.:break
+                v=x+fraction*direction
+                v[fixed]=values
+                Bt,_,_,_,r=assemble(v)
+                del Bt
+                m=merit(r)
+                local=float(np.linalg.norm(r[d*n:]))
+                mass=fluxMeasure(v)
+                possible=_exactOocScreen(merit0,local0,m,local,fraction,mass["passed"])
+                trial=dict(fraction=fraction,merit=m,local=local,candidateMass=mass,eligible=possible)
+                trials.append(trial)
+                mark("exact-ooc-step-screen",**trial)
+                if possible and (best is None or m<best[0]):
+                    best=(m,v,trial)
+            result.update(accepted=False,trials=trials,baselineNativeUpdates=limits)
+            if best is not None and (not wallLimit or perf_counter()-start<wallLimit-205.):
+                m,v,trial=best
+                Bt,_,_,_,r=assemble(v)
+                nativeMatrix=Bt[free][:,free].tocsr()
+                del Bt
+                native=PardisoSymbolic()
+                try:
+                    mark("exact-ooc-native-map-start",fraction=trial["fraction"])
+                    native.factor(nativeMatrix,4)
+                    del nativeMatrix
+                    nativeDelta=native.solve(-r[free])
+                    algebra=(native.matrix@(nativeDelta/native.cols))/native.rows+r[free]
+                    defect=float(np.linalg.norm(algebra)/max(np.linalg.norm(r[free]),1e-300))
+                    fullDelta=np.zeros_like(x)
+                    fullDelta[free]=nativeDelta
+                    stats=nativeMapStats(v,fullDelta,defect)
+                finally:
+                    native.close()
+                mark("exact-ooc-native-map-finish",**stats)
+                result.update(nativeMap=stats,trialFraction=trial["fraction"],trialMerit=m)
+                if (_exactOocScreen(merit0,local0,merit(r),float(np.linalg.norm(r[d*n:])),
+                                   trial["fraction"],fluxMeasure(v)["passed"])
+                        and _exactOocNativeGate(stats,limits,s.settings.linearTolerance)
+                        and np.all(np.isfinite(v))):
+                    x,res=v,r
+                    u,p=unpack(x)
+                    result["accepted"]=True
+                    if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),1,merit(res))
+            result["seedOnly"]=True
+            mark("exact-ooc-step-result",accepted=result["accepted"],merit=merit(res),
+                 fraction=result.get("trialFraction"),trialNative=result.get("nativeMap"))
         return replace(state,velocity=u,pressure=p*s.liquid.density),dict(
-            newtonHistory=[result],newtonScaledResidual=merit(res),profileOnly=True)
+            newtonHistory=[result],newtonScaledResidual=merit(res),profileOnly=not stepProbe)
     referenceRegularization = velocityRegularization
     for k in range(maximumIterations):
         err=merit(res)
