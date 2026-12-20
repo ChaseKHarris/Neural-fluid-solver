@@ -363,6 +363,25 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 if outOfCore and phase==22 and os.environ.get("B4_OOC_NUMERIC_DISK_GUARD")=="1":
                     from pathlib import Path
                     from shutil import disk_usage
+                    from pathlib import PurePosixPath
+                    available=next(int(v.split()[1])*1024 for v in Path("/proc/meminfo").read_text().splitlines()
+                                   if v.startswith("MemAvailable:"))
+                    root=Path("/sys/fs/cgroup")
+                    for entry in Path("/proc/self/cgroup").read_text().splitlines():
+                        if not entry.startswith("0::"): continue
+                        leaf=root/PurePosixPath(entry[3:]).as_posix().lstrip("/")
+                        for folder in (leaf,*leaf.parents):
+                            if not folder.is_relative_to(root):continue
+                            cap=folder/"memory.max"; use=folder/"memory.current"
+                            if cap.is_file() and use.is_file():
+                                value=cap.read_text().strip()
+                                if value!="max":available=min(available,int(value)-int(use.read_text()))
+                    coreBudget=int(os.environ["MKL_PARDISO_OOC_MAX_CORE_SIZE"])*1024**2
+                    ramReserve=1280*1024**2
+                    mark("profile-ooc-numeric-ram-check",headroomBytes=available,
+                         configuredCoreBytes=coreBudget,reserveBytes=ramReserve)
+                    if available<coreBudget+ramReserve:
+                        raise ValueError("Insufficient fresh RAM headroom for OOC internal cap and guard")
                     count=int(self.solver.iparm[17])
                     freeBytes=disk_usage(Path(os.environ["MKL_PARDISO_OOC_FILE_NAME"]).parent).free
                     if count<=0 or self.solver.iparm[59]!=2:
@@ -438,6 +457,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         except SymbolicDone:
             result=dict(kind=profile,symbolicOnly=True,elapsed=perf_counter()-t,
                         peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+        except Exception as exc:
+            mark("profile-error",errorType=type(exc).__name__,error=str(exc))
+            raise
         finally:
             factor.close()
         return replace(state,velocity=u,pressure=p*s.liquid.density),dict(
