@@ -1,0 +1,57 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,424.780816238,,,528.6318247629999
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.176444833812968e-11,,,919.3081444879999
+1,0.0,0.0,Picard,relative velocity update,0.0007730702186049638,1,nonlinear,921.5707594400001
+1,0.0,0.0,Picard,relative pressure update,0.3334110161441163,1,nonlinear,921.5707846769999
+1,0.0,0.0,Picard,relative field update,0.3334110161441163,1,nonlinear,921.5707891039999
+1,0.0,0.0,Picard,linear tolerance,1e-09,1,nonlinear,921.570794261
+1,0.0,0.0,momentum/pressure,assembly seconds,416.901690659,,,1338.556609512
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.2702267816712726e-11,,,1727.275538392
+1,0.0,0.0,Picard,relative velocity update,0.00029710021524738893,2,nonlinear,1728.2356363
+1,0.0,0.0,Picard,relative pressure update,0.11036621580343396,2,nonlinear,1728.235756847
+1,0.0,0.0,Picard,relative field update,0.11036621580343396,2,nonlinear,1728.235760913
+1,0.0,0.0,Picard,linear tolerance,1e-09,2,nonlinear,1728.235763828
+1,0.0,0.0,momentum/pressure,assembly seconds,373.98035133999974,,,2102.27475141
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.2786040314335455e-11,,,2456.4088899939998
+1,0.0,0.0,Picard,relative velocity update,0.00014862762494874835,3,nonlinear,2458.064334666
+1,0.0,0.0,Picard,relative pressure update,0.03372237715069428,3,nonlinear,2458.064526646
+1,0.0,0.0,Picard,relative field update,0.03372237715069428,3,nonlinear,2458.064530021
+1,0.0,0.0,Picard,linear tolerance,1e-09,3,nonlinear,2458.064533526
+1,0.0,0.0,momentum/pressure,assembly seconds,405.42510886300033,,,2865.709331983
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.0945337954087185e-11,,,3203.365632242
+1,0.0,0.0,Picard,relative velocity update,9.41576454800736e-05,4,nonlinear,3205.856652862
+1,0.0,0.0,Picard,relative pressure update,9.478340517584611e-05,4,nonlinear,3205.856667213
+1,0.0,0.0,Picard,relative field update,9.478340517584611e-05,4,nonlinear,3205.856670178
+1,0.0,0.0,Picard,linear tolerance,1e-09,4,nonlinear,3205.856672481
+1,0.0,0.0,momentum/pressure,assembly seconds,344.26803601300026,,,3550.405728503
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.1329887632431324e-11,,,3949.405012651
+1,0.0,0.0,Picard,relative velocity update,3.991030781124391e-05,5,nonlinear,3950.710230982
+1,0.0,0.0,Picard,relative pressure update,3.634746796456558e-05,5,nonlinear,3950.7102450029997
+1,0.0,0.0,Picard,relative field update,3.991030781124391e-05,5,nonlinear,3950.7102477770004
+1,0.0,0.0,Picard,linear tolerance,1e-09,5,nonlinear,3950.7102499599996
+1,0.0,0.0,momentum/pressure,assembly seconds,406.2812888970002,,,4357.142433318
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.1712182214250007e-11,,,4760.429046717
+1,0.0,0.0,Picard,relative velocity update,2.7576166582108664e-05,6,nonlinear,4762.20239662
+1,0.0,0.0,Picard,relative pressure update,1.669246406188894e-05,6,nonlinear,4762.202803779
+1,0.0,0.0,Picard,relative field update,2.7576166582108664e-05,6,nonlinear,4762.202810659
+1,0.0,0.0,Picard,linear tolerance,1e-09,6,nonlinear,4762.202813023
+1,0.0,0.0,momentum/pressure,assembly seconds,395.7163002409998,,,5158.3910136389995
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.3295081195276618e-11,,,5540.891077043
+1,0.0,0.0,Picard,relative velocity update,2.2736564231961846e-05,7,nonlinear,5541.905412885
+1,0.0,0.0,Picard,relative pressure update,8.638144109996505e-06,7,nonlinear,5541.905726115
+1,0.0,0.0,Picard,relative field update,2.2736564231961846e-05,7,nonlinear,5541.90572961
+1,0.0,0.0,Picard,linear tolerance,1e-09,7,nonlinear,5541.905987739
+1,0.0,0.0,momentum/pressure,assembly seconds,362.2612204039997,,,5904.201989344
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.2476572920595158e-11,,,6246.418474035
+1,0.0,0.0,Picard,relative velocity update,2.0893589546451874e-05,8,nonlinear,6248.180373908
+1,0.0,0.0,Picard,relative pressure update,4.713860007826035e-06,8,nonlinear,6248.180389251
+1,0.0,0.0,Picard,relative field update,2.0893589546451874e-05,8,nonlinear,6248.180392215
+1,0.0,0.0,Picard,linear tolerance,1e-09,8,nonlinear,6248.180394498
+1,0.0,0.0,momentum/pressure,assembly seconds,349.80466721500034,,,6598.018276614
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.1918529178028145e-11,,,6968.009402282
+1,0.0,0.0,Picard,relative velocity update,1.6900796905880732e-05,9,nonlinear,6969.5020867719995
+1,0.0,0.0,Picard,relative pressure update,4.0847096361318354e-06,9,nonlinear,6969.502101524
+1,0.0,0.0,Picard,relative field update,1.6900796905880732e-05,9,nonlinear,6969.502104288
+1,0.0,0.0,Picard,linear tolerance,1e-09,9,nonlinear,6969.502229833
+1,0.0,0.0,Picard,candidate mass imbalance fraction,3.3140280876109495e-13,9,conservation,6969.68501741
+1,0.0,0.0,Picard,strict map mass imbalance fraction,6.268653381357408e-15,9,conservation,6969.685030069

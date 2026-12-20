@@ -116,8 +116,28 @@ def steadyEnergy(solver, velocity, *, scheme='galerkin', linearReducer=None, tau
                 raise ValueError('Nonfinite active SUPG assembly inputs')
             if not np.isfinite(op).all():
                 op=np.where(active[...,None],op,0.)
-            S=f.bilinear(streamline,op)
-            if bounded:del streamline,op,tau
+            if bounded:
+                # Keep the original full FE operator and exactly the same
+                # local BLAS products, but release large scalar scratch and
+                # use the row-bounded sparse assembly already used by momentum.
+                from types import SimpleNamespace
+                from .rotationalOrbit import _spillBacking,spillCSRBacking,evictMappedPages
+                if hasattr(f,'_metric'):f._metric=None
+                scratch=SimpleNamespace(streamline=streamline,op=op)
+                del streamline,op,tau
+                diskBytes=_spillBacking(scratch,('streamline','op'))
+                if not isinstance(A.data,np.memmap):diskBytes+=spillCSRBacking(A)
+                for backing in (scratch.streamline,scratch.op,A.data,A.indices,A.indptr):
+                    if isinstance(backing,np.memmap):evictMappedPages(backing,fileCache=True)
+                previous=getattr(f.assembly,'momentumScratchBounded',False)
+                f.assembly.momentumScratchBounded=True
+                try:
+                    print(f'THERMAL_PHASE: disk-backed SUPG intermediates {diskBytes} bytes; bounded original-row assembly',flush=True)
+                    S=f.bilinear(scratch.streamline,scratch.op)
+                finally:
+                    f.assembly.momentumScratchBounded=previous
+                    del scratch
+            else:S=f.bilinear(streamline,op)
             if not np.isfinite(S.data).all():raise ValueError('Nonfinite SUPG matrix coefficients')
             supgBalance=np.asarray(S.sum(axis=0)).ravel()
             A=A+S

@@ -69,3 +69,24 @@ def test_nested_radial_warm_start_preserves_rotation_and_linear_profiles():
     v,q,_=warmStartNestedRadial(src,u,p,dst,nt,orbit)
     np.testing.assert_allclose(v,expected,atol=1e-14,rtol=0)
     np.testing.assert_allclose(q,ep,atol=1e-14,rtol=0)
+
+
+def test_bounded_scalar_scratch_preserves_full_bilinear_operator():
+    from types import SimpleNamespace
+    from numericalResearch.execution import ExecutionSettings
+    from numericalResearch.solvers.rotationalOrbit import _spillBacking,spillCSRBacking
+    mesh,_,_=steppedQuadraticMesh(.00762,.01016,.0127,.01016,.01524,.0254,nr=3,nz=4,nt=8)
+    fe=QuadraticFlowElements(mesh,ExecutionSettings("csr"))
+    rng=np.random.default_rng(412)
+    left=rng.standard_normal(fe.N.shape);right=rng.standard_normal(fe.N.shape)
+    original=fe.bilinear(left,right); base=fe.diffusion(np.ones_like(fe.W))
+    expected=base+original
+    scratch=SimpleNamespace(left=left,right=right)
+    assert _spillBacking(scratch,('left','right'))==left.nbytes+right.nbytes
+    spillCSRBacking(base)
+    fe.assembly.momentumScratchBounded=True
+    try:actual=base+fe.bilinear(scratch.left,scratch.right)
+    finally:fe.assembly.momentumScratchBounded=False
+    for attr in ('indices','indptr'):
+        np.testing.assert_array_equal(getattr(actual,attr),getattr(expected,attr))
+    np.testing.assert_allclose(actual.data,expected.data,rtol=1e-13,atol=1e-14)

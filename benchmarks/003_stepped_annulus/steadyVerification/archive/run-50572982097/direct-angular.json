@@ -1,0 +1,66 @@
+{
+  "candidate": "ff8106bc36e22a61c44b9c890d6edb7d59b4ec057ef689728aeaeed546e80d5a",
+  "other": "4052df5213977b32475cde592da3a3c30361d6df5538ee32bda2336e543e4e85",
+  "bothPhysicalPassed": true,
+  "fieldChecks": {
+    "candidateQuadrature-q3": {
+      "velocityL2": 0.00011172779875650645,
+      "temperatureL2": 0.001843102152977635,
+      "maximumSampleVelocityDifference_m_s": 0.0013877045258149639,
+      "maximumSampleTemperatureDifference_K": 1.3047099028062519,
+      "commonVolume_m3": 2.3990338450429187e-05,
+      "excludedVolumeFraction": 3.1935344257938425e-08,
+      "quadratureOrder": 3,
+      "triangleRule": "degree-five fixed"
+    },
+    "otherQuadrature-q3": {
+      "velocityL2": 0.00011268060273481383,
+      "temperatureL2": 0.001869825825794246,
+      "maximumSampleVelocityDifference_m_s": 0.00134489119993721,
+      "maximumSampleTemperatureDifference_K": 1.5340870181864865,
+      "commonVolume_m3": 2.399032112609531e-05,
+      "excludedVolumeFraction": 9.007886014877897e-08,
+      "quadratureOrder": 3,
+      "triangleRule": "degree-five fixed"
+    },
+    "candidateQuadrature-q4": {
+      "velocityL2": 0.00011217652032631294,
+      "temperatureL2": 0.0018697151563936694,
+      "maximumSampleVelocityDifference_m_s": 0.0011284350469535197,
+      "maximumSampleTemperatureDifference_K": 1.5014551296233627,
+      "commonVolume_m3": 2.39903387164899e-05,
+      "excludedVolumeFraction": 2.084501649068926e-08,
+      "quadratureOrder": 4,
+      "triangleRule": "degree-five fixed"
+    },
+    "otherQuadrature-q4": {
+      "velocityL2": 0.00011085589275258665,
+      "temperatureL2": 0.0018302028749447128,
+      "maximumSampleVelocityDifference_m_s": 0.0012115066574467166,
+      "maximumSampleTemperatureDifference_K": 1.2249666937702308,
+      "commonVolume_m3": 2.3990321975672936e-05,
+      "excludedVolumeFraction": 5.466551256105845e-08,
+      "quadratureOrder": 4,
+      "triangleRule": "degree-five fixed"
+    }
+  },
+  "scalarRelativeChanges": {
+    "pressureDrop_Pa": 1.3106692602875022e-05,
+    "peakWallRise_K": 5.180357238980952e-06,
+    "wallMeanRise_K": 4.707445702585073e-05,
+    "bulkRise_K": 3.7606004949108065e-07,
+    "rmsVelocity_m_s": 2.2166846704522425e-07,
+    "flow_m3s": 3.176117713221125e-14,
+    "heatedArea_m2": 3.551183497717005e-07,
+    "heatInput_W": 3.5511823369008194e-07
+  },
+  "fullWallGradientErrors": [
+    0.009707959733877312,
+    0.009707445518232794
+  ],
+  "localDiffusionAbsoluteRowSum_W": [
+    0.24130752191561508,
+    0.29089778301011116
+  ],
+  "fieldAndScalarUnderOnePercent": true
+}
