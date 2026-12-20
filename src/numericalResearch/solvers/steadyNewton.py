@@ -113,3 +113,65 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
     u,p=unpack(x)
     if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
     return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res))
+
+
+def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
+                                startFactor=8.,checkpoint=None):
+    """Steady initialization by viscosity homotopy, never a physical result.
+
+    Accept intermediate roots only at the exact Newton merit threshold.
+    Restore the original liquid even if any trial fails. The caller must
+    independently solve and check the original momentum/continuity equations
+    and all physical gates; no thermal solve is made here.
+    """
+    from dataclasses import replace
+    if not np.isfinite(startFactor) or startFactor<=1:
+        raise ValueError("Viscosity continuation factor must exceed one")
+    original=s.liquid
+    begin=perf_counter()
+    accepted=state
+    acceptedFactor=None
+    target=float(startFactor)
+    history=[]
+    try:
+        for attempt in range(40):
+            remaining=wallLimit-(perf_counter()-begin) if wallLimit else 0.
+            if wallLimit and remaining<=0:break
+            s.liquid=replace(original,viscosity=original.viscosity*target)
+            # Do not reuse a factor across continuation stages.
+            if s.linearReducer is not None:s.linearReducer.clear()
+            scale=target/(acceptedFactor if acceptedFactor is not None else 1.)
+            guess=replace(accepted,pressure=accepted.pressure*scale)
+            trial,diag=steadyNewton(s,guess,maximumIterations=maximumIterations,
+                                   wallLimit=remaining)
+            err=diag['newtonScaledResidual']
+            ok=bool(np.isfinite(err) and err<1e-9)
+            history.append(dict(viscosityFactor=target,scaledResidual=err,
+                                accepted=ok,newtonHistory=diag['newtonHistory']))
+            print("STEADY_VISCOSITY_INITIALIZER",target,err,ok,flush=True)
+            if ok:
+                accepted=trial
+                acceptedFactor=target
+                if checkpoint:checkpoint(accepted,target,err)
+                if target==1.:break
+                target=max(1.,target/1.6)
+            elif acceptedFactor is None:
+                # First trial cannot provide a root. Try more viscous
+                # Stokes-like initialization, bounded by the wall budget.
+                if target>=32.:break
+                target=min(32.,target*2.)
+            else:
+                # Restore the last accepted root and halve the log interval.
+                nextTarget=float(np.sqrt(acceptedFactor*target))
+                if acceptedFactor/nextTarget<1.005:break
+                target=nextTarget
+    finally:
+        s.liquid=original
+        if s.linearReducer is not None:s.linearReducer.clear()
+    # Only a target-factor root has the original physical properties.
+    # Otherwise return a scaled initializer, never a qualified field.
+    if acceptedFactor is not None and acceptedFactor!=1.:
+        accepted=replace(accepted,pressure=accepted.pressure/acceptedFactor)
+    return accepted,dict(viscosityContinuation=history,
+                         viscosityTargetRoot=bool(acceptedFactor==1.),
+                         viscosityLastAcceptedFactor=acceptedFactor)

@@ -471,3 +471,27 @@ The original strict Newton workflow [49878538414](https://github.com/ChaseKHarri
 The progress record shows that the first Picard solve needed 172 preconditioned iterations and the last two consumed 3,000 each. Reuse of the first Newton factor for subsequent, substantially changed matrices dominated the elapsed time (95.7% in Krylov). The exact linear equations were solved to tolerance, so this is a cost/stagnation issue rather than a reason to accept a loose linear solution. The Newton line search also stalled with tiny accepted steps; refreshing factors alone does not guarantee a nonlinear root.
 
 A narrowly targeted coarse quadratic retry disables factor reuse, using a fresh geometric LU factor for each original coupled matrix and the exact unqualified checkpoint only as an initializer. The Newton iteration cap is raised to 40 within the same time budget; the original strict independent fixed-point, linear residual, conservation, scalar, and mesh gates remain unchanged. This is not a timing benchmark. No other in-progress refinement is restarted or canceled, and the physical case files remain identical. The entrance variants remain separate and unqualified.
+
+
+## 19. Completed recovery campaigns and next numerical initializer (20 December)
+
+The completed [refinement gate](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49878538414) selected **neither family** ([assessment](archive/run-49878538414/ASSESSMENT.md), [machine-readable gate](archive/run-49878538414/assessment.json)). The fresh-factor [retry](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/49902709357) likewise failed the original steady hydraulic gate despite strict linear solves. These are unqualified results on the original case, not timing or mesh-convergence comparisons.
+
+| Case | Last scaled Newton residual | Last relative hydraulic update | Outcome |
+|---|---:|---:|---|
+| Quadratic T0/20°, fresh LU | 0.00983939 | 0.00845865 | 160 strict solves; failed (6543.58 s) |
+| Quadratic T1/20° | 0.03458990 | 0.0775282 | wall budget |
+| Quadratic T0/10° | 0.17264326 | 0.107202 | wall budget |
+| Legacy T2/10° | 0.01884071 | 0.02010761 | wall budget |
+
+The relative update requirement remains 0.0002. Fresh LU did not resolve nonlinear stagnation. The next experiment initializes the steady solver by adaptive viscosity homotopy: accept intermediate Newton roots only at scaled residual below 1e-9, decrease artificial viscosity toward the exact original value, and backtrack on failure. This is strictly an initialization procedure, not a material or boundary-condition change to the benchmark. The solver restores the original liquid before the independent strict steady hydraulic solve; the existing thermal, physical and mesh gates still apply. No transient calculation, intermediate qualified result, or entrance-case substitution is permitted. The original coarse quadratic and legacy T2/10° are tested first; further independent refinements are conditional on genuine convergence.
+
+Original downloaded ZIP SHA256 values (independently recomputed against GitHub metadata):
+
+- Gate 17068095944: `f4f8b3611aa22253faa2875cc940d4b7f103b8cdc2e8e6aa361eb575d9279b67`
+- Fresh LU 17056774952: `2ee86401b0910ec03168f691d24c3abead9bdfaa4f7e59cc2c5e50e057e8fabd`
+- Quadratic T1/20° 17068095893: `16df4d4e1825bf0a3e8bd7e237ef10f80f46645ea0ad551d8c264eedffb56649`
+- Quadratic T0/10° 17056729662: `94330e0e2620b98c84ba64f801a09ffa31ca840985939e61feacf44535dd96e2`
+- Legacy T2/10° 17046904499: `4b06128a01b682e8789bf241c176cba62566ec1ed2a394caedb5399d078c3b76`
+
+Individual JSON summaries are archived alongside the gate. The full fields, unqualified seeds and progress histories remain in the linked original Actions artifacts. No selected mesh or matched timing result is available.

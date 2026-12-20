@@ -1,0 +1,184 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "legacy",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 2,
+  "nodeIntervals": 36,
+  "phaseStep_deg": 10.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "axial-gmres",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "initial-state/legacy_t2_a36_inlet_seed.npz",
+  "accepted": false,
+  "pressureDiscretization": "equal_order",
+  "sectionNodes": 1428,
+  "fieldPlanes": 40,
+  "axialElements": 39,
+  "actualMaximumPhaseStep_deg": 10.000000000000014,
+  "minimumPhaseStep_deg": 0.15625,
+  "nodes": 57120,
+  "cells": 103818,
+  "meshHash": "7c4b99644ba0a65727ca5b04f8deee3254092283694f9184de918d9aa05e70f0",
+  "minimumJacobian": 6.23573631253146e-15,
+  "minimumScaledJacobian": 0.03077614146850812,
+  "inletArea_m2": 5.115341376719024e-05,
+  "inletScale": 0.9878738933769542,
+  "meshAndSetup_s": 12.309814166999999,
+  "seedOnly": true,
+  "newtonSeedIteration": 13,
+  "newtonSeedScaledResidual": 0.018840706262904683,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 0.029360247438691513,
+      "trialMerit": 0.0264845176886663,
+      "step": 0.125,
+      "accepted": true
+    },
+    {
+      "iteration": 2,
+      "merit": 0.0264845176886663,
+      "trialMerit": 0.025331296866330226,
+      "step": 0.125,
+      "accepted": true
+    },
+    {
+      "iteration": 3,
+      "merit": 0.025331296866330226,
+      "trialMerit": 0.024361900684520734,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 4,
+      "merit": 0.024361900684520734,
+      "trialMerit": 0.023440422527523843,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 5,
+      "merit": 0.023440422527523843,
+      "trialMerit": 0.0226271707527322,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 6,
+      "merit": 0.0226271707527322,
+      "trialMerit": 0.022021228155126995,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 7,
+      "merit": 0.022021228155126995,
+      "trialMerit": 0.02169232943222425,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 8,
+      "merit": 0.02169232943222425,
+      "trialMerit": 0.021468704042095794,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 9,
+      "merit": 0.021468704042095794,
+      "trialMerit": 0.021232719634814667,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 10,
+      "merit": 0.021232719634814667,
+      "trialMerit": 0.02078454778490251,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 11,
+      "merit": 0.02078454778490251,
+      "trialMerit": 0.02023914744279567,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 12,
+      "merit": 0.02023914744279567,
+      "trialMerit": 0.019576396275006378,
+      "step": 0.0625,
+      "accepted": true
+    },
+    {
+      "iteration": 13,
+      "merit": 0.019576396275006378,
+      "trialMerit": 0.018840706262904683,
+      "step": 0.0625,
+      "accepted": true
+    }
+  ],
+  "newtonScaledResidual": 0.018840706262904683,
+  "seedIteration": 5,
+  "seedRelativeUpdate": 0.02010760742496712,
+  "error": "Hydraulic wall budget reached; unconverged seed only",
+  "elapsed_s": 7007.228398804,
+  "linear": {
+    "momentum": {
+      "solves": 18,
+      "iterations": 8236,
+      "attempts": 18,
+      "setups": 1,
+      "setupSeconds": 34.000721169,
+      "krylovSeconds": 6347.5621689399995,
+      "preparationSeconds": 60.916366913000275,
+      "maximumResidual": 1.215384102630807e-10,
+      "reusedSolves": 17,
+      "warmStarts": 17,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 18,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 1.215384102630807e-10,
+      "maximumInexactResidual": 0.0,
+      "schwarzSubdomains": 20,
+      "schwarzFactorNonzeros": 360765057,
+      "schwarzLocalDrop": 0.0,
+      "schwarzLocalFill": 8.0
+    }
+  }
+}

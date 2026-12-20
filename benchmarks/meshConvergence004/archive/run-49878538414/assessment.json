@@ -1,0 +1,13 @@
+{
+  "scheme": "extremum_supg",
+  "meshPolicy": "wall_inlet_graded",
+  "quadraticPressure": "mixed",
+  "legacy": {
+    "qualified": false,
+    "checks": []
+  },
+  "quadratic": {
+    "qualified": false,
+    "checks": []
+  }
+}

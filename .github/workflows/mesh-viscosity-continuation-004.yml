@@ -1,0 +1,53 @@
+name: Steady 004 original-case hydraulic homotopy initialization
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-viscosity-continuation-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testSteadyNewton004.py tests/testViscosityContinuation004.py tests/testExtremumNewton004.py
+  recovery:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {family: quadratic, level: 0, intervals: 18, options: '--mixed-pressure --method geometric-lu --no-reuse'}
+          - {family: legacy, level: 2, intervals: 36, options: '--method axial-gmres --schwarz-block-planes 2 --schwarz-overlap 1 --schwarz-geometric'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - name: Steady viscosity continuation initializer then strict original case
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py
+          --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --mesh-policy wall_inlet_graded --tag _inlet
+          ${{ matrix.options }} --equilibration 4
+          --anderson --maxit 160 --cycles 30 --restart 100
+          --viscosity-continuation --viscosity-start-factor 8
+          --newton-iterations 20 --newton-wall-limit 9600
+          --checkpoint --wall-limit 12900 --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: homotopy-${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet
+          path: benchmarks/meshConvergence004/results/${{ matrix.family }}_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet*
