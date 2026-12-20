@@ -290,3 +290,39 @@ Actual NPZ inspection locates the new minimum at radius 10.686187323 mm and z=10
 **Next diagnostic:** hold the actual full-volume hydraulic field and exact mesh fingerprint fixed. Start from the original conservative quadratic SUPG FE matrix and test localized conservative algebraic diffusion on actual assembled rows: activate nodes below −0.1 mK (ten times stricter than the unchanged physical gate), cancel positive off-diagonal entries of activated rows with equal/opposite pair fluxes, and iteratively grow the active support while solving the complete modified FE equations. Symmetric support preserves orbit acceleration; all full modified rows still undergo the original residual test. No clipping or substitution of graph transport for the FE operator; record the untouched SUPG residual separately, net correction, absolute correction row flux, fixed-row correction, maximum temperature change and each active-set pass. The added term vanishes on spatially constant fields and conserves the global equation including fixed-row reactions; this is **not yet proof** of consistency under mesh refinement. A maximum of eight diagnostic passes is permitted; if the bound is not achieved it is reported, not forced. Both small local regression checks passed (conservation, original/modified residual distinction, admissible state unchanged); the full 3D test is pending.
 
 Even a successful replay is explicitly diagnostic-only. It cannot qualify a 3D mesh, alter the physical gates, or substitute for independent directional refinements, verification of the correction magnitude under refinement, and an unrestricted full solver check. Geometry, heat input and the main README are unchanged.
+
+
+### Full-domain conservative local diffusion replay: physical pass, not mesh qualification (December 19)
+
+[Run 50567690295](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50567690295) tested the assembled 2,316,640-node, 383,400-element mesh with the archived original hydraulic field (identical fingerprint). Four scalar solves included three active-set correction passes. The correction achieved the stricter −0.1 mK activation target without clipping temperatures. Every physical gate now passes on this **replay** only.
+
+| Quantity | Original SUPG | Local diffusion replay |
+|---|---:|---:|
+| Minimum rise (mK) | −1.208462 | −0.092185 |
+| Peak wall rise (K) | 77.974157 | 77.971562 |
+| Wall mean rise (K) | 24.694432 | 24.691518 |
+| Bulk rise (K) | 1.183445479 | 1.183445481 |
+| Full wall gradient error (%) | 0.970794 | 0.970796 |
+| Physical energy imbalance (%) | 0.00329826 | 0.00329845 |
+| Mass imbalance (fraction) | 2.13645e−8 | 2.13645e−8 |
+| Strict full scalar equation residual (own operator) | 6.66442e−10 | 6.76680e−10 |
+| Temperature field L2 vs qualified 2D (%) | 0.853660 | 0.854578 |
+
+The original SUPG residual of the modified field is 0.00293020, not 6.77e−10: the latter is the residual of the **modified full FE equations**. Maximum change from original temperature is 0.0404462 K. Active nodes increased 12,160 → 12,520 → 12,720 (0.549% of the complete node set); minimum rise improved −0.222355 → −0.117281 → −0.092185 mK. The correction's signed row-source sum is −1.69e−15 W, absolute row-source sum 0.241308 W (0.301% of imposed heat), fixed-row sum zero. The full modified energy balance remains unchanged to practical precision. The directly downloaded NPZ has no node below either −1 mK or −0.1 mK; observed minimum at r=9.63381268 mm and z=4.10664865 mm. This is evidence that localized conservative scalar diffusion can suppress the nonphysical pocket without material change to the thermal result, **not proof of convergence or a qualified solver formulation**.
+
+The scalar runtime was 245.11 s, replay elapsed 405.64 s, peak sampled RSS 15,886,041,088 bytes including mapped pages. These timings omit independent hydraulics and are not benchmark timings. [Archived actual logs/JSON](archive/run-50567690295/); original [artifact 17342690389](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50567690295/artifacts/17342690389); solved NPZ SHA-256 `05f8db5c1cf7eb5aa21e7f47bd3e5370333e9e67d7073d9235ef07d24c652f62`; artifact ZIP SHA-256 `3dae88a37b4b5f32415b4db58ec9e4624a6b76f539ca23d584426f2e3717b849`. Targeted tests passed; the repository-wide tests job still has six pre-existing failures in benchmark configuration, cooling-reference mesh settings and targeted mesh settings (also failing on the parent). These are not evidence of a new local diffusion failure. No unrelated benchmark changes made.
+
+### Next independent full-volume convergence matrix
+
+Enable the experimental scalar formulation on ordinary full-volume solves, not just frozen-field replay. Reject a failed active-set target and retain all original physical and algebraic gates. Every matrix job independently solves hydraulics and the full original-plus-conservative-correction scalar equations; no sector assembly, no transient or altered physical case. Two exact-mesh archived fields serve solely as initial guesses; other directions initialize from the qualified independent 2D solution. No existing result is substituted for a target solution.
+
+| Path | Base nr/nz/θ/corner layers | Actual radial/axial cells | Change from candidate |
+|---|---|---|---|
+| Candidate | 18/62/40/6 | 50/210 | exact replay mesh |
+| Global radial | 16/62/40/6 | 44/210 | radial partition only, no local pocket insertions |
+| Local radial | 18/62/40/6 | 48/210 | remove last two nested radial edges only |
+| Axial | 18/54/40/6 | 50/186 | axial partition only |
+| Angular | 18/62/36/6 | 50/210 | angle only |
+| Corner | 18/62/40/7 | 52/214 | strictly nested corner-only refinement |
+
+Direct partition-generation preflight confirmed identical axial edges for both radial paths, identical radial edges for axial path, and all candidate edges retained by the corner refinement. Corner minimum radial/axial spacings become 0.236/0.143 nm; these artificial continuum scales are a **numerical diagnostic**, not a manufacturable recommendation, and may reach conditioning or runner limits. All jobs retain the same 640 MiB memory reserve and 150-minute timeout. Compare actual fields at physical quadrature points, scalar metrics and correction magnitude across directions; require the existing independent convergence gates and full unrestricted solver check before writing a final comparison. The new method's scalar residual is consistently measured against its own modified equations and the unchanged SUPG residual always separately reported. Primary README remains verified-only.

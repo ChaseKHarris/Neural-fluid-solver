@@ -65,8 +65,12 @@ def run(args):
     prior=np.load(args.initial) if args.initial else None
     try:
         if args.lifted_flow and not args.thermal_replay:raise ValueError('Lifted flow is a replay diagnostic only')
-        if (args.thermal_replay or args.thermal_scheme!='conservative-supg') and (not args.thermal_replay or args.dim!=3):
-            raise ValueError('Alternate thermal schemes are 3D replay diagnostics only')
+        if args.thermal_scheme=='conservative-supg-localdiffusion':
+            if args.dim!=3 or args.method=='sector':
+                raise ValueError('Local diffusion requires original full 3D equations')
+        elif (args.thermal_replay or args.thermal_scheme!='conservative-supg') and (not args.thermal_replay or args.dim!=3):
+            raise ValueError('Other alternate thermal schemes are 3D replay diagnostics only')
+        row.update(thermalScheme=args.thermal_scheme,thermalTauScale=args.thermal_tau_scale)
         if args.dim==2:
             r,z=steppedPartitions(a,c,b,z0,z1,L,**grid)
             row.update(minRadial_um=float(np.diff(r).min()*1e6),minAxial_um=float(np.diff(z).min()*1e6),radialCells=len(r)-1,axialCells=len(z)-1)
@@ -249,6 +253,9 @@ def run(args):
                 row['meanSignedDivergence_per_s']=float(np.sum(f.W*div)/np.sum(f.W))
                 del div
             t=time.perf_counter();T,d=steadyEnergy(s,u,scheme=args.thermal_scheme,tauScale=args.thermal_tau_scale,linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
+            if args.thermal_scheme=='conservative-supg-localdiffusion' and not args.thermal_replay:
+                if not d['localDiffusion']['targetMet']:
+                    raise RuntimeError('Local diffusion activation target not attained; no qualified solution')
             if args.thermal_replay and not args.lifted_flow and args.thermal_scheme=='conservative-supg':
                 row['baselineMaxAbs_K']=float(np.max(np.abs(T-prior['temperature'])))
                 print(f'THERMAL_REPLAY: tau scale={args.thermal_tau_scale:g}; archived baseline max difference {row["baselineMaxAbs_K"]:.12g} K',flush=True)
