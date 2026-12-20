@@ -5,10 +5,10 @@ from ..meshing.quadraticStep import steppedQuadraticMesh
 from ..solvers.quadraticFlowElements import cellRule, transverseRule
 
 
-def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None,radialCornerRatio=None,coldPocketZ=None,secondPocketRadial=False,radialRefineAt=None,commonAxialEdges=None):
+def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretch=None,axialStretch=None,downstreamSplit=None,cornerLayers=0,cornerRatio=.25,sector=False,collarAxialExtra=0,collarFromInlet=0,midOutletFromInlet=0,shoulderOutletFromInlet=0,outerRadialBias=0.,inletShoulderShift=0,inletShoulderWindow=.00216,coldPocketRadius=None,downstreamCornerRatio=None,radialCornerRatio=None,coldPocketZ=None,secondPocketRadial=False,radialRefineAt=None,cornerTipRatio=None,commonAxialEdges=None):
     mesh,_,_=steppedQuadraticMesh(a,c,b,z0,z1,L,nr=nr,nz=nz,nt=nt,stretch=stretch,
         radialStretch=radialStretch,axialStretch=axialStretch,downstreamSplit=downstreamSplit,
-        cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow,coldPocketRadius=coldPocketRadius,downstreamCornerRatio=downstreamCornerRatio,radialCornerRatio=radialCornerRatio,coldPocketZ=coldPocketZ,secondPocketRadial=secondPocketRadial,radialRefineAt=radialRefineAt)
+        cornerLayers=cornerLayers,cornerRatio=cornerRatio,sector=sector,collarAxialExtra=collarAxialExtra,collarFromInlet=collarFromInlet,midOutletFromInlet=midOutletFromInlet,shoulderOutletFromInlet=shoulderOutletFromInlet,outerRadialBias=outerRadialBias,inletShoulderShift=inletShoulderShift,inletShoulderWindow=inletShoulderWindow,coldPocketRadius=coldPocketRadius,downstreamCornerRatio=downstreamCornerRatio,radialCornerRatio=radialCornerRatio,coldPocketZ=coldPocketZ,secondPocketRadial=secondPocketRadial,radialRefineAt=radialRefineAt,cornerTipRatio=cornerTipRatio)
     pts=three['points']
     if pts.shape!=mesh.points.shape or not np.allclose(mesh.points,pts,rtol=0.,atol=1e-13):
         raise ValueError('3D topology mismatch')
@@ -103,7 +103,7 @@ def compareSteppedFields(two,three,*,a,c,b,z0,z1,L,nr,nz,nt,stretch,radialStretc
                     actual=np.einsum('a,eai->ei',N,U[ok])
                     actualT=np.einsum('a,ea->e',N,T[ok])
                     region=np.clip(np.searchsorted(regionEdges,zz[ok],side='right')-1,0,len(regErr)-1)
-                    regErr+=np.bincount(region,weights=ww*(actualT-temp)**2,minlength=len(regErr))
+                    regErr+=np.bincount(region,weights=np.asarray(ww*(actualT-temp)**2,dtype=float),minlength=len(regErr))
                     regRef+=np.bincount(region,weights=ww*temp**2,minlength=len(regErr))
                     totals[:5]+=[np.dot(ww,np.sum((actual-expected)**2,axis=1)),
                         np.dot(ww,np.sum(expected**2,axis=1)),np.dot(ww,(actualT-temp)**2),

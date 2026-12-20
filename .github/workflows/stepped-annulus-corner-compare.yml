@@ -1,0 +1,55 @@
+name: Benchmark 003 actual corner refinement and cross-family checks
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-corner-compare.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/testAnnulusFieldComparison.py tests/testAnnulusWallComparison.py tests/testQuadraticStep.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: bounded-all-angle-guarded
+          run-id: '50610348358'
+          github-token: ${{ github.token }}
+          path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: bounded-corner-half-extended-guarded
+          run-id: '50646800276'
+          github-token: ${{ github.token }}
+          path: corner
+      - run: |
+          set -euo pipefail
+          b=benchmarks/003_stepped_annulus/steadyVerification
+          ref="$b/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz"
+          c=candidate/3d_r18_z62_t40_bounded-all-angle.npz
+          f=corner/3d_r18_z62_t40_bounded-corner-half-extended.npz
+          echo "74f8cb3b1eed4192f136d1ac026d3ee1a256898b68645ac96676ce54940965af  $c" | sha256sum -c -
+          echo "48656de2a8da33775804cccaa126f8e16a3088b49b4a608799fe0b3aa42424c0  $f" | sha256sum -c -
+          mkdir -p "$b/results"
+          python "$b/compareIndependent.py" "$c" "$f" --out "$b/results/direct-corner.json"
+          python "$b/compareWallTrace.py" "$c" "$f" --out "$b/results/direct-wall-corner.json"
+          python "$b/compareWallTrace.py" "$f" "$ref" --axisymmetric --out "$b/results/corner-wall-cross-2d.json"
+          cp "$f" "${f%.npz}.json" "$b/results/"
+          python "$b/compareFullPilot.py" "$ref" bounded-corner-half-extended
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: corner-comparison-actual
+          path: |
+            benchmarks/003_stepped_annulus/steadyVerification/results/*.json
+            benchmarks/003_stepped_annulus/steadyVerification/results/*.png

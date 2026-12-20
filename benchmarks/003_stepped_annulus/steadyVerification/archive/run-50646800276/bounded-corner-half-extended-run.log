@@ -1,0 +1,256 @@
+MESH CHECKPOINT {'name': '3d_r18_z62_t40_bounded-corner-half-extended', 'dimension': 3, 'nr': 18, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'checkpoint/3d_r18_z62_t40_bounded-corner-half-dual_restart.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010686187322507019, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010852918430869291, 'cornerTipRatio': 0.5, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0005013218347393877, 'minAxial_um': 0.0002864404841790291, 'radialCells': 52, 'axialCells': 214, 'sector': False, 'nodes': 2445720, 'cells': 404800, 'hex24': 391440, 'wedge18': 13360, 'meshFingerprint': '72cb76156430d85caaea519dfe9d52822bbcb4c40bec3bd4f521b53c105d385b', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 43.471363338, 'quadratureCacheLowerBound_bytes': 9268300800, 'status': 'mesh-built'}
+FE_SETUP: building exact sparse contribution plan before quadrature
+FE_SETUP: sparse plan ready; initializing exact quadrature
+FE_SETUP: quadrature initialized
+ORBIT_PHASE: static exact N/G disk bytes 8393932800
+MESH {'name': '3d_r18_z62_t40_bounded-corner-half-extended', 'dimension': 3, 'nr': 18, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'checkpoint/3d_r18_z62_t40_bounded-corner-half-dual_restart.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010686187322507019, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010852918430869291, 'cornerTipRatio': 0.5, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0005013218347393877, 'minAxial_um': 0.0002864404841790291, 'radialCells': 52, 'axialCells': 214, 'sector': False, 'nodes': 2445720, 'cells': 404800, 'hex24': 391440, 'wedge18': 13360, 'meshFingerprint': '72cb76156430d85caaea519dfe9d52822bbcb4c40bec3bd4f521b53c105d385b', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 43.471363338, 'quadratureCacheLowerBound_bytes': 9268300800, 'status': 'mesh-built', 'diskBackedQuadratureBytes': 8393932800, 'pressureNodes': 409800, 'minScaledJacobian': 0.2722715436807874, 'setup_s': 178.08267948900001, 'gradDiv': 0, 'pseudoIterations': 0}
+Verified exact same-mesh hydraulic checkpoint; rerunning original hydraulic gates
+[step 1] t=0 s, dt=0 s
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=4.095013e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8393932800 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 19220054992 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=6.187070e-11 
+THERMAL_PHASE: original conservative assembly started
+THERMAL_PHASE: bounded strong residual inputs
+THERMAL_PHASE: assembling original SUPG matrix
+THERMAL_PHASE: disk-backed SUPG intermediates 6010739524 bytes; bounded original-row assembly
+THERMAL_PHASE: original scalar matrix assembled; solving
+FULL_SCALAR_ROUNDOFF: {'rawRelative': 1.753346547360826e-09, 'widerRelative': 1.3573908102784645e-09, 'accumulationDifferenceRelative': 1.1358013015561238e-09, 'precisionBits': 63, 'largestFreeRows': [1074689, 1074729, 1068389, 1081083, 1081071, 1068381, 1068391, 1065935], 'rawValues': [-3.838075690598686e-17, -3.469446951953614e-17, -3.469446951953614e-17, -3.2959746043559335e-17, -3.209238430557093e-17, -3.209238430557093e-17, -3.122502256758253e-17, -3.0791341698588326e-17], 'widerValues': [-2.813674044189335e-17, -1.975413181895037e-17, -2.2186757503905516e-17, -2.463510623794407e-17, -2.084844544724372e-17, -2.5863304011462807e-17, -1.7502241789115608e-17, -1.6798886805539318e-17]}
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+FULL_SCALAR_ACCURATE_ORIGINAL_ROWS: {'history': [np.float64(1.3573908102784645e-09), np.float64(2.663963552503876e-10)], 'rawFloat64Relative': 1.1907531513349117e-09, 'precisionBits': 63, 'unrestricted': True}
+FULL_SCALAR_DUAL_POLISH: {'relativeHistory': [[1.1907531513349117e-09, 2.663963552503876e-10], [1.175366919770035e-09, 2.4963323001043267e-10], [1.1679897016872918e-09, 2.043450189352324e-10], [1.1668609437030673e-09, 2.0101681693577618e-10], [1.166739718357797e-09, 2.0100051627618378e-10], [1.1667394904179087e-09, 2.0100124700641492e-10], [1.1605252206172251e-09, 3.1665789741634905e-10], [1.1533098778862619e-09, 2.7702115104032484e-10], [1.1408883646081884e-09, 2.4499348561468367e-10], [1.1396846988173402e-09, 2.452464645431277e-10], [1.1390799767681808e-09, 2.43226706394853e-10], [1.1389898511748196e-09, 2.4141790773724824e-10], [1.137703670866134e-09, 2.415281019055094e-10]], 'acceptedCorrections': 12, 'unrestricted': True}
+FULL_SCALAR_EXTENDED_STATE: {'dtype': 'float128', 'precisionBits': 63, 'before': 2.415281019055094e-10, 'originalCSRRelative': 2.415281019055094e-10, 'independentWidenedCSRRelative': 2.415281019055094e-10, 'castFloat64Relative': 1.137703670866134e-09}
+  linear: full scalar defect correction 4.858984e-09 -> 2.415281e-10 (9 accepted)
+FULL_SCALAR_ROUNDOFF: {'rawRelative': 1.7347225690239108e-09, 'widerRelative': 1.3393312585023752e-09, 'accumulationDifferenceRelative': 1.1386411820883827e-09, 'precisionBits': 63, 'largestFreeRows': [1081103, 1068329, 1081051, 1080977, 1068273, 1068375, 1068347, 1068434], 'rawValues': [-3.469446951953614e-17, -3.382710778154774e-17, -3.382710778154774e-17, -3.209238430557093e-17, -3.165870343657673e-17, -3.122502256758253e-17, -3.0357660829594124e-17, -2.992397996059992e-17], 'widerValues': [-1.106860303824557e-17, -2.4854064254809308e-17, -1.2840595963901566e-17, -1.5353742718405075e-17, -2.828539472413648e-17, -1.346570627897524e-17, -1.435297329122412e-17, -1.4629529548502648e-17]}
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+FULL_SCALAR_ACCURATE_ORIGINAL_ROWS: {'history': [np.float64(1.3393312585023752e-09), np.float64(2.652886485908667e-10)], 'rawFloat64Relative': 1.1811533362576386e-09, 'precisionBits': 63, 'unrestricted': True}
+FULL_SCALAR_DUAL_POLISH: {'relativeHistory': [[1.1811533362576386e-09, 2.652886485908667e-10], [1.176783292104432e-09, 3.420579231554538e-10], [1.141691980778929e-09, 2.7271327459551803e-10], [1.1416551863774856e-09, 2.7296307523655665e-10], [1.141654232313166e-09, 2.729593768797739e-10], [1.141654094896076e-09, 2.7295879979142205e-10], [1.1416540644611744e-09, 2.7295868394863105e-10]], 'acceptedCorrections': 6, 'unrestricted': True}
+FULL_SCALAR_EXTENDED_STATE: {'dtype': 'float128', 'precisionBits': 63, 'before': 2.7295868394863105e-10, 'originalCSRRelative': 2.7295868394863105e-10, 'independentWidenedCSRRelative': 2.7295868394863105e-10, 'castFloat64Relative': 1.1416540644611744e-09}
+  linear: full scalar defect correction 4.777557e-09 -> 2.729587e-10 (5 accepted)
+LOCAL_DIFFUSION: {'passNumber': 1, 'activeNodes': 12840, 'correctionNnz': 744920, 'minimumRise_K': -0.00022235545232480802}
+FULL_SCALAR_ROUNDOFF: {'rawRelative': 1.740034521350938e-09, 'widerRelative': 1.368511378546736e-09, 'accumulationDifferenceRelative': 1.1338089275257663e-09, 'precisionBits': 63, 'largestFreeRows': [1074633, 1068470, 1081101, 1080993, 1068570, 1081067, 1078655, 1081003], 'rawValues': [-3.6808663755882876e-17, -3.642919299551295e-17, -3.382710778154774e-17, -3.3393426912553537e-17, 3.252606517456513e-17, -3.209238430557093e-17, -2.970713952610282e-17, -2.949029909160572e-17], 'widerValues': [-2.6960873422647168e-17, -1.0960394579233833e-17, -2.5800623573365988e-17, -2.3621207800080674e-17, 1.637632324397783e-17, -2.019157139664801e-17, -1.349270545416897e-17, -1.9629565036144783e-17]}
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+FULL_SCALAR_ACCURATE_ORIGINAL_ROWS: {'history': [np.float64(1.368511378546736e-09), np.float64(2.7256958733089853e-10), np.float64(2.7185792234198367e-10), np.float64(2.620732527524291e-10)], 'rawFloat64Relative': 1.1489576809704013e-09, 'precisionBits': 63, 'unrestricted': True}
+FULL_SCALAR_DUAL_POLISH: {'relativeHistory': [[1.1489576809704013e-09, 2.620732527524291e-10], [1.1453659561872495e-09, 2.5338972601315786e-10], [1.1453659521421096e-09, 2.5338972849537106e-10], [1.1453659520012315e-09, 2.5338972792878455e-10], [1.145365951744177e-09, 2.533897278989743e-10], [1.1453659515667844e-09, 2.533897276997024e-10], [1.145365951566564e-09, 2.533897277054001e-10]], 'acceptedCorrections': 6, 'unrestricted': True}
+FULL_SCALAR_EXTENDED_STATE: {'dtype': 'float128', 'precisionBits': 63, 'before': 2.533897277054001e-10, 'originalCSRRelative': 2.533897277054001e-10, 'independentWidenedCSRRelative': 2.533897277054001e-10, 'castFloat64Relative': 1.145365951566564e-09}
+  linear: full scalar defect correction 4.800810e-09 -> 2.533897e-10 (6 accepted)
+LOCAL_DIFFUSION: {'passNumber': 2, 'activeNodes': 13200, 'correctionNnz': 772520, 'minimumRise_K': -0.00012359297893236627}
+FULL_SCALAR_ROUNDOFF: {'rawRelative': 1.805348183389805e-09, 'widerRelative': 1.4279822919137476e-09, 'accumulationDifferenceRelative': 1.1508156497860965e-09, 'precisionBits': 63, 'largestFreeRows': [1080993, 1081067, 1074687, 1068341, 1068327, 1068331, 1068359, 1074729], 'rawValues': [-3.642919299551295e-17, -3.469446951953614e-17, -3.393552799879629e-17, -3.122502256758253e-17, -3.0357660829594124e-17, -2.949029909160572e-17, -2.949029909160572e-17, -2.883977778811442e-17], 'widerValues': [-2.593572532845305e-17, -2.834172241512889e-17, -1.8852729944394183e-17, -1.397858472853772e-17, -2.134353620491386e-17, -1.6563305767084216e-17, -1.4596071747086103e-17, -2.4004225510917227e-17]}
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+ALL_ANGLE: solved harmonic 0/20
+ALL_ANGLE: solved harmonic 1/20
+ALL_ANGLE: solved harmonic 2/20
+ALL_ANGLE: solved harmonic 3/20
+ALL_ANGLE: solved harmonic 4/20
+ALL_ANGLE: solved harmonic 5/20
+ALL_ANGLE: solved harmonic 6/20
+ALL_ANGLE: solved harmonic 7/20
+ALL_ANGLE: solved harmonic 8/20
+ALL_ANGLE: solved harmonic 9/20
+ALL_ANGLE: solved harmonic 10/20
+ALL_ANGLE: solved harmonic 11/20
+ALL_ANGLE: solved harmonic 12/20
+ALL_ANGLE: solved harmonic 13/20
+ALL_ANGLE: solved harmonic 14/20
+ALL_ANGLE: solved harmonic 15/20
+ALL_ANGLE: solved harmonic 16/20
+ALL_ANGLE: solved harmonic 17/20
+ALL_ANGLE: solved harmonic 18/20
+ALL_ANGLE: solved harmonic 19/20
+ALL_ANGLE: solved harmonic 20/20
+FULL_SCALAR_ACCURATE_ORIGINAL_ROWS: {'history': [np.float64(1.4279822919137474e-09), np.float64(2.739532547025617e-10), np.float64(2.727099544539891e-10), np.float64(2.647897187670296e-10)], 'rawFloat64Relative': 1.1610835509707796e-09, 'precisionBits': 63, 'unrestricted': True}
+FULL_SCALAR_DUAL_POLISH: {'relativeHistory': [[1.1610835509707796e-09, 2.647897187670296e-10], [1.1555450148165154e-09, 2.5024758141467614e-10], [1.1442094040294029e-09, 2.0597815331671788e-10], [1.1440747352849175e-09, 2.0454352598350639e-10], [1.144074735127516e-09, 2.0454352509591695e-10]], 'acceptedCorrections': 4, 'unrestricted': True}
+FULL_SCALAR_EXTENDED_STATE: {'dtype': 'float128', 'precisionBits': 63, 'before': 2.0454352509591695e-10, 'originalCSRRelative': 2.0454352509591695e-10, 'independentWidenedCSRRelative': 2.0454352509591695e-10, 'castFloat64Relative': 1.144074735127516e-09}
+  linear: full scalar defect correction 4.829824e-09 -> 2.045435e-10 (7 accepted)
+LOCAL_DIFFUSION: {'passNumber': 3, 'activeNodes': 13480, 'correctionNnz': 790480, 'minimumRise_K': -9.218507866923199e-05}
+RESULT 3d_r18_z62_t40_bounded-corner-half-extended {'name': '3d_r18_z62_t40_bounded-corner-half-extended', 'dimension': 3, 'nr': 18, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'checkpoint/3d_r18_z62_t40_bounded-corner-half-dual_restart.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010686187322507019, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010852918430869291, 'cornerTipRatio': 0.5, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0005013218347393877, 'minAxial_um': 0.0002864404841790291, 'radialCells': 52, 'axialCells': 214, 'sector': False, 'nodes': 2445720, 'cells': 404800, 'hex24': 391440, 'wedge18': 13360, 'meshFingerprint': '72cb76156430d85caaea519dfe9d52822bbcb4c40bec3bd4f521b53c105d385b', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 43.471363338, 'quadratureCacheLowerBound_bytes': 9268300800, 'status': 'solved', 'diskBackedQuadratureBytes': 8393932800, 'pressureNodes': 409800, 'minScaledJacobian': 0.2722715436807874, 'setup_s': 178.08267948900001, 'gradDiv': 0, 'pseudoIterations': 0, 'hydraulic_s': 873.0524845360001, 'iterations': 1, 'nonlinearUpdate': 2.5756290706350847e-06, 'hydraulicConverged': True, 'linear': {'momentum': {'solves': 1, 'maximumStrictResidual': 6.1870699277263e-11, 'reducedUnknowns': 187605, 'fullUnknowns': 7504200, 'seconds': 460.59504796, 'sectorProjection': False, 'streamedMomentum': True, 'projectionRows': 1024, 'diskBackedFullCSRBytes': 19220054992}, 'temperature': {'solves': 4, 'maximumStrictResidual': 2.7295868394863105e-10, 'reducedUnknowns': 60984, 'fullUnknowns': 2439360, 'seconds': 2240.4222241940006, 'sectorProjection': False, 'streamedMomentum': False, 'projectionRows': 1024, 'fullScalarDefectCorrection': {'before': 4.829824218766558e-09, 'after': 1.805348183389805e-09, 'acceptedCorrections': 7, 'unrestricted': True, 'budget': 24, 'stagnationCycles': 12, 'relativeHistory': [4.829824218766558e-09, 2.0124249873201214e-09, 1.9933795950360328e-09, 1.972204365603218e-09, 1.957095503337092e-09, 1.8897540024345282e-09, 1.8476090916809947e-09, 1.805348183389805e-09]}, 'scalarRoundoffDiagnostic': {'rawRelative': 1.805348183389805e-09, 'widerRelative': 1.4279822919137476e-09, 'accumulationDifferenceRelative': 1.1508156497860965e-09, 'precisionBits': 63, 'largestFreeRows': [1080993, 1081067, 1074687, 1068341, 1068327, 1068331, 1068359, 1074729], 'rawValues': [-3.642919299551295e-17, -3.469446951953614e-17, -3.393552799879629e-17, -3.122502256758253e-17, -3.0357660829594124e-17, -2.949029909160572e-17, -2.949029909160572e-17, -2.883977778811442e-17], 'widerValues': [-2.593572532845305e-17, -2.834172241512889e-17, -1.8852729944394183e-17, -1.397858472853772e-17, -2.134353620491386e-17, -1.6563305767084216e-17, -1.4596071747086103e-17, -2.4004225510917227e-17]}, 'fullScalarExtendedPrecisionDefect': {'history': [np.float64(1.4279822919137474e-09), np.float64(2.739532547025617e-10), np.float64(2.727099544539891e-10), np.float64(2.647897187670296e-10)], 'rawFloat64Relative': 1.1610835509707796e-09, 'precisionBits': 63, 'unrestricted': True}, 'dualResidualPolish': {'relativeHistory': [[1.1610835509707796e-09, 2.647897187670296e-10], [1.1555450148165154e-09, 2.5024758141467614e-10], [1.1442094040294029e-09, 2.0597815331671788e-10], [1.1440747352849175e-09, 2.0454352598350639e-10], [1.144074735127516e-09, 2.0454352509591695e-10]], 'acceptedCorrections': 4, 'unrestricted': True}, 'extendedScalarState': {'dtype': 'float128', 'precisionBits': 63, 'before': 2.0454352509591695e-10, 'originalCSRRelative': 2.0454352509591695e-10, 'independentWidenedCSRRelative': 2.0454352509591695e-10, 'castFloat64Relative': 1.144074735127516e-09}}}, 'thermal_s': 2610.839280613, 'relativeResidual': 2.0454352513057355e-10, 'scalarStateDtype': 'float128', 'inletReactionHeat_W': 0.05179988944517085, 'freeRowResidualSum_W': 2.2384517232832316e-13, 'sourceLoad_W': 80.26241026190041, 'localDiffusion': {'targetRise_K': -0.0001, 'history': [{'passNumber': 1, 'activeNodes': 12840, 'correctionNnz': 744920, 'minimumRise_K': -0.00022235545232480802}, {'passNumber': 2, 'activeNodes': 13200, 'correctionNnz': 772520, 'minimumRise_K': -0.00012359297893236627}, {'passNumber': 3, 'activeNodes': 13480, 'correctionNnz': 790480, 'minimumRise_K': -9.218507866923199e-05}], 'targetMet': True, 'baselineMinimumRise_K': -0.0012101735644462514, 'maximumChange_K': 0.04044620698161089, 'unmodifiedSUPGResidual': 0.0029534844859157427, 'correctionSum_W': -4.922076338824466e-15, 'correctionAbsoluteRowSum_W': 0.2477670308105478, 'correctionFixedRowSum_W': 0.0}, 'discreteBoundaryAdvection_W': 80.21061036575132, 'conservativeTransport': True, 'supgGlobalContribution_W': -3.639389228063773e-14, 'tauMin_s': 2.2640775804804956e-14, 'tauMax_s': 0.07785897082966942, 'paddedQuadraturePoints': 80160, 'pressureDrop_Pa': np.float64(4.228909002302797), 'peakWallRise_K': 77.97194660664199, 'wallMeanRise_K': np.longdouble('24.691357427370825419'), 'bulkRise_K': np.longdouble('1.1834454559218242291'), 'gradientRelativeL2': np.longdouble('0.008703551831943252931'), 'gradientAwayFromCornerL2': np.longdouble('0.0027724115135150585335'), 'cornerGradientErrorFraction': np.longdouble('0.89919636844061341484'), 'cornerAreaFraction': np.float64(0.006532119099646756), 'cornerGradientBands': [{'shoulder': 'upstream', 'low_um': 0.0, 'high_um': 1.0, 'squaredErrorFraction': 0.006349527643431264, 'areaFraction': 3.679302000444019e-05}, {'shoulder': 'upstream', 'low_um': 1.0, 'high_um': 10.0, 'squaredErrorFraction': 1.2587550851820135e-14, 'areaFraction': 0.0002454349865741029}, {'shoulder': 'upstream', 'low_um': 10.0, 'high_um': 25.0, 'squaredErrorFraction': 2.830495888341733e-15, 'areaFraction': 0.00046625689365727184}, {'shoulder': 'upstream', 'low_um': 25.0, 'high_um': 100.0, 'squaredErrorFraction': 1.0812707062824608e-14, 'areaFraction': 0.0025175746495875576}, {'shoulder': 'downstream', 'low_um': 0.0, 'high_um': 1.0, 'squaredErrorFraction': 0.8928468407969373, 'areaFraction': 3.679302000444854e-05}, {'shoulder': 'downstream', 'low_um': 1.0, 'high_um': 10.0, 'squaredErrorFraction': 2.1270626192649413e-13, 'areaFraction': 0.0002454349865740956}, {'shoulder': 'downstream', 'low_um': 10.0, 'high_um': 25.0, 'squaredErrorFraction': 2.0269494512818844e-15, 'areaFraction': 0.00046625689365727136}, {'shoulder': 'downstream', 'low_um': 25.0, 'high_um': 100.0, 'squaredErrorFraction': 1.8737760938208996e-15, 'areaFraction': 0.0025175746495875746}], 'energyError': np.longdouble('3.2986516464248365718e-05'), 'massError': np.float64(3.34328180339065e-14), 'minimumRise_K': np.longdouble('-9.218507866923242311e-05'), 'outletBackflowFraction': np.float64(0.0), 'heatInput_W': np.float64(80.26241026189189), 'advectiveHeat_W': np.longdouble('80.21061036575133295'), 'conductiveEndHeat_W': np.longdouble('0.049152318822989773587'), 'conductiveInletHeat_W': np.longdouble('0.051792820061680758188'), 'conductiveOutletHeat_W': np.longdouble('-0.0026405012386909847873'), 'signedBoundaryEnergyImbalance_W': np.longdouble('-0.0026475773175641537094'), 'flow_m3s': np.float64(1.6214639331119818e-05), 'heatedArea_m2': np.float64(0.004013120513095338), 'rmsVelocity_m_s': np.float64(0.06152892693389823), 'downstreamFaceQuadratureAudit': {'3': {'faces': 1040, 'area_m2': np.float64(1.6652648335341647e-05), 'integratedGradientSquaredError': np.longdouble('301.58497319498413178'), 'gradientL2': 0.12766870364353353}, '5': {'faces': 1040, 'area_m2': np.float64(1.665264833752829e-05), 'integratedGradientSquaredError': np.longdouble('301.58497141903174968'), 'gradientL2': 0.12766870325924826}}, 'solve_s': 3483.891765149, 'gates': {'mass': True, 'gradient': True, 'energy': True, 'minimum': True, 'backflow': True}, 'physicalPassed': True, 'elapsed_s': 3741.415179575}

@@ -84,7 +84,10 @@ def wallTrace(f,radius,theta,z,tag):
         u=np.einsum('ei,eij->ej',L,data)
         temperature=np.einsum('ei,ei->e',u,N)
         g1=np.einsum('ei,ei->e',u,dN1);g2=np.einsum('ei,ei->e',u,dN2)
-        grad=np.linalg.solve(J,np.column_stack((g1,g2))[:,:,None])[:,:,0]
+        # Geometry Jacobian is float64, but a wider thermal field must not
+        # be sent through LAPACK (which does not support longdouble).
+        rhs=np.column_stack((g1,g2))
+        grad=(np.linalg.inv(J)@rhs[:,:,None])[:,:,0] if rhs.dtype.itemsize>8 else np.linalg.solve(J,rhs[:,:,None])[:,:,0]
         gz=np.einsum('ei,eij,ej->e',dL,data,N)/(0.5*(f.z[iz[rows]+1]-f.z[iz[rows]]))
         if tag=='upstreamShoulder':g=gz
         elif tag=='downstreamShoulder':g=-gz
