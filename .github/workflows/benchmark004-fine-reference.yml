@@ -80,7 +80,7 @@ jobs:
           PY
           mkdir -p "$b/results"
           export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1
-          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-numeric-stages.jsonl"
+          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-numeric4g-stages.jsonl"
           python - "$b" "$seed" <<'PY'
           import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
           from pathlib import Path
@@ -88,7 +88,7 @@ jobs:
           scratch=Path(tempfile.mkdtemp(prefix='b4-pardiso-ooc-',dir=os.environ.get('RUNNER_TEMP')))
           atexit.register(shutil.rmtree,scratch,ignore_errors=True)
           os.environ['MKL_PARDISO_OOC_FILE_NAME']=str(scratch/'factor')
-          os.environ['MKL_PARDISO_OOC_MAX_CORE_SIZE']='2048'
+          os.environ['MKL_PARDISO_OOC_MAX_CORE_SIZE']='4096'
           diskReserve=2*1024**3
           scratchPeak=0
           minHead=None
@@ -124,9 +124,9 @@ jobs:
                "--family","quadratic","--level","0","--intervals","42","--mesh-policy","wall_inlet_graded",
                "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
                "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-seed-only",
-               "--tag","_fine_exactj_ooc_numeric_a42-r12"]
+               "--tag","_fine_exactj_ooc_numeric4g_a42-r12"]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-fine-numeric-memory.jsonl","w",buffering=1) as log:
+          with open(out/"exact-j-ooc-fine-numeric4g-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
@@ -136,7 +136,7 @@ jobs:
               if pre["headroom"]<2*reserve or pre["diskFree"]<19538124336+diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-fine-numeric-process.log","w",buffering=1) as stream:
+              with open(out/"exact-j-ooc-fine-numeric4g-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
@@ -159,6 +159,11 @@ jobs:
                   event("process-exit",code=proc.returncode,**sample())
                   if proc.returncode==0:
                       stages=list(map(json.loads,Path(os.environ["B4_NEWTON_TIMINGS"]).read_text().splitlines()))
+                      reported=[z for z in stages if z["phase"]=="profile-error"]
+                      if reported:
+                          message=reported[-1]["error"]
+                          event("profile-error",error=message)
+                          sys.exit("Exact OOC diagnostic failed: "+message)
                       assert any(z["phase"]=="profile-factor-finish" and z.get("phaseNumber")==22 for z in stages)
                       result=next(z for z in stages if z["phase"]=="profile-result")
                       assert result["relativeOriginalScaledResidual"]<=1e-9 and result["actionRelativeDifference"]<=1e-9
@@ -169,5 +174,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: b4-fine-exact-j-ooc-numeric-profile
-          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-numeric-*
+          name: b4-fine-exact-j-ooc-numeric4g-profile
+          path: benchmarks/meshConvergence004/results/exact-j-ooc-fine-numeric4g-*
