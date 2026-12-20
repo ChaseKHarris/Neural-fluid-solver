@@ -1,0 +1,9 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,485.29565140399995,,,596.361215703
+1,0.0,0.0,momentum/pressure,full rotational lift residual,2.120449090089036e-11,,,1007.8415470289999
+1,0.0,0.0,Picard,relative velocity update,1.1725324257264369e-05,1,nonlinear,1009.5216163309999
+1,0.0,0.0,Picard,relative pressure update,1.86959957942047e-05,1,nonlinear,1009.521637473
+1,0.0,0.0,Picard,relative field update,1.86959957942047e-05,1,nonlinear,1009.5216407979999
+1,0.0,0.0,Picard,linear tolerance,1e-09,1,nonlinear,1009.521799267
+1,0.0,0.0,Picard,candidate mass imbalance fraction,2.415633102890151e-09,1,conservation,1009.5747613199999
+1,0.0,0.0,Picard,strict map mass imbalance fraction,2.50746135254298e-15,1,conservation,1009.574775151

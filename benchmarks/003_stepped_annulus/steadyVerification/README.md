@@ -326,3 +326,42 @@ Enable the experimental scalar formulation on ordinary full-volume solves, not j
 | Corner | 18/62/40/7 | 52/214 | strictly nested corner-only refinement |
 
 Direct partition-generation preflight confirmed identical axial edges for both radial paths, identical radial edges for axial path, and all candidate edges retained by the corner refinement. Corner minimum radial/axial spacings become 0.236/0.143 nm; these artificial continuum scales are a **numerical diagnostic**, not a manufacturable recommendation, and may reach conditioning or runner limits. All jobs retain the same 640 MiB memory reserve and 150-minute timeout. Compare actual fields at physical quadrature points, scalar metrics and correction magnitude across directions; require the existing independent convergence gates and full unrestricted solver check before writing a final comparison. The new method's scalar residual is consistently measured against its own modified equations and the unchanged SUPG residual always separately reported. Primary README remains verified-only.
+
+
+### First independent full-volume directional interval (December 19)
+
+Two matrix jobs in [run 50572982097](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50572982097) completed with independent hydraulic and modified scalar solves, full original momentum rows and full corrected FE scalar rows. Both pass every original physical gate. Neither is yet a mesh-qualified final benchmark; the four remaining directions and unrestricted momentum verification are outstanding.
+
+| Quantity | Local radial coarser (48 radial cells) | Candidate (50 radial cells) |
+|---|---:|---:|
+| Nodes / elements | 2,215,600 / 366,600 | 2,316,640 / 383,400 |
+| Strict momentum relative residual | 2.12045e−11 | 2.23957e−11 |
+| Nonlinear update | 1.86960e−5 | 1.16932e−5 |
+| Strict modified scalar residual | 6.44826e−10 | 6.72533e−10 |
+| Pressure drop (Pa) | 4.22899317 | 4.22894158 |
+| Peak wall rise (K) | 77.9670870 | 77.9715617 |
+| Mean wall rise (K) | 24.6895162 | 24.6915181 |
+| Bulk rise (K) | 1.18344545 | 1.18344548 |
+| Full wall gradient error (%) | 0.970719 | 0.970796 |
+| Minimum rise (mK) | −0.092185 | −0.092185 |
+| Physical heat imbalance (%) | 0.00329863 | 0.00329845 |
+| Physical mass imbalance (fraction) | 2.41566e−9 | 2.13645e−8 |
+| Temperature-field L2 vs 2D (%) | 0.857614 | 0.854578 |
+| Absolute correction row sum (W) | 0.443694 | 0.241308 |
+
+The local-partition refinement reduces the absolute correction row source by 45.6%; the maximum temperature change relative to original SUPG remains about 0.04045 K on either mesh. All scalar differences (peak, mean and bulk rise, pressure, RMS velocity, flow, area, heat input) are below 0.009%. These are direct same-geometry, same-scheme differences.
+
+New reusable `annulusFieldComparison.py` evaluates actual full-360° FE fields in physical space. It inverts the curved Q8 section map using the radial homothety and the exact quadratic unit arc; split T6 cells are individually Newton-inverted, checked against actual section coordinates. The axial shape is P2. No angular orbit averaging, graph smoothing or nodal-nearest comparison. All accepted inverse-map residuals are checked and an unlocated point inside the target physical domain fails. Actual saved Q8 and T6 interpolations were independently cross-checked on 2,000 sampled elements each, maximum component error 7.56e−12 and 2.49e−13 respectively.
+
+Actual downloaded NPZs give:
+
+| Quadrature mesh / order | Velocity L2 difference (%) | Temperature L2 difference (%) |
+|---|---:|---:|
+| Candidate / 3 | 0.0096648 | 0.0202685 |
+| Coarser / 3 | 0.0086180 | 0.0199166 |
+| Candidate / 4 | 0.0096648 | 0.0202685 |
+| Coarser / 4 | 0.0099308 | 0.0203580 |
+
+The triangular transverse integration retains the original degree-five rule for both orders. Integrated common volume 2.39903392166e−5 m³, zero excluded quadrature volume in all four evaluations. Largest sampled temperature difference 0.02031 K and velocity difference 0.0002314 m/s; these are quadrature samples, not a proof of pointwise maxima. Raw [direct comparison JSON](archive/run-50572982097/direct-local-radial-comparison.json), [actual diagnostics and logs](archive/run-50572982097/). This is one successful local radial interval, not global radial, axial, angular or corner certification. Full wall gradient physical errors are reported independently; a pointwise wall-gradient comparison and unrestricted full-momentum check remain outstanding. The primary README remains verified-only.
+
+Original artifacts: [candidate 17344983691](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50572982097/artifacts/17344983691), SHA-256 of solved NPZ `74f8cb3b1eed4192f136d1ac026d3ee1a256898b68645ac96676ce54940965af`; [local radial 17344783608](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50572982097/artifacts/17344783608), solved NPZ SHA-256 `cb3023b49e0a1afcf34dab0c9668b1a6a3075e9c5ede8e662ee0f31c36709e34`. Measured elapsed times 1439.10 s and 1408.28 s are warm-start, co-running diagnostics, not a controlled solver timing comparison. No extra competing jobs were launched while the remaining directions are running.

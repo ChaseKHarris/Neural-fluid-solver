@@ -1,0 +1,51 @@
+{
+  "velocityL2": 0.0008986320384412879,
+  "temperatureL2": 0.008545777176371368,
+  "temperatureRegions": [
+    {
+      "zStart_m": 0.0,
+      "zEnd_m": 0.008,
+      "temperatureL2": 0.0025363215790775357,
+      "squaredErrorFraction": 0.0008607132451527931
+    },
+    {
+      "zStart_m": 0.008,
+      "zEnd_m": 0.01016,
+      "temperatureL2": 0.015872855629316597,
+      "squaredErrorFraction": 0.31524492358310896
+    },
+    {
+      "zStart_m": 0.01016,
+      "zEnd_m": 0.01524,
+      "temperatureL2": 0.005977909298666733,
+      "squaredErrorFraction": 0.0026865613528302174
+    },
+    {
+      "zStart_m": 0.01524,
+      "zEnd_m": 0.02,
+      "temperatureL2": 0.0030928481458622286,
+      "squaredErrorFraction": 0.043701711401193055
+    },
+    {
+      "zStart_m": 0.02,
+      "zEnd_m": 0.0254,
+      "temperatureL2": 0.00418498621031714,
+      "squaredErrorFraction": 0.03111258439806426
+    },
+    {
+      "zStart_m": 0.0254,
+      "zEnd_m": 0.04,
+      "temperatureL2": 0.017345766147183504,
+      "squaredErrorFraction": 0.42142583350493584
+    },
+    {
+      "zStart_m": 0.04,
+      "zEnd_m": 0.0762,
+      "temperatureL2": 0.006420471634444851,
+      "squaredErrorFraction": 0.18496767251470864
+    }
+  ],
+  "referenceThermalNormSquared": 0.0011103046351237434,
+  "commonVolume_m3": 2.399033663857145e-05,
+  "excludedVolumeFraction": 1.0745981682269701e-07
+}

@@ -1,0 +1,38 @@
+{
+  "candidateQuadrature-q3": {
+    "velocityL2": 9.664796980551492e-05,
+    "temperatureL2": 0.0002026845923283481,
+    "maximumSampleVelocityDifference_m_s": 0.0002228274376514348,
+    "maximumSampleTemperatureDifference_K": 0.017835381516476352,
+    "commonVolume_m3": 2.399033921656893e-05,
+    "excludedVolumeFraction": 0.0,
+    "quadratureOrder": 3
+  },
+  "coarseQuadrature-q3": {
+    "velocityL2": 8.618025677769854e-05,
+    "temperatureL2": 0.0001991656772643575,
+    "maximumSampleVelocityDifference_m_s": 0.00022039341976200542,
+    "maximumSampleTemperatureDifference_K": 0.016660808555330774,
+    "commonVolume_m3": 2.399033921656892e-05,
+    "excludedVolumeFraction": 0.0,
+    "quadratureOrder": 3
+  },
+  "candidateQuadrature-q4": {
+    "velocityL2": 9.664799156425812e-05,
+    "temperatureL2": 0.00020268505398775933,
+    "maximumSampleVelocityDifference_m_s": 0.00023142721875783574,
+    "maximumSampleTemperatureDifference_K": 0.020312444922509283,
+    "commonVolume_m3": 2.3990339216568916e-05,
+    "excludedVolumeFraction": 0.0,
+    "quadratureOrder": 4
+  },
+  "coarseQuadrature-q4": {
+    "velocityL2": 9.930765614027567e-05,
+    "temperatureL2": 0.00020357976053760616,
+    "maximumSampleVelocityDifference_m_s": 0.00021434501450109846,
+    "maximumSampleTemperatureDifference_K": 0.020312444922511597,
+    "commonVolume_m3": 2.399033921656888e-05,
+    "excludedVolumeFraction": 0.0,
+    "quadratureOrder": 4
+  }
+}
