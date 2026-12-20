@@ -7,7 +7,7 @@ solver or a test for symmetry-breaking branches.
 """
 import numpy as np
 from scipy.sparse import coo_matrix,block_diag,csr_matrix
-from .sparseDirect import equilibratedSolve, fullDefectCorrection
+from .sparseDirect import equilibratedSolve, fullDefectCorrection, residualRoundoffDiagnostic
 from .sparseSystems import ReuseSettings, ReusedLinearSystems
 from time import perf_counter
 import mmap, os, shutil, tempfile
@@ -188,10 +188,13 @@ class RotationalOrbitReducer:
             # strict gate. Extend only the outer budget, never the gate
             # or Krylov storage. Stop immediately on success/stagnation.
             correctionBudget=24
-            v,history=fullDefectCorrection(B,rhs,v,min(rtol,self.tol)*rhsNorm,maxCorrections=correctionBudget)
+            v,history=fullDefectCorrection(B,rhs,v,min(rtol,self.tol)*rhsNorm,maxCorrections=correctionBudget,stagnationCycles=12)
             residual=float(np.linalg.norm(B@v-rhs)/rhsNorm)
             stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True,
-                                               'budget':correctionBudget,'relativeHistory':[float(e/rhsNorm) for e in history]}
+                                               'budget':correctionBudget,'stagnationCycles':12,'relativeHistory':[float(e/rhsNorm) for e in history]}
+            if residual>min(rtol,self.tol):
+                stat['scalarRoundoffDiagnostic']=residualRoundoffDiagnostic(B,rhs,v)
+                print('FULL_SCALAR_ROUNDOFF:',stat['scalarRoundoffDiagnostic'],flush=True)
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if spilled and self.directFilePack:
             # The strict original-row check reread the full CSR. Evict it

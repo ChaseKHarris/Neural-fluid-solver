@@ -40,7 +40,7 @@ def equilibratedSolve(A,b,*,krylovTolerance=None):
     return x
 
 
-def fullDefectCorrection(A, b, x, target, *, maxCorrections=6, restart=24):
+def fullDefectCorrection(A, b, x, target, *, maxCorrections=6, restart=24, stagnationCycles=0):
     """Correct a near-solution in the original, unrestricted free-row space.
 
     Right diagonal preconditioning leaves GMRES minimizing the unscaled
@@ -62,17 +62,47 @@ def fullDefectCorrection(A, b, x, target, *, maxCorrections=6, restart=24):
         if best<=target or not np.isfinite(best):break
         # Solve the small defect, rather than the large original RHS. A
         # modest inner tolerance suffices; the original defect decides.
-        direction,info=gmres(operator,defect/best,rtol=.05,atol=0.,
-                             restart=restart,maxiter=2)
-        correction=inv*direction*best
         accepted=False
-        for fraction in (1.,.5,.25,2.):
-            trial=x+fraction*correction
-            remaining=b-A@trial
-            norm=float(np.linalg.norm(remaining))
-            if np.isfinite(norm) and norm<best:
-                x,defect,best=trial,remaining,norm
-                history.append(best);accepted=True
-                break
+        # Retry a stalled direction with more inner cycles, but retain
+        # the same Krylov storage and the raw original residual acceptance.
+        for cycles in (2,stagnationCycles):
+            if cycles<2:continue
+            direction,info=gmres(operator,defect/best,rtol=.05 if cycles==2 else .005,atol=0.,
+                                 restart=restart,maxiter=cycles)
+            correction=inv*direction*best
+            for fraction in (1.,.5,.25,2.):
+                trial=x+fraction*correction
+                remaining=b-A@trial
+                norm=float(np.linalg.norm(remaining))
+                if np.isfinite(norm) and norm<best:
+                    x,defect,best=trial,remaining,norm
+                    history.append(best);accepted=True
+                    break
+            if accepted:break
         if not accepted:break
     return x,history
+
+
+def residualRoundoffDiagnostic(A,b,x,*,rows=4096):
+    """Compare original float64 row accumulation to wider accumulation.
+
+    This is diagnostic only: the solution, stored matrix coefficients and
+    caller's strict residual calculation are not changed. Chunk the cast
+    to avoid allocating a second full sparse matrix.
+    """
+    raw=A@x-b
+    wider=np.empty(len(b),dtype=np.longdouble)
+    xx=np.asarray(x,dtype=np.longdouble)
+    for lo in range(0,len(b),rows):
+        sl=slice(lo,min(lo+rows,len(b)))
+        wider[sl]=A[sl].astype(np.longdouble)@xx-np.asarray(b[sl],dtype=np.longdouble)
+    norm=max(float(np.linalg.norm(b)),1e-30)
+    diff=wider-np.asarray(raw,dtype=np.longdouble)
+    top=np.argsort(abs(raw))[-8:][::-1]
+    return dict(rawRelative=float(np.linalg.norm(raw)/norm),
+                widerRelative=float(np.sqrt(np.sum(wider*wider))/norm),
+                accumulationDifferenceRelative=float(np.sqrt(np.sum(diff*diff))/norm),
+                precisionBits=int(np.finfo(np.longdouble).nmant),
+                largestFreeRows=[int(k) for k in top],
+                rawValues=[float(raw[k]) for k in top],
+                widerValues=[float(wider[k]) for k in top])

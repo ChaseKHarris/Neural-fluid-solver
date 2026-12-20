@@ -90,3 +90,19 @@ def test_bounded_scalar_scratch_preserves_full_bilinear_operator():
     for attr in ('indices','indptr'):
         np.testing.assert_array_equal(getattr(actual,attr),getattr(expected,attr))
     np.testing.assert_allclose(actual.data,expected.data,rtol=1e-13,atol=1e-14)
+
+
+def test_corner_tip_bisection_is_strictly_nested():
+    from numericalResearch.meshing.quadraticStep import steppedPartitions
+    geom=(.00762,.01016,.0127,.01016,.01524,.0762)
+    opts=dict(nr=18,nz=62,radialStretch=3.,axialStretch=3.5,downstreamSplit=.01016,
+              cornerLayers=6,cornerRatio=.25,radialCornerRatio=.235,midOutletFromInlet=8,
+              coldPocketRadius=.010686187322507019,coldPocketZ=.010884558412879705,
+              radialRefineAt=.010852918430869291)
+    r,z=steppedPartitions(*geom,**opts)
+    rr,zz=steppedPartitions(*geom,**opts,cornerTipRatio=.5)
+    for old,new,added in ((r,rr,2),(z,zz,4)):
+        assert len(new)==len(old)+added
+        assert np.all(np.diff(new)>0)
+        assert np.all(np.isin(old,new))
+        np.testing.assert_allclose(np.diff(new).min(),.5*np.diff(old).min(),rtol=1e-7,atol=1e-15)

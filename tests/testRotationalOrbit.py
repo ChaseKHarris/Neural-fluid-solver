@@ -99,3 +99,17 @@ def test_defect_correction_continues_past_six_when_still_improving():
     assert len(history)>7 and history[6]>target
     assert all(a>b for a,b in zip(history,history[1:]))
     assert np.linalg.norm(A@x-b)<=target
+
+
+def test_roundoff_diagnostic_retains_unscaled_equations():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.sparseDirect import residualRoundoffDiagnostic
+    A=csr_matrix([[1.e16,1.,-1.e16],[0.,2.,0.],[1.,0.,2.]])
+    x=np.ones(3);b=np.array([1.,2.,3.])
+    before=A@x-b
+    report=residualRoundoffDiagnostic(A,b,x,rows=1)
+    np.testing.assert_array_equal(A@x-b,before)
+    assert report['rawRelative']==np.linalg.norm(before)/np.linalg.norm(b)
+    if report['precisionBits']>52:
+        assert report['widerRelative']==0.
+        assert report['accumulationDifferenceRelative']>0.
