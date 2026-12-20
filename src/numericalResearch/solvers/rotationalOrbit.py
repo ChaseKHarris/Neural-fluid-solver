@@ -113,6 +113,10 @@ class RotationalOrbitReducer:
         if not np.all(np.isin(pc,[1,2]) if sector else pc==sectors):raise ValueError('Incomplete pressure orbits')
         pressure=coo_matrix((np.ones(len(pi)),(np.arange(len(pi)),pi)),shape=(len(pi),len(pc))).tocsr()
         self.momentum=block_diag((velocity,pressure),format='csr')
+        if not sector:
+            phase=np.rint((theta-angle)/period).astype(np.int64)%sectors
+            self.momentumPhase=np.r_[phase,phase,phase,phase[corner]]
+            self.sectors=sectors
         self.statistics={}
         self.reducedSolver=ReusedLinearSystems(ReuseSettings(method="lu",reuse=True,relativeTolerance=1e-11,maxCycles=3,restart=40)) if reuse else None
 

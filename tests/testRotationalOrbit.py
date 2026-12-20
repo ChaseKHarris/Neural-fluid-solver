@@ -113,3 +113,25 @@ def test_roundoff_diagnostic_retains_unscaled_equations():
     if report['precisionBits']>52:
         assert report['widerRelative']==0.
         assert report['accumulationDifferenceRelative']>0.
+
+
+def test_all_angular_basis_solves_nonsymmetric_cartesian_rhs():
+    from scipy.sparse import csr_matrix,block_diag
+    from numericalResearch.solvers.allAngular import allAngularSolve
+    sectors=5;m=2
+    phi=2*np.pi*np.arange(sectors)/sectors
+    rotations=[np.array([[np.cos(t),-np.sin(t)],[np.sin(t),np.cos(t)]]) for t in phi]
+    Q=csr_matrix(np.vstack(rotations))
+    H=block_diag(rotations,format='csr')
+    blocks=[np.array([[5.,1.],[-.4,4.]]),np.array([[-.4,.1],[.2,-.3]])]
+    C=np.zeros((m*sectors,m*sectors))
+    for j in range(sectors):
+        C[j*m:(j+1)*m,j*m:(j+1)*m]=blocks[0]
+        k=(j+1)%sectors;C[j*m:(j+1)*m,k*m:(k+1)*m]=blocks[1]
+    A=(H@csr_matrix(C)@H.T).tocsr()
+    b=np.random.default_rng(12).standard_normal(m*sectors)
+    x,stats=allAngularSolve(A,b,np.ones(len(b),bool),Q,np.repeat(np.arange(sectors),m),sectors)
+    np.testing.assert_allclose(x,np.linalg.solve(A.toarray(),b),rtol=1e-12,atol=1e-12)
+    assert stats['fourierModes']==sectors
+    assert stats['fullFreeUnknowns']==len(b)
+    assert np.linalg.norm(A@x-b)/np.linalg.norm(b)<1e-12

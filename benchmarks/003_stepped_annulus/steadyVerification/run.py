@@ -17,6 +17,7 @@ from numericalResearch.execution import ExecutionSettings
 from numericalResearch.diagnostics.steppedInterpolation import interpolateStep, warmStartAngular, warmStartNestedRadial
 from numericalResearch.solvers.blockSchur import SchurSettings
 from numericalResearch.solvers.rotationalOrbit import RotationalOrbitReducer,spillQuadratureBacking
+from numericalResearch.solvers.allAngular import AllAngularReducer
 from numericalResearch.materials import Water
 H=Path(__file__).resolve().parent;O=H/'results';O.mkdir(exist_ok=True)
 a,c,b,z0,z1,L=.00762,.01016,.0127,.01016,.01524,.0254
@@ -106,19 +107,19 @@ def run(args):
             bc={'inlet':Boundary.inlet(inlet,temperature=Tin),'outlet':Boundary.outlet(0.,traction=traction),'duct':Boundary.noSlip()}
             bc.update({tag:Boundary.noSlip(heatFlux=q) for tag in ('pin','stepWall','stepShoulders')})
             prog=SolverProgress(console=True,every=10)
-            reducer=ReusedLinearSystems(ReuseSettings(method="lu" if args.method in ("orbit","sector") else args.method,reuse=args.reuse,relativeTolerance=1e-9,maxCycles=12,restart=80,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=.0003,velocityFillFactor=12,pressureDropTolerance=.0003,pressureFillFactor=12)),velocityUnknowns=3*m.nodeCount)
+            reducer=ReusedLinearSystems(ReuseSettings(method="lu" if args.method in ("orbit","sector","all-angle") else args.method,reuse=args.reuse,relativeTolerance=1e-9,maxCycles=12,restart=80,schur=SchurSettings(pressureMethod=args.pressure,velocityDropTolerance=.0003,velocityFillFactor=12,pressureDropTolerance=.0003,pressureFillFactor=12)),velocityUnknowns=3*m.nodeCount)
             s=IncompressibleSolver(m,bc,Water(density=rho,viscosity=mu,conductivity=k,specificHeat=cp),
                 settings=FlowSettings(quadraticMixedPressure=True,memoryBoundedMomentum=args.memory_bounded_momentum,gradDiv=args.grad_div,tolerance=2e-5,maxIterations=150,relaxation=.7,pseudoIterations=args.pseudo,pseudoTimeStep=.005,pseudoGrowth=1.8,
                 conservation=ConservationSettings(massImbalanceTolerance=2e-6),anderson=AndersonSettings(enabled=True,depth=args.anderson_depth)),
                 progress=prog,linearReducer=reducer,execution=ExecutionSettings('csr'))
             f=s.fe
-            if args.method in ("orbit","sector"):
-                reducer=RotationalOrbitReducer(m.points,f.pressureProlongation(),args.nt,sector=args.method=="sector",reuse=args.reuse,projectionRows=args.orbit_projection_rows,spillFullMomentum=args.spill_full_momentum,directFilePack=args.direct_file_pack)
+            if args.method in ("orbit","sector","all-angle"):
+                reducer=(AllAngularReducer if args.method=="all-angle" else RotationalOrbitReducer)(m.points,f.pressureProlongation(),args.nt,sector=args.method=="sector",reuse=args.reuse,projectionRows=args.orbit_projection_rows,spillFullMomentum=args.spill_full_momentum,directFilePack=args.direct_file_pack)
                 if args.spill_momentum_blocks and not args.direct_file_pack:raise ValueError('Momentum block spill requires direct full packing')
                 reducer.spillMomentumBlocks=args.spill_momentum_blocks
                 s.linearReducer=reducer
                 if args.spill_quadrature:
-                    if args.method!='orbit' or not args.spill_full_momentum:
+                    if args.method not in ('orbit','all-angle') or not args.spill_full_momentum:
                         raise ValueError('Disk quadrature requires disk-backed full orbit momentum')
                     row['diskBackedQuadratureBytes']=spillQuadratureBacking(f)
                     reducer.dormantQuadrature=(f.N,f.G)
@@ -252,7 +253,7 @@ def run(args):
                 row['divergenceRms_per_s']=float(np.sqrt(np.sum(f.W*div**2)/np.sum(f.W)))
                 row['meanSignedDivergence_per_s']=float(np.sum(f.W*div)/np.sum(f.W))
                 del div
-            t=time.perf_counter();T,d=steadyEnergy(s,u,scheme=args.thermal_scheme,tauScale=args.thermal_tau_scale,linearReducer=reducer if args.method in ("orbit","sector") else None);T=T-Tin
+            t=time.perf_counter();T,d=steadyEnergy(s,u,scheme=args.thermal_scheme,tauScale=args.thermal_tau_scale,linearReducer=reducer if args.method in ("orbit","sector","all-angle") else None);T=T-Tin
             if args.thermal_scheme=='conservative-supg-localdiffusion' and not args.thermal_replay:
                 if not d['localDiffusion']['targetMet']:
                     raise RuntimeError('Local diffusion activation target not attained; no qualified solution')
