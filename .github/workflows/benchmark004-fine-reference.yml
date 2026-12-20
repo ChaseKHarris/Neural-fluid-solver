@@ -108,7 +108,7 @@ jobs:
                "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-wall-limit","690","--newton-seed-only","--newton-mass-shift","--newton-velocity-regularization",shift,
                "--tag","_medium_exactj_trust_"+mode]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-medium-trust-"+mode+"-memory.jsonl","w",buffering=1) as log:
+          with open(out/f"exact-j-ooc-medium-trust-{mode}-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
@@ -118,7 +118,7 @@ jobs:
               if pre["headroom"]<2*reserve or pre["diskFree"]<3*diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-medium-trust-"+mode+"-process.log","w",buffering=1) as stream:
+              with open(out/f"exact-j-ooc-medium-trust-{mode}-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
