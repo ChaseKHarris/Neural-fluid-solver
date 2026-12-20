@@ -350,6 +350,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         outOfCore=os.environ.get("B4_PROFILE_OOC")=="1"
         symbolicOnly=outOfCore and os.environ.get("B4_PROFILE_SYMBOLIC_ONLY")=="1"
         stepProbe=outOfCore and not symbolicOnly and profile=="assembled" and os.environ.get("B4_OOC_SINGLE_STEP")=="1"
+        trustCompare=stepProbe and os.environ.get("B4_OOC_TRUST_COMPARISON")=="1"
         class SymbolicDone(Exception):
             pass
         class ProfiledPardiso(PardisoSymbolic):
@@ -432,6 +433,11 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             extra=mixedExtraJacobianAction(s,u,full[:d*n].reshape(d,n).T)
             return base@v+np.r_[extra.T.ravel(),np.zeros(len(x)-d*n)][free]
         rhsNorm=max(np.linalg.norm(scale*rhs),1e-300)
+        shift=np.zeros(len(rhs))
+        if trustCompare and velocityRegularization:
+            if not velocityMassShift or massDiagonal is None:
+                raise ValueError("Trust comparison requires physical lumped velocity mass")
+            shift=np.r_[velocityRegularization*massDiagonal,np.zeros(len(x)-d*n)][free]
         fingerprint=sha256()
         for array in (base.data,base.indices,base.indptr,rhs,scale):
             fingerprint.update(memoryview(np.ascontiguousarray(array)))
@@ -451,20 +457,27 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 actionError=None
             else:
                 jac=base+extraJacobian(s,u,p,force,state.time)[free][:,free]
+                if np.any(shift):jac.setdiag(jac.diagonal()+shift)
                 mark("profile-exact-assembled", nnz=jac.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
                 factor.factor(jac,4)
                 del jac
                 delta=factor.solve(rhs)
                 packed=(factor.matrix@(delta/factor.cols))/factor.rows
-                actionError=float(np.linalg.norm(scale*(packed-jv(delta)))/rhsNorm)
+                actionError=float(np.linalg.norm(scale*(packed-jv(delta)-shift*delta))/rhsNorm)
                 if actionError>1e-9 or not np.isfinite(actionError):
                     raise ValueError("Exact assembled and matrix-free derivative disagree")
                 info=0
-            ratio=float(np.linalg.norm(scale*(jv(delta)-rhs))/rhsNorm)
-            result=dict(kind=profile,relativeOriginalScaledResidual=ratio,
+            originalLinear=jv(delta)
+            ratio=float(np.linalg.norm(scale*(originalLinear-rhs))/rhsNorm)
+            shiftedRatio=float(np.linalg.norm(scale*(originalLinear+shift*delta-rhs))/rhsNorm)
+            fullCorrection=np.zeros_like(x)
+            fullCorrection[free]=delta
+            result=dict(kind=profile,relativeOriginalScaledResidual=ratio,relativeShiftedScaledResidual=shiftedRatio,
+                        directionShift=velocityRegularization if trustCompare else 0.,
+                        velocityDirectionL2=float(np.linalg.norm(fullCorrection[:d*n])),
                         actionRelativeDifference=actionError,solverInfo=int(info),
                         elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
-            if outOfCore and (not np.isfinite(ratio) or ratio>s.settings.linearTolerance):
+            if outOfCore and (not np.isfinite(shiftedRatio) or shiftedRatio>s.settings.linearTolerance):
                 raise ValueError("OOC factor failed original scaled linear gate")
             mark("profile-result",**result)
         except SymbolicDone:
@@ -481,7 +494,25 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             if any(path.is_file() and path.stat().st_blocks for path in scratch.iterdir()):
                 raise RuntimeError("Exact factor scratch remains after release; refusing native factor")
             mark("exact-ooc-factor-released")
-            limits={k:float(os.environ["B4_OOC_BASELINE_"+k.upper()]) for k in ("velocity","pressure")}
+            if trustCompare:
+                native0=PardisoSymbolic()
+                try:
+                    native0.factor(base,4)
+                    dz=native0.solve(rhs)
+                    algebra=(native0.matrix@(dz/native0.cols))/native0.rows-rhs
+                    nativeError=float(np.linalg.norm(algebra)/max(np.linalg.norm(rhs),1e-300))
+                    nd=np.zeros_like(x)
+                    nd[free]=dz
+                    originalNative=nativeMapStats(x,nd,nativeError)
+                finally:
+                    native0.close()
+                if (not originalNative["mass"]["passed"] or not np.isfinite(nativeError)
+                        or nativeError>s.settings.linearTolerance):
+                    raise ValueError("Medium unshifted native baseline failed strict physical checks")
+                limits=originalNative["updates"]
+                mark("exact-ooc-trust-native-baseline",**originalNative)
+            else:
+                limits={k:float(os.environ["B4_OOC_BASELINE_"+k.upper()]) for k in ("velocity","pressure")}
             if not all(np.isfinite(v) and v>0. for v in limits.values()):
                 raise ValueError("Invalid verified incumbent native map updates")
             mark("exact-ooc-step-baseline",nativeUpdates=limits,merit=merit(res),
@@ -504,6 +535,8 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                 mass=fluxMeasure(v)
                 possible=_exactOocScreen(merit0,local0,m,local,fraction,mass["passed"])
                 trial=dict(fraction=fraction,merit=m,local=local,candidateMass=mass,eligible=possible)
+                if trustCompare:
+                    trial["nonlinearRemainderRatio"]=float(np.linalg.norm(scale*(r[free]-res[free]-fraction*originalLinear))/rhsNorm)
                 trials.append(trial)
                 mark("exact-ooc-step-screen",**trial)
                 if possible and (best is None or m<best[0]):
