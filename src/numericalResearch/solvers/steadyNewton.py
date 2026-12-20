@@ -336,8 +336,13 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         from scipy.sparse.linalg import LinearOperator, gmres
         from .pardisoSymbolic import PardisoSymbolic
         outOfCore=os.environ.get("B4_PROFILE_OOC")=="1"
+        symbolicOnly=outOfCore and os.environ.get("B4_PROFILE_SYMBOLIC_ONLY")=="1"
+        class SymbolicDone(Exception):
+            pass
         class ProfiledPardiso(PardisoSymbolic):
             def _call(self,phase,matrix,rhs):
+                if symbolicOnly and phase==22:
+                    raise RuntimeError("Numeric phase is forbidden in symbolic-only profile")
                 if phase not in (11,22):
                     return super()._call(phase,matrix,rhs)
                 if outOfCore and phase==11:
@@ -353,6 +358,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                          self.solver.iparm.ctypes.data_as(ct.POINTER(ct.c_int32)))
                     self.solver.iparm[0]=1
                     self.solver.iparm[59]=2
+                    if symbolicOnly: self.solver.iparm[17]=-1
                 t=perf_counter()
                 mark("profile-factor-start",kind=profile,phaseNumber=phase,
                      nnz=matrix.nnz,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
@@ -367,6 +373,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                          factorNonzeros=int(a[17]))
                 mark("profile-factor-finish",kind=profile,phaseNumber=phase,
                      elapsed=perf_counter()-t,peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+                if symbolicOnly and phase==11:
+                    mark("profile-symbolic-only-complete",peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
+                    raise SymbolicDone()
                 return result
         u,p=unpack(x)
         rhs=-res[free]
@@ -413,6 +422,9 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             if outOfCore and (not np.isfinite(ratio) or ratio>s.settings.linearTolerance):
                 raise ValueError("OOC factor failed original scaled linear gate")
             mark("profile-result",**result)
+        except SymbolicDone:
+            result=dict(kind=profile,symbolicOnly=True,elapsed=perf_counter()-t,
+                        peakKiB=getrusage(RUSAGE_SELF).ru_maxrss)
         finally:
             factor.close()
         return replace(state,velocity=u,pressure=p*s.liquid.density),dict(
