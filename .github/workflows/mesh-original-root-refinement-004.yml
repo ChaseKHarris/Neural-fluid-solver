@@ -1,0 +1,64 @@
+name: Steady 004 legacy original-root refinement
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-original-root-refinement-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {level: 3, intervals: 36, tag: _inlet, block: 2}
+          - {level: 2, intervals: 72, tag: _inlet, block: 2}
+          - {level: 1, intervals: 36, tag: _inlet_root_recheck, block: 2}
+          - {level: 2, intervals: 18, tag: _inlet, block: 2}
+          - {level: 1, intervals: 72, tag: _inlet, block: 2}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: homotopy-legacy_t2_a36_inlet
+          run-id: 50685397764
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Confirm exact original-case root and record machine capacity
+        run: |
+          free -h
+          nproc
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('seed/legacy_t2_a36_inlet.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert d['viscosityTargetRoot'] and d['hydraulicConverged'] and d['extremum_supg']['thermalAccepted']
+          PY
+      - name: Original-equation steady solve after adjacent mesh interpolation
+        run: >-
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py
+          --family legacy --level ${{ matrix.level }} --intervals ${{ matrix.intervals }}
+          --mesh-policy wall_inlet_graded --tag ${{ matrix.tag }}
+          --method axial-gmres --schwarz-block-planes ${{ matrix.block }} --schwarz-overlap 1 --schwarz-geometric
+          --equilibration 4 --anderson --maxit 160 --cycles 30 --restart 100
+          --warm --from-state seed/legacy_t2_a36_inlet_hydraulic.npz
+          --viscosity-continuation --viscosity-start-factor 1.2
+          --newton-iterations 20 --newton-wall-limit 9600
+          --checkpoint --wall-limit 12900 --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-original-root-t${{ matrix.level }}-a${{ matrix.intervals }}${{ matrix.tag }}
+          path: benchmarks/meshConvergence004/results/legacy_t${{ matrix.level }}_a${{ matrix.intervals }}${{ matrix.tag }}*

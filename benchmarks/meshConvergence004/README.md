@@ -495,3 +495,40 @@ Original downloaded ZIP SHA256 values (independently recomputed against GitHub m
 - Legacy T2/10° 17046904499: `4b06128a01b682e8789bf241c176cba62566ec1ed2a394caedb5399d078c3b76`
 
 Individual JSON summaries are archived alongside the gate. The full fields, unqualified seeds and progress histories remain in the linked original Actions artifacts. No selected mesh or matched timing result is available.
+
+
+## 20. Original-case legacy steady root recovered — 20 December
+
+The [viscosity initializer workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50685397764) returned its legacy T2/10° result. The intermediate factor 1.953125 failed; logarithmic backtracking to 2.47052942 recovered and reached the **exact original viscosity**. No artificial material is retained. The independent strict original-equation check passed in one iteration. The quadratic job remains in progress.
+
+| Original-case T2/10° legacy | Result |
+|---|---:|
+| Nodes / six-node prisms | 57,120 / 103,818 |
+| Target-viscosity Newton scaled residual | 1.20949e-10 |
+| Independent strict velocity update | 1.19955e-10 |
+| Maximum original strict linear residual | 1.88634e-10 |
+| Mass imbalance fraction | 2.32004e-11 |
+| Nonlinear conservative extremum-SUPG scalar residual | 8.30820e-9 |
+| Physical heat imbalance | 0.05141% |
+| Minimum temperature | 293.15 K to roundoff |
+| Full pin wall-normal gradient mean / target | 8278.99 / 8333.33 K/m |
+| Full gradient L2 error | 6.5585% |
+| Peak pin rise | 1.716479 K |
+| Bulk rise | 0.0326858 K |
+| Pressure drop | 603.299 Pa |
+
+This is an **individually admissible** original-case solution, not a mesh-converged reference. The exact [case record](archive/run-50685397764/legacy_t2_a36_inlet.json) and [two-directional-check records](archive/run-50685397764/legacy_transverse_a36_checks.json) are preserved. Artifact [17391969728](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50685397764/artifacts/17391969728), downloaded and SHA256 independently verified: `a90440ad1d64e7d954c4a8f2d11995b4d82013464525c94ee528a37dbb45dcc3`. The physical field, exact hydraulic restart, wall and velocity samples, initialization-only seed and progress CSV remain in this artifact.
+
+The unchanged `assess.compare` function was run on the actual T0, T1, T2 at 10° samples (same case hash and mesh policy); the earlier two accepted fields were retrieved from the independently hash-verified gate ZIP 17068095944.
+
+| Relative difference, normalized by finer mesh | T0→T1 | T1→T2 | Gate |
+|---|---:|---:|---:|
+| Peak pin rise | 13.05% | 8.81% | 1% |
+| Pressure drop | 17.58% | 8.19% | 1% |
+| Bulk rise | 0.205% | 0.125% | 1% |
+| Pin gradient mean | 3.30% | 0.799% | 2% |
+| Pin gradient RMS | 3.24% | 0.904% | 2% |
+| Common wall local max / fine peak | 43.82% | 47.74% | 2% |
+| Common velocity field RMS | 21.65% | 19.70% | 1% |
+
+Both transverse checks fail. The bulk energy metrics and integrated gradient are becoming stable much earlier than local fields. The large velocity and hot-spot discrepancies could include differences between nonlinear steady branches or interpolation error, so an independent repeat of T1/10° from the new T2/10° root is planned alongside separate T3/10° transverse and T2/5° axial refinements. T2/20° and T1/5° recovery also remain relevant. The existing T1/10° field is retained and will not be silently replaced. All new fields must pass the strict original steady and physical tests; the neighboring field is only an initializer. No timing or cross-family comparison is valid yet.

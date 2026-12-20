@@ -1,0 +1,38 @@
+[
+  {
+    "coarse": "legacy_t0_a36_inlet",
+    "fine": "legacy_t1_a36_inlet",
+    "errors": {
+      "peakPinRise_K": 0.1305174078498809,
+      "wallMeanRise_K": 0.10863311377409308,
+      "wallP99Rise_K": 0.12332964789662548,
+      "bulkRise_K": 0.0020514967624379026,
+      "pressureDrop_Pa": 0.1758480980702603,
+      "meanVolumeSpeed_m_s": 0.006172198552098118,
+      "rmsVolumeSpeed_m_s": 0.011976128858501219,
+      "pinGradientMean_K_m": 0.032978537394930965,
+      "pinGradientRms_K_m": 0.03238887110327116,
+      "wallMaxNormalized": 0.43815996304641386,
+      "velocityRmsNormalized": 0.2164545886481202
+    },
+    "passed": false
+  },
+  {
+    "coarse": "legacy_t1_a36_inlet",
+    "fine": "legacy_t2_a36_inlet",
+    "errors": {
+      "peakPinRise_K": 0.0881114985679809,
+      "wallMeanRise_K": 0.05480553516073709,
+      "wallP99Rise_K": 0.06868929506097314,
+      "bulkRise_K": 0.0012484594532154159,
+      "pressureDrop_Pa": 0.08191885200529432,
+      "meanVolumeSpeed_m_s": 0.0036640916462456394,
+      "rmsVolumeSpeed_m_s": 0.002971902261488322,
+      "pinGradientMean_K_m": 0.00799256349995864,
+      "pinGradientRms_K_m": 0.009038884361288219,
+      "wallMaxNormalized": 0.4773817373063804,
+      "velocityRmsNormalized": 0.19704114865113576
+    },
+    "passed": false
+  }
+]
