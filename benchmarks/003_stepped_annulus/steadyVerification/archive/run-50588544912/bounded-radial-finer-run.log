@@ -1,0 +1,81 @@
+MESH CHECKPOINT {'name': '3d_r19_z62_t40_bounded-radial-finer', 'dimension': 3, 'nr': 19, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010590045532714658, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010866927948440006, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0009317506592665392, 'minAxial_um': 0.0005728809700927817, 'radialCells': 52, 'axialCells': 210, 'sector': False, 'nodes': 2407000, 'cells': 398400, 'hex24': 385200, 'wedge18': 13200, 'meshFingerprint': 'feb73370162e08446e215ae9fb939a56af2986df13e63cb41033710bf7dfabf0', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 33.661716285, 'quadratureCacheLowerBound_bytes': 9121766400, 'status': 'mesh-built'}
+FE_SETUP: building exact sparse contribution plan before quadrature
+FE_SETUP: sparse plan ready; initializing exact quadrature
+FE_SETUP: quadrature initialized
+ORBIT_PHASE: static exact N/G disk bytes 8261222400
+MESH {'name': '3d_r19_z62_t40_bounded-radial-finer', 'dimension': 3, 'nr': 19, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010590045532714658, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010866927948440006, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0009317506592665392, 'minAxial_um': 0.0005728809700927817, 'radialCells': 52, 'axialCells': 210, 'sector': False, 'nodes': 2407000, 'cells': 398400, 'hex24': 385200, 'wedge18': 13200, 'meshFingerprint': 'feb73370162e08446e215ae9fb939a56af2986df13e63cb41033710bf7dfabf0', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 33.661716285, 'quadratureCacheLowerBound_bytes': 9121766400, 'status': 'mesh-built', 'diskBackedQuadratureBytes': 8261222400, 'pressureNodes': 403320, 'minScaledJacobian': 0.2714256049496077, 'setup_s': 162.79111564, 'gradDiv': 0, 'pseudoIterations': 0}
+[step 1] t=0 s, dt=0 s
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.177973e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.406651e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.525227e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.498981e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=4.994268e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.411137e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.098689e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.348853e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.062829e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.396510e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.031828e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.531717e-11 
+MOMENTUM_PHASE: assembling with exact per-block disk spill
+MOMENTUM_PHASE: packing full CSR with row-block release
+  momentum/pressure: assembly seconds=5.121951e+02 
+ORBIT_PHASE: moving original CSR to disk before projection
+ORBIT_PHASE: dropped owned CSR/quadrature page cache before factor
+ORBIT_PHASE: released resident pages of 8261222400 exact quadrature bytes before factor
+ORBIT_PHASE: projection complete; factoring reduced system with 18915073816 original CSR bytes on disk
+ORBIT_PHASE: dropped owned reread cache after strict residual
+  momentum/pressure: full rotational lift residual=2.375077e-11 
+THERMAL_PHASE: original conservative assembly started
+THERMAL_PHASE: bounded strong residual inputs
+THERMAL_PHASE: assembling original SUPG matrix
+THERMAL_PHASE: disk-backed SUPG intermediates 5915598404 bytes; bounded original-row assembly
+THERMAL_PHASE: original scalar matrix assembled; solving
+  linear: full scalar defect correction 2.041343e-09 -> 6.288235e-10 (1 accepted)
+  linear: full scalar defect correction 2.047123e-09 -> 6.220864e-10 (1 accepted)
+LOCAL_DIFFUSION: {'passNumber': 1, 'activeNodes': 13200, 'correctionNnz': 765000, 'minimumRise_K': -0.0002423478326252826}
+  linear: full scalar defect correction 2.056087e-09 -> 6.179144e-10 (1 accepted)
+LOCAL_DIFFUSION: {'passNumber': 2, 'activeNodes': 13520, 'correctionNnz': 780720, 'minimumRise_K': -9.078134230508368e-05}
+RESULT 3d_r19_z62_t40_bounded-radial-finer {'name': '3d_r19_z62_t40_bounded-radial-finer', 'dimension': 3, 'nr': 19, 'nz': 62, 'nt': 40, 'stretch': 2.5, 'heatFlux': 20000.0, 'length_m': 0.07619999999999999, 'outletExtension_m': 0.0508, 'radialStretch': 3.0, 'axialStretch': 3.5, 'downstreamSplit': 0.01016, 'initialization': 'benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz', 'linearMethod': 'orbit', 'cornerLayers': 6, 'cornerRatio': 0.25, 'collarAxialExtra': 0, 'collarFromInlet': 0, 'midOutletFromInlet': 8, 'shoulderOutletFromInlet': 0, 'outerRadialBias': 0.0, 'inletShoulderShift': 0, 'inletShoulderWindow': 0.00216, 'coldPocketRadius': 0.010590045532714658, 'downstreamCornerRatio': None, 'radialCornerRatio': 0.235, 'coldPocketZ': 0.010884558412879705, 'secondPocketRadial': False, 'radialRefineAt': 0.010866927948440006, 'thermalScheme': 'conservative-supg-localdiffusion', 'thermalTauScale': 1.0, 'minRadial_um': 0.0009317506592665392, 'minAxial_um': 0.0005728809700927817, 'radialCells': 52, 'axialCells': 210, 'sector': False, 'nodes': 2407000, 'cells': 398400, 'hex24': 385200, 'wedge18': 13200, 'meshFingerprint': 'feb73370162e08446e215ae9fb939a56af2986df13e63cb41033710bf7dfabf0', 'physicalSurfaces': ['inlet', 'pin', 'duct', 'stepShoulders', 'stepWall', 'outlet'], 'meshSetup_s': 33.661716285, 'quadratureCacheLowerBound_bytes': 9121766400, 'status': 'solved', 'diskBackedQuadratureBytes': 8261222400, 'pressureNodes': 403320, 'minScaledJacobian': 0.2714256049496077, 'setup_s': 162.79111564, 'gradDiv': 0, 'pseudoIterations': 0, 'hydraulic_s': 7151.401226231, 'iterations': 7, 'nonlinearUpdate': 1.6265376346410014e-05, 'hydraulicConverged': True, 'linear': {'momentum': {'solves': 7, 'maximumStrictResidual': 2.5317167266287048e-11, 'reducedUnknowns': 184635, 'fullUnknowns': 7385400, 'seconds': 3532.8309383300007, 'sectorProjection': False, 'streamedMomentum': True, 'projectionRows': 1024, 'diskBackedFullCSRBytes': 18915073816}, 'temperature': {'solves': 3, 'maximumStrictResidual': 6.288235345210378e-10, 'reducedUnknowns': 60016, 'fullUnknowns': 2400640, 'seconds': 58.30714586800059, 'sectorProjection': False, 'streamedMomentum': False, 'projectionRows': 1024, 'fullScalarDefectCorrection': {'before': 2.0560868716251324e-09, 'after': 6.179143546413213e-10, 'acceptedCorrections': 1, 'unrestricted': True}}}, 'thermal_s': 385.2092962830002, 'relativeResidual': 6.179143546257824e-10, 'inletReactionHeat_W': 0.051798572177536556, 'freeRowResidualSum_W': -2.6730681324959086e-09, 'sourceLoad_W': 80.26241026190041, 'localDiffusion': {'targetRise_K': -0.0001, 'history': [{'passNumber': 1, 'activeNodes': 13200, 'correctionNnz': 765000, 'minimumRise_K': -0.0002423478326252826}, {'passNumber': 2, 'activeNodes': 13520, 'correctionNnz': 780720, 'minimumRise_K': -9.078134230508368e-05}], 'targetMet': True, 'baselineMinimumRise_K': -0.0006091927525487062, 'maximumChange_K': 0.028889297053719832, 'unmodifiedSUPGResidual': 0.0012741630726828758, 'correctionSum_W': 4.3159408617918655e-17, 'correctionAbsoluteRowSum_W': 0.08422726626009101, 'correctionFixedRowSum_W': 0.0}, 'discreteBoundaryAdvection_W': 80.21061168320134, 'conservativeTransport': True, 'supgGlobalContribution_W': -2.821657022723076e-14, 'tauMin_s': 8.911210089888312e-14, 'tauMax_s': 0.05746985611920157, 'paddedQuadraturePoints': 79200, 'pressureDrop_Pa': np.float64(4.228519189479261), 'peakWallRise_K': 77.96763888819618, 'wallMeanRise_K': np.float64(24.688359421844307), 'bulkRise_K': np.float64(1.1834454753611652), 'gradientRelativeL2': np.float64(0.00957097547936509), 'gradientAwayFromCornerL2': np.float64(0.0026906612236388505), 'cornerGradientErrorFraction': np.float64(0.9214462284157274), 'cornerAreaFraction': np.float64(0.006057161763580003), 'cornerGradientBands': [{'shoulder': 'upstream', 'low_um': 0.0, 'high_um': 1.0, 'squaredErrorFraction': 0.006438002950392577, 'areaFraction': 3.5554050262341434e-05}, {'shoulder': 'upstream', 'low_um': 1.0, 'high_um': 10.0, 'squaredErrorFraction': 2.679498735556137e-13, 'areaFraction': 0.000234789178778471}, {'shoulder': 'upstream', 'low_um': 10.0, 'high_um': 25.0, 'squaredErrorFraction': 1.2537910762496817e-14, 'areaFraction': 0.00043993082461017935}, {'shoulder': 'upstream', 'low_um': 25.0, 'high_um': 100.0, 'squaredErrorFraction': 3.802087461885914e-14, 'areaFraction': 0.002318306828139002}, {'shoulder': 'downstream', 'low_um': 0.0, 'high_um': 1.0, 'squaredErrorFraction': 0.9150082254479992, 'areaFraction': 3.555405026235068e-05}, {'shoulder': 'downstream', 'low_um': 1.0, 'high_um': 10.0, 'squaredErrorFraction': 1.7022949971373243e-11, 'areaFraction': 0.00023478917877846255}, {'shoulder': 'downstream', 'low_um': 10.0, 'high_um': 25.0, 'squaredErrorFraction': 2.1713546168315047e-14, 'areaFraction': 0.0004399308246101772}, {'shoulder': 'downstream', 'low_um': 25.0, 'high_um': 100.0, 'squaredErrorFraction': 1.454809413509404e-15, 'areaFraction': 0.0023183068281390135}], 'energyError': np.float64(3.29737603455237e-05), 'massError': np.float64(1.1457008829994025e-12), 'minimumRise_K': np.float64(-9.078134229412171e-05), 'outletBackflowFraction': np.float64(0.0), 'heatInput_W': np.float64(80.26241026190212), 'advectiveHeat_W': np.float64(80.21061168320286), 'conductiveEndHeat_W': np.float64(0.049152025218538196), 'conductiveInletHeat_W': np.float64(0.05179150429645855), 'conductiveOutletHeat_W': np.float64(-0.0026394790779206657), 'signedBoundaryEnergyImbalance_W': np.float64(-0.002646553480730063), 'flow_m3s': np.float64(1.6214639331120252e-05), 'heatedArea_m2': np.float64(0.004013120513094763), 'rmsVelocity_m_s': np.float64(0.061527131316270106), 'downstreamFaceQuadratureAudit': {'3': {'faces': 960, 'area_m2': np.float64(1.5066232761559534e-05), 'integratedGradientSquaredError': np.float64(373.74646836691653), 'gradientL2': 0.14941956481188817}, '5': {'faces': 960, 'area_m2': np.float64(1.5066232763746387e-05), 'integratedGradientSquaredError': np.float64(373.7464676457835), 'gradientL2': 0.14941956465689374}}, 'solve_s': 7536.610522514, 'gates': {'mass': True, 'gradient': True, 'energy': True, 'minimum': True, 'backflow': True}, 'physicalPassed': True, 'elapsed_s': 7749.373803482}
