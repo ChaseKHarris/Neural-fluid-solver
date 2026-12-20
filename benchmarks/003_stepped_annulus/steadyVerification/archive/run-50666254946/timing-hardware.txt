@@ -1,0 +1,157 @@
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD EPYC 7763 64-Core Processor
+CPU family:                              25
+Model:                                   1
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+Stepping:                                1
+BogoMIPS:                                4890.85
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm
+Virtualization:                          AMD-V
+Hypervisor vendor:                       Microsoft
+Virtualization type:                     full
+L1d cache:                               64 KiB (2 instances)
+L1i cache:                               64 KiB (2 instances)
+L2 cache:                                1 MiB (2 instances)
+L3 cache:                                32 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Old microcode:             Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode
+Vulnerability Spec store bypass:         Vulnerable
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Vulnerable: No microcode
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Not affected
+               total        used        free      shared  buff/cache   available
+Mem:     16759398400  1429348352 12770082816    48984064  2959081472 15330050048
+Swap:     3221221376           0  3221221376
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   60G   85G  42% /
+Python 3.12.16
+anyio==4.16.0
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+arrow==1.4.0
+asttokens==3.0.2
+async-lru==2.5.0
+attrs==26.1.0
+babel==2.19.0
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+comm==0.2.3
+contourpy==1.4.0
+cycler==0.12.1
+debugpy==1.8.23
+defusedxml==0.7.1
+executing==2.3.0
+fastjsonschema==2.22.3
+fonttools==4.69.1
+fqdn==1.6.0
+h11==0.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
+idna==3.22
+iniconfig==2.3.1
+ipykernel==7.4.0
+ipython==9.19.1
+ipython_pygments_lexers==1.2.0
+isoduration==20.11.0
+jedi==0.20.2
+Jinja2==3.1.6
+json5==0.17.3
+jsonpointer==3.12
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+jupyter-events==0.12.1
+jupyter-lsp==2.3.1
+jupyter_builder==1.4.0
+jupyter_client==8.10.0
+jupyter_core==5.9.1
+jupyter_server==2.21.3
+jupyter_server_terminals==0.5.4
+jupyterlab==4.7.0
+jupyterlab_pygments==0.3.0
+jupyterlab_server==2.29.0
+kiwisolver==1.5.1
+lark==1.3.1
+MarkupSafe==3.0.4
+matplotlib==3.11.2
+matplotlib-inline==0.2.2
+mistune==3.4.0
+nbclient==0.11.0
+nbconvert==7.18.0
+nbformat==5.11.1
+nest-asyncio2==1.7.4
+notebook_shim==0.2.4
+-e git+https://github.com/ChaseKHarris/Neural-fluid-solver@83978e669d57717927f3aee1848cb118295aa04e#egg=numerical_research_toolkit
+numpy==2.5.5
+packaging==26.4
+pandocfilters==1.5.1
+parso==0.8.8
+pexpect==4.9.0
+pillow==13.0.0
+platformdirs==4.16.0
+pluggy==1.7.0
+prometheus_client==0.27.0
+prompt_toolkit==3.0.53
+psutil==7.2.2
+ptyprocess==0.7.0
+pure_eval==0.2.4
+pyamg==5.4.1
+pycparser==3.12
+Pygments==2.21.0
+pyparsing==3.3.4
+pytest==9.2.0
+python-dateutil==4.0.0
+python-json-logger==4.2.0
+PyYAML==6.0.5
+pyzmq==27.3.0
+referencing==0.37.0
+requests==2.34.2
+rfc3339-validator==0.1.4
+rfc3986-validator==0.1.1
+rfc3987-syntax==1.1.0
+rpds-py==2026.9.1
+scipy==1.18.1
+Send2Trash==2.2.0
+shapely==2.2.0
+six==1.17.0
+soupsieve==4.1.6
+stack-data==0.6.3
+terminado==0.19.0
+threadpoolctl==3.8.0
+tornado==6.6.2
+traitlets==5.16.1
+truststore==0.10.5
+turbohtml==1.17.5
+typing_extensions==4.16.0
+tzdata==2026.6
+uri-template==1.3.0
+urllib3==2.8.1
+wcwidth==0.9.6
+webcolors==25.10.0
+websocket-client==1.9.2
+0bfe62798acbeb07ff4ed92b594ada0f8a547482456c7658f67e886a0c95f470  benchmarks/003_stepped_annulus/steadyVerification/archive/run-49926016803/2d_r64_z120_t8_2d-r64-z120-c6.npz
+74f8cb3b1eed4192f136d1ac026d3ee1a256898b68645ac96676ce54940965af  checkpoint/3d_r18_z62_t40_bounded-all-angle.npz

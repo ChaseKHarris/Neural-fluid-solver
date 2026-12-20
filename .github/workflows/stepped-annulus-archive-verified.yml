@@ -1,0 +1,35 @@
+name: Archive verified benchmark 003 full-domain field
+on:
+  push:
+    branches: [research/stepped-annulus-verification]
+    paths: ['.github/workflows/stepped-annulus-archive-verified.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/stepped-annulus-verification
+      - uses: actions/download-artifact@v4
+        with:
+          name: bounded-all-angle-guarded
+          run-id: '50610348358'
+          github-token: ${{ github.token }}
+          path: selected
+      - name: Preserve verified full-domain field
+        run: |
+          set -euo pipefail
+          src=selected/3d_r18_z62_t40_bounded-all-angle.npz
+          echo "74f8cb3b1eed4192f136d1ac026d3ee1a256898b68645ac96676ce54940965af  $src" | sha256sum -c -
+          dest=benchmarks/003_stepped_annulus/steadyVerification/archive/run-50610348358/3d_r18_z62_t40_bounded-all-angle.npz
+          cp "$src" "$dest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f "$dest"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "003: preserve hash-verified full-domain solution NPZ"
+          git push origin HEAD:research/stepped-annulus-verification
