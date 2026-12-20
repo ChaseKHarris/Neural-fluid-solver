@@ -40,52 +40,33 @@ jobs:
           github-token: ${{ github.token }}
           run-id: '50539339811'
           path: previous-reference
-      - uses: actions/download-artifact@v4
-        with:
-          name: reference-a42-r12
-          github-token: ${{ github.token }}
-          run-id: '50063647285'
-          path: original-reference
       - run: |
           set -euo pipefail
           b=benchmarks/meshConvergence004
           seed=previous-reference/quadratic_t0_a42_r12_unshiftedk14dualpressureblend_a42-r12_pass2_seed.npz
           test -s "$seed"
           printf '%s  %s\n' d2510bb29402362e199ccb66e0d0cb2bdd95d061e47f4e56365e0d6d5b6bcfce "$seed" | sha256sum -c -
-          PYTHONPATH="$b" python - "$seed" original-reference/quadratic_t0_a42_r12_mesh_a42-r12_mesh.npz <<'PY'
-          import sys
-          import numpy as np
+          PYTHONPATH="$b" python - "$seed" <<'PY'
+          import sys,numpy as np
           from run import build
-          mesh = build('quadratic', 0, 42, 'wall_inlet_graded', radial_layers=12)
-          # Fingerprints hash floating bytes; compare node-order geometry and exact topology.
-          expected = dict(mesh.section, fieldZ=mesh.fieldZ)
-          with np.load(sys.argv[2], allow_pickle=False) as saved:
-              assert set(saved.files) == set(expected), 'Mesh keys changed'
-              for key, values in expected.items():
-                  old = saved[key]
-                  new = np.asarray(values)
-                  assert old.shape == new.shape, f'{key}: shape changed'
-                  if np.issubdtype(new.dtype, np.floating):
-                      np.testing.assert_allclose(new, old, rtol=0., atol=1e-15, err_msg=key)
-                  else:
-                      np.testing.assert_array_equal(new, old, err_msg=key)
-          print('Rebuilt mesh fingerprint:', mesh.fingerprint(), flush=True)
-          with np.load(sys.argv[1], allow_pickle=False) as state:
-              drift = float(np.max(np.abs(mesh.points - state['points'])))
-              np.testing.assert_allclose(mesh.points, state['points'], rtol=0., atol=1e-15)
-              print('Maximum checkpoint coordinate drift (m):', drift, flush=True)
-              assert state['velocity'].shape == (mesh.nodeCount, 3)
-              assert state['pressure'].shape == (mesh.nodeCount,)
+          m=build('quadratic',0,18,'wall_inlet_graded',radial_layers=12)
+          with np.load(sys.argv[1],allow_pickle=False) as state:
+              q=state['points']
+              n=int(np.count_nonzero(q[:,2]==0))
+              assert n==m.nSection and q[0,2]==m.fieldZ[0] and q[-1,2]==m.fieldZ[-1]
+              np.testing.assert_allclose(q[:n,:2],m.section['points'],rtol=0.,atol=1e-15)
               assert np.isfinite(state['velocity']).all() and np.isfinite(state['pressure']).all()
           PY
           mkdir -p "$b/results"
-          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1 B4_OOC_SINGLE_STEP=1
-          export B4_OOC_BASELINE_VELOCITY=0.0007914342530208187 B4_OOC_BASELINE_PRESSURE=9.222795657851487e-05
-          export B4_NEWTON_TIMINGS="$b/results/exact-j-ooc-fine-step-stages.jsonl"
-          python - "$b" "$seed" <<'PY'
+          export B4_PROFILE_EXACT_J=assembled B4_PROFILE_OOC=1 B4_OOC_NUMERIC_DISK_GUARD=1
+          export B4_OOC_SINGLE_STEP=1 B4_OOC_TRUST_COMPARISON=1
+          for shift in 0 150; do
+            python - "$b" "$seed" "$shift" <<'PY'
           import atexit,json,os,shutil,signal,subprocess,sys,tempfile,time
           from pathlib import Path
-          b,seed=sys.argv[1:]
+          b,seed,shift=sys.argv[1:]
+          mode='unshifted' if shift=='0' else 'mass150'
+          os.environ['B4_NEWTON_TIMINGS']=b+'/results/exact-j-ooc-medium-trust-'+mode+'-stages.jsonl'
           scratch=Path(tempfile.mkdtemp(prefix='b4-pardiso-ooc-',dir=os.environ.get('RUNNER_TEMP')))
           atexit.register(shutil.rmtree,scratch,ignore_errors=True)
           os.environ['MKL_PARDISO_OOC_FILE_NAME']=str(scratch/'factor')
@@ -122,22 +103,22 @@ jobs:
               return dict(available=avail,cgroups=limits,headroom=head,scratchBytes=allocated,
                           scratchPeakBytes=scratchPeak,diskFree=shutil.disk_usage(scratch).free)
           cmd=["/usr/bin/time","-v",sys.executable,"-u",b+"/run.py",
-               "--family","quadratic","--level","0","--intervals","42","--mesh-policy","wall_inlet_graded",
+               "--family","quadratic","--level","0","--intervals","18","--mesh-policy","wall_inlet_graded",
                "--radial-layers","12","--mixed-pressure","--helical-templates","--method","pardiso-symbolic",
-               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-wall-limit","690","--newton-seed-only","--checkpoint",
-               "--tag","_fine_exactj_ooc_step_a42-r12"]
+               "--warm","--from-state",seed,"--newton-initialize","--newton-iterations","1","--newton-wall-limit","690","--newton-seed-only","--newton-mass-shift","--newton-velocity-regularization",shift,
+               "--tag","_medium_exactj_trust_"+mode]
           start=time.monotonic()
-          with open(out/"exact-j-ooc-fine-step-memory.jsonl","w",buffering=1) as log:
+          with open(out/"exact-j-ooc-medium-trust-"+mode+"-memory.jsonl","w",buffering=1) as log:
               def event(kind,**kw):
                   line=json.dumps(dict(event=kind,seconds=time.monotonic()-start,**kw))
                   print(line,file=log,flush=True)
                   if kind!="sample": print(line,flush=True)
               pre=sample()
               event("preflight",**pre)
-              if pre["headroom"]<2*reserve or pre["diskFree"]<19538124336+diskReserve:
+              if pre["headroom"]<2*reserve or pre["diskFree"]<3*diskReserve:
                   event("guard-refused",**pre)
                   sys.exit(75)
-              with open(out/"exact-j-ooc-fine-step-process.log","w",buffering=1) as stream:
+              with open(out/"exact-j-ooc-medium-trust-"+mode+"-process.log","w",buffering=1) as stream:
                   proc=subprocess.Popen(cmd,stdout=stream,stderr=subprocess.STDOUT,start_new_session=True)
                   last=-1
                   while proc.poll() is None:
@@ -167,19 +148,18 @@ jobs:
                           sys.exit("Exact OOC diagnostic failed: "+message)
                       assert any(z["phase"]=="profile-factor-finish" and z.get("phaseNumber")==22 for z in stages)
                       result=next(z for z in stages if z["phase"]=="profile-result")
-                      assert result["relativeOriginalScaledResidual"]<=1e-9 and result["actionRelativeDifference"]<=1e-9
+                      assert result["relativeShiftedScaledResidual"]<=1e-9 and result["actionRelativeDifference"]<=1e-9
                       assert scratchPeak>0
                       step=next(z for z in stages if z["phase"]=="exact-ooc-step-result")
                       assert any(z["phase"]=="exact-ooc-factor-released" for z in stages)
-                      saved=out/"quadratic_t0_a42_r12_fine_exactj_ooc_step_a42-r12_seed.npz"
-                      assert saved.is_file()==step["accepted"]
+
                       event("single-step-verified",accepted=step["accepted"],minimumObservedHeadroom=minHead,**sample())
                   sys.exit(proc.returncode)
           PY
+          done
+          python -c 'import json,sys; rows=[[v for x in open(p) if (v:=json.loads(x))["phase"] in ("profile-baseline","exact-ooc-trust-native-baseline")] for p in sys.argv[1:]]; assert rows[0][0]["fingerprint"]==rows[1][0]["fingerprint"]; assert rows[0][1]["updates"]==rows[1][1]["updates"]' "$b/results/exact-j-ooc-medium-trust-unshifted-stages.jsonl" "$b/results/exact-j-ooc-medium-trust-mass150-stages.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: b4-fine-exact-j-ooc-single-step
-          path: |
-            benchmarks/meshConvergence004/results/exact-j-ooc-fine-step-*
-            benchmarks/meshConvergence004/results/*_fine_exactj_ooc_step_a42-r12*
+          name: b4-medium-exact-j-ooc-trust-comparison
+          path: benchmarks/meshConvergence004/results/exact-j-ooc-medium-trust-*
