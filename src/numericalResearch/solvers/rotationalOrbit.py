@@ -182,9 +182,16 @@ class RotationalOrbitReducer:
         # sector correction, nor is it a full unrestricted momentum solve.
         if not self.sector and field=='temperature' and residual>min(rtol,self.tol):
             before=residual
-            v,history=fullDefectCorrection(B,rhs,v,min(rtol,self.tol)*max(np.linalg.norm(rhs),1e-30))
-            residual=float(np.linalg.norm(B@v-rhs)/max(np.linalg.norm(rhs),1e-30))
-            stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True}
+            rhsNorm=max(np.linalg.norm(rhs),1e-30)
+            # A sharp corner has extreme element aspect ratios; six
+            # accepted monotone corrections may not reach the original
+            # strict gate. Extend only the outer budget, never the gate
+            # or Krylov storage. Stop immediately on success/stagnation.
+            correctionBudget=24
+            v,history=fullDefectCorrection(B,rhs,v,min(rtol,self.tol)*rhsNorm,maxCorrections=correctionBudget)
+            residual=float(np.linalg.norm(B@v-rhs)/rhsNorm)
+            stat['fullScalarDefectCorrection']={'before':before,'after':residual,'acceptedCorrections':len(history)-1,'unrestricted':True,
+                                               'budget':correctionBudget,'relativeHistory':[float(e/rhsNorm) for e in history]}
             print(f'  {stage}: full scalar defect correction {before:.6e} -> {residual:.6e} ({len(history)-1} accepted)',flush=True)
         if spilled and self.directFilePack:
             # The strict original-row check reread the full CSR. Evict it

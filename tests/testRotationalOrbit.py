@@ -84,3 +84,18 @@ def test_disk_backed_orbit_keeps_original_rows():
         assert not getattr(a,key).flags.writeable
     assert r.statistics['momentum']['diskBackedFullCSRBytes']==sum(getattr(a,key).nbytes for key in ('data','indices','indptr'))
     assert r.statistics['momentum']['maximumStrictResidual']<1e-12
+
+def test_defect_correction_continues_past_six_when_still_improving():
+    from scipy.sparse import diags
+    from numericalResearch.solvers.sparseDirect import fullDefectCorrection
+    n=30
+    A=diags([-np.ones(n-1),np.full(n,2.1),-np.ones(n-1)],[-1,0,1],format='csr')
+    true=np.random.default_rng(72).standard_normal(n)
+    b=A@true
+    guess=true+1e-4*np.random.default_rng(12).standard_normal(n)
+    target=1e-10*np.linalg.norm(b)
+    # Short restart forces multiple accepted outer corrections.
+    x,history=fullDefectCorrection(A,b,guess,target,maxCorrections=24,restart=2)
+    assert len(history)>7 and history[6]>target
+    assert all(a>b for a,b in zip(history,history[1:]))
+    assert np.linalg.norm(A@x-b)<=target
