@@ -765,3 +765,22 @@ Exact retrieved JSONs and artifact ZIP checksums:
 The legacy T3/10° disk-backed retry [156790350567](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50805573193/job/156790350567) stopped **before solving** at the mesh identity assertion: saved hash `0b27ac23fb3136066a8d3bb212b6d4742205386ad57120aa58180f8200516e5a` vs regenerated `ee130fb73fea2cc09a731465935d5e1798cc7651e673f0810ee30b1c77ac6564`. Both have 91,760 nodes, 168,948 elements and the same case hash; this does not establish mesh equivalence. The subsequent diagnostic preserves the regenerated mesh, compares coordinates and the hash of old coordinates plus newly generated cells, and rejects node correspondence above 1e-15 m. A differing mesh, if its node correspondence is demonstrated, is treated as a fresh independent solve with a warm initializer, not a resumed converged root. The full solve must reproduce its own metadata hash. No prior results are combined across differing meshes.
 
 Next disk-backed experiments use the T0/10° last original-material initializer and the last accepted 1.0708040124 homotopy root separately; the latter uses a 1.01 step ratio and a pressure rescale solely for initialization. Both still require the same full original-material residual, physical and thermal gates. The other two fine OOC jobs and quadratic T1/20° OOC resume remain active. General CI [50805573047](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50805573047) reports 260 passed, 5 skipped, 2 failures: the existing argparse usage in meshConvergence004/run.py and offsetRegression/run.py violates the direct-Python configuration convention test; no numerical-test failure was reported. That structural issue is not a physics qualification result and remains open. The new workflow YAML and embedded Python parse locally; full execution is pending.
+
+
+## 34. Mesh identity diagnostics (21 December)
+
+All three [near-target jobs, run 50816409476](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50816409476), passed their initializer correspondence checks and are in progress. The legacy fingerprint discrepancy diagnosed in section 33 is attributable to floating-point coordinates rather than changed connectivity. The old coordinates combined with the newly generated connectivity reproduce the complete old fingerprint exactly. The maximum coordinate discrepancy is 1.734723475976807e-18 m. The quadratic original and continuation initializers have identical hashes and zero coordinate discrepancy.
+
+| Case / retrieved artifact | Nodes / cells | Maximum coordinate difference (m) | Identical full hash |
+|---|---:|---:|---|
+| Quadratic T0/10° original [17444416939](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50816409476/artifacts/17444416939) | 49,966 / 8,736 | 0 | Yes |
+| Quadratic T0/10° continuation [17443224584](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50816409476/artifacts/17443224584) | 49,966 / 8,736 | 0 | Yes |
+| Legacy T3/10° rebuild [17443899607](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50816409476/artifacts/17443899607) | 91,760 / 168,948 | 1.73472e-18 | No; identical connectivity demonstrated |
+
+The latter uses its new exact hash `ee130fb73fea2cc09a731465935d5e1798cc7651e673f0810ee30b1c77ac6564` for the independent solve, rather than relabeling the saved field. The strict old/new coordinate tolerance remains 1e-15 m and the full solve must reproduce its own metadata hash. All three case hashes match the original physical case. The JSONs are archived under [run-50816409476](archive/run-50816409476); retrieved ZIP SHA256 values (original, continuation, legacy respectively):
+
+- `eba0d6d6259235f0f09771766e41084ad42bbc1fb8f3e20c3678dd5faa4e6ac2`
+- `31514d0b84afcd4554091d5eecc6093168cb1b9d1e1aa08dbad6032fee7ebbd0`
+- `19cc0d46ca5dc4e9136f62cfdfd723e74fb3fd421d37e38b1774d1d980f580f3`
+
+These are mesh/initializer diagnostics only, not solved fields or mesh qualification. The other disk-backed jobs (T0/5°, T2/5°, T1/20°) also remain active. General CI [50816409120](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50816409120) again reports 260 passed, 5 skipped and the same two configuration-convention failures described above. No additional recovery jobs or numerical modifications are initiated while these six runs are active.
