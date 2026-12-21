@@ -35,3 +35,29 @@ def test_viscosity_continuation_restores_material_on_exception(monkeypatch):
     monkeypatch.setattr(mod,'steadyNewton',fail)
     with pytest.raises(RuntimeError):mod.steadyViscosityContinuation(solver,State(np.ones(1)))
     assert solver.liquid is original
+
+
+def test_small_log_steps_and_secant_predictor(monkeypatch):
+    @dataclass
+    class Field:
+        pressure: np.ndarray
+        velocity: np.ndarray
+    original=Water()
+    solver=SimpleNamespace(liquid=original,linearReducer=None)
+    seen=[]
+    def fake(s,state,**kw):
+        f=s.liquid.viscosity/original.viscosity
+        exact=Field(np.array([f*(2.+np.log(f))]),np.array([1.+np.log(f)]))
+        seen.append((f,state,exact))
+        return exact,dict(newtonScaledResidual=1.e-12,newtonHistory=[])
+    monkeypatch.setattr(mod,'steadyNewton',fake)
+    r,d=mod.steadyViscosityContinuation(solver,Field(np.ones(1),np.ones(1)),
+                                       startFactor=1.4,stepRatio=1.08,secantPredictor=True)
+    assert solver.liquid is original and d['viscosityTargetRoot']
+    assert seen[-1][0]==1.
+    assert max(a[0]/b[0] for a,b in zip(seen,seen[1:]))<=1.08+1e-12
+    for h,(_,guess,exact) in zip(d['viscosityContinuation'],seen):
+        if h['secantPredictor']:
+            np.testing.assert_allclose(guess.velocity,exact.velocity)
+            np.testing.assert_allclose(guess.pressure,exact.pressure)
+    assert any(h['secantPredictor'] for h in d['viscosityContinuation'])

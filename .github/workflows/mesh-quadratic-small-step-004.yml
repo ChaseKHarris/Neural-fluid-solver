@@ -1,0 +1,104 @@
+name: Steady 004 quadratic continuation recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-quadratic-small-step-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testSteadyNewton004.py tests/testViscosityContinuation004.py
+  recovery:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {intervals: 18, seed: resume, tag: _inlet_smallstep, options: '--method geometric-lu --no-reuse'}
+          - {intervals: 18, seed: legacy, tag: _inlet_legacywarm, options: '--method geometric-lu --no-reuse'}
+          - {intervals: 36, seed: legacy, tag: _inlet_legacywarm, options: '--method axial-gmres --schwarz-block-planes 2 --schwarz-overlap 1 --schwarz-geometric'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        if: matrix.seed == 'resume'
+        with:
+          name: homotopy-quadratic_t0_a18_inlet
+          run-id: 50685397764
+          github-token: ${{ github.token }}
+          path: seed
+      - uses: actions/download-artifact@v4
+        if: matrix.seed == 'legacy'
+        with:
+          name: homotopy-legacy_t2_a36_inlet
+          run-id: 50685397764
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Prepare explicit unqualified initializer
+        env:
+          SEED: ${{ matrix.seed }}
+        run: |
+          python - <<'PY'
+          import json, os, numpy as np
+          from pathlib import Path
+          if os.environ['SEED']=='resume':
+              p=Path('seed/quadratic_t0_a18_inlet.json')
+              d=json.loads(p.read_text())
+              a=np.load('seed/quadratic_t0_a18_inlet_homotopy_seed.npz')
+              factor=float(a['viscosityFactor'])
+              assert not bool(a['qualified']) and not d['viscosityTargetRoot']
+              assert factor==d['viscosityLastAcceptedFactor']
+              stages=[x for x in d['viscosityContinuation'] if x['viscosityFactor']==factor and x['accepted']]
+              assert stages and stages[-1]['scaledResidual']<1e-9
+              np.savez_compressed('seed/initializer.npz',points=a['points'],velocity=a['velocity'],pressure=a['pressure']/factor)
+          else:
+              p=Path('seed/legacy_t2_a36_inlet.json')
+              d=json.loads(p.read_text())
+              assert d['hydraulicConverged'] and d['extremum_supg']['thermalAccepted']
+              factor=1.12
+              a=np.load('seed/legacy_t2_a36_inlet_hydraulic.npz')
+              np.savez_compressed('seed/initializer.npz',points=a['points'],velocity=a['velocity'],pressure=a['pressure'])
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'START_FACTOR={factor}\n')
+          PY
+      - name: Preserve mesh metadata
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0
+          --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --mixed-pressure
+          --mesh-only --tag _mesh_metadata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-quadratic-a${{ matrix.intervals }}-${{ matrix.seed }}
+          path: benchmarks/meshConvergence004/results/*_mesh_metadata*
+      - name: Small step secant initialization with strict original solve
+        run: |
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+          --family quadratic --level 0 --intervals ${{ matrix.intervals }} \
+          --mesh-policy wall_inlet_graded --tag ${{ matrix.tag }} --mixed-pressure \
+          ${{ matrix.options }} --equilibration 4 --anderson --maxit 160 --cycles 30 --restart 100 \
+          --warm --from-state seed/initializer.npz --viscosity-continuation \
+          --viscosity-start-factor "$START_FACTOR" --viscosity-step-ratio 1.08 --viscosity-secant \
+          --newton-iterations 25 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+          --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-smallstep-a${{ matrix.intervals }}-${{ matrix.seed }}
+          path: benchmarks/meshConvergence004/results/quadratic_t0_a${{ matrix.intervals }}${{ matrix.tag }}*

@@ -116,7 +116,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
 
 
 def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
-                                startFactor=8.,checkpoint=None):
+                                startFactor=8.,checkpoint=None,stepRatio=1.6,secantPredictor=False):
     """Steady initialization by viscosity homotopy, never a physical result.
 
     Accept intermediate roots only at the exact Newton merit threshold.
@@ -127,10 +127,14 @@ def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
     from dataclasses import replace
     if not np.isfinite(startFactor) or startFactor<=1:
         raise ValueError("Viscosity continuation factor must exceed one")
+    if not np.isfinite(stepRatio) or stepRatio<=1.005:
+        raise ValueError("Viscosity continuation step ratio must exceed 1.005")
     original=s.liquid
     begin=perf_counter()
     accepted=state
     acceptedFactor=None
+    previousAccepted=None
+    previousFactor=None
     target=float(startFactor)
     history=[]
     try:
@@ -142,19 +146,32 @@ def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
             if s.linearReducer is not None:s.linearReducer.clear()
             scale=target/(acceptedFactor if acceptedFactor is not None else 1.)
             guess=replace(accepted,pressure=accepted.pressure*scale)
+            predictor=False
+            # Extrapolate two accepted roots in log(viscosity); pressure is
+            # normalized by viscosity before prediction. Limit extrapolation
+            # to avoid magnifying very short previous continuation steps.
+            if secantPredictor and previousFactor is not None:
+                t=np.log(target/acceptedFactor)/np.log(acceptedFactor/previousFactor)
+                if 0<t<=1.5:
+                    u=accepted.velocity+t*(accepted.velocity-previousAccepted.velocity)
+                    pn=accepted.pressure/acceptedFactor
+                    pp=previousAccepted.pressure/previousFactor
+                    guess=replace(accepted,velocity=u,pressure=target*(pn+t*(pn-pp)))
+                    predictor=True
             trial,diag=steadyNewton(s,guess,maximumIterations=maximumIterations,
                                    wallLimit=remaining)
             err=diag['newtonScaledResidual']
             ok=bool(np.isfinite(err) and err<1e-9)
             history.append(dict(viscosityFactor=target,scaledResidual=err,
-                                accepted=ok,newtonHistory=diag['newtonHistory']))
+                                accepted=ok,secantPredictor=predictor,newtonHistory=diag['newtonHistory']))
             print("STEADY_VISCOSITY_INITIALIZER",target,err,ok,flush=True)
             if ok:
+                previousAccepted,previousFactor=accepted,acceptedFactor
                 accepted=trial
                 acceptedFactor=target
                 if checkpoint:checkpoint(accepted,target,err)
                 if target==1.:break
-                target=max(1.,target/1.6)
+                target=max(1.,target/stepRatio)
             elif acceptedFactor is None:
                 # First trial cannot provide a root. Try more viscous
                 # Stokes-like initialization, bounded by the wall budget.

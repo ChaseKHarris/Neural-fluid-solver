@@ -1,0 +1,1166 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 18,
+  "phaseStep_deg": 20.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "geometric-lu",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "cold",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1162,
+  "fieldPlanes": 25,
+  "axialElements": 12,
+  "actualMaximumPhaseStep_deg": 20.00000000000003,
+  "minimumPhaseStep_deg": 0.3125,
+  "nodes": 29050,
+  "cells": 4992,
+  "meshHash": "bc8aeb66f6544acf0db5fbfe81dabe9da71e7306070bd4244aa456f6ab601429",
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9457301560708248,
+  "meshAndSetup_s": 3.1234096860000022,
+  "minimumScaledJacobian": 0.2148671400146444,
+  "pressureNodes": 4849,
+  "viscosityContinuation": [
+    {
+      "viscosityFactor": 8.0,
+      "scaledResidual": 2.089048977168564e-14,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.2435379952368058,
+          "trialMerit": 0.0727954766004396,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0727954766004396,
+          "trialMerit": 0.019523552795878422,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.019523552795878422,
+          "trialMerit": 0.004852245012991099,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.004852245012991099,
+          "trialMerit": 0.0006015473618429183,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.0006015473618429183,
+          "trialMerit": 2.32114844610184e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 2.32114844610184e-05,
+          "trialMerit": 2.7817640472692843e-08,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 2.7817640472692843e-08,
+          "trialMerit": 2.089048977168564e-14,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 5.0,
+      "scaledResidual": 1.6328089754792296e-12,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.026648980441286732,
+          "trialMerit": 0.00877054933661337,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00877054933661337,
+          "trialMerit": 0.0015133088291412065,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0015133088291412065,
+          "trialMerit": 8.235007100280957e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 8.235007100280957e-05,
+          "trialMerit": 2.526612535935967e-07,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 2.526612535935967e-07,
+          "trialMerit": 1.6328089754792296e-12,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 3.125,
+      "scaledResidual": 3.615092963833686e-11,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.02867670694534718,
+          "trialMerit": 0.008816064349202611,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.008816064349202611,
+          "trialMerit": 0.0019010900145306306,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0019010900145306306,
+          "trialMerit": 0.00016695638972568478,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.00016695638972568478,
+          "trialMerit": 1.1667203717429024e-06,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 1.1667203717429024e-06,
+          "trialMerit": 3.615092963833686e-11,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.953125,
+      "scaledResidual": 5.933039080403484e-11,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.030843464328902635,
+          "trialMerit": 0.020073090003242092,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.020073090003242092,
+          "trialMerit": 0.006579217474961591,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.006579217474961591,
+          "trialMerit": 0.0014769528598146061,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0014769528598146061,
+          "trialMerit": 0.000145684098903023,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.000145684098903023,
+          "trialMerit": 1.5112548817749335e-06,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 1.5112548817749335e-06,
+          "trialMerit": 5.933039080403484e-11,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.220703125,
+      "scaledResidual": 0.009632975713576596,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0331670042125845,
+          "trialMerit": 0.027399131774272396,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.027399131774272396,
+          "trialMerit": 0.024912615975075728,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.024912615975075728,
+          "trialMerit": 0.024513036459978474,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.024513036459978474,
+          "trialMerit": 0.024067154164367957,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.024067154164367957,
+          "trialMerit": 0.02369426157569116,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.02369426157569116,
+          "trialMerit": 0.020801902942334794,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.020801902942334794,
+          "trialMerit": 0.019303560930624224,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.019303560930624224,
+          "trialMerit": 0.017637760110737418,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.017637760110737418,
+          "trialMerit": 0.011762699798492723,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 10,
+          "merit": 0.011762699798492723,
+          "trialMerit": 0.011334045869604566,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 11,
+          "merit": 0.011334045869604566,
+          "trialMerit": 0.011321199138638348,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 12,
+          "merit": 0.011321199138638348,
+          "trialMerit": 0.011299704237595088,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 13,
+          "merit": 0.011299704237595088,
+          "trialMerit": 0.011278393961403902,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 14,
+          "merit": 0.011278393961403902,
+          "trialMerit": 0.011008431646798336,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 15,
+          "merit": 0.011008431646798336,
+          "trialMerit": 0.010333935458289603,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 16,
+          "merit": 0.010333935458289603,
+          "trialMerit": 0.009798484966871676,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 17,
+          "merit": 0.009798484966871676,
+          "trialMerit": 0.00963886654715926,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 18,
+          "merit": 0.00963886654715926,
+          "trialMerit": 0.009632975713576596,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 19,
+          "merit": 0.009632975713576596,
+          "trialMerit": 0.009634372446834903,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.5440808887540916,
+      "scaledResidual": 0.001214031137951153,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.017676880323754026,
+          "trialMerit": 0.012360103351114546,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.012360103351114546,
+          "trialMerit": 0.007514224623344214,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.007514224623344214,
+          "trialMerit": 0.0037960066014955216,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0037960066014955216,
+          "trialMerit": 0.0021514182754605138,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.0021514182754605138,
+          "trialMerit": 0.0015732979967376258,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.0015732979967376258,
+          "trialMerit": 0.0012144078724023023,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.0012144078724023023,
+          "trialMerit": 0.0012141335459994673,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.0012141335459994673,
+          "trialMerit": 0.0012141238797010727,
+          "step": 0.00048828125,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.0012141238797010727,
+          "trialMerit": 0.001214031137951153,
+          "step": 0.00048828125,
+          "accepted": true
+        },
+        {
+          "iteration": 10,
+          "merit": 0.001214031137951153,
+          "trialMerit": 0.0012142465478080615,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.7366009863661356,
+      "scaledResidual": 1.4509320264660898e-11,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.009139106824410624,
+          "trialMerit": 0.0020047027988289307,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0020047027988289307,
+          "trialMerit": 0.00046267123948440816,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.00046267123948440816,
+          "trialMerit": 2.0979250014354072e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 2.0979250014354072e-05,
+          "trialMerit": 1.8329060596425457e-07,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 1.8329060596425457e-07,
+          "trialMerit": 1.4509320264660898e-11,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.0853756164788346,
+      "scaledResidual": 0.03211387705114033,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.033847457011508104,
+          "trialMerit": 0.03289514167660171,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.03289514167660171,
+          "trialMerit": 0.032801720608470246,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.032801720608470246,
+          "trialMerit": 0.03278992470286209,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.03278992470286209,
+          "trialMerit": 0.032414366380769326,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.032414366380769326,
+          "trialMerit": 0.032391750659032194,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.032391750659032194,
+          "trialMerit": 0.032201192833478894,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.032201192833478894,
+          "trialMerit": 0.03211941420184282,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.03211941420184282,
+          "trialMerit": 0.03211387705114033,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.03211387705114033,
+          "trialMerit": 0.03212569061261401,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.3729036259530008,
+      "scaledResidual": 0.0006968004379153572,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.018022916559904446,
+          "trialMerit": 0.012529649921682071,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.012529649921682071,
+          "trialMerit": 0.008179295875321924,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.008179295875321924,
+          "trialMerit": 0.007942755728619036,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.007942755728619036,
+          "trialMerit": 0.002452385481072611,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.002452385481072611,
+          "trialMerit": 0.0024184757280123876,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.0024184757280123876,
+          "trialMerit": 0.0007046792121882693,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.0007046792121882693,
+          "trialMerit": 0.0007023744927755551,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.0007023744927755551,
+          "trialMerit": 0.0007022465396870348,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.0007022465396870348,
+          "trialMerit": 0.0006970995805961771,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 10,
+          "merit": 0.0006970995805961771,
+          "trialMerit": 0.0006968004379153572,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "iteration": 11,
+          "merit": 0.0006968004379153572,
+          "trialMerit": 0.0006972914260935369,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.5440808887540916,
+      "scaledResidual": 1.3543585301739166e-10,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.009316761439246424,
+          "trialMerit": 0.0037330769554900964,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0037330769554900964,
+          "trialMerit": 0.0007918914829907599,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0007918914829907599,
+          "trialMerit": 7.971194782480052e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 7.971194782480052e-05,
+          "trialMerit": 8.857822314574936e-07,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 8.857822314574936e-07,
+          "trialMerit": 1.3543585301739166e-10,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.0,
+      "scaledResidual": 0.022917818083704338,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.032188640994205875,
+          "trialMerit": 0.02694840583935111,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.02694840583935111,
+          "trialMerit": 0.02693627614906931,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.02693627614906931,
+          "trialMerit": 0.024618022544347234,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.024618022544347234,
+          "trialMerit": 0.024615928010296148,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.024615928010296148,
+          "trialMerit": 0.024434582681237476,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.024434582681237476,
+          "trialMerit": 0.023948352009151602,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.023948352009151602,
+          "trialMerit": 0.022997020757689977,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.022997020757689977,
+          "trialMerit": 0.022917818083704338,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.022917818083704338,
+          "trialMerit": 0.022919931415935308,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.2426105136985166,
+      "scaledResidual": 0.007590868153915596,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.017053359263600697,
+          "trialMerit": 0.009674791110771611,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.009674791110771611,
+          "trialMerit": 0.009587548804894118,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.009587548804894118,
+          "trialMerit": 0.007742934660606712,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.007742934660606712,
+          "trialMerit": 0.007606037176164509,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.007606037176164509,
+          "trialMerit": 0.007590868153915596,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.007590868153915596,
+          "trialMerit": 0.008492347087620089,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.3851682736645334,
+      "scaledResidual": 0.0005546559492308002,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.008789926103263566,
+          "trialMerit": 0.0032305777151409964,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0032305777151409964,
+          "trialMerit": 0.002901877432372939,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.002901877432372939,
+          "trialMerit": 0.0014021433694527915,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0014021433694527915,
+          "trialMerit": 0.0009613243863941153,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.0009613243863941153,
+          "trialMerit": 0.0005865949647874861,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.0005865949647874861,
+          "trialMerit": 0.0005551190225632309,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.0005551190225632309,
+          "trialMerit": 0.0005550553056402394,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.0005550553056402394,
+          "trialMerit": 0.0005546559492308002,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.0005546559492308002,
+          "trialMerit": 0.0005551950707677313,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.4624677292418808,
+      "scaledResidual": 5.923614082246447e-12,
+      "accepted": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0044646348020881965,
+          "trialMerit": 0.000669589949728715,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.000669589949728715,
+          "trialMerit": 7.307274287964897e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 7.307274287964897e-05,
+          "trialMerit": 3.242638520876923e-07,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 3.242638520876923e-07,
+          "trialMerit": 5.923614082246447e-12,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.0,
+      "scaledResidual": 0.01972502964838673,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0288925658472772,
+          "trialMerit": 0.02604164791956239,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.02604164791956239,
+          "trialMerit": 0.023594893594966772,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.023594893594966772,
+          "trialMerit": 0.022709414690245216,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.022709414690245216,
+          "trialMerit": 0.02228776822459463,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.02228776822459463,
+          "trialMerit": 0.021375656365195055,
+          "step": 0.0625,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.021375656365195055,
+          "trialMerit": 0.021178888083084744,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.021178888083084744,
+          "trialMerit": 0.021126919021839708,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.021126919021839708,
+          "trialMerit": 0.020978239159667116,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.020978239159667116,
+          "trialMerit": 0.020951748740725203,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 10,
+          "merit": 0.020951748740725203,
+          "trialMerit": 0.020663304590882402,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 11,
+          "merit": 0.020663304590882402,
+          "trialMerit": 0.020488859676170548,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 12,
+          "merit": 0.020488859676170548,
+          "trialMerit": 0.020412512436702335,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 13,
+          "merit": 0.020412512436702335,
+          "trialMerit": 0.020349385089885905,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 14,
+          "merit": 0.020349385089885905,
+          "trialMerit": 0.020080482277506757,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 15,
+          "merit": 0.020080482277506757,
+          "trialMerit": 0.02003948296893458,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 16,
+          "merit": 0.02003948296893458,
+          "trialMerit": 0.01976309667601962,
+          "step": 0.03125,
+          "accepted": true
+        },
+        {
+          "iteration": 17,
+          "merit": 0.01976309667601962,
+          "trialMerit": 0.01972502964838673,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "iteration": 18,
+          "merit": 0.01972502964838673,
+          "trialMerit": 0.020591059896567624,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.2093253198547862,
+      "scaledResidual": 0.007213314850375465,
+      "accepted": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.015197351844927175,
+          "trialMerit": 0.010504642268689806,
+          "step": 0.5,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.010504642268689806,
+          "trialMerit": 0.009894162866711896,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.009894162866711896,
+          "trialMerit": 0.009301496330272422,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.009301496330272422,
+          "trialMerit": 0.00868873396350253,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 0.00868873396350253,
+          "trialMerit": 0.008490922597260177,
+          "step": 0.125,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 0.008490922597260177,
+          "trialMerit": 0.007308847856536032,
+          "step": 0.25,
+          "accepted": true
+        },
+        {
+          "iteration": 7,
+          "merit": 0.007308847856536032,
+          "trialMerit": 0.007305710438938011,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 8,
+          "merit": 0.007305710438938011,
+          "trialMerit": 0.007254512327554182,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "iteration": 9,
+          "merit": 0.007254512327554182,
+          "trialMerit": 0.007252179628108178,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "iteration": 10,
+          "merit": 0.007252179628108178,
+          "trialMerit": 0.007213314850375465,
+          "step": 0.015625,
+          "accepted": true
+        }
+      ]
+    }
+  ],
+  "viscosityTargetRoot": false,
+  "viscosityLastAcceptedFactor": 1.4624677292418808,
+  "seedOnly": true,
+  "seedIteration": 91,
+  "seedRelativeUpdate": 0.019773723913740264,
+  "error": "Hydraulic wall budget reached; unconverged seed only",
+  "elapsed_s": 12910.487514777999,
+  "linear": {
+    "momentum": {
+      "solves": 229,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 229,
+      "setupSeconds": 10891.225303754989,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 44.202139290994964,
+      "maximumResidual": 1.317589561467964e-11,
+      "reusedSolves": 0,
+      "warmStarts": 213,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 229,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 1.317589561467964e-11,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}
