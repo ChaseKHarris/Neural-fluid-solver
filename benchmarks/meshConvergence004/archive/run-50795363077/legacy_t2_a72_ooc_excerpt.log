@@ -1,0 +1,12 @@
+2026-12-21T11:58:31.1611981Z MESH_READY legacy_t2_a72_inlet_ooc 108528 1428 76
+2026-12-21T11:59:03.9883057Z   momentum: direct LU 386,178 DOF, 30,338,630 nonzeros
+2026-12-21T12:01:57.5132061Z PARDISO_OOC factorized (386178, 386178) 30338630 peak symbolic KiB 1611221 permanent symbolic KiB 1062527 OOC extra KiB 0
+2026-12-21T12:52:24.6730952Z   steady Newton: LU-GMRES 115 iterations, true residual 8.870e-11
+2026-12-21T14:38:35.0569698Z   steady Newton: LU-GMRES 180 iterations, true residual 1.063e-08
+2026-12-21T14:38:35.6148040Z   momentum: direct LU 386,178 DOF, 30,338,630 nonzeros
+2026-12-21T14:41:23.2503486Z PARDISO_OOC factorized (386178, 386178) 30338630 peak symbolic KiB 1611750 permanent symbolic KiB 1062763 OOC extra KiB 0
+2026-12-21T15:11:05.3402532Z   steady Newton: LU-GMRES 62 iterations, true residual 9.786e-11
+2026-12-21T15:57:21.2797122Z Mem:           15983        8730         325          51        7309        7252
+2026-12-21T15:57:21.2797905Z Swap:           3071           0        3071
+2026-12-21T15:57:21.2811051Z /dev/root         147814 70622     77176  48% /
+2026-12-21T15:57:40.9291937Z ##[error]The operation was canceled.
