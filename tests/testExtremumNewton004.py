@@ -96,7 +96,7 @@ def test_smooth_derivative_and_exact_return():
     from numericalResearch.solvers import extremumSUPG as module
     orig=module._newtonDetectorCorrection
     def recover(*args,**kwargs):
-        if not kwargs and len(args)==9:
+        if len(args)==9 and "smoothing" not in kwargs:
             A,alpha,d=args[5](args[3])
             return args[3],A,alpha,d,1.,[],[{"reason":"test"}]
         return orig(*args,**kwargs)
