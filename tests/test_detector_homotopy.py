@@ -37,3 +37,26 @@ def test_homotopy_returns_exact():
     assert d['extremumResidual']<1e-8
     assert x[0]==0.
     assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8
+
+
+def test_larger_smoothing_continuation_and_checkpoint():
+    H,q=fixture()
+    stages=[]
+    def checkpoint(rise,blend,smoothing,residual):
+        assert residual<1e-8 and np.isfinite(rise).all() and rise[0]==0.
+        stages.append((rise.copy(),blend,smoothing))
+    x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=np.zeros(len(q)),
+        detectorHomotopy=True,detectorSmoothingStart=1.e-3,detectorCheckpoint=checkpoint)
+    assert stages and any(s[2]==1.e-3 for s in stages)
+    assert d['extremumConverged'] and d['extremumResidual']<1e-8
+    assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8
+
+def test_scalar_cauchy_reduces_linearized_residual():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.extremumSUPG import _scalarCauchyDirection
+    J=csr_matrix([[2.,1.,0.],[.3,-4.,.1],[0.,.2,0.]])
+    r=np.array([1.,-.4,.2])
+    p=_scalarCauchyDirection(J,r)
+    assert np.linalg.norm(J@p+r)<np.linalg.norm(r)
+    assert np.dot(r,J@p)<0
+    assert np.array_equal(_scalarCauchyDirection(J,np.zeros(3)),np.zeros(3))

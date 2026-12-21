@@ -81,9 +81,17 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
     return matvec
 
 
+def _scalarCauchyDirection(J, residual):
+    """Column-scaled steepest descent on the original residual norm."""
+    g=J.T@residual
+    norm2=np.asarray(J.power(2).sum(axis=0)).ravel()
+    p=-np.divide(g,norm2,out=np.zeros_like(g),where=norm2>0)
+    v=J@p;denom=float(v@v)
+    return p*(max(0.,-float(residual@v)/denom) if denom>0 else 0.)
+
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=60, smoothing=0., directNewton=False, blend=1.):
+                              maximumIterations=60, smoothing=0., directNewton=False, blend=1., globalize=False):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -98,6 +106,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
     history = []
     diagnostics = []
     factor = None
+    cauchyCount=0
     for k in range(maximumIterations):
         if err < tolerance:
             break
@@ -127,7 +136,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                     delta=direct.solve(-residual)
                 finally:
                     direct.close()
-                del sparseJ
+                if not globalize:del sparseJ
                 info=0
             else:
                 delta, info = gmres(J,-residual,M=M,rtol=.1*eta,
@@ -136,14 +145,15 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
             diagnostics.append(dict(iteration=k+1,residual=err,reason=str(exc)))
             break
         linearError = np.linalg.norm(J@delta+residual)/max(np.linalg.norm(residual),1e-30)
-        if not np.isfinite(delta).all() or not np.isfinite(linearError) or linearError>eta:
+        directionOK=np.isfinite(delta).all() and np.isfinite(linearError) and linearError<=eta
+        if not directionOK:
             diagnostics.append(dict(iteration=k+1,residual=err,reason="direction defect",
                 linearResidual=float(linearError) if np.isfinite(linearError) else None,
                 forcing=float(eta),gmresInfo=int(info)))
-            break
+            if not (globalize and directNewton):break
         step = 1.
         accepted = False
-        for _ in range(24):
+        for _ in range(24 if directionOK else 0):
             candidate = x.copy()
             candidate[free] += step*delta
             B, beta, b = corrected(candidate)
@@ -155,8 +165,27 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                 x,A,alpha,d,err = candidate,B,beta,b,e
                 if directNewton:print('EXTREMUM_DIRECT_ACCEPT',k+1,'smoothing',smoothing,'residual',err,'step',step,'linear defect',linearError,flush=True)
                 accepted = True
+                cauchyCount=0
                 break
             step *= .5
+        if not accepted and globalize and directNewton and cauchyCount<3:
+            # A failed Newton direction need not prevent a residual-descent
+            # step. No linear-solve qualification is claimed for this direction.
+            g=_scalarCauchyDirection(sparseJ,residual)
+            step=1.
+            for _ in range(24):
+                if not np.isfinite(g).all() or not np.any(g):break
+                candidate=x.copy();candidate[free]+=step*g
+                B,beta,b=corrected(candidate)
+                e=float(np.linalg.norm((B@candidate-q)[free])/scale)
+                if np.isfinite(e) and e<err*(1.-1.e-4*step):
+                    history.append(dict(iteration=k+1,residual=err,trialResidual=e,
+                        step=step,direction="scaled Cauchy"))
+                    x,A,alpha,d,err=candidate,B,beta,b,e
+                    accepted=True;cauchyCount+=1
+                    break
+                step*=.5
+        if globalize and directNewton:del sparseJ
         if not accepted:
             diagnostics.append(dict(iteration=k+1,residual=err,reason="line search",
                 linearResidual=float(linearError),forcing=float(eta),gmresInfo=int(info)))
@@ -165,7 +194,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None, detectorHomotopy=False):
+                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None, detectorHomotopy=False, detectorSmoothingStart=1.e-6, detectorCheckpoint=None, globalize=False):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -260,7 +289,8 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         from time import perf_counter
         timer=perf_counter()
         best=x.copy();bestErr=err
-        eps=1.e-6
+        eps=float(detectorSmoothingStart)
+        if not np.isfinite(eps) or eps<=0. or eps>1.:raise ValueError('Invalid homotopy smoothing start')
         trial=solve(corrected(np.zeros(n),smoothing=eps,blend=0.)[0])
         reducer.clear()
         lam=0.;increment=.2
@@ -270,7 +300,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             stage=lambda v:corrected(v,smoothing=eps,blend=target)
             nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
                 H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
-                maximumIterations=25,smoothing=eps,directNewton=directNewton,blend=target)
+                maximumIterations=25,smoothing=eps,directNewton=directNewton,blend=target,globalize=globalize)
             exactA,_,_=corrected(nextX)
             exactErr=float(np.linalg.norm((exactA@nextX-q)[free])/scale)
             accepted=bool(stageErr<tolerance)
@@ -280,24 +310,30 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
                 best,bestErr=nextX.copy(),exactErr
             if accepted:
                 trial=nextX;lam=target;increment=min(.3,1.4*increment)
+                if detectorCheckpoint is not None:detectorCheckpoint(trial,lam,eps,stageErr)
             else:
                 increment*=.5
             print("EXTREMUM_BLEND_STAGE",target,stageErr,exactErr,accepted,flush=True)
             if bestErr<tolerance or lam==1. or increment<1.e-4 or perf_counter()-timer>8400:
                 break
         if lam==1. and bestErr>=tolerance:
-            for eps in (1.e-7,1.e-8,1.e-9,1.e-10,1.e-11,0.):
+            schedule=[]
+            while eps>1.e-11:
+                eps*=.1;schedule.append(eps)
+            schedule.append(0.)
+            for eps in schedule:
                 if perf_counter()-timer>9600:break
                 stage=lambda v:corrected(v,smoothing=eps)
                 trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
                     H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
-                    maximumIterations=25,smoothing=eps,directNewton=directNewton)
+                    maximumIterations=25,smoothing=eps,directNewton=directNewton,globalize=globalize)
                 exactA,_,_=corrected(trial)
                 exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
                 blendHistory.append(dict(blend=1.,smoothing_K=eps,stageResidual=stageErr,
                     exactResidual=exactErr,accepted=bool(stageErr<tolerance),history=history,diagnostics=diag))
                 if np.isfinite(exactErr) and exactErr<bestErr:
                     best,bestErr=trial.copy(),exactErr
+                if stageErr<tolerance and detectorCheckpoint is not None:detectorCheckpoint(trial,1.,eps,stageErr)
                 if bestErr<tolerance:break
         x=best;A,alpha,d=corrected(x)
         err=float(np.linalg.norm((A@x-q)[free])/scale)

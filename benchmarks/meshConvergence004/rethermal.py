@@ -3,7 +3,7 @@ import argparse,json,time
 import numpy as np
 from types import SimpleNamespace
 import run as r
-p=argparse.ArgumentParser();p.add_argument('case');p.add_argument('--schemes',default='supg,afc');p.add_argument('--direct-extremum-newton',action='store_true');p.add_argument('--scalar-initializer');p.add_argument('--detector-homotopy',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('case');p.add_argument('--schemes',default='supg,afc');p.add_argument('--direct-extremum-newton',action='store_true');p.add_argument('--scalar-initializer');p.add_argument('--detector-homotopy',action='store_true');p.add_argument('--detector-smoothing-start',type=float,default=1.e-6);p.add_argument('--detector-globalize',action='store_true');a=p.parse_args()
 path=r.O/(a.case+'.json');row=json.loads(path.read_text());assert row['hydraulicConverged'] and row['caseHash']==r.CASE
 m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals'],row.get('meshPolicy','original'))
 d=np.load(r.O/(a.case+'_hydraulic.npz'))
@@ -15,7 +15,18 @@ assert m.fingerprint()==row['meshHash']
 args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr',mixed_pressure=row.get('pressureDiscretization')=='mixed')
 s,*_=r.setup(m,args);u,p=d['velocity'],d['pressure'];assert np.array_equal(d['points'],m.points),'Saved field coordinates do not match mesh'
 if a.direct_extremum_newton:s.extremumDirectNewton=True
-if a.detector_homotopy:s.extremumDetectorHomotopy=True
+if a.detector_homotopy:
+    import os
+    s.extremumDetectorHomotopy=True
+    s.extremumSmoothingStart=a.detector_smoothing_start
+    s.extremumGlobalize=a.detector_globalize
+    def checkpoint(rise,blend,smoothing,residual):
+        tmp=r.O/(a.case+'_detector_checkpoint.tmp.npz')
+        dest=r.O/(a.case+'_detector_checkpoint.npz')
+        np.savez_compressed(tmp,points=m.points,velocity=u,pressure=p,rise=rise,
+            blend=blend,smoothing=smoothing,stageResidual=residual,qualified=False)
+        os.replace(tmp,dest)
+    s.extremumCheckpoint=checkpoint
 if a.scalar_initializer:
     q=np.load(a.scalar_initializer)
     assert np.array_equal(q['points'],m.points) and np.array_equal(q['velocity'],u) and np.array_equal(q['pressure'],p)
