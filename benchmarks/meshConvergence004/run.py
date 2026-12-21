@@ -383,6 +383,8 @@ def run(a):
         if conv:row['seedOnly']=False
         row.update(hydraulicConverged=bool(conv),nonlinearIterations=n,nonlinearUpdate=float(update),hydraulic_s=time.perf_counter()-ts,nonlinearDiagnostics=it.diagnostics)
         if conv:
+            # Disk-backed momentum factors are unnecessary for the scalar stage.
+            if a.method=='pardiso-ooc' and s.linearReducer is not None:s.linearReducer.clear()
             u,p=fields['velocity'],fields['pressure']
             np.savez_compressed(O/(name+'_hydraulic.npz'),velocity=u,pressure=p,points=m.points)
             try:

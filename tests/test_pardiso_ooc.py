@@ -1,0 +1,19 @@
+"""Run with the optional MKL binding installed; check original residuals."""
+import pytest
+import numpy as np
+from scipy.sparse import diags
+
+def test_pardiso_ooc_full_original_system():
+    pytest.importorskip("pypardiso")
+    from numericalResearch.solvers.sparseSystems import ReusedLinearSystems,ReuseSettings
+    A=diags([-np.ones(19),4*np.ones(20),2*np.ones(19)],[-1,0,1],format='csr')
+    b=np.arange(1.,21.)
+    solver=ReusedLinearSystems(ReuseSettings(method="pardiso-ooc",equilibrationPasses=4,relativeTolerance=1e-9))
+    try:
+        for rhs in (b,2*b):
+            x=solver.solve(A,rhs,np.array([],dtype=int),np.array([]),1e-9,field="momentum")
+            assert np.linalg.norm(A@x-rhs)/np.linalg.norm(rhs)<1e-9
+        assert solver.statistics["momentum"]["maximumStrictResidual"]<1e-9
+        assert solver.reuses==1
+    finally:
+        solver.clear()

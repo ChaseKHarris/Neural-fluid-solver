@@ -32,7 +32,7 @@ class ReuseSettings:
     schwarzLocalShift: float = 0.
 
     def __post_init__(self):
-        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres", "geometric-lu"):
+        if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres", "geometric-lu", "pardiso-ooc"):
             raise ValueError("Unknown sparse solution method")
         if (not np.isfinite([self.relativeTolerance, self.dropTolerance, self.fillFactor, self.absoluteTolerance, self.schwarzLocalShift]).all()
                 or not 0 < self.relativeTolerance < 1 or self.dropTolerance <= 0
@@ -146,7 +146,7 @@ class ReusedLinearSystems:
         if guess is not None:
             stat["warmStarts"] += 1
         v = None
-        if method not in ("lu","geometric-lu"):
+        if method not in ("lu","geometric-lu","pardiso-ooc"):
             v = self._iterative(B, rhs, key, target, tol, method, split,
                                 guess, stat, progress, stage, planes=(self.dofPlanes[free] if method.startswith("axial-") and self.dofPlanes is not None and len(self.dofPlanes)==len(free) else None), coordinates=(self.dofCoordinates[free] if self.dofCoordinates is not None and len(self.dofCoordinates)==len(free) else None))
             if v is None:
@@ -168,7 +168,10 @@ class ReusedLinearSystems:
             if self.settings.console:
                 print(f"  {field}: direct LU {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
             t = perf_counter()
-            if method=="geometric-lu":
+            if method=="pardiso-ooc":
+                from .outOfCore import EquilibratedPardiso
+                lu=EquilibratedPardiso(B,self.settings.equilibrationPasses)
+            elif method=="geometric-lu":
                 from .geometricOrdering import geometricOrdering
                 if self.dofCoordinates is None or len(self.dofCoordinates)!=len(free):raise ValueError("Geometric LU requires a coordinate for every original DOF")
                 permutation=geometricOrdering(B,self.dofCoordinates[free])
@@ -182,7 +185,7 @@ class ReusedLinearSystems:
                     correction=rhs-B@v
                     if np.linalg.norm(correction)<=target: break
                     v += lu.solve(correction)
-            if method in ("lu","geometric-lu") and self.settings.reuse:
+            if method in ("lu","geometric-lu","pardiso-ooc") and self.settings.reuse:
                 self.cache[key] = lu
         residual = np.linalg.norm(B @ v - rhs)
         relative = float(residual / scale)
