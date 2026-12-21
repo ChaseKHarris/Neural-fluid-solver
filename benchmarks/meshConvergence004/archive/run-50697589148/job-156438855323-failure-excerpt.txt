@@ -1,0 +1,8 @@
+2026-12-20T23:57:11.1634800Z Mem:            15Gi       1.4Gi        11Gi        44Mi       2.6Gi        14Gi
+2026-12-20T23:57:11.1635544Z Swap:          3.0Gi          0B       3.0Gi
+2026-12-20T23:57:27.9108891Z MESH_READY legacy_t3_a36_inlet 91760 2294 40
+2026-12-20T23:58:13.1287748Z   steady Newton: Axial-Schwarz-GMRES setup 330,206 DOF, 25,998,954 nonzeros
+2026-12-21T00:05:19.3035913Z   steady Newton: Axial-Schwarz-GMRES 168 iterations, true residual 9.029e-11
+2026-12-21T00:11:49.3813343Z   steady Newton: Axial-Schwarz-GMRES 187 iterations, true residual 1.089e-10
+2026-12-21T00:12:58.8033146Z ##[error]The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled.
+2026-12-21T00:12:58.8038335Z ##[error]Process completed with exit code 143.

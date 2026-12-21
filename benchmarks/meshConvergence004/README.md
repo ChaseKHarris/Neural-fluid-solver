@@ -532,3 +532,24 @@ The unchanged `assess.compare` function was run on the actual T0, T1, T2 at 10°
 | Common velocity field RMS | 21.65% | 19.70% | 1% |
 
 Both transverse checks fail. The bulk energy metrics and integrated gradient are becoming stable much earlier than local fields. The large velocity and hot-spot discrepancies could include differences between nonlinear steady branches or interpolation error, so an independent repeat of T1/10° from the new T2/10° root is planned alongside separate T3/10° transverse and T2/5° axial refinements. T2/20° and T1/5° recovery also remain relevant. The existing T1/10° field is retained and will not be silently replaced. All new fields must pass the strict original steady and physical tests; the neighboring field is only an initializer. No timing or cross-family comparison is valid yet.
+
+
+## 21. Legacy repeatability and fine-run resource investigation (20 December)
+
+The [legacy root-refinement workflow](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50697589148) has returned two numerical results and two runner failures. The T1/5° job remains active; the original quadratic homotopy job is also active.
+
+| Original case | T1/10° repeat from T2 root | T2/20° repeat from T2/10° root |
+|---|---:|---:|
+| Nodes | 30,320 | 31,416 |
+| Target-viscosity Newton residual | 1.10015e-10 | 4.28560e-11 |
+| Independent strict relative update | 7.45092e-11 | 2.58084e-17 |
+| Maximum strict linear residual | 5.82711e-11 | 6.45877e-10 |
+| Scalar nonlinear residual | 8.89367e-9 | 4.28466e-5 |
+| Scalar acceptance | pass | **fail** |
+| Peak resident memory (KiB) | 6,851,576 | 6,386,416 |
+
+The exact T1/10° mesh and case hashes match the earlier individual solution. With an independently interpolated fine-mesh initializer, its peak rise changes only 0.00156%, pressure drop 0.00397%, common velocity RMS 0.0381%, and wall maximum 0.541% of the peak. This repeat passes every existing comparison gate, supporting repeatability on this mesh rather than a different steady branch. It does not establish uniqueness or mesh independence. The large T1→T2 differences in Section 20 remain unresolved.
+
+The T2/20° hydraulic solve was independently recovered, but the scalar Newton residual again stalls near 4.28e-5; this case remains rejected and is not used for refinement comparisons. The [downloaded case records and same-mesh check](archive/run-50697589148/) preserve this evidence. Artifact ZIP hashes independently matched GitHub: T1 repeat [17397031481](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50697589148/artifacts/17397031481) `d51380dd4811fb343ea2ff207fc987577bf01d509338d15bcd053db072d3d26f`; T2/20° [17395328283](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50697589148/artifacts/17395328283) `e4b88736e22f4edadf951f52b63a28481ae0f3bd83d9a5cd4110a8802693fc2e`.
+
+The finer T3/10° job [156438855323](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50697589148/job/156438855323) generated 91,760 nodes and a 330,206-free-DOF system (25,998,954 nonzeros). Two strict Newton linear solves passed at 9.029e-11 and 1.089e-10 before runner shutdown (exit 143). T2/5° [156438855355](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50697589148/job/156438855355) generated 108,528 nodes and 386,178 free DOF (30,338,630 nonzeros), but the runner shut down during first Schwarz setup. Neither left a solution artifact. Both runners advertised 15 GiB RAM and 3 GiB swap. The exact shutdown cause is not yet proven; memory pressure from exact subdomain factors is plausible but not established by the logs. The new retry retains the same coupled full equations, strict true residual and nonlinear gates, with incomplete local Schwarz factors to reduce preconditioner memory, smaller Krylov restart, and separately uploaded mesh metadata and periodic resident/cgroup memory observations. It is an experiment, not a qualified comparison.

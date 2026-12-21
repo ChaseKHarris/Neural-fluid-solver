@@ -1,0 +1,18 @@
+{
+  "coarse": "legacy_t1_a36_inlet",
+  "fine": "legacy_t1_a36_inlet_root_recheck",
+  "errors": {
+    "peakPinRise_K": 1.5555860209803836e-05,
+    "wallMeanRise_K": 0.00012364027592965413,
+    "wallP99Rise_K": 2.7952917593329975e-05,
+    "bulkRise_K": 1.1554110493453788e-08,
+    "pressureDrop_Pa": 3.968680737349693e-05,
+    "meanVolumeSpeed_m_s": 4.535970821841963e-06,
+    "rmsVolumeSpeed_m_s": 2.5097062979213196e-06,
+    "pinGradientMean_K_m": 1.9422017167754956e-06,
+    "pinGradientRms_K_m": 1.4899774955021727e-06,
+    "wallMaxNormalized": 0.005409508587419595,
+    "velocityRmsNormalized": 0.00038103735674041805
+  },
+  "passed": true
+}

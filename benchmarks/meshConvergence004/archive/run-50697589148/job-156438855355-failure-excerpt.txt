@@ -1,0 +1,6 @@
+2026-12-20T23:57:10.7539882Z Mem:            15Gi       1.4Gi        11Gi        46Mi       2.7Gi        14Gi
+2026-12-20T23:57:10.7540474Z Swap:          3.0Gi          0B       3.0Gi
+2026-12-20T23:57:30.5262510Z MESH_READY legacy_t2_a72_inlet 108528 1428 76
+2026-12-20T23:58:13.6552298Z   steady Newton: Axial-Schwarz-GMRES setup 386,178 DOF, 30,338,630 nonzeros
+2026-12-20T23:59:18.2251122Z ##[error]The runner has received a shutdown signal. This can happen when the runner service is stopped, or a manually started runner is canceled.
+2026-12-20T23:59:19.0052694Z ##[error]The operation was canceled.
