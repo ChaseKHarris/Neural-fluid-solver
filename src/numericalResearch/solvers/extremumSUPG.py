@@ -19,11 +19,12 @@ from .sparseSystems import ReuseSettings, ReusedLinearSystems
 
 
 
-def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
+def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0.):
     """Matrix-free generalized derivative of the *unfloored* FE residual.
 
     The absolute values and maximum use a zero subgradient at zero and
-    an average at positive ties. No regularization of the residual is used.
+    an average at positive ties. Positive smoothing is used only for
+    a temporary continuation equation; zero is the exact detector.
     """
     n = len(x)
     def scatter(a):
@@ -35,7 +36,8 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
     dx = x[i] - x[j]
     jump = w * dx
     num = scatter(jump)
-    den = sum_edges(abs(jump))
+    mag = np.hypot(jump, w*smoothing) if smoothing else abs(jump)
+    den = sum_edges(mag)
     ratio = np.divide(abs(num), den, out=np.ones(n), where=den > 0)
     alpha = ratio**exponent
     left, right = alpha[i]*hij, alpha[j]*hji
@@ -44,11 +46,21 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
     wr = ((right > left) & (right > 0)).astype(float)
     ties = (left == right) & (left > 0)
     wl[ties] = wr[ties] = .5
+    if smoothing:
+        # Smooth max of nonnegative edge coefficients (only on eligible edges).
+        hij, hji = np.maximum(hij,0.), np.maximum(hji,0.)
+        left, right = alpha[i]*hij, alpha[j]*hji
+        width = smoothing*(hij+hji)  # smoothing in K, normalized by 1 K
+        rad = np.hypot(left-right,width)
+        d = .5*(left+right+rad)
+        frac = np.divide(left-right,rad,out=np.zeros_like(rad),where=rad>0)
+        wl,wr = .5*(1+frac),.5*(1-frac)
+    signJump = np.divide(jump,mag,out=np.zeros_like(jump),where=mag>0)
     def matvec(v):
         dv = v[i]-v[j]
         dj = w*dv
         dn = scatter(dj)
-        dd = sum_edges(np.sign(jump)*dj)
+        dd = sum_edges(signJump*dj)
         dr = np.divide(np.sign(num)*dn-ratio*dd, den,
                        out=np.zeros(n), where=den>0)
         da = exponent*ratio**(exponent-1)*dr
@@ -59,7 +71,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
 
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=60):
+                              maximumIterations=60, smoothing=0.):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -78,7 +90,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
         if err < tolerance:
             break
         residual = (A@x-q)[free]
-        Jv = _detectorJacobian(H,x,*edges,exponent)
+        Jv = _detectorJacobian(H,x,*edges,exponent,smoothing)
         def product(z):
             v = np.zeros(n)
             v[free] = z
@@ -127,7 +139,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2):
+                         tolerance=1e-8, exponent=2, smoothRecovery=True):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -140,14 +152,19 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     edges=triu(G,k=1).tocoo()
     i,j,w=edges.row,edges.col,edges.data
     hij=np.asarray(H[i,j]).ravel();hji=np.asarray(H[j,i]).ravel()
-    def corrected(v, floor=0.):
+    def corrected(v, floor=0., smoothing=0.):
         jump=w*(v[i]-v[j])
         num=np.bincount(i,weights=jump,minlength=n)-np.bincount(j,weights=jump,minlength=n)
-        den=np.bincount(i,weights=abs(jump),minlength=n)+np.bincount(j,weights=abs(jump),minlength=n)
+        mag=np.hypot(jump,w*smoothing) if smoothing else abs(jump)
+        den=np.bincount(i,weights=mag,minlength=n)+np.bincount(j,weights=mag,minlength=n)
         # A constant patch has zero correction regardless of the detector.
         alpha=np.divide(abs(num),den,out=np.ones(n),where=den>0)**exponent
         alpha=np.maximum(alpha,floor)
         d=np.maximum(np.maximum(alpha[i]*hij,alpha[j]*hji),0.)
+        if smoothing:
+            posL,posR=np.maximum(hij,0.),np.maximum(hji,0.)
+            left,right=alpha[i]*posL,alpha[j]*posR
+            d=.5*(left+right+np.hypot(left-right,smoothing*(posL+posR)))
         K=coo_matrix((np.r_[-d,-d,d,d],(np.r_[i,j,i,j],np.r_[j,i,i,j])),shape=H.shape).tocsr()
         return H+K,alpha,d
     reducer=ReusedLinearSystems(ReuseSettings(method="lu",relativeTolerance=linearTolerance,
@@ -207,7 +224,31 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         reducer.clear()  # release Picard LU before allocating the Newton preconditioner
         x,A,alpha,d,err,newtonHistory,newtonDiagnostics=_newtonDetectorCorrection(
             H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent)
-    return x,A,dict(extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    smoothHistory=[]
+    if err>=tolerance and smoothRecovery:
+        # Continuation on differentiable approximations is initialization only.
+        # The exact nonlinear residual determines the best candidate and is
+        # recomputed on the unfloored, unsmoothed equation before returning.
+        best=x.copy();bestErr=err
+        trial=x.copy()
+        stageEdges=(i,j,w,hij,hji)
+        for eps in (1e-3,1e-4,1e-5,1e-6,1e-7,1e-8,1e-9,1e-10,1e-11,0.):
+            stage=lambda v:corrected(v,smoothing=eps)
+            trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
+                H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,
+                exponent,maximumIterations=40,smoothing=eps)
+            exactA,_,_=corrected(trial)
+            exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
+            smoothHistory.append(dict(smoothing_K=eps,stageResidual=stageErr,
+                exactResidual=exactErr,history=history,diagnostics=diag))
+            if np.isfinite(exactErr) and exactErr<bestErr:
+                best,bestErr=trial.copy(),exactErr
+            if bestErr<tolerance:
+                break
+        x=best
+        A,alpha,d=corrected(x)
+        err=float(np.linalg.norm((A@x-q)[free])/scale)
+    return x,A,dict(extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
 

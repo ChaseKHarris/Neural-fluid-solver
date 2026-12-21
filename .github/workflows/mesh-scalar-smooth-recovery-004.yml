@@ -1,0 +1,50 @@
+name: Steady 004 zero-smoothing scalar recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths:
+      - '.github/workflows/mesh-scalar-smooth-recovery-004.yml'
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testExtremumNewton004.py tests/testBounded004.py
+  replay:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [legacy_t1_a72_inlet, legacy_t2_a18_inlet]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 49878538414
+          name: newton-${{ matrix.case }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: benchmarks/meshConvergence004/results
+      - name: Re-solve identical scalar residual on verified saved hydraulics
+        run: python -u benchmarks/meshConvergence004/rethermal.py ${{ matrix.case }} --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scalar-zero-smoothing-${{ matrix.case }}
+          path: benchmarks/meshConvergence004/results/${{ matrix.case }}*

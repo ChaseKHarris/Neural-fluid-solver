@@ -28,6 +28,7 @@ class ReuseSettings:
     schwarzLocalDrop: float = 0.
     schwarzLocalFill: float = 8.
     schwarzGeometric: bool = False
+    schwarzAdditive: bool = False
 
     def __post_init__(self):
         if self.method not in ("lu", "ilu-gmres", "schur-gmres", "ilu-bicgstab", "schur-bicgstab", "axial-gmres", "axial-lgmres", "geometric-lu"):
@@ -310,9 +311,9 @@ class ReusedLinearSystems:
                             stat[name] = stat.get(name, 0.) + getattr(factor, name)
                     elif method.startswith("axial-"):
                         if planes is None:raise ValueError("Axial Schwarz needs plane ID per original DOF")
-                        factor=AxialSchwarz(C,planes,blockPlanes=self.settings.schwarzBlockPlanes,overlap=self.settings.schwarzOverlap,localDrop=self.settings.schwarzLocalDrop or None,localFill=self.settings.schwarzLocalFill,coordinates=coordinates if self.settings.schwarzGeometric else None)
+                        factor=AxialSchwarz(C,planes,blockPlanes=self.settings.schwarzBlockPlanes,overlap=self.settings.schwarzOverlap,localDrop=self.settings.schwarzLocalDrop or None,localFill=self.settings.schwarzLocalFill,coordinates=coordinates if self.settings.schwarzGeometric else None,additive=self.settings.schwarzAdditive)
                         pre=factor.asPreconditioner()
-                        stat.update(schwarzSubdomains=len(factor.blocks),schwarzFactorNonzeros=factor.factorNonzeros,schwarzLocalDrop=self.settings.schwarzLocalDrop,schwarzLocalFill=self.settings.schwarzLocalFill)
+                        stat.update(schwarzSubdomains=len(factor.blocks),schwarzFactorNonzeros=factor.factorNonzeros,schwarzLocalDrop=self.settings.schwarzLocalDrop,schwarzLocalFill=self.settings.schwarzLocalFill,schwarzAdditive=self.settings.schwarzAdditive)
                     else:
                         factor = spilu(C, drop_tol=self.settings.dropTolerance,
                                        fill_factor=self.settings.fillFactor, permc_spec="COLAMD")

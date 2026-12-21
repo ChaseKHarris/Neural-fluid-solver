@@ -66,3 +66,43 @@ def test_bad_direction_cannot_qualify():
     assert d["extremumResidual"] >= 1e-8
     assert d["extremumNewtonDiagnostics"][-1]["reason"] == "direction defect"
     assert x[0] == 0.
+
+
+def test_smooth_derivative_and_exact_return():
+    H,q=fixture()
+    e=triu(abs(H)+abs(H.T),k=1).tocoo()
+    i,j,w=e.row,e.col,e.data
+    hij,hji=np.asarray(H[i,j]).ravel(),np.asarray(H[j,i]).ravel()
+    rng=np.random.default_rng(8)
+    x=rng.random(len(q));x[1]=x[2];v=rng.normal(size=len(q))
+    eps=1.e-3
+    def scatter(a):
+        return np.bincount(i,weights=a,minlength=len(q))-np.bincount(j,weights=a,minlength=len(q))
+    def residual(y,smoothing):
+        jump=w*(y[i]-y[j])
+        mag=np.hypot(jump,w*smoothing)
+        den=np.bincount(i,weights=mag,minlength=len(q))+np.bincount(j,weights=mag,minlength=len(q))
+        a=(abs(scatter(jump))/den)**2
+        left=a[i]*np.maximum(hij,0.)
+        right=a[j]*np.maximum(hji,0.)
+        d=.5*(left+right+np.hypot(left-right,smoothing*(np.maximum(hij,0.)+np.maximum(hji,0.))))
+        return H@y+scatter(d*(y[i]-y[j]))-q
+    JV=_detectorJacobian(H,x,i,j,w,hij,hji,2,eps)(v)
+    step=1.e-7
+    fd=(residual(x+step*v,eps)-residual(x-step*v,eps))/(2*step)
+    assert np.linalg.norm(JV-fd)/np.linalg.norm(fd)<1.e-7
+    # Force only the initial exact recovery to fail, then allow smooth stages.
+    from unittest.mock import patch
+    from numericalResearch.solvers import extremumSUPG as module
+    orig=module._newtonDetectorCorrection
+    def recover(*args,**kwargs):
+        if not kwargs and len(args)==9:
+            A,alpha,d=args[5](args[3])
+            return args[3],A,alpha,d,1.,[],[{"reason":"test"}]
+        return orig(*args,**kwargs)
+    with patch.object(module,"_newtonDetectorCorrection",side_effect=recover):
+        x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,maximumIterations=1)
+    assert d["extremumSmoothingHistory"]
+    assert d["extremumConverged"]
+    assert np.linalg.norm(residual(x,0.)[1:])/np.linalg.norm(q[1:])<1.e-8
+    assert x[0]==0.
