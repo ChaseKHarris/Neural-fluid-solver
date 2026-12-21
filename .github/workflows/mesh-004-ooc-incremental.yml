@@ -1,0 +1,136 @@
+name: Steady 004 quadratic homogeneous-increment recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-004-ooc-incremental.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  MKL_PARDISO_OOC_MAX_CORE_SIZE: '4096'
+  MKL_PARDISO_OOC_MAX_SWAP_SIZE: '0'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {family: quadratic, level: 0, intervals: 36, artifact: ooc-root-fresh-t0-a36, metadata: mesh-ooc-root-fresh-t0-a36, run: 50863661214, stem: quadratic_t0_a36_inlet_ooc_root_fresh, flags: '--mixed-pressure', recovery: '--newton-initialize --newton-shifted --newton-incremental', label: t0-a36}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]' pypardiso
+      - name: Confirm disk and run strict algebra smoke test
+        run: |
+          df -h
+          free -m
+          mkdir -p "$RUNNER_TEMP/pardiso"
+          echo "MKL_PARDISO_OOC_PATH=$RUNNER_TEMP/pardiso" >> "$GITHUB_ENV"
+          MKL_PARDISO_OOC_PATH="$RUNNER_TEMP/pardiso" python -m pytest -q tests/test_pardiso_ooc.py tests/testSteadyNewton004.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: seed
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.metadata }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: metadata
+      - name: Check original case and unqualified hydraulic initialization
+        env:
+          STEM: ${{ matrix.stem }}
+        run: |
+          python - <<'PY'
+          import os,json,numpy as np
+          from pathlib import Path
+          files=list(Path('metadata').glob('*_mesh_metadata.json'))
+          assert len(files)==1
+          d=json.loads(files[0].read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert d['accepted'] is False and d['meshPolicy']=='wall_inlet_graded'
+          f=np.load('seed/'+os.environ['STEM']+'_newton_seed.npz')
+          assert set(f.files)=={'points','velocity','pressure','qualified','scaledResidual'}
+          assert not bool(f['qualified']) and float(f['scaledResidual'])<1.86e-5
+          assert len(f['points'])==d['nodes'] and all(np.isfinite(f[k]).all() for k in f.files)
+          np.savez_compressed('seed/initializer.npz',points=f['points'],velocity=f['velocity'],pressure=f['pressure'])
+          PY
+      - name: Preserve mesh metadata
+        run: python -u benchmarks/meshConvergence004/run.py --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded ${{ matrix.flags }} --mesh-only --tag _mesh_metadata
+      - name: Inspect regenerated mesh and initializer correspondence
+        env:
+          STEM: ${{ matrix.stem }}
+          FAMILY: ${{ matrix.family }}
+          LEVEL: ${{ matrix.level }}
+          INTERVALS: ${{ matrix.intervals }}
+        run: |
+          python - <<'PY'
+          import json,os,sys,hashlib,numpy as np
+          from pathlib import Path
+          old=json.loads(next(Path('metadata').glob('*_mesh_metadata.json')).read_text())
+          files=list(Path('benchmarks/meshConvergence004/results').glob('*_mesh_metadata.json'))
+          assert len(files)==1
+          new=json.loads(files[0].read_text())
+          for k in ('caseHash','family','meshPolicy','pressureDiscretization','nodes','cells'):
+              assert new[k]==old[k], (k,new[k],old[k])
+          sys.path.insert(0,'benchmarks/meshConvergence004')
+          from run import build
+          mesh=build(os.environ['FAMILY'],int(os.environ['LEVEL']),int(os.environ['INTERVALS']),'wall_inlet_graded')
+          assert mesh.fingerprint()==new['meshHash']
+          p=np.load('seed/initializer.npz')['points']
+          assert p.shape==mesh.points.shape
+          delta=float(np.max(np.abs(p-mesh.points)))
+          report=dict(oldMeshHash=old['meshHash'],newMeshHash=new['meshHash'],maximumCoordinateDifference_m=delta,
+                      identicalHash=old['meshHash']==new['meshHash'])
+          if os.environ['FAMILY']=='legacy':
+              report['oldPointsNewCellsHash']=hashlib.sha256(p.tobytes()+mesh.cells.tobytes()).hexdigest()
+          Path('benchmarks/meshConvergence004/results/initializer_identity.json').write_text(json.dumps(report,indent=2))
+          print(report)
+          # A different mesh is a fresh, independently solved case, not a resumed root.
+          # Accept its seed only with matching node order to numerical precision.
+          assert delta<=1e-15
+          if os.environ['FAMILY']=='quadratic':assert report['identicalHash']
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('NR_004_EXPECTED_MESH_HASH='+new['meshHash']+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-ooc-incremental-${{ matrix.label }}
+          if-no-files-found: error
+          path: |
+            benchmarks/meshConvergence004/results/*_mesh_metadata*
+            benchmarks/meshConvergence004/results/initializer_identity.json
+      - name: Full steady original-material solve with disk-backed factors
+        run: |
+          (
+            while true; do
+              free -m
+              df -m "$RUNNER_TEMP/pardiso"
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 30
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family ${{ matrix.family }} --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} \
+            --mesh-policy wall_inlet_graded --tag _inlet_ooc_incremental ${{ matrix.flags }} \
+            --method pardiso-ooc --no-reuse --equilibration 4 --anderson --maxit 60 --cycles 3 --restart 60 \
+            --warm --from-state seed/initializer.npz ${{ matrix.recovery }} \
+            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ooc-incremental-${{ matrix.label }}
+          path: benchmarks/meshConvergence004/results/*_inlet_ooc_incremental*

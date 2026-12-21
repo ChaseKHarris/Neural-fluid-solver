@@ -59,3 +59,18 @@ def test_shift_only_velocity_and_fixed_point_unchanged():
     # At a root the shifted direction is exactly zero.
     np.testing.assert_allclose(np.linalg.solve((A+D).toarray(),(A+D)@x-(A@x-b)),x)
     np.testing.assert_allclose(D.toarray()[2,:],0.)
+
+
+def test_scaled_cauchy_descent_and_constraints():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.steadyNewton import _scaledCauchyDirection
+    A=csr_matrix([[4.,-1.,1.,0.],[-1.,3.,1.,.2],[1.,1.,0.,0.],[0.,.2,0.,2.]])
+    free=np.array([True,True,True,False])
+    scale=np.array([.25,1./3.,1.])
+    residual=np.array([2.,-.4,.5,.0])
+    p,gnorm=_scaledCauchyDirection(A,free,scale,residual)
+    assert p[-1]==0. and gnorm>0
+    assert np.linalg.norm(scale*(A@p+residual)[free])<np.linalg.norm(scale*residual[free])
+    assert np.dot(scale*residual[free],scale*(A@p)[free])<0
+    zero,g=_scaledCauchyDirection(A,free,scale,np.zeros(4))
+    assert np.array_equal(zero,np.zeros(4)) and g==0.

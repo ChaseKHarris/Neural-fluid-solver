@@ -67,8 +67,22 @@ def _velocityShift(A, velocityUnknowns, amount):
     diagonal[:velocityUnknowns]=amount*np.asarray(abs(A[:velocityUnknowns,:velocityUnknowns]).max(axis=1).toarray()).ravel()
     return diags(diagonal,format="csr")
 
+def _scaledCauchyDirection(J, free, scale, residual):
+    """Column-normalized steepest descent for the unchanged scaled merit."""
+    K=J[free][:,free].multiply(scale[:,None]).tocsr()
+    r=scale*residual[free]
+    g=K.T@r
+    norm2=np.asarray(K.power(2).sum(axis=0)).ravel()
+    p=-np.divide(g,norm2,out=np.zeros_like(g),where=norm2>0)
+    q=K@p
+    denom=float(q@q)
+    if denom>0:
+        p*=max(0.,-float(r@q)/denom)
+    out=np.zeros(J.shape[0]);out[free]=p
+    return out,float(np.linalg.norm(g))
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
-                 shiftedDirections=False):
+                 shiftedDirections=False, incrementalDirections=False):
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -91,7 +105,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
     scale=1/np.maximum(np.asarray(abs(A[free][:,free]).max(axis=1).toarray()).ravel(),1e-30)
     ref=max(np.linalg.norm(scale*(b-A@np.where(free,0.,x))[free]),1e-30)
     def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
-    history=[];start=perf_counter();lastShift=0.
+    history=[];start=perf_counter();lastShift=0.;cauchyCount=0
     for k in range(maximumIterations):
         err=merit(res)
         u,p=unpack(x)
@@ -108,14 +122,35 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
         for shift in shifts:
             if wallLimit and perf_counter()-start>=wallLimit:break
             D=J+_velocityShift(A,d*n,shift) if shift else J
-            rhs=D@x-res
+            rhs=-res if incrementalDirections else D@x-res
             try:
-                candidate=s.solveLinearSystem(D,rhs,fixed,values,stage='steady Newton',field='momentum')
+                if incrementalDirections:
+                    delta=s.solveLinearSystem(D,rhs,fixed,np.zeros_like(values),stage='steady Newton increment',field='momentum')
+                    candidate=x+delta
+                else:
+                    candidate=s.solveLinearSystem(D,rhs,fixed,values,stage='steady Newton',field='momentum')
+                    delta=candidate-x
             except (RuntimeError,ValueError) as exc:
                 trials.append(dict(shift=shift,error=str(exc)))
                 continue
             step=1.;accepted=False
-            for _ in range(12):
+            defect=None;directionalError=None
+            if incrementalDirections:
+                # Independent homogeneous correction defect on free rows.
+                defect=float(np.linalg.norm(scale*(D@delta+res)[free])/max(np.linalg.norm(scale*res[free]),1e-30))
+                if not np.isfinite(defect) or defect>=1e-6:
+                    trials.append(dict(shift=shift,error="incremental defect",relativeIncrementDefect=defect))
+                    continue
+                # Actual full assembled FE directional derivative at the first
+                # unshifted attempt, without retaining additional FE matrices.
+                if k==0 and shift==0.:
+                    h=min(1.e-4,1.e-6*max(np.linalg.norm(x[free]),1.)/max(np.linalg.norm(delta[free]),1.e-30))
+                    rp=assemble(x+h*delta)[-1]
+                    rm=assemble(x-h*delta)[-1]
+                    fd=scale*(rp-rm)[free]/(2*h)
+                    jd=scale*(J@delta)[free]
+                    directionalError=float(np.linalg.norm(fd-jd)/max(np.linalg.norm(fd),np.linalg.norm(jd),1e-30))
+            for _ in range(24 if incrementalDirections else 12):
                 v=x+step*(candidate-x);v[fixed]=values
                 B,g,fi,va,r=assemble(v);e=merit(r)
                 if np.isfinite(e) and e<err*(1-1e-4*step):
@@ -123,10 +158,27 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                     accepted=True;break
                 step*=.5
             trials.append(dict(shift=shift,trialMerit=float(e) if np.isfinite(e) else None,
-                               step=step,accepted=accepted))
+                               step=step,accepted=accepted,relativeIncrementDefect=defect,directionalDerivativeError=directionalError))
             # Prefer a useful decrease, not an arbitrarily short step at a
             # near-singular tangent. A tiny decrease is retained as fallback.
             if accepted and (not shiftedDirections or step>=1./32):break
+        if best is None and incrementalDirections and cauchyCount<5:
+            # If all shifted Newton directions fail, try a scaled gradient
+            # direction. This is not a solved linear system and cannot qualify
+            # a candidate; only the unchanged nonlinear merit can accept it.
+            delta,gradientNorm=_scaledCauchyDirection(J,free,scale,res)
+            step=1.;e=err;accepted=False
+            for _ in range(24):
+                if not np.isfinite(delta).all() or np.linalg.norm(delta)==0.:break
+                v=x+step*delta;v[fixed]=values
+                B,g,fi,va,r=assemble(v);e=merit(r)
+                if np.isfinite(e) and e<err*(1-1e-4*step):
+                    best=(e,step,0.,v,B,g,fi,va,r);accepted=True;cauchyCount+=1
+                    break
+                step*=.5
+            trials.append(dict(direction="scaled Cauchy",gradientNorm=gradientNorm,trialMerit=e,step=step,accepted=accepted))
+        elif best is not None:
+            cauchyCount=0
         del J
         if best is None:
             history.append(dict(iteration=k+1,merit=err,accepted=False,directionTrials=trials))
