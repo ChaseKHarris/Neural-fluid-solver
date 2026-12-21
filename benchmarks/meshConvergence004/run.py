@@ -330,6 +330,9 @@ def run(a):
     start=time.perf_counter();progress=None;reducer=None
     try:
         m=build(a.family,a.level,a.intervals,a.mesh_policy);row.update(sectionNodes=m.nSection,fieldPlanes=len(m.fieldZ),axialElements=(len(m.fieldZ)-1)//(1 if a.family=='legacy' else 2),actualMaximumPhaseStep_deg=float(np.diff(m.fieldZ).max()*360/PITCH),minimumPhaseStep_deg=float(np.diff(m.fieldZ).min()*360/PITCH),nodes=m.nodeCount,cells=m.cellCount,meshHash=m.fingerprint())
+        expected=os.environ.get('NR_004_EXPECTED_MESH_HASH')
+        if expected and row['meshHash']!=expected:
+            raise ValueError(f'Regenerated mesh fingerprint {row["meshHash"]} differs from expected {expected}')
         if a.family=='legacy':
             q=prismQuality(m.points,m.cells);row['minimumJacobian']=float(q['minimumDeterminant'].min());row['minimumScaledJacobian']=float(q['scaledJacobian'].min())
         if a.mesh_only:
@@ -375,6 +378,9 @@ def run(a):
             def newtonCheckpoint(fields,iteration,error):
                 np.savez_compressed(O/(name+'_seed.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points)
                 os.replace(O/(name+'_seed.tmp.npz'),O/(name+'_seed.npz'))
+                # Preserve the best Newton initializer even if Picard checkpoints overwrite _seed.
+                np.savez_compressed(O/(name+'_newton_seed.tmp.npz'),velocity=fields['velocity'],pressure=fields['pressure'],points=m.points,qualified=False,scaledResidual=float(error))
+                os.replace(O/(name+'_newton_seed.tmp.npz'),O/(name+'_newton_seed.npz'))
                 row.update(seedOnly=True,newtonSeedIteration=iteration,newtonSeedScaledResidual=float(error))
             init,diag=steadyNewton(s,init,maximumIterations=a.newton_iterations,wallLimit=a.newton_wall_limit,checkpoint=newtonCheckpoint,shiftedDirections=getattr(a,'newton_shifted',False))
             row.update(diag)
