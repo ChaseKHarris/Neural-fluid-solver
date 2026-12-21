@@ -159,6 +159,9 @@ class ReusedLinearSystems:
                             stat, progress, stage, "LU-GMRES")
             if v is not None:
                 self._recordReuse(stat)
+            # A LinearOperator retains the bound inverse even after cache.pop.
+            # Drop that local owner before constructing a replacement LU.
+            del pre
         if v is None:
             self.cache.pop(key, None)
             if self.settings.console:
@@ -297,7 +300,11 @@ class ReusedLinearSystems:
                 continue
             try:
                 if fresh:
+                    # Release the previous local operator before rebuilding.
+                    # Otherwise its bound matvec retains all subdomain factors
+                    # during allocation of the replacement preconditioner.
                     self.cache.pop(key, None)
+                    pre = factor = None
                     if self.settings.console:
                         print(f"  {stage}: {label} setup {B.shape[0]:,} DOF, {B.nnz:,} nonzeros", flush=True)
                     t = perf_counter()

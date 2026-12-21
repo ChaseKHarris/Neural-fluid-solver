@@ -1,0 +1,81 @@
+name: Steady 004 quadratic 10 degree target recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-quadratic-target-recovery-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: original}
+          - {mode: homotopy}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/test_sparse_factor_release.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: quadratic-shifted-a36
+          run-id: 50739173778
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Validate unqualified recovered state and select initialization
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          python - <<'PY'
+          import json, numpy as np, os
+          from pathlib import Path
+          d=json.loads(Path('seed/quadratic_t0_a36_inlet_shifted.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert not d['accepted'] and not d['viscosityTargetRoot'] and d['seedOnly']
+          if os.environ['MODE']=='homotopy':
+              with np.load('seed/quadratic_t0_a36_inlet_shifted_homotopy_seed.npz') as s:
+                  f=float(s['viscosityFactor'])
+                  assert not s['qualified'] and f==d['viscosityLastAcceptedFactor']
+                  assert any(x['accepted'] and x['viscosityFactor']==f and x['scaledResidual']<1e-9 for x in d['viscosityContinuation'])
+                  np.savez_compressed('seed/initializer.npz',points=s['points'],velocity=s['velocity'],pressure=s['pressure']/f)
+              options=f'--viscosity-continuation --viscosity-start-factor {f} --viscosity-step-ratio 1.02 --viscosity-secant'
+          else:
+              import shutil
+              shutil.copyfile('seed/quadratic_t0_a36_inlet_shifted_seed.npz','seed/initializer.npz')
+              options='--newton-initialize'
+          with open(os.environ['GITHUB_ENV'],'a') as h:h.write(f'RECOVERY_OPTIONS={options}\n')
+          PY
+      - name: Strict full 3D original-material steady recovery
+        run: |
+          (
+            while true; do
+              free -m
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 30
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family quadratic --level 0 --intervals 36 \
+            --mesh-policy wall_inlet_graded --tag _inlet_target_${{ matrix.mode }} --mixed-pressure \
+            --method geometric-lu --equilibration 4 --anderson --maxit 160 --cycles 3 --restart 60 \
+            --warm --from-state seed/initializer.npz $RECOVERY_OPTIONS --newton-shifted \
+            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-target-a36-${{ matrix.mode }}
+          path: benchmarks/meshConvergence004/results/quadratic_t0_a36_inlet_target_${{ matrix.mode }}*
