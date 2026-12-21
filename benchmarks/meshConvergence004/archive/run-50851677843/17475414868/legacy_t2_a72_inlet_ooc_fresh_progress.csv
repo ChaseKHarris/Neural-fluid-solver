@@ -1,0 +1,412 @@
+step,time,dt,stage,metric,value,iteration,method,elapsed
+1,0.0,0.0,momentum/pressure,assembly seconds,7.581349759999995,,,13.747176076000002
+1,0.0,0.0,momentum/pressure,assembly seconds,7.595412076000002,,,21.373852630000002
+1,0.0,0.0,momentum/pressure,assembly seconds,7.703957714000012,,,197.559053038
+1,0.0,0.0,momentum/pressure,assembly seconds,7.637145465999993,,,205.23174084599998
+1,0.0,0.0,momentum/pressure,assembly seconds,7.711738000000025,,,212.98240248899998
+1,0.0,0.0,steady Newton,scaled FE residual,0.016227321571467192,1,Newton,213.021688607
+1,0.0,0.0,momentum/pressure,assembly seconds,7.829245948999983,,,386.641726516
+1,0.0,0.0,steady Newton,scaled FE residual,0.009458489746297186,2,Newton,386.683880914
+1,0.0,0.0,momentum/pressure,assembly seconds,9.306308066000042,,,566.924600297
+1,0.0,0.0,steady Newton,scaled FE residual,0.005879805115530684,3,Newton,566.963981485
+1,0.0,0.0,momentum/pressure,assembly seconds,8.105219377000026,,,743.39565917
+1,0.0,0.0,momentum/pressure,assembly seconds,8.028824179000026,,,751.463034851
+1,0.0,0.0,momentum/pressure,assembly seconds,7.980555893999963,,,759.48330845
+1,0.0,0.0,momentum/pressure,assembly seconds,7.991049350000026,,,767.514114217
+1,0.0,0.0,momentum/pressure,assembly seconds,8.073575756000082,,,775.62679522
+1,0.0,0.0,momentum/pressure,assembly seconds,8.024448875999951,,,783.693681472
+1,0.0,0.0,momentum/pressure,assembly seconds,7.900043881999977,,,791.632709397
+1,0.0,0.0,momentum/pressure,assembly seconds,8.545942396999862,,,962.7162351669999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.443556028000103,,,971.203016168
+1,0.0,0.0,momentum/pressure,assembly seconds,8.50301940700001,,,979.74869758
+1,0.0,0.0,momentum/pressure,assembly seconds,8.554086532999918,,,988.34434171
+1,0.0,0.0,momentum/pressure,assembly seconds,8.593411480999976,,,996.9879619190001
+1,0.0,0.0,steady Newton,scaled FE residual,0.0057254639370192114,4,Newton,997.0371776879999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.394602621000104,,,1195.018873379
+1,0.0,0.0,steady Newton,scaled FE residual,0.0015616027720232212,5,Newton,1195.061179067
+1,0.0,0.0,momentum/pressure,assembly seconds,8.209372553000094,,,1381.591266598
+1,0.0,0.0,momentum/pressure,assembly seconds,8.48479422299988,,,1390.1163825200001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.407083456999999,,,1398.56654638
+1,0.0,0.0,momentum/pressure,assembly seconds,8.3852074670001,,,1406.995795912
+1,0.0,0.0,steady Newton,scaled FE residual,0.0015290993421574028,6,Newton,1407.041213998
+1,0.0,0.0,momentum/pressure,assembly seconds,8.385533768999949,,,1599.860733405
+1,0.0,0.0,momentum/pressure,assembly seconds,8.316209880000088,,,1608.219670294
+1,0.0,0.0,momentum/pressure,assembly seconds,8.253701300999865,,,1616.516104091
+1,0.0,0.0,momentum/pressure,assembly seconds,8.239996533000067,,,1624.798407182
+1,0.0,0.0,steady Newton,scaled FE residual,0.0014337587328861455,7,Newton,1624.844482656
+1,0.0,0.0,momentum/pressure,assembly seconds,8.436797278999848,,,1804.903620774
+1,0.0,0.0,momentum/pressure,assembly seconds,8.39510377800002,,,1813.342124866
+1,0.0,0.0,momentum/pressure,assembly seconds,8.276995549000048,,,1821.66335223
+1,0.0,0.0,momentum/pressure,assembly seconds,8.285594517000163,,,1829.991626785
+1,0.0,0.0,momentum/pressure,assembly seconds,8.25685265800007,,,1838.292364297
+1,0.0,0.0,steady Newton,scaled FE residual,0.0014022180243564177,8,Newton,1838.339329166
+1,0.0,0.0,momentum/pressure,assembly seconds,8.076605535999988,,,2019.4616153870002
+1,0.0,0.0,momentum/pressure,assembly seconds,8.057086658000117,,,2027.5615731890002
+1,0.0,0.0,momentum/pressure,assembly seconds,8.090951321000375,,,2035.694401352
+1,0.0,0.0,momentum/pressure,assembly seconds,8.114080715,,,2043.851861101
+1,0.0,0.0,momentum/pressure,assembly seconds,8.11534588099994,,,2052.01244617
+1,0.0,0.0,momentum/pressure,assembly seconds,8.052575126999727,,,2060.107769822
+1,0.0,0.0,steady Newton,scaled FE residual,0.001384766465535426,9,Newton,2060.157181304
+1,0.0,0.0,momentum/pressure,assembly seconds,7.821452829999998,,,2231.167943356
+1,0.0,0.0,momentum/pressure,assembly seconds,7.834061225999903,,,2239.04370617
+1,0.0,0.0,momentum/pressure,assembly seconds,7.885581498000192,,,2246.974029092
+1,0.0,0.0,momentum/pressure,assembly seconds,7.94297953000023,,,2254.96022563
+1,0.0,0.0,momentum/pressure,assembly seconds,7.88251966100006,,,2262.886909511
+1,0.0,0.0,steady Newton,scaled FE residual,0.0013549121849054991,10,Newton,2262.932084001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.830663490999996,,,2437.703891791
+1,0.0,0.0,momentum/pressure,assembly seconds,7.601771671999813,,,2445.3486042600002
+1,0.0,0.0,momentum/pressure,assembly seconds,7.644088708000254,,,2453.036555229
+1,0.0,0.0,momentum/pressure,assembly seconds,7.849808159000077,,,2460.928315533
+1,0.0,0.0,momentum/pressure,assembly seconds,7.905213998999898,,,2468.875793805
+1,0.0,0.0,momentum/pressure,assembly seconds,7.900405359999695,,,2476.818143884
+1,0.0,0.0,momentum/pressure,assembly seconds,7.881389558000137,,,2484.742359967
+1,0.0,0.0,momentum/pressure,assembly seconds,7.7924191410002095,,,2648.650436392
+1,0.0,0.0,momentum/pressure,assembly seconds,7.736048440000104,,,2656.424982741
+1,0.0,0.0,momentum/pressure,assembly seconds,7.679553245999614,,,2664.145227394
+1,0.0,0.0,momentum/pressure,assembly seconds,7.7024868139997125,,,2671.887400644
+1,0.0,0.0,momentum/pressure,assembly seconds,7.63962648200004,,,2679.56971003
+1,0.0,0.0,momentum/pressure,assembly seconds,7.525601625000036,,,2687.135695634
+1,0.0,0.0,momentum/pressure,assembly seconds,7.491981119999764,,,2694.66631517
+1,0.0,0.0,momentum/pressure,assembly seconds,7.6952782969997315,,,2864.444983958
+1,0.0,0.0,momentum/pressure,assembly seconds,7.661360681999668,,,2872.148116723
+1,0.0,0.0,momentum/pressure,assembly seconds,7.862548117000188,,,2880.05196945
+1,0.0,0.0,momentum/pressure,assembly seconds,7.89210457199988,,,2887.987128395
+1,0.0,0.0,momentum/pressure,assembly seconds,7.99823924500015,,,2896.029751477
+1,0.0,0.0,momentum/pressure,assembly seconds,7.991813271999945,,,2904.064709752
+1,0.0,0.0,momentum/pressure,assembly seconds,7.980119009999726,,,2912.089140639
+1,0.0,0.0,momentum/pressure,assembly seconds,7.916577155000141,,,3075.312956701
+1,0.0,0.0,steady Newton,scaled FE residual,0.0008902049481718959,11,Newton,3075.364313527
+1,0.0,0.0,momentum/pressure,assembly seconds,8.102163763000135,,,3242.210911371
+1,0.0,0.0,momentum/pressure,assembly seconds,8.094509304999974,,,3250.346915039
+1,0.0,0.0,momentum/pressure,assembly seconds,8.011088742000084,,,3258.407132928
+1,0.0,0.0,momentum/pressure,assembly seconds,7.813767824000024,,,3266.262443061
+1,0.0,0.0,momentum/pressure,assembly seconds,7.83814471200003,,,3274.139421287
+1,0.0,0.0,steady Newton,scaled FE residual,0.000849661047008562,12,Newton,3274.186303524
+1,0.0,0.0,momentum/pressure,assembly seconds,7.810441331999755,,,3463.956906974
+1,0.0,0.0,momentum/pressure,assembly seconds,7.933425838999938,,,3471.933737679
+1,0.0,0.0,momentum/pressure,assembly seconds,7.917849315999774,,,3479.89443255
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9050118629998,,,3487.84261125
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007983956271182554,13,Newton,3487.888496588
+1,0.0,0.0,momentum/pressure,assembly seconds,7.824038211999778,,,3674.275007809
+1,0.0,0.0,momentum/pressure,assembly seconds,7.869175786999676,,,3682.184685777
+1,0.0,0.0,momentum/pressure,assembly seconds,8.013548288000038,,,3690.241978359
+1,0.0,0.0,momentum/pressure,assembly seconds,8.012228210000103,,,3698.296993374
+1,0.0,0.0,momentum/pressure,assembly seconds,8.119340037999791,,,3706.461505196
+1,0.0,0.0,momentum/pressure,assembly seconds,8.022758075000183,,,3714.523926788
+1,0.0,0.0,momentum/pressure,assembly seconds,7.961337622999963,,,3722.531624293
+1,0.0,0.0,momentum/pressure,assembly seconds,7.866924524999831,,,3730.437477038
+1,0.0,0.0,momentum/pressure,assembly seconds,7.7421341320000465,,,3738.220949731
+1,0.0,0.0,momentum/pressure,assembly seconds,8.050727480000205,,,3900.142674678
+1,0.0,0.0,momentum/pressure,assembly seconds,7.905883173999882,,,3908.091686409
+1,0.0,0.0,momentum/pressure,assembly seconds,7.871365410999715,,,3916.003478507
+1,0.0,0.0,momentum/pressure,assembly seconds,7.880666159000157,,,3923.928056974
+1,0.0,0.0,momentum/pressure,assembly seconds,7.880472458999975,,,3931.850549092
+1,0.0,0.0,momentum/pressure,assembly seconds,7.965119360000244,,,3939.856601434
+1,0.0,0.0,momentum/pressure,assembly seconds,7.869144794000022,,,3947.767596402
+1,0.0,0.0,momentum/pressure,assembly seconds,7.834101014000225,,,3955.640800865
+1,0.0,0.0,momentum/pressure,assembly seconds,7.911783833999834,,,3963.59600724
+1,0.0,0.0,momentum/pressure,assembly seconds,8.047137450999799,,,4146.088509584
+1,0.0,0.0,momentum/pressure,assembly seconds,8.020707012999992,,,4154.150098239001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.970787827999629,,,4162.163470444
+1,0.0,0.0,momentum/pressure,assembly seconds,7.849427696999555,,,4170.068205711999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.88864462499987,,,4177.997580747
+1,0.0,0.0,momentum/pressure,assembly seconds,7.843047076999937,,,4185.880779923
+1,0.0,0.0,momentum/pressure,assembly seconds,7.797147837999546,,,4193.719620682001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.888630727999953,,,4201.650136881
+1,0.0,0.0,momentum/pressure,assembly seconds,7.86841799099966,,,4209.55937338
+1,0.0,0.0,momentum/pressure,assembly seconds,7.868040633999954,,,4217.4698969500005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.00835360200017,,,4225.519994142
+1,0.0,0.0,momentum/pressure,assembly seconds,7.925246415999936,,,4396.754668152
+1,0.0,0.0,momentum/pressure,assembly seconds,7.8294037320001735,,,4404.626271419
+1,0.0,0.0,momentum/pressure,assembly seconds,7.807928352999625,,,4412.476320207999
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007565163906420818,14,Newton,4412.527188722001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.941149037999821,,,4584.910638052001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.044183531000272,,,4592.996946208001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.130114295000567,,,4601.169734534
+1,0.0,0.0,momentum/pressure,assembly seconds,8.154924360000223,,,4609.368453219
+1,0.0,0.0,momentum/pressure,assembly seconds,8.238816174000021,,,4617.6516519140005
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007324538945830241,15,Newton,4617.701922468999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.981235875000493,,,4803.608139407001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.911613917999603,,,4811.561789068999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.823871693000001,,,4819.426009139001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9534508289998485,,,4827.421177059001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.10088950700083,,,4835.565671017001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.202492712999629,,,4843.813153782001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.942121545000191,,,4851.797404745999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.926809974000207,,,4859.768109799999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.888571544000115,,,4867.698747601
+1,0.0,0.0,momentum/pressure,assembly seconds,7.996314887999688,,,4875.738272278
+1,0.0,0.0,momentum/pressure,assembly seconds,8.081946794000032,,,4883.862688204001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.927942434000215,,,4891.834178207
+1,0.0,0.0,momentum/pressure,assembly seconds,7.928592420999848,,,5057.25362748
+1,0.0,0.0,momentum/pressure,assembly seconds,7.962030658000003,,,5065.262468911
+1,0.0,0.0,momentum/pressure,assembly seconds,7.918618057999993,,,5073.22259189
+1,0.0,0.0,momentum/pressure,assembly seconds,7.897768711000026,,,5081.163343607001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.05140895600016,,,5089.257690564
+1,0.0,0.0,momentum/pressure,assembly seconds,8.067940383999485,,,5097.368687845999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.985014758000034,,,5105.397775673
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9800082589999874,,,5113.420809163001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.050421113000084,,,5121.514503662
+1,0.0,0.0,momentum/pressure,assembly seconds,7.97568032900017,,,5129.532537621
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9415265589996125,,,5137.515850274
+1,0.0,0.0,momentum/pressure,assembly seconds,7.61529885300024,,,5303.160959797
+1,0.0,0.0,momentum/pressure,assembly seconds,7.656935376000547,,,5310.858265766001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.843408867999642,,,5318.74429757
+1,0.0,0.0,momentum/pressure,assembly seconds,7.731831522999528,,,5326.520375569
+1,0.0,0.0,momentum/pressure,assembly seconds,7.642099960999985,,,5334.204152251001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9124498029996175,,,5342.158991978
+1,0.0,0.0,momentum/pressure,assembly seconds,8.122487847999764,,,5350.3263605110005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.162372302999756,,,5358.532466355
+1,0.0,0.0,momentum/pressure,assembly seconds,8.096621579999919,,,5366.674077584999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.270150416999968,,,5374.9872646
+1,0.0,0.0,momentum/pressure,assembly seconds,8.464306582000063,,,5383.496215162
+1,0.0,0.0,momentum/pressure,assembly seconds,8.6000528200002,,,5392.140364335
+1,0.0,0.0,momentum/pressure,assembly seconds,8.230625653999596,,,5580.840746401
+1,0.0,0.0,momentum/pressure,assembly seconds,7.900010929000018,,,5588.7855785169995
+1,0.0,0.0,momentum/pressure,assembly seconds,7.697208507000141,,,5596.5245416220005
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007239466371941672,16,Newton,5596.5724700539995
+1,0.0,0.0,momentum/pressure,assembly seconds,8.067244505999952,,,5769.16316032
+1,0.0,0.0,momentum/pressure,assembly seconds,8.101119150000159,,,5777.305880992
+1,0.0,0.0,momentum/pressure,assembly seconds,8.093941994000488,,,5785.444488882
+1,0.0,0.0,momentum/pressure,assembly seconds,8.15692909000063,,,5793.6440746240005
+1,0.0,0.0,momentum/pressure,assembly seconds,7.978855034999469,,,5801.672259669
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007166814512819405,17,Newton,5801.719106177001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.130556148999858,,,5982.502640187
+1,0.0,0.0,momentum/pressure,assembly seconds,8.952355856000395,,,5991.502161140001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.86991620400022,,,6000.414164068001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.064501696999287,,,6009.527072909001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.059873713000343,,,6018.631414326999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.967482895000103,,,6027.650505833
+1,0.0,0.0,momentum/pressure,assembly seconds,8.931701100000282,,,6036.624780984999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.978153261999978,,,6045.6498635200005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.986649426999975,,,6054.6849887690005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.831205334000515,,,6063.562407637
+1,0.0,0.0,momentum/pressure,assembly seconds,8.731776440999965,,,6072.3397734049995
+1,0.0,0.0,momentum/pressure,assembly seconds,8.924047709999286,,,6081.309227033
+1,0.0,0.0,momentum/pressure,assembly seconds,8.129667766999773,,,6257.461581329
+1,0.0,0.0,momentum/pressure,assembly seconds,8.045686784999816,,,6265.549655834
+1,0.0,0.0,momentum/pressure,assembly seconds,8.032032310000432,,,6273.624008676001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.65627467700051,,,6282.324700284
+1,0.0,0.0,momentum/pressure,assembly seconds,8.501475748000303,,,6290.870530962
+1,0.0,0.0,momentum/pressure,assembly seconds,8.645359054999972,,,6299.560147069
+1,0.0,0.0,momentum/pressure,assembly seconds,8.73094725699957,,,6308.336884337999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.559814041999743,,,6316.9411516479995
+1,0.0,0.0,momentum/pressure,assembly seconds,8.608989129999827,,,6325.594967128
+1,0.0,0.0,momentum/pressure,assembly seconds,8.825087606000125,,,6334.465880873
+1,0.0,0.0,momentum/pressure,assembly seconds,8.631660753000688,,,6343.143161587001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.608205016000284,,,6351.795986212999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.874308960000235,,,6550.494108391
+1,0.0,0.0,momentum/pressure,assembly seconds,8.776715955999862,,,6559.314923854001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.135994723000294,,,6568.498049416001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.269066912000198,,,6577.817929782001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.728250090999609,,,6586.591016640001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.178545476000181,,,6595.816847483
+1,0.0,0.0,momentum/pressure,assembly seconds,9.129443666999578,,,6604.998255561
+1,0.0,0.0,momentum/pressure,assembly seconds,8.965159610000228,,,6614.009970327001
+1,0.0,0.0,momentum/pressure,assembly seconds,9.103712135000023,,,6623.16277945
+1,0.0,0.0,momentum/pressure,assembly seconds,9.22106057900055,,,6632.431774215
+1,0.0,0.0,momentum/pressure,assembly seconds,8.793203602000176,,,6641.273591894
+1,0.0,0.0,momentum/pressure,assembly seconds,7.776726467000117,,,6805.9119655800005
+1,0.0,0.0,momentum/pressure,assembly seconds,7.793644241000038,,,6813.745988807001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.8413817840000775,,,6821.629914024001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.053914328999781,,,6829.725287998999
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007100447283971188,18,Newton,6829.776869036999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.299745825000173,,,7016.280924209001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.268139378999876,,,7024.592392232
+1,0.0,0.0,momentum/pressure,assembly seconds,8.229289161999986,,,7032.86569633
+1,0.0,0.0,momentum/pressure,assembly seconds,8.11620811099965,,,7041.025072389
+1,0.0,0.0,momentum/pressure,assembly seconds,8.189767593000397,,,7049.259628010001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.11139190599988,,,7057.413503102
+1,0.0,0.0,momentum/pressure,assembly seconds,8.006067698000152,,,7065.461913499999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.033963665999181,,,7073.539792097999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.962762383000154,,,7081.545376079001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.959384782000598,,,7089.548325461001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.191068864000044,,,7266.269490482
+1,0.0,0.0,momentum/pressure,assembly seconds,8.219176728000093,,,7274.530049397001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.119126557000527,,,7282.694198671999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.100007562999963,,,7290.837853417999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.154422862000501,,,7299.036069566
+1,0.0,0.0,momentum/pressure,assembly seconds,8.18946017000053,,,7307.267744183
+1,0.0,0.0,momentum/pressure,assembly seconds,8.208337817000029,,,7315.519424171
+1,0.0,0.0,momentum/pressure,assembly seconds,8.859646560999863,,,7491.679647072
+1,0.0,0.0,momentum/pressure,assembly seconds,8.853038514000218,,,7500.577466168001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.94281194999985,,,7509.566288675
+1,0.0,0.0,momentum/pressure,assembly seconds,8.764295930000117,,,7518.375532792999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.706128526000612,,,7527.128071421999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.71730987599949,,,7535.891439577001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.702636417000576,,,7544.642093585
+1,0.0,0.0,momentum/pressure,assembly seconds,8.8305423110005,,,7553.517176186
+1,0.0,0.0,momentum/pressure,assembly seconds,8.894956334999733,,,7738.671277519001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.866816076999385,,,7747.585202565
+1,0.0,0.0,momentum/pressure,assembly seconds,8.902786542000285,,,7756.5406555360005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.818015457999536,,,7765.406544837
+1,0.0,0.0,steady Newton,scaled FE residual,0.0007010382157024164,19,Newton,7765.459859119001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.768052008000268,,,7968.965685469
+1,0.0,0.0,momentum/pressure,assembly seconds,8.712271911999778,,,7977.723339078
+1,0.0,0.0,momentum/pressure,assembly seconds,8.74337065600048,,,7986.51380096
+1,0.0,0.0,momentum/pressure,assembly seconds,8.633733800999835,,,7995.191821439001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.306177551000474,,,8003.544122261001
+1,0.0,0.0,momentum/pressure,assembly seconds,8.075404256000184,,,8011.662873816
+1,0.0,0.0,momentum/pressure,assembly seconds,8.067363299000135,,,8019.775438608
+1,0.0,0.0,momentum/pressure,assembly seconds,7.947172684999714,,,8027.764715187001
+1,0.0,0.0,momentum/pressure,assembly seconds,7.970633693000309,,,8035.775244230999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.247644362999381,,,8044.067314440999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.42584542900022,,,8052.540020672999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.68843495100009,,,8234.839930973
+1,0.0,0.0,momentum/pressure,assembly seconds,8.617325519999213,,,8243.500745346999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.6660029880004,,,8252.212608397
+1,0.0,0.0,momentum/pressure,assembly seconds,8.728217853000388,,,8260.986503262999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.772905847999937,,,8269.806767887
+1,0.0,0.0,momentum/pressure,assembly seconds,8.801545444999647,,,8278.654937801
+1,0.0,0.0,momentum/pressure,assembly seconds,8.93976451099843,,,8287.645785298999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.783514436001497,,,8478.006285694999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.759070737000002,,,8486.813510679
+1,0.0,0.0,momentum/pressure,assembly seconds,8.718727741001203,,,8495.578944304
+1,0.0,0.0,momentum/pressure,assembly seconds,8.742477451998639,,,8504.368714155
+1,0.0,0.0,momentum/pressure,assembly seconds,8.82096205200105,,,8513.237276853
+1,0.0,0.0,momentum/pressure,assembly seconds,8.816678033999779,,,8522.101820718
+1,0.0,0.0,momentum/pressure,assembly seconds,8.672669841000243,,,8530.822055609
+1,0.0,0.0,momentum/pressure,assembly seconds,8.187528239999665,,,8715.533246285999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.848747617999834,,,8724.430278573
+1,0.0,0.0,momentum/pressure,assembly seconds,8.736096966000332,,,8733.212166091
+1,0.0,0.0,momentum/pressure,assembly seconds,8.820434322999063,,,8742.081337767
+1,0.0,0.0,momentum/pressure,assembly seconds,8.886173627000971,,,8751.018206339999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.860597910999786,,,8759.930254287
+1,0.0,0.0,momentum/pressure,assembly seconds,8.873202716000378,,,8768.851846919999
+1,0.0,0.0,momentum/pressure,assembly seconds,9.00558445599927,,,8777.906339944
+1,0.0,0.0,momentum/pressure,assembly seconds,8.864354162000382,,,8786.817120697999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.851671403001092,,,8795.717063189999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.889104281999607,,,8804.655536516
+1,0.0,0.0,momentum/pressure,assembly seconds,8.917866911999226,,,8813.622504256
+1,0.0,0.0,momentum/pressure,assembly seconds,9.543080064000605,,,8999.661385259
+1,0.0,0.0,steady Newton,scaled FE residual,0.0006453277291203646,20,Newton,8999.726690243
+1,0.0,0.0,momentum/pressure,assembly seconds,8.161913948000802,,,9184.971400339
+1,0.0,0.0,momentum/pressure,assembly seconds,8.136742624999897,,,9193.150380191
+1,0.0,0.0,momentum/pressure,assembly seconds,8.107549545999063,,,9201.301345066
+1,0.0,0.0,momentum/pressure,assembly seconds,8.148548369999844,,,9209.495196581
+1,0.0,0.0,momentum/pressure,assembly seconds,8.038171852000232,,,9217.577845693999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.892773077999664,,,9225.516278256999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.013031598999078,,,9233.574083735
+1,0.0,0.0,momentum/pressure,assembly seconds,8.051054161000138,,,9241.668342142
+1,0.0,0.0,momentum/pressure,assembly seconds,8.134555946000546,,,9249.847031371999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.127937076000308,,,9258.020627891
+1,0.0,0.0,momentum/pressure,assembly seconds,8.13568116299939,,,9266.200238411
+1,0.0,0.0,momentum/pressure,assembly seconds,8.10082311900078,,,9274.34621959
+1,0.0,0.0,momentum/pressure,assembly seconds,8.70809971699964,,,9448.807766507
+1,0.0,0.0,momentum/pressure,assembly seconds,8.610496252998928,,,9457.46387594
+1,0.0,0.0,momentum/pressure,assembly seconds,8.289838312999564,,,9465.798894100999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.231485097001496,,,9474.074086339
+1,0.0,0.0,momentum/pressure,assembly seconds,8.586580607001451,,,9482.706280053
+1,0.0,0.0,steady Newton,scaled FE residual,0.0006391380757301349,21,Newton,9482.753380208
+1,0.0,0.0,momentum/pressure,assembly seconds,8.488893572999586,,,9663.963993145999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.747610820999398,,,9672.755892932
+1,0.0,0.0,momentum/pressure,assembly seconds,8.967518425999515,,,9681.769806516
+1,0.0,0.0,momentum/pressure,assembly seconds,8.794836691000455,,,9690.611839878
+1,0.0,0.0,momentum/pressure,assembly seconds,8.195880792000025,,,9698.853295689
+1,0.0,0.0,momentum/pressure,assembly seconds,8.155334578999827,,,9707.051485069
+1,0.0,0.0,steady Newton,scaled FE residual,0.000630806903126999,22,Newton,9707.096828869999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.642840789998445,,,9897.063674549
+1,0.0,0.0,momentum/pressure,assembly seconds,8.605941104000522,,,9905.712342969999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.569000278999738,,,9914.324422135
+1,0.0,0.0,momentum/pressure,assembly seconds,8.60052074899977,,,9922.970951338999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.53476303699972,,,9931.551088532
+1,0.0,0.0,momentum/pressure,assembly seconds,8.53044523600147,,,9940.124315059
+1,0.0,0.0,momentum/pressure,assembly seconds,8.389165770000545,,,9948.55738524
+1,0.0,0.0,momentum/pressure,assembly seconds,8.111011420000068,,,9956.711983702
+1,0.0,0.0,momentum/pressure,assembly seconds,7.9827452289991925,,,9964.737147311
+1,0.0,0.0,momentum/pressure,assembly seconds,8.005739092999647,,,9972.785810651
+1,0.0,0.0,momentum/pressure,assembly seconds,8.392466612000135,,,10159.803699095999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.784323820000282,,,10168.634262721
+1,0.0,0.0,momentum/pressure,assembly seconds,8.592279566000798,,,10177.271482758
+1,0.0,0.0,momentum/pressure,assembly seconds,8.392915930999152,,,10185.709697680999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.718843434000519,,,10194.474189841
+1,0.0,0.0,momentum/pressure,assembly seconds,8.554901043000427,,,10203.075134005
+1,0.0,0.0,momentum/pressure,assembly seconds,8.258946728999945,,,10211.378367457999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.259262629999284,,,10219.682072968
+1,0.0,0.0,momentum/pressure,assembly seconds,8.682329444998686,,,10390.145876654
+1,0.0,0.0,momentum/pressure,assembly seconds,8.356257485998867,,,10398.544412808
+1,0.0,0.0,momentum/pressure,assembly seconds,8.554770441000073,,,10407.142596675
+1,0.0,0.0,momentum/pressure,assembly seconds,8.805756301999281,,,10415.992969649
+1,0.0,0.0,momentum/pressure,assembly seconds,8.738591819999783,,,10424.776875378
+1,0.0,0.0,momentum/pressure,assembly seconds,8.621645163999347,,,10433.444875060999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.86774904000049,,,10442.359776397
+1,0.0,0.0,momentum/pressure,assembly seconds,8.611415286999545,,,10451.017345629
+1,0.0,0.0,momentum/pressure,assembly seconds,8.376165042000139,,,10459.43962273
+1,0.0,0.0,momentum/pressure,assembly seconds,8.407600597000055,,,10467.893324002
+1,0.0,0.0,momentum/pressure,assembly seconds,8.306773151000016,,,10476.243803932
+1,0.0,0.0,momentum/pressure,assembly seconds,8.051245987000584,,,10484.338659742
+1,0.0,0.0,momentum/pressure,assembly seconds,8.07246229500015,,,10650.367771559
+1,0.0,0.0,momentum/pressure,assembly seconds,8.012795169999663,,,10658.427407317
+1,0.0,0.0,steady Newton,scaled FE residual,0.0006279927255872567,23,Newton,10658.475740574
+1,0.0,0.0,momentum/pressure,assembly seconds,7.907476203999977,,,10819.736776693999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.8158536390001245,,,10827.594985910999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.942421404000925,,,10835.579788464
+1,0.0,0.0,momentum/pressure,assembly seconds,7.816193231999932,,,10843.438823999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.753460793001068,,,10851.234023142
+1,0.0,0.0,momentum/pressure,assembly seconds,7.608974044998831,,,10858.885074696
+1,0.0,0.0,momentum/pressure,assembly seconds,7.821116159999292,,,10866.748445774
+1,0.0,0.0,momentum/pressure,assembly seconds,7.7181468210001185,,,10874.508547333
+1,0.0,0.0,momentum/pressure,assembly seconds,7.726019408000866,,,10882.280682753
+1,0.0,0.0,momentum/pressure,assembly seconds,7.777882582999155,,,10890.100681431999
+1,0.0,0.0,momentum/pressure,assembly seconds,7.713117432000217,,,10897.857002445
+1,0.0,0.0,momentum/pressure,assembly seconds,7.659554186000605,,,10905.558200369
+1,0.0,0.0,momentum/pressure,assembly seconds,7.366739054999925,,,10913.282339268999
+1,0.0,0.0,Picard,relative velocity update,0.0016450281766554064,1,nonlinear,11063.856988219999
+1,0.0,0.0,Picard,relative pressure update,0.0004053298660311466,1,nonlinear,11063.857009071
+1,0.0,0.0,Picard,relative field update,0.0016450281766554064,1,nonlinear,11063.857012576
+1,0.0,0.0,Picard,linear tolerance,1e-09,1,nonlinear,11063.85701492
+1,0.0,0.0,momentum/pressure,assembly seconds,8.612111922000622,,,11072.635999229
+1,0.0,0.0,Picard,relative velocity update,0.0016184847500225043,2,nonlinear,11230.799984293999
+1,0.0,0.0,Picard,relative pressure update,0.0006536593834654558,2,nonlinear,11230.800003583
+1,0.0,0.0,Picard,relative field update,0.0016184847500225043,2,nonlinear,11230.800007107999
+1,0.0,0.0,Picard,linear tolerance,1e-09,2,nonlinear,11230.800009252
+1,0.0,0.0,momentum/pressure,assembly seconds,8.31620158700025,,,11239.271139258
+1,0.0,0.0,Picard,relative velocity update,0.001750933877232132,3,nonlinear,11400.128956753999
+1,0.0,0.0,Picard,relative pressure update,0.0008135752547435383,3,nonlinear,11400.128975753
+1,0.0,0.0,Picard,relative field update,0.001750933877232132,3,nonlinear,11400.128978637
+1,0.0,0.0,Picard,linear tolerance,1e-09,3,nonlinear,11400.12898055
+1,0.0,0.0,momentum/pressure,assembly seconds,8.435415497000577,,,11408.741845456
+1,0.0,0.0,Picard,relative velocity update,0.001643989819510845,4,nonlinear,11569.186049627
+1,0.0,0.0,Picard,relative pressure update,0.0006324452014354227,4,nonlinear,11569.186068145
+1,0.0,0.0,Picard,relative field update,0.001643989819510845,4,nonlinear,11569.186070909
+1,0.0,0.0,Picard,linear tolerance,1e-09,4,nonlinear,11569.186073032
+1,0.0,0.0,momentum/pressure,assembly seconds,8.326381096001569,,,11577.68686672
+1,0.0,0.0,Picard,relative velocity update,0.0016442385309469673,5,nonlinear,11741.450920536
+1,0.0,0.0,Picard,relative pressure update,0.0006332441675513256,5,nonlinear,11741.450939474
+1,0.0,0.0,Picard,relative field update,0.0016442385309469673,5,nonlinear,11741.450942369
+1,0.0,0.0,Picard,linear tolerance,1e-09,5,nonlinear,11741.450944512
+1,0.0,0.0,momentum/pressure,assembly seconds,8.733012513001086,,,11750.37729651
+1,0.0,0.0,Picard,relative velocity update,0.0017252685653216192,6,nonlinear,11910.189289345
+1,0.0,0.0,Picard,relative pressure update,0.0007870823440382213,6,nonlinear,11910.189308764
+1,0.0,0.0,Picard,relative field update,0.0017252685653216192,6,nonlinear,11910.189311428
+1,0.0,0.0,Picard,linear tolerance,1e-09,6,nonlinear,11910.189313531
+1,0.0,0.0,momentum/pressure,assembly seconds,8.23108767299891,,,11918.574598760999
+1,0.0,0.0,Picard,relative velocity update,0.0018400563979040364,7,nonlinear,12077.628197699
+1,0.0,0.0,Picard,relative pressure update,0.0008919330836378673,7,nonlinear,12077.628215265
+1,0.0,0.0,Picard,relative field update,0.0018400563979040364,7,nonlinear,12077.62821825
+1,0.0,0.0,Picard,linear tolerance,1e-09,7,nonlinear,12077.628220473
+1,0.0,0.0,momentum/pressure,assembly seconds,8.89719639500072,,,12086.705575887
+1,0.0,0.0,Picard,relative velocity update,0.0017884061951429198,8,nonlinear,12245.215923656999
+1,0.0,0.0,Picard,relative pressure update,0.0007607866634277131,8,nonlinear,12245.215943947
+1,0.0,0.0,Picard,relative field update,0.0017884061951429198,8,nonlinear,12245.215946621
+1,0.0,0.0,Picard,linear tolerance,1e-09,8,nonlinear,12245.215948895
+1,0.0,0.0,momentum/pressure,assembly seconds,8.932822483000564,,,12254.332712025
+1,0.0,0.0,Picard,relative velocity update,0.001781568603486897,9,nonlinear,12421.682421177
+1,0.0,0.0,Picard,relative pressure update,0.0007738195331832264,9,nonlinear,12421.682438924
+1,0.0,0.0,Picard,relative field update,0.001781568603486897,9,nonlinear,12421.682441748
+1,0.0,0.0,Picard,linear tolerance,1e-09,9,nonlinear,12421.682444813
+1,0.0,0.0,momentum/pressure,assembly seconds,8.854132775000835,,,12430.725823694
+1,0.0,0.0,Picard,relative velocity update,0.00186518414798913,10,nonlinear,12591.516697371
+1,0.0,0.0,Picard,relative pressure update,0.000873987177547017,10,nonlinear,12591.516768979
+1,0.0,0.0,Picard,relative field update,0.00186518414798913,10,nonlinear,12591.51677627
+1,0.0,0.0,Picard,linear tolerance,1e-09,10,nonlinear,12591.516782188999
+1,0.0,0.0,momentum/pressure,assembly seconds,8.563480741999228,,,12600.250024068
+1,0.0,0.0,Picard,relative velocity update,0.0019478312653830692,11,nonlinear,12757.623421295999
+1,0.0,0.0,Picard,relative pressure update,0.0009572286202690144,11,nonlinear,12757.623439754
+1,0.0,0.0,Picard,relative field update,0.0019478312653830692,11,nonlinear,12757.623442176999
+1,0.0,0.0,Picard,linear tolerance,1e-09,11,nonlinear,12757.62344429
+1,0.0,0.0,momentum/pressure,assembly seconds,7.88663495900073,,,12765.668102729
+1,0.0,0.0,Picard,relative velocity update,0.0019398063420796791,12,nonlinear,12915.597209471
+1,0.0,0.0,Picard,relative pressure update,0.0009248916363691536,12,nonlinear,12915.597227487999
+1,0.0,0.0,Picard,relative field update,0.0019398063420796791,12,nonlinear,12915.597230403
+1,0.0,0.0,Picard,linear tolerance,1e-09,12,nonlinear,12915.597232376

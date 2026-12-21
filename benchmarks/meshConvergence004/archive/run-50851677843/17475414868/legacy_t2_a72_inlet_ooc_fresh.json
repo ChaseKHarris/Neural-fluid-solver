@@ -1,0 +1,614 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "legacy",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 2,
+  "nodeIntervals": 72,
+  "phaseStep_deg": 5.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso-ooc",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "equal_order",
+  "sectionNodes": 1428,
+  "fieldPlanes": 76,
+  "axialElements": 75,
+  "actualMaximumPhaseStep_deg": 5.000000000000007,
+  "minimumPhaseStep_deg": 0.078125,
+  "nodes": 108528,
+  "cells": 199650,
+  "meshHash": "5675f08166a3bae80f976ebe28ebbba170dc2d5b9a0308cba886975daef93d15",
+  "minimumJacobian": 3.1178725039127823e-15,
+  "minimumScaledJacobian": 0.03077613964551143,
+  "inletArea_m2": 5.115341376719024e-05,
+  "inletScale": 0.9878738933769542,
+  "meshAndSetup_s": 10.272990037999989,
+  "seedOnly": true,
+  "newtonSeedIteration": 24,
+  "newtonSeedScaledResidual": 0.0006279927255872567,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 0.019659532492306373,
+      "trialMerit": 0.016227321571467192,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.016227321571467192,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "merit": 0.016227321571467192,
+      "trialMerit": 0.009458489746297186,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.009458489746297186,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "merit": 0.009458489746297186,
+      "trialMerit": 0.005879805115530684,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.005879805115530684,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "merit": 0.005879805115530684,
+      "trialMerit": 0.0057254639370192114,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.005851208051997008,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0057254639370192114,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "merit": 0.0057254639370192114,
+      "trialMerit": 0.0015616027720232212,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0025,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 0.0015616027720232212,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "merit": 0.0015616027720232212,
+      "trialMerit": 0.0015290993421574028,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.000625,
+      "directionTrials": [
+        {
+          "shift": 0.000625,
+          "trialMerit": 0.0015290993421574028,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 7,
+      "merit": 0.0015290993421574028,
+      "trialMerit": 0.0014337587328861455,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.00015625,
+      "directionTrials": [
+        {
+          "shift": 0.00015625,
+          "trialMerit": 0.0014337587328861455,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 8,
+      "merit": 0.0014337587328861455,
+      "trialMerit": 0.0014022180243564177,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 3.90625e-05,
+      "directionTrials": [
+        {
+          "shift": 3.90625e-05,
+          "trialMerit": 0.0014022180243564177,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 9,
+      "merit": 0.0014022180243564177,
+      "trialMerit": 0.001384766465535426,
+      "step": 0.03125,
+      "accepted": true,
+      "shift": 9.765625e-06,
+      "directionTrials": [
+        {
+          "shift": 9.765625e-06,
+          "trialMerit": 0.001384766465535426,
+          "step": 0.03125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 10,
+      "merit": 0.001384766465535426,
+      "trialMerit": 0.0013549121849054991,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 2.44140625e-06,
+      "directionTrials": [
+        {
+          "shift": 2.44140625e-06,
+          "trialMerit": 0.0013549121849054991,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 11,
+      "merit": 0.0013549121849054991,
+      "trialMerit": 0.0008902049481718959,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 6.103515625e-07,
+          "trialMerit": 0.0013448492829650697,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.001344849970853572,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0013459497305430205,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0008902049481718959,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 12,
+      "merit": 0.0008902049481718959,
+      "trialMerit": 0.000849661047008562,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.025,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 0.000849661047008562,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 13,
+      "merit": 0.000849661047008562,
+      "trialMerit": 0.0007983956271182554,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.00625,
+      "directionTrials": [
+        {
+          "shift": 0.00625,
+          "trialMerit": 0.0007983956271182554,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 14,
+      "merit": 0.0007983956271182554,
+      "trialMerit": 0.0007565163906420818,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.0015625,
+          "trialMerit": 0.0007979532451419844,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0007972825044561126,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.000798325973482608,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0007565163906420818,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 15,
+      "merit": 0.0007565163906420818,
+      "trialMerit": 0.0007324538945830241,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.025,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 0.0007324538945830241,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 16,
+      "merit": 0.0007324538945830241,
+      "trialMerit": 0.0007239466371941672,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.00625,
+          "trialMerit": 0.0007328345694648691,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.000732195384000335,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0007329589318505731,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0007239466371941672,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 17,
+      "merit": 0.0007239466371941672,
+      "trialMerit": 0.0007166814512819405,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.025,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 0.0007166814512819405,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 18,
+      "merit": 0.0007166814512819405,
+      "trialMerit": 0.0007100447283971188,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.00625,
+          "trialMerit": 0.0007164542476246137,
+          "step": 0.00048828125,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0007204420846270652,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0007164337941307089,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0007100447283971188,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 19,
+      "merit": 0.0007100447283971188,
+      "trialMerit": 0.0007010382157024164,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 0.0007099977657833809,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0007061748493184011,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0007093754213536445,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0007010382157024164,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 20,
+      "merit": 0.0007010382157024164,
+      "trialMerit": 0.0006453277291203646,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 1.0,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 0.0006920461914044348,
+          "step": 0.0009765625,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.000698655600185507,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.000694531464705858,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0007010523135353703,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 0.0006453277291203646,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 21,
+      "merit": 0.0006453277291203646,
+      "trialMerit": 0.0006391380757301349,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.25,
+          "trialMerit": 0.0006453700441087476,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0006391380757301349,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 22,
+      "merit": 0.0006391380757301349,
+      "trialMerit": 0.000630806903126999,
+      "step": 0.03125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.000630806903126999,
+          "step": 0.03125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 23,
+      "merit": 0.000630806903126999,
+      "trialMerit": 0.0006279927255872567,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 1.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0006305441344810175,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 0.0006287450175912484,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 0.0006308713918216481,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 0.0006279927255872567,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 24,
+      "merit": 0.0006279927255872567,
+      "accepted": false,
+      "directionTrials": [
+        {
+          "shift": 0.25,
+          "trialMerit": 0.000628016365607666,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    }
+  ],
+  "newtonScaledResidual": 0.0006279927255872567,
+  "seedIteration": 12,
+  "seedRelativeUpdate": 0.0019398063420796791,
+  "error": "Hydraulic wall budget reached; unconverged seed only",
+  "elapsed_s": 12919.918495070999,
+  "linear": {
+    "momentum": {
+      "solves": 60,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 60,
+      "setupSeconds": 8515.637768904004,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 20.544069607005866,
+      "maximumResidual": 7.942845391019404e-13,
+      "reusedSolves": 0,
+      "warmStarts": 59,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 60,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 7.942845391019404e-13,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}
