@@ -12,7 +12,7 @@ d=np.load(r.O/(a.case+'_hydraulic.npz'))
 assert m.points.shape==d['points'].shape and np.allclose(m.points,d['points'],rtol=0.,atol=1e-15)
 m.points=d['points'].copy()
 assert m.fingerprint()==row['meshHash']
-args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr')
+args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr',mixed_pressure=row.get('pressureDiscretization')=='mixed')
 s,*_=r.setup(m,args);u,p=d['velocity'],d['pressure'];assert np.array_equal(d['points'],m.points),'Saved field coordinates do not match mesh'
 xy,z,vel=r.sample_velocity(m,u);np.savez_compressed(r.O/(a.case+'_velocity_samples.npz'),xy=xy,z=z,velocity=vel)
 for scheme in a.schemes.split(','):

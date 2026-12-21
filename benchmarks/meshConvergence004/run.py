@@ -287,7 +287,20 @@ def metrics(s,u,p,T):
     th,z,wall=sample_wall(f.mesh,T);rise=wall-Tin;peak=np.unravel_index(np.argmax(rise),rise.shape)
     speed=np.linalg.norm(f.at(u),axis=-1);W=f.W;vavg=float(np.sum(W*speed)/W.sum())
     cond=axial_heat(s,T);adv=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'];power=ap*Q
-    return dict(**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),peakZ_over_heated_length=float((z[peak[0]]-HEATED_START)/(L-HEATED_START)),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),f.at(T)[f.W>0].min(),wall.min()))),(th,z,rise)
+    qt=f.at(T)
+    valid=f.W>0
+    flat=int(np.argmin(np.where(valid,qt,np.inf)))
+    e,g=np.unravel_index(flat,qt.shape)
+    xyz=f.at(f.mesh.points)[e,g]
+    wi,wj=np.unravel_index(np.argmin(wall),wall.shape)
+    diagnostic=dict(nodalMinimum_K=float(T.min()),quadratureMinimum_K=float(qt[e,g]),
+        quadratureMinimumXYZ_m=xyz.tolist(),quadratureMinimumCell=int(e),
+        quadratureBelowDatumCount=int(np.count_nonzero(valid & (qt<Tin-1e-9))),
+        quadratureBelowGateCount=int(np.count_nonzero(valid & (qt<Tin-.001))),
+        quadratureBelowGateVolumeFraction=float(np.sum(f.W[valid & (qt<Tin-.001)])/f.W.sum()),
+        wallMinimum_K=float(wall[wi,wj]),wallMinimumTheta_deg=float(np.degrees(th[wj])),
+        wallMinimumZ_over_L=float(z[wi]/L))
+    return dict(**diagnostic,**pin_gradient(s,T),conductiveEndHeat_W=cond,energyImbalanceFraction=abs(adv+cond-power)/power,peakPinRise_K=float(rise.max()),peakPinTemperature_K=float(wall.max()),peakNodeTemperature_K=float(T[f.mesh.surface('pin').nodeIds].max()),peakTheta_deg=float(np.degrees(th[peak[1]])),peakZ_over_L=float(z[peak[0]]/L),peakZ_over_heated_length=float((z[peak[0]]-HEATED_START)/(L-HEATED_START)),wallMeanRise_K=meanPin,wallP99Rise_K=float(np.percentile(rise,99)),bulkRise_K=ho/vo-hi/vi,pressureDrop_Pa=pi-po,meanInletSpeed_m_s=-vi/ai,meanVolumeSpeed_m_s=vavg,maxQuadratureSpeed_m_s=float(speed.max()),rmsVolumeSpeed_m_s=float(np.sqrt(np.sum(W*speed**2)/W.sum())),massImbalanceFraction=abs(vi+vo)/abs(vi),heatInput_W=ap*Q,advectiveHeat_W=(hi+ho)*M['density_kg_m3']*M['cp_J_kgK'],volume_m3=float(W.sum()),pinArea_m2=ap,minTemperature_K=float(min(T.min(),qt[valid].min(),wall.min()))),(th,z,rise)
 def thermal(s,u,scheme):
     # Solve temperature RISE for the consistent SUPG operator. The graph
     # alternative is a screening result only because its diffusion must be

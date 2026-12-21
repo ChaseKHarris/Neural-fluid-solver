@@ -1,0 +1,103 @@
+name: Steady 004 quadratic root based refinements
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-quadratic-root-refine-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {level: 0, intervals: 36}
+          - {level: 1, intervals: 18}
+          - {level: 0, intervals: 72}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: quadratic-shifted-a18
+          run-id: 50739173778
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Confirm original-material hydraulic initializer, not thermal qualification
+        run: |
+          free -h
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          d=json.loads(Path('seed/quadratic_t0_a18_inlet_shifted.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert d['hydraulicConverged'] and not d['seedOnly'] and d['nonlinearUpdate']<=2e-4
+          assert d['newtonScaledResidual']<1e-9 and d['linear']['momentum']['maximumStrictResidual']<=1e-9
+          assert d['nonlinearDiagnostics']['returnedMass']['passed']
+          PY
+      - name: Preserve independent mesh metadata
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py --family quadratic --level ${{ matrix.level }}
+          --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --mixed-pressure
+          --mesh-only --tag _mesh_metadata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-quadratic-root-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/*_mesh_metadata*
+      - name: Strict full 3D steady solve on each new mesh
+        run: |
+          (
+            while true; do
+              free -m
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 30
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family quadratic --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} \
+            --mesh-policy wall_inlet_graded --tag _inlet_root --mixed-pressure \
+            --method geometric-lu --equilibration 4 --anderson --maxit 160 --cycles 3 --restart 60 \
+            --warm --from-state seed/quadratic_t0_a18_inlet_shifted_hydraulic.npz --newton-initialize --newton-shifted \
+            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-root-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet_root*
+  scalar_diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: quadratic-shifted-a18
+          run-id: 50739173778
+          github-token: ${{ github.token }}
+          path: benchmarks/meshConvergence004/results
+      - name: Locate undershoot and compare candidate consistent scalar equations only
+        run: >-
+          python -u benchmarks/meshConvergence004/rethermal.py quadratic_t0_a18_inlet_shifted
+          --schemes extremum_supg,crosswind_supg,streamline_supg,strong_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-root-coarse-scalar-diagnostics
+          path: benchmarks/meshConvergence004/results/quadratic_t0_a18_inlet_shifted*

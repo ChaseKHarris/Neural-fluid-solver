@@ -635,3 +635,30 @@ The [quadratic small-step run 50710773904](https://github.com/ChaseKHarris/Neura
 [Resume JSON](archive/run-50710773904/quadratic_t0_a18_inlet_smallstep.json), [20° legacy warm JSON](archive/run-50710773904/quadratic_t0_a18_inlet_legacywarm.json), [10° legacy warm JSON](archive/run-50710773904/quadratic_t0_a36_inlet_legacywarm.json). Exact artifact ZIPs were independently SHA256 verified: [17410131316](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17410131316) `522881b2f35f1c181a8d173d41201bfad5eccd512a8a402330bb0111168cab99`, [17410642234](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17410642234) `39bcf4ff04315823242db475e9244eb07d2f6da8ea2b25bee3f03a565fb7a39a`, [17409404632](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17409404632) `4d81efa7bc89ced9ee4afe8ee5d0b649e105c26e3b286b438d8c3e15ff88dab7`. The homotopy NPZs are unqualified; none has solved temperature.
 
 Next quadratic recovery tests original-material Newton starting from the best available unqualified original-material T0/20° iterate and a separate T0/10° continuation from its accepted artificial-material root. An optional row-scaled velocity-diagonal shift regularizes difficult Newton **directions only**, leaving pressure/continuity unshifted. Every accepted step must decrease the exact original stage residual; final original-material steady and thermal gates remain unchanged. The geometric direct factors are reused as Krylov preconditioners with fallback to fresh LU and the unchanged true linear residual threshold. The 10° memory requirement is not yet measured for this direct-factor configuration; the workflow records capacity/RSS. No transient equation is introduced, and no changes to the shared physical case or acceptance gates are made. A targeted local velocity-shift algebra test passed; CI derivative and continuation tests remain required.
+
+## 26. First original-material quadratic hydraulic root (21 December)
+
+[Run 50739173778, job 156570446149](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50739173778/job/156570446149) recovered the T0/20° full mixed-pressure quadratic steady hydraulic solution from the rejected original-material iterate, with **no artificial viscosity retained**. All seven accepted Newton directions actually used zero shift: the improved initializer and reusable geometric LU were sufficient. The independent strict original-material fixed-point and mass checks passed.
+
+| T0/20° original quadratic case | Actual result |
+|---|---:|
+| Nodes / elements | 29,050 / 4,992 |
+| Newton scaled FE residual | 2.12673e-11 |
+| Independent strict update | 0 |
+| Maximum strict original linear residual | 8.87560e-11 |
+| Independent mass imbalance fraction | 3.30638e-16 |
+| Momentum linear solves / fresh factors / reuses | 8 / 1 / 7 |
+| Total elapsed (including thermal) | 174.38 s |
+| Peak RSS (KiB) | 4,840,328 |
+| Exact nonlinear extremum-SUPG scalar residual | 9.95334e-9 |
+| Minimum nodal temperature rise | 0 K |
+| Minimum of nodes, quadrature and wall samples | 293.142064 K (**fails** 293.149 K floor) |
+| Full pin gradient L2 error | 37.8237% (**fails** 10% gate) |
+| Heat imbalance | 0.49405% |
+| Peak pin rise | 1.126138 K |
+| Bulk rise | 0.0325672 K |
+| Pressure drop | 696.116 Pa |
+
+The scalar nonlinear algebraic gate passes, but nodal boundedness alone is insufficient for the curved quadratic interpolant. This is a **hydraulically admissible, thermally rejected coarse pilot**, not a mesh-qualified solution. The reported runtime is not a matched comparison. [Exact JSON](archive/run-50739173778/quadratic_t0_a18_inlet_shifted.json), [full field, wall samples, progress and hydraulic NPZ artifact 17412425416](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50739173778/artifacts/17412425416); ZIP retrieved and SHA256 independently checked `2e86ae96e84b7ff493b9429e9d72253b146ee3bcc6b0aa7b94fbbf59b74ab63b`.
+
+The next campaign uses that exact original-material hydraulic root **only as initialization**, interpolated independently onto T0/10°, T0/5° and T1/20° meshes (same original case, mixed-pressure quadratic formulation and curved mesh certification). All three must solve their own unrestricted steady equations, and the identical extremum-SUPG and physical gates remain in force. T0/10° homotopy and legacy T3/10° additive retry are still active. The new direct-factor fine meshes may exceed available runner memory; independent metadata and memory sampling are retained before allocation. No qualification is implied. A separate scalar replay on the coarse saved hydraulics records actual nodal, quadrature and wall minima, position of minimum, negative-quadrature count and affected volume fraction, and tests existing consistent scalar options as diagnostics only. Mixed-pressure replay setup is now explicitly restored from the stored case record. This does not alter the discrete equations, temperature values, physical gates or required common final scheme; separately tested candidate schemes cannot be compared as verified models. The updated scripts compile; full runtime tests await CI.
