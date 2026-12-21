@@ -1,0 +1,235 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 36,
+  "phaseStep_deg": 10.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "axial-gmres",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1162,
+  "fieldPlanes": 43,
+  "axialElements": 21,
+  "actualMaximumPhaseStep_deg": 10.000000000000014,
+  "minimumPhaseStep_deg": 0.15625,
+  "nodes": 49966,
+  "cells": 8736,
+  "meshHash": "2ac28531931c7707f660be4e10485186f4afc78f97ae95e456758436aa0b5980",
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9457301560708248,
+  "meshAndSetup_s": 4.486025864999988,
+  "minimumScaledJacobian": 0.21486714001464408,
+  "pressureNodes": 8206,
+  "viscosityContinuation": [
+    {
+      "viscosityFactor": 1.12,
+      "scaledResidual": 0.1775625591575544,
+      "accepted": false,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.1775625591575544,
+          "error": "axial-gmres failed true residual gate for momentum"
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.24,
+      "scaledResidual": 0.19501352388439888,
+      "accepted": false,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.19501352388439888,
+          "error": "axial-gmres failed true residual gate for momentum"
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 4.48,
+      "scaledResidual": 0.2815763413250276,
+      "accepted": false,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.2815763413250276,
+          "error": "axial-gmres failed true residual gate for momentum"
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 8.96,
+      "scaledResidual": 0.4521081425920682,
+      "accepted": false,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.4521081425920682,
+          "error": "axial-gmres failed true residual gate for momentum"
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 17.92,
+      "scaledResidual": 1.3573865794904193e-11,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.691650237514738,
+          "trialMerit": 0.04580992264839544,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.04580992264839544,
+          "trialMerit": 0.01176750705905275,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 0.01176750705905275,
+          "trialMerit": 0.0014629527538128025,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0014629527538128025,
+          "trialMerit": 4.395067867320213e-05,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 5,
+          "merit": 4.395067867320213e-05,
+          "trialMerit": 4.69616615726643e-08,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 6,
+          "merit": 4.69616615726643e-08,
+          "trialMerit": 1.3573865794904193e-11,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 16.59259259259259,
+      "scaledResidual": 5.421124176906926e-11,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.003990783818810549,
+          "trialMerit": 0.00010806204148711849,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00010806204148711849,
+          "trialMerit": 1.7774552801884105e-07,
+          "step": 1.0,
+          "accepted": true
+        },
+        {
+          "iteration": 3,
+          "merit": 1.7774552801884105e-07,
+          "trialMerit": 5.421124176906926e-11,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 15.363511659807955,
+      "scaledResidual": 2.304890205376575e-06,
+      "accepted": false,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.000543767120591587,
+          "trialMerit": 2.304890205376575e-06,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    }
+  ],
+  "viscosityTargetRoot": false,
+  "viscosityLastAcceptedFactor": 16.59259259259259,
+  "error": "axial-gmres failed true residual gate for momentum",
+  "elapsed_s": 13032.614495660999,
+  "linear": {
+    "momentum": {
+      "solves": 15,
+      "iterations": 22045,
+      "attempts": 15,
+      "setups": 8,
+      "setupSeconds": 124.96049230599817,
+      "krylovSeconds": 12674.440275079993,
+      "preparationSeconds": 84.84686575900184,
+      "maximumResidual": 3.5295477217155803e-10,
+      "reusedSolves": 7,
+      "warmStarts": 8,
+      "directFallbacks": 0,
+      "failedSolves": 5,
+      "strictSolves": 15,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 3.5295477217155803e-10,
+      "maximumInexactResidual": 0.0,
+      "schwarzSubdomains": 22,
+      "schwarzFactorNonzeros": 204328781,
+      "schwarzLocalDrop": 0.0,
+      "schwarzLocalFill": 8.0
+    }
+  }
+}

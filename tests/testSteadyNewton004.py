@@ -47,3 +47,15 @@ def test_legacy_steady_newton_derivative():
     s,*_=setup(m,a)
     rng=np.random.default_rng(2);u=rng.normal(size=(m.nodeCount,3))*.04;u[:,2]+=.5;p=rng.normal(size=m.nodeCount)*.01
     check(s,u,p)
+
+
+def test_shift_only_velocity_and_fixed_point_unchanged():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.steadyNewton import _velocityShift
+    A=csr_matrix([[2.,-1.,1.],[-1.,3.,1.],[1.,1.,0.]])
+    D=_velocityShift(A,2,.5)
+    np.testing.assert_allclose(D.toarray(),np.diag([1.,1.5,0.]))
+    x=np.array([.2,-.1,.3]);b=A@x
+    # At a root the shifted direction is exactly zero.
+    np.testing.assert_allclose(np.linalg.solve((A+D).toarray(),(A+D)@x-(A@x-b)),x)
+    np.testing.assert_allclose(D.toarray()[2,:],0.)

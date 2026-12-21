@@ -590,3 +590,48 @@ The [scalar replay run 50724728162](https://github.com/ChaseKHarris/Neural-fluid
 The Newton directions themselves met their measured forcing bound; the accepted step lengths shrank to about 1e-7. This points to nonsmooth detector/active-set behavior rather than failure to solve the frozen FE matrix (maximum strict linear residuals 6.245e-10 and 9.550e-10). The next scalar attempt uses temporary smooth edge absolute values and maxima in a continuation down to zero smoothing, with consistent derivatives. **Only the exact unsmoothed residual on the original unfloored equation can qualify**, and it is independently recomputed on the best candidate. The original FE discretization, steady and physical gates, no-clipping policy and case hash are unchanged. Temporary smoothed solutions are merely initializations. Direct local checks passed for exact and smooth derivatives, conservation, final exact residual, deliberate bad-direction rejection, and additive Schwarz linearity/global residual. CI focused tests and full-mesh replays remain required.
 
 [Exact T1/5° JSON](archive/run-50724728162/legacy_t1_a72_inlet.json), [exact T2/20° JSON](archive/run-50724728162/legacy_t2_a18_inlet.json). Independently verified ZIP SHA256: [17406985500](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50724728162/artifacts/17406985500) `73fd948873063389cacc59b52de5380b51c5e9844cbc79974faef0bf3fa4af5c`; [17405629273](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50724728162/artifacts/17405629273) `fc02531ea621e6ae515414bd7af6da6c8deb9be74ba19e618c96dd3ca9b8fa30`. Both archives retain the rejected temperature fields and original hydraulic NPZs. The general test workflow reported 254 passed and two pre-existing direct-invocation configuration test failures (path10/path11). Quadratic small-step continuation is still running. No independent mesh pair or timing comparison is qualified.
+
+## 25. Scalar recovery succeeds, axial checks fail; quadratic continuation stalls (20 December)
+
+The [zero-smoothing scalar replay](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50731669407) passed the focused tests and recovered both previously rejected temperature fields. Temporary smoothed detector residuals were never used for acceptance. The returned matrix and residual were recomputed on the exact unfloored, unsmoothed original operator, with the original verified momentum fields and case.
+
+| Original legacy case | T1/5° | T2/20° |
+|---|---:|---:|
+| Nodes / elements | 57,608 / 103,800 | 31,416 / 55,902 |
+| Independent strict momentum update | 1.97226e-4 | 2.67904e-17 |
+| Exact nonlinear scalar residual | 5.07897e-9 | 9.27842e-9 |
+| Minimum temperature (K) | 293.15 to roundoff | 293.15 to roundoff |
+| Heat imbalance | 0.0100% | 0.1372% |
+| Mass imbalance fraction | 8.15e-12 | 2.95e-13 |
+| Pin gradient L2 error | 3.3859% | 8.5188% |
+| Peak pin rise (K) | 1.723817 | 1.367905 |
+| Bulk rise (K) | 0.0327860 | 0.0324488 |
+| Pressure drop (Pa) | 634.375 | 689.945 |
+
+Both are **individually admissible, not mesh-converged**. [T1/5° JSON](archive/run-50731669407/legacy_t1_a72_inlet.json), [T2/20° JSON](archive/run-50731669407/legacy_t2_a18_inlet.json). The full field/wall samples and hydraulic archives were downloaded and individually SHA256 verified: [17409154195](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50731669407/artifacts/17409154195) `339b9d61c13c6bf25da856972ed2061017a1100af662f830b8b6ee2fc3e5f3bb`; [17408952397](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50731669407/artifacts/17408952397) `3488408d99be6ffa9a0521499d5ee54c3efa5a913214983cc58d8e24e5cb28ae`.
+
+The unchanged `assess.compare` was run on these and the previously accepted T1/10° repeat and T2/10° original-root samples (downloaded again and SHA256 checked, same exact case hash and all individual acceptance checks passed). The [full actual axial comparison records](archive/run-50731669407/axial_checks.json) show:
+
+| Difference normalized by fine mesh | T1: 10→5° | T2: 20→10° | Gate |
+|---|---:|---:|---:|
+| Peak pin rise | 9.20% | 20.31% | 1% |
+| Bulk rise | 0.181% | 0.725% | 1% |
+| Pressure drop | 2.888% | 14.36% | 1% |
+| Mean gradient | 0.288% | 0.142% | 2% |
+| RMS gradient | 0.230% | 0.0063% | 2% |
+| Common wall local max / fine peak | 26.02% | 31.98% | 2% |
+| Common velocity RMS | 3.266% | 9.524% | 1% |
+
+Both fail the independent axial checks. In particular close bulk/gradient integrals do not demonstrate local thermal or velocity convergence. T3/10° additive Schwarz remains in progress. T2/5° still requires recovery.
+
+The [quadratic small-step run 50710773904](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904) returned all three cases as rejected initialization data. It found two similarly stalled 20° continuations near viscosity factor 1.42, despite strict direct solves; the near-singular/fold interpretation is a hypothesis, not proof of nonexistence of a steady solution.
+
+| Quadratic case | Nodes / cells | Last accepted artificial viscosity factor | Failure | Peak RSS KiB | Elapsed s |
+|---|---:|---:|---|---:|---:|
+| T0/20° resume | 29,050 / 4,992 | 1.420864 | Original fixed-point update 0.00946753 | 4,210,940 | 12,127.88 |
+| T0/20° legacy warm | 29,050 / 4,992 | 1.426645 | Wall budget; original update 0.02928715 | 4,240,984 | 12,931.14 |
+| T0/10° legacy warm | 49,966 / 8,736 | 16.592593 | Axial GMRES true-residual failure | 8,305,428 | 13,032.61 |
+
+[Resume JSON](archive/run-50710773904/quadratic_t0_a18_inlet_smallstep.json), [20° legacy warm JSON](archive/run-50710773904/quadratic_t0_a18_inlet_legacywarm.json), [10° legacy warm JSON](archive/run-50710773904/quadratic_t0_a36_inlet_legacywarm.json). Exact artifact ZIPs were independently SHA256 verified: [17410131316](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17410131316) `522881b2f35f1c181a8d173d41201bfad5eccd512a8a402330bb0111168cab99`, [17410642234](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17410642234) `39bcf4ff04315823242db475e9244eb07d2f6da8ea2b25bee3f03a565fb7a39a`, [17409404632](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50710773904/artifacts/17409404632) `4d81efa7bc89ced9ee4afe8ee5d0b649e105c26e3b286b438d8c3e15ff88dab7`. The homotopy NPZs are unqualified; none has solved temperature.
+
+Next quadratic recovery tests original-material Newton starting from the best available unqualified original-material T0/20° iterate and a separate T0/10° continuation from its accepted artificial-material root. An optional row-scaled velocity-diagonal shift regularizes difficult Newton **directions only**, leaving pressure/continuity unshifted. Every accepted step must decrease the exact original stage residual; final original-material steady and thermal gates remain unchanged. The geometric direct factors are reused as Krylov preconditioners with fallback to fresh LU and the unchanged true linear residual threshold. The 10° memory requirement is not yet measured for this direct-factor configuration; the workflow records capacity/RSS. No transient equation is introduced, and no changes to the shared physical case or acceptance gates are made. A targeted local velocity-shift algebra test passed; CI derivative and continuation tests remain required.

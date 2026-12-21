@@ -6,7 +6,7 @@ and conservation gate is still evaluated by FlowIteration; a Newton root
 candidate alone cannot qualify a benchmark.
 """
 import numpy as np
-from scipy.sparse import bmat, coo_matrix, csr_matrix
+from scipy.sparse import bmat, coo_matrix, csr_matrix, diags
 from time import perf_counter
 
 def extraJacobian(s,u,p,force,time=0.):
@@ -61,7 +61,14 @@ def extraJacobian(s,u,p,force,time=0.):
     blocks.append(prow+[csr_matrix((npres,npres))])
     return bmat(blocks,format='csr')
 
-def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
+def _velocityShift(A, velocityUnknowns, amount):
+    """Row-scaled velocity shift for a Newton direction only; no pressure shift."""
+    diagonal=np.zeros(A.shape[0])
+    diagonal[:velocityUnknowns]=amount*np.asarray(abs(A[:velocityUnknowns,:velocityUnknowns]).max(axis=1).toarray()).ravel()
+    return diags(diagonal,format="csr")
+
+def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
+                 shiftedDirections=False):
     from dataclasses import replace
     from .turbulence import Laminar
     if not isinstance(s.model,Laminar):raise ValueError("Newton initializer is steady laminar only")
@@ -84,39 +91,58 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None):
     scale=1/np.maximum(np.asarray(abs(A[free][:,free]).max(axis=1).toarray()).ravel(),1e-30)
     ref=max(np.linalg.norm(scale*(b-A@np.where(free,0.,x))[free]),1e-30)
     def merit(r):return float(np.linalg.norm(scale*r[free])/ref)
-    history=[];start=perf_counter()
+    history=[];start=perf_counter();lastShift=0.
     for k in range(maximumIterations):
         err=merit(res)
         u,p=unpack(x)
         if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),k,err)
         if err<1e-9 or (wallLimit and perf_counter()-start>=wallLimit):break
         J=A+extraJacobian(s,u,p,force,state.time)
-        # Solve for new absolute state, not a zero-RHS correction, so warm
-        # guesses and BC treatment use the exact existing reducer interface.
-        rhs=J@x-res
-        try:
-            candidate=s.solveLinearSystem(J,rhs,fixed,values,stage='steady Newton',field='momentum')
-        except (RuntimeError,ValueError) as exc:
-            history.append(dict(iteration=k+1,merit=err,error=str(exc)))
-            break
+        # A velocity-diagonal shift regularizes the direction, not the
+        # original residual. Only accept a line-searched decrease in the
+        # unmodified steady FE equations; pressure/continuity are unshifted.
+        shifts=[0.]
+        if shiftedDirections:
+            shifts=list(dict.fromkeys([max(0.,lastShift*.25),0.,.01,.1,1.,10.]))
+        best=None;trials=[]
+        for shift in shifts:
+            if wallLimit and perf_counter()-start>=wallLimit:break
+            D=J+_velocityShift(A,d*n,shift) if shift else J
+            rhs=D@x-res
+            try:
+                candidate=s.solveLinearSystem(D,rhs,fixed,values,stage='steady Newton',field='momentum')
+            except (RuntimeError,ValueError) as exc:
+                trials.append(dict(shift=shift,error=str(exc)))
+                continue
+            step=1.;accepted=False
+            for _ in range(12):
+                v=x+step*(candidate-x);v[fixed]=values
+                B,g,fi,va,r=assemble(v);e=merit(r)
+                if np.isfinite(e) and e<err*(1-1e-4*step):
+                    if best is None or e<best[0]:best=(e,step,shift,v,B,g,fi,va,r)
+                    accepted=True;break
+                step*=.5
+            trials.append(dict(shift=shift,trialMerit=float(e) if np.isfinite(e) else None,
+                               step=step,accepted=accepted))
+            # Prefer a useful decrease, not an arbitrarily short step at a
+            # near-singular tangent. A tiny decrease is retained as fallback.
+            if accepted and (not shiftedDirections or step>=1./32):break
         del J
-        step=1.;accepted=False
-        for _ in range(12):
-            v=x+step*(candidate-x);v[fixed]=values
-            B,g,fi,va,r=assemble(v);e=merit(r)
-            if np.isfinite(e) and e<err*(1-1e-4*step):
-                x,A,b,fixed,values,res=v,B,g,fi,va,r;accepted=True;break
-            step*=.5
-        history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,accepted=accepted))
+        if best is None:
+            history.append(dict(iteration=k+1,merit=err,accepted=False,directionTrials=trials))
+            break
+        e,step,lastShift,x,A,b,fixed,values,res=best
+        history.append(dict(iteration=k+1,merit=err,trialMerit=e,step=step,
+                            accepted=True,shift=lastShift,directionTrials=trials))
         if s.progress is not None:s.progress.emit('steady Newton','scaled FE residual',e,k+1,'Newton')
-        if not accepted:break
     u,p=unpack(x)
     if checkpoint:checkpoint(dict(velocity=u,pressure=p*s.liquid.density),len(history),merit(res))
     return replace(state,velocity=u,pressure=p*s.liquid.density),dict(newtonHistory=history,newtonScaledResidual=merit(res))
 
 
 def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
-                                startFactor=8.,checkpoint=None,stepRatio=1.6,secantPredictor=False):
+                                startFactor=8.,checkpoint=None,stepRatio=1.6,secantPredictor=False,
+                                shiftedDirections=False):
     """Steady initialization by viscosity homotopy, never a physical result.
 
     Accept intermediate roots only at the exact Newton merit threshold.
@@ -159,7 +185,7 @@ def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
                     guess=replace(accepted,velocity=u,pressure=target*(pn+t*(pn-pp)))
                     predictor=True
             trial,diag=steadyNewton(s,guess,maximumIterations=maximumIterations,
-                                   wallLimit=remaining)
+                                   wallLimit=remaining,shiftedDirections=shiftedDirections)
             err=diag['newtonScaledResidual']
             ok=bool(np.isfinite(err) and err<1e-9)
             history.append(dict(viscosityFactor=target,scaledResidual=err,

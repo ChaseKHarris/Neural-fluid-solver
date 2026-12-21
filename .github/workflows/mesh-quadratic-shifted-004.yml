@@ -1,0 +1,104 @@
+name: Steady 004 quadratic shifted Newton recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-quadratic-shifted-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: pytest -q tests/testSteadyNewton004.py tests/testViscosityContinuation004.py
+  recovery:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {intervals: 18, artifact: quadratic-smallstep-a18-resume, source: quadratic_t0_a18_inlet_smallstep, kind: original}
+          - {intervals: 36, artifact: quadratic-smallstep-a36-legacy, source: quadratic_t0_a36_inlet_legacywarm, kind: homotopy}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: 50710773904
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Prepare initialization only
+        env:
+          SOURCE: ${{ matrix.source }}
+          KIND: ${{ matrix.kind }}
+        run: |
+          free -h
+          python - <<'PY'
+          import json, os, numpy as np
+          from pathlib import Path
+          source=os.environ['SOURCE']
+          d=json.loads(Path('seed',source+'.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert not d.get('hydraulicConverged',False) and not d['viscosityTargetRoot']
+          if os.environ['KIND']=='homotopy':
+              a=np.load(Path('seed',source+'_homotopy_seed.npz'))
+              factor=float(a['viscosityFactor'])
+              assert not bool(a['qualified']) and factor==d['viscosityLastAcceptedFactor']
+              assert any(x['accepted'] and x['viscosityFactor']==factor and x['scaledResidual']<1e-9 for x in d['viscosityContinuation'])
+              pressure=a['pressure']/factor
+              options=f'--viscosity-continuation --viscosity-start-factor {factor} --viscosity-step-ratio 1.35 --viscosity-secant'
+          else:
+              assert d['seedOnly'] and d['seedRelativeUpdate']>2e-4
+              a=np.load(Path('seed',source+'_seed.npz'))
+              pressure=a['pressure']
+              options='--newton-initialize'
+          np.savez_compressed('seed/initializer.npz',points=a['points'],velocity=a['velocity'],pressure=pressure)
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('RECOVERY_OPTIONS='+options+'\n')
+          PY
+      - name: Preserve independent mesh metadata
+        run: >-
+          python -u benchmarks/meshConvergence004/run.py --family quadratic --level 0
+          --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --mixed-pressure
+          --mesh-only --tag _mesh_metadata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-shifted-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/*_mesh_metadata*
+      - name: Shifted directions with strict original-equation gates and direct factor reuse
+        run: |
+          (
+            while true; do
+              free -m
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 60
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family quadratic --level 0 --intervals ${{ matrix.intervals }} \
+            --mesh-policy wall_inlet_graded --tag _inlet_shifted --mixed-pressure \
+            --method geometric-lu --equilibration 4 --anderson --maxit 160 --cycles 3 --restart 60 \
+            --warm --from-state seed/initializer.npz $RECOVERY_OPTIONS --newton-shifted \
+            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-shifted-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/quadratic_t0_a${{ matrix.intervals }}_inlet_shifted*
