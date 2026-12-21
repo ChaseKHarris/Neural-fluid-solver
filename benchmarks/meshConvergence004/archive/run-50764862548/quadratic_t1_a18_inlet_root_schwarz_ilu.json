@@ -1,0 +1,929 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 1,
+  "nodeIntervals": 18,
+  "phaseStep_deg": 20.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "axial-gmres",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/quadratic_t0_a18_inlet_shifted_hydraulic.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 2396,
+  "fieldPlanes": 25,
+  "axialElements": 12,
+  "actualMaximumPhaseStep_deg": 20.00000000000003,
+  "minimumPhaseStep_deg": 0.3125,
+  "nodes": 59900,
+  "cells": 10560,
+  "meshHash": "986f1918204b195506c2066c918ad3a25cdaa87135810e994f71ae4e4dc126e4",
+  "inletArea_m2": 5.123587062755824e-05,
+  "inletScale": 0.9181934061884081,
+  "meshAndSetup_s": 8.054659290000018,
+  "minimumScaledJacobian": 0.18658549907184507,
+  "pressureNodes": 9854,
+  "seedOnly": true,
+  "newtonSeedIteration": 37,
+  "newtonSeedScaledResidual": 0.007530248332791411,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 0.1510595348861699,
+      "trialMerit": 0.15105789536963227,
+      "step": 0.0009765625,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.15105789536963227,
+          "step": 0.0009765625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "merit": 0.15105789536963227,
+      "trialMerit": 0.14907562172973485,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.14907562172973485,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "merit": 0.14907562172973485,
+      "trialMerit": 0.05146952150964781,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.05146952150964781,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "merit": 0.05146952150964781,
+      "trialMerit": 0.02203194186452328,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.02203194186452328,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "merit": 0.02203194186452328,
+      "trialMerit": 0.02058814816582839,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.02058814816582839,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "merit": 0.02058814816582839,
+      "trialMerit": 0.01918459899156487,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.01918459899156487,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 7,
+      "merit": 0.01918459899156487,
+      "trialMerit": 0.016952006014256994,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.016952006014256994,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 8,
+      "merit": 0.016952006014256994,
+      "trialMerit": 0.013918369869476768,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.013918369869476768,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 9,
+      "merit": 0.013918369869476768,
+      "trialMerit": 0.013464744319665508,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.013464744319665508,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 10,
+      "merit": 0.013464744319665508,
+      "trialMerit": 0.013341032303014746,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.013341032303014746,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 11,
+      "merit": 0.013341032303014746,
+      "trialMerit": 0.012615437765261597,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.012615437765261597,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 12,
+      "merit": 0.012615437765261597,
+      "trialMerit": 0.011211571384641848,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.011211571384641848,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 13,
+      "merit": 0.011211571384641848,
+      "trialMerit": 0.011031315474377256,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.011031315474377256,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 14,
+      "merit": 0.011031315474377256,
+      "trialMerit": 0.0110008953641931,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.0110008953641931,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 15,
+      "merit": 0.0110008953641931,
+      "trialMerit": 0.010705861408611843,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.010705861408611843,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 16,
+      "merit": 0.010705861408611843,
+      "trialMerit": 0.0096435680638865,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.0096435680638865,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 17,
+      "merit": 0.0096435680638865,
+      "trialMerit": 0.009566782979785308,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.009566782979785308,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 18,
+      "merit": 0.009566782979785308,
+      "trialMerit": 0.009547841800713091,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.009547841800713091,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 19,
+      "merit": 0.009547841800713091,
+      "trialMerit": 0.00944517922222228,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.00944517922222228,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 20,
+      "merit": 0.00944517922222228,
+      "trialMerit": 0.009004596709001838,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.009004596709001838,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 21,
+      "merit": 0.009004596709001838,
+      "trialMerit": 0.00895725736978019,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.00895725736978019,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 22,
+      "merit": 0.00895725736978019,
+      "trialMerit": 0.008932139281918543,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.008932139281918543,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 23,
+      "merit": 0.008932139281918543,
+      "trialMerit": 0.008923485769646643,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.008923485769646643,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 24,
+      "merit": 0.008923485769646643,
+      "trialMerit": 0.00880433260761856,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.00880433260761856,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 25,
+      "merit": 0.00880433260761856,
+      "trialMerit": 0.008706419063023283,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.008706419063023283,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 26,
+      "merit": 0.008706419063023283,
+      "trialMerit": 0.008657229725565232,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.008657229725565232,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 27,
+      "merit": 0.008657229725565232,
+      "trialMerit": 0.00861847566586765,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.00861847566586765,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 28,
+      "merit": 0.00861847566586765,
+      "trialMerit": 0.008552285350906217,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.008552285350906217,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 29,
+      "merit": 0.008552285350906217,
+      "trialMerit": 0.008456580629457307,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.008456580629457307,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 30,
+      "merit": 0.008456580629457307,
+      "trialMerit": 0.008394087180631539,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.008394087180631539,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 31,
+      "merit": 0.008394087180631539,
+      "trialMerit": 0.008300798628576498,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.008300798628576498,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 32,
+      "merit": 0.008300798628576498,
+      "trialMerit": 0.008118637306639647,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.008118637306639647,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 33,
+      "merit": 0.008118637306639647,
+      "trialMerit": 0.008058139089180273,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 10.0,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.008058139089180273,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 34,
+      "merit": 0.008058139089180273,
+      "trialMerit": 0.007998232981050304,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 2.5,
+      "directionTrials": [
+        {
+          "shift": 2.5,
+          "trialMerit": 0.007998232981050304,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 35,
+      "merit": 0.007998232981050304,
+      "trialMerit": 0.00791762697743172,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.625,
+      "directionTrials": [
+        {
+          "shift": 0.625,
+          "trialMerit": 0.00791762697743172,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 36,
+      "merit": 0.00791762697743172,
+      "trialMerit": 0.007530248332791411,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 0.15625,
+      "directionTrials": [
+        {
+          "shift": 0.15625,
+          "trialMerit": 0.007530248332791411,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 37,
+      "merit": 0.007530248332791411,
+      "accepted": false,
+      "directionTrials": [
+        {
+          "shift": 0.0390625,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.01,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 0.1,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 1.0,
+          "error": "axial-gmres failed true residual gate for momentum"
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 0.0075302488578365585,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    }
+  ],
+  "newtonScaledResidual": 0.007530248332791411,
+  "error": "axial-gmres failed true residual gate for momentum",
+  "elapsed_s": 6536.602921579,
+  "linear": {
+    "momentum": {
+      "solves": 87,
+      "iterations": 15691,
+      "attempts": 47,
+      "setups": 10,
+      "setupSeconds": 527.2849310070019,
+      "krylovSeconds": 3645.960638886001,
+      "preparationSeconds": 979.6459963179955,
+      "maximumResidual": 7.813015300179329e-10,
+      "reusedSolves": 27,
+      "warmStarts": 82,
+      "directFallbacks": 0,
+      "failedSolves": 50,
+      "strictSolves": 87,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 7.813015300179329e-10,
+      "maximumInexactResidual": 0.0,
+      "preconditionerErrors": [
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular",
+        "Factor is exactly singular"
+      ],
+      "schwarzSubdomains": 13,
+      "schwarzFactorNonzeros": 174112259,
+      "schwarzLocalDrop": 0.0001,
+      "schwarzLocalFill": 6.0,
+      "schwarzAdditive": true
+    }
+  }
+}

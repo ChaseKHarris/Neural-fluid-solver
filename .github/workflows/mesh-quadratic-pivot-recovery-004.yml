@@ -1,0 +1,82 @@
+name: Steady 004 local ILU pivot recovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-quadratic-pivot-recovery-004.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {level: 1, intervals: 18, run: 50764862548, artifact: quadratic-root-schwarz-t1-a18-ilu, stem: quadratic_t1_a18_inlet_root_schwarz_ilu, state: seed, fill: 6}
+          - {level: 0, intervals: 72, run: 50739173778, artifact: quadratic-shifted-a18, stem: quadratic_t0_a18_inlet_shifted, state: hydraulic, fill: 3}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]'
+      - run: python -m pytest -q tests/test_sparse_factor_release.py tests/test_axial_ilu_shift.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Confirm original case and initialization provenance
+        env:
+          STEM: ${{ matrix.stem }}
+          STATE: ${{ matrix.state }}
+        run: |
+          python - <<'PY'
+          import os,json
+          from pathlib import Path
+          d=json.loads(Path('seed/'+os.environ['STEM']+'.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert not d['accepted'] and d['pressureDiscretization']=='mixed'
+          if os.environ['STATE']=='seed':
+              assert d['seedOnly'] and d['newtonSeedScaledResidual']<.008
+          else:
+              assert d['hydraulicConverged'] and not d['seedOnly'] and d['newtonScaledResidual']<1e-9
+          PY
+      - name: Preserve independent mesh metadata
+        run: python -u benchmarks/meshConvergence004/run.py --family quadratic --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --mixed-pressure --mesh-only --tag _mesh_metadata
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh-pivot-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/*_mesh_metadata*
+      - name: Strict full 3D original-material recovery
+        run: |
+          (
+            while true; do
+              free -m
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 30
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family quadratic --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} \
+            --mesh-policy wall_inlet_graded --tag _inlet_pivot --mixed-pressure \
+            --method axial-lgmres --schwarz-additive --schwarz-block-planes 2 --schwarz-overlap 1 \
+            --schwarz-local-drop .0001 --schwarz-local-fill ${{ matrix.fill }} --schwarz-local-shift 1e-7 \
+            --equilibration 4 --anderson --maxit 160 --cycles 40 --restart 50 \
+            --warm --from-state seed/${{ matrix.stem }}_${{ matrix.state }}.npz --newton-initialize --newton-shifted \
+            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quadratic-pivot-t${{ matrix.level }}-a${{ matrix.intervals }}
+          path: benchmarks/meshConvergence004/results/quadratic_t${{ matrix.level }}_a${{ matrix.intervals }}_inlet_pivot*
