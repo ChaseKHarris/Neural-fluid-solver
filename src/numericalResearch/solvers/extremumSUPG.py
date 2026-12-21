@@ -19,7 +19,7 @@ from .sparseSystems import ReuseSettings, ReusedLinearSystems
 
 
 
-def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0.):
+def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled=False):
     """Matrix-free generalized derivative of the *unfloored* FE residual.
 
     The absolute values and maximum use a zero subgradient at zero and
@@ -56,6 +56,18 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0.):
         frac = np.divide(left-right,rad,out=np.zeros_like(rad),where=rad>0)
         wl,wr = .5*(1+frac),.5*(1-frac)
     signJump = np.divide(jump,mag,out=np.zeros_like(jump),where=mag>0)
+    if assembled:
+        # Edge incidence E: positive at i, negative at j; Q=abs(E).
+        # Chain rule of precisely the matrix-free derivative below.
+        m=len(i); ids=np.arange(m)
+        E=coo_matrix((np.r_[np.ones(m),-np.ones(m)],(np.r_[i,j],np.r_[ids,ids])),shape=(n,m)).tocsr()
+        Q=abs(E)
+        scale=np.divide(exponent*ratio**(exponent-1),den,out=np.zeros(n),where=den>0)
+        Da=diags(scale)@(diags(np.sign(num))@E-diags(ratio)@Q@diags(signJump))@diags(w)@E.T
+        L=coo_matrix((np.r_[wl*hij,wr*hji],(np.r_[ids,ids],np.r_[i,j])),shape=(m,n)).tocsr()
+        J=(H+E@(diags(d)@E.T+diags(dx)@L@Da)).tocsr()
+        J.sum_duplicates();J.eliminate_zeros()
+        return J
     def matvec(v):
         dv = v[i]-v[j]
         dj = w*dv
@@ -71,7 +83,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0.):
 
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=60, smoothing=0.):
+                              maximumIterations=60, smoothing=0., directNewton=False):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -97,16 +109,29 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
             return Jv(v)[free]
         J = LinearOperator((free.sum(),free.sum()),matvec=product,dtype=float)
         try:
-            if factor is None or k%4 == 0:
-                factor = splu(A[free][:,free].tocsc())
-            M = LinearOperator(J.shape,matvec=factor.solve,dtype=float)
+            if not directNewton:
+                if factor is None or k%4 == 0:
+                    factor = splu(A[free][:,free].tocsc())
+                M = LinearOperator(J.shape,matvec=factor.solve,dtype=float)
             # Inexact Newton direction only: a true relative linear defect
             # below eta gives a descent direction for the residual norm.
             # The nonlinear convergence check remains the exact unfloored
             # residual, and Picard FE solves retain their strict tolerance.
             eta = min(.2, max(1.e-3, np.sqrt(err)))
-            delta, info = gmres(J,-residual,M=M,rtol=.1*eta,
-                                atol=0.,restart=50,maxiter=10)
+            if directNewton:
+                from .outOfCore import EquilibratedPardiso
+                sparseJ=_detectorJacobian(H,x,*edges,exponent,smoothing,assembled=True)[free][:,free]
+                print("EXTREMUM_DIRECT_JACOBIAN",sparseJ.shape,sparseJ.nnz,"residual",err,flush=True)
+                direct=EquilibratedPardiso(sparseJ,4)
+                try:
+                    delta=direct.solve(-residual)
+                finally:
+                    direct.close()
+                del sparseJ
+                info=0
+            else:
+                delta, info = gmres(J,-residual,M=M,rtol=.1*eta,
+                                    atol=0.,restart=50,maxiter=10)
         except (RuntimeError, ValueError, np.linalg.LinAlgError) as exc:
             diagnostics.append(dict(iteration=k+1,residual=err,reason=str(exc)))
             break
@@ -128,6 +153,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                                     step=step,linearResidual=float(linearError),
                                     forcing=float(eta),gmresInfo=int(info)))
                 x,A,alpha,d,err = candidate,B,beta,b,e
+                if directNewton:print('EXTREMUM_DIRECT_ACCEPT',k+1,'smoothing',smoothing,'residual',err,'step',step,'linear defect',linearError,flush=True)
                 accepted = True
                 break
             step *= .5
@@ -139,7 +165,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2, smoothRecovery=True):
+                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -172,11 +198,18 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     def solve(A):
         return reducer.solve(A,q,fixed,np.zeros(len(fixed)),linearTolerance,field="scalar")
     scale=max(np.linalg.norm(q[free]),1e-30)
-    x=solve(corrected(np.zeros(n),1.)[0]);lowPeak=float(x.max())
+    if initialRise is None:
+        x=solve(corrected(np.zeros(n),1.)[0]);lowPeak=float(x.max())
+    else:
+        x=np.asarray(initialRise,dtype=float).copy()
+        if x.shape!=(n,) or not np.isfinite(x).all() or np.max(np.abs(x[fixed]),initial=0.)>1e-10:
+            raise ValueError("Invalid scalar initialization")
+        x[fixed]=0. # exact Dirichlet values only, no clipping of free values
+        lowPeak=None
     # Continuation to the actual nonlinear detector. No floor is permitted
     # in the returned equation; evaluate residual with the unfrozen detector.
     iterations=0; accelerated=0
-    for floor in (.5,.2,.05,0.):
+    for floor in (() if initialRise is not None else (.5,.2,.05,0.)):
         A,alpha,d=corrected(x,floor)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
         histX=[];histG=[]
@@ -223,7 +256,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     if err>=tolerance:
         reducer.clear()  # release Picard LU before allocating the Newton preconditioner
         x,A,alpha,d,err,newtonHistory,newtonDiagnostics=_newtonDetectorCorrection(
-            H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent)
+            H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent,directNewton=directNewton)
     smoothHistory=[]
     if err>=tolerance and smoothRecovery:
         # Continuation on differentiable approximations is initialization only.
@@ -236,7 +269,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             stage=lambda v:corrected(v,smoothing=eps)
             trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
                 H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,
-                exponent,maximumIterations=40,smoothing=eps)
+                exponent,maximumIterations=40,smoothing=eps,directNewton=directNewton)
             exactA,_,_=corrected(trial)
             exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
             smoothHistory.append(dict(smoothing_K=eps,stageResidual=stageErr,

@@ -1,0 +1,1341 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 36,
+  "phaseStep_deg": 10.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso-ooc",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1162,
+  "fieldPlanes": 43,
+  "axialElements": 21,
+  "actualMaximumPhaseStep_deg": 10.000000000000014,
+  "minimumPhaseStep_deg": 0.15625,
+  "nodes": 49966,
+  "cells": 8736,
+  "meshHash": "2ac28531931c7707f660be4e10485186f4afc78f97ae95e456758436aa0b5980",
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9457301560708248,
+  "meshAndSetup_s": 8.555086726999988,
+  "minimumScaledJacobian": 0.21486714001464408,
+  "pressureNodes": 8206,
+  "seedOnly": true,
+  "newtonSeedIteration": 49,
+  "newtonSeedScaledResidual": 1.8547595436831545e-05,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 0.0003742042650366052,
+      "trialMerit": 0.0003586185878734185,
+      "step": 0.0625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0003586185878734185,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "merit": 0.0003586185878734185,
+      "trialMerit": 0.0003542559988620028,
+      "step": 0.03125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.0003542559988620028,
+          "step": 0.03125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "merit": 0.0003542559988620028,
+      "trialMerit": 4.272155031573269e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 0.00035376335913283983,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 4.272155031573269e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "merit": 4.272155031573269e-05,
+      "trialMerit": 3.5017633385007895e-05,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 0.0025,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 3.5017633385007895e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "merit": 3.5017633385007895e-05,
+      "trialMerit": 2.19981338466435e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.000625,
+          "trialMerit": 3.492239755816441e-05,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 3.499049307892963e-05,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.19981338466435e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "merit": 2.19981338466435e-05,
+      "trialMerit": 2.189614034791737e-05,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.0025,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.189614034791737e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 7,
+      "merit": 2.189614034791737e-05,
+      "trialMerit": 2.0981170189104164e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.000625,
+          "trialMerit": 2.1899076094463906e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.1842038049401407e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0981170189104164e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 8,
+      "merit": 2.0981170189104164e-05,
+      "trialMerit": 2.0853094633358958e-05,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.098135203668797e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0911610782389895e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0853094633358958e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 9,
+      "merit": 2.0853094633358958e-05,
+      "trialMerit": 2.083436500925301e-05,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.0853817174791005e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0843959537581746e-05,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.083436500925301e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 10,
+      "merit": 2.083436500925301e-05,
+      "trialMerit": 2.0790597416886217e-05,
+      "step": 0.015625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.0835243064503203e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0790597416886217e-05,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0830804670179374e-05,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 11,
+      "merit": 2.0790597416886217e-05,
+      "trialMerit": 2.0719420144205525e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0719420144205525e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0724835979191623e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 12,
+      "merit": 2.0719420144205525e-05,
+      "trialMerit": 2.065083920887979e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.065083920887979e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.070085471092449e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 13,
+      "merit": 2.065083920887979e-05,
+      "trialMerit": 2.0568742889593202e-05,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.059671796116102e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0568742889593202e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 14,
+      "merit": 2.0568742889593202e-05,
+      "trialMerit": 2.0484407729081426e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.0569546312961055e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0484407729081426e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0559881513897075e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 15,
+      "merit": 2.0484407729081426e-05,
+      "trialMerit": 2.04032004491227e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.04032004491227e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0480173367315916e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 16,
+      "merit": 2.04032004491227e-05,
+      "trialMerit": 2.0334494770576938e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0334494770576938e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0366912374558727e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 17,
+      "merit": 2.0334494770576938e-05,
+      "trialMerit": 2.0257978046293903e-05,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0278948102486444e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0257978046293903e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 18,
+      "merit": 2.0257978046293903e-05,
+      "trialMerit": 2.018057272756713e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 2.025876273661826e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 2.018057272756713e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0248669983221676e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 19,
+      "merit": 2.018057272756713e-05,
+      "trialMerit": 2.0116048874454646e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0116048874454646e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0166526408111948e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 20,
+      "merit": 2.0116048874454646e-05,
+      "trialMerit": 2.0042976080936646e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 2.0042976080936646e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 2.0081010094430666e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 21,
+      "merit": 2.0042976080936646e-05,
+      "trialMerit": 1.997389172949725e-05,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9985007474832713e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.997389172949725e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 22,
+      "merit": 1.997389172949725e-05,
+      "trialMerit": 1.9892500435228195e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9974757267623525e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9892500435228195e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9968540813962263e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 23,
+      "merit": 1.9892500435228195e-05,
+      "trialMerit": 1.9825261515267318e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9825261515267318e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9871213472280953e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 24,
+      "merit": 1.9825261515267318e-05,
+      "trialMerit": 1.9775832922417882e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9775832922417882e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9786112625173595e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 25,
+      "merit": 1.9775832922417882e-05,
+      "trialMerit": 1.9749313525784965e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9749313525784965e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9772139815827898e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 26,
+      "merit": 1.9749313525784965e-05,
+      "trialMerit": 1.965117291236376e-05,
+      "step": 0.5,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9710577527337042e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.965117291236376e-05,
+          "step": 0.5,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 27,
+      "merit": 1.965117291236376e-05,
+      "trialMerit": 1.95909140019469e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9651960678996506e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.95909140019469e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9649386754574375e-05,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 28,
+      "merit": 1.95909140019469e-05,
+      "trialMerit": 1.9553639150730863e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9553639150730863e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9576047769735714e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 29,
+      "merit": 1.9553639150730863e-05,
+      "trialMerit": 1.9515348718318956e-05,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9547185021106696e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9515348718318956e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 30,
+      "merit": 1.9515348718318956e-05,
+      "trialMerit": 1.947330602423402e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9516072268514755e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.947330602423402e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9513578709733984e-05,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 31,
+      "merit": 1.947330602423402e-05,
+      "trialMerit": 1.9455137415372513e-05,
+      "step": 0.125,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9463131458984306e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9455137415372513e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 32,
+      "merit": 1.9455137415372513e-05,
+      "trialMerit": 1.9425701976179985e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9455821198395515e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9425701976179985e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9452559048053465e-05,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 33,
+      "merit": 1.9425701976179985e-05,
+      "trialMerit": 1.938870814317326e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.938870814317326e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.941975752941406e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 34,
+      "merit": 1.938870814317326e-05,
+      "trialMerit": 1.9358208802691026e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9358208802691026e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9366603694728136e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 35,
+      "merit": 1.9358208802691026e-05,
+      "trialMerit": 1.9317511315630805e-05,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9336663852986626e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9317511315630805e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 36,
+      "merit": 1.9317511315630805e-05,
+      "trialMerit": 1.928074954224156e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9318117476118392e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.928074954224156e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9315138752368692e-05,
+          "step": 0.0625,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 37,
+      "merit": 1.928074954224156e-05,
+      "trialMerit": 1.9251744027050242e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9251744027050242e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.927645005128753e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 38,
+      "merit": 1.9251744027050242e-05,
+      "trialMerit": 1.923050257405855e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.923050257405855e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.9237477875086936e-05,
+          "step": 0.125,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 39,
+      "merit": 1.923050257405855e-05,
+      "trialMerit": 1.921677620463348e-05,
+      "step": 0.25,
+      "accepted": true,
+      "shift": 0.01,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.921795187102445e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.921677620463348e-05,
+          "step": 0.25,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 40,
+      "merit": 1.921677620463348e-05,
+      "trialMerit": 1.894637094438126e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.0025,
+          "trialMerit": 1.9217355810863472e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.9189208428272107e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.921651526639515e-05,
+          "step": 0.015625,
+          "accepted": true
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.894637094438126e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 41,
+      "merit": 1.894637094438126e-05,
+      "trialMerit": 1.887082561736894e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 1.894646859528062e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.887082561736894e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.8946647242670363e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.8946378010659766e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.8943320065452574e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 42,
+      "merit": 1.887082561736894e-05,
+      "trialMerit": 1.884047384958129e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8863521142309024e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.8871051058004964e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.884047384958129e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 43,
+      "merit": 1.884047384958129e-05,
+      "trialMerit": 1.8772583796282525e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 1.8840590610154234e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8772583796282525e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.88407706715984e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.88404912727623e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.8840474125032735e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 1.8840473777559444e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "iteration": 44,
+      "merit": 1.8772583796282525e-05,
+      "trialMerit": 1.8737425455356794e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8737425455356794e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.8772824534369996e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.8750085324057442e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 45,
+      "merit": 1.8737425455356794e-05,
+      "trialMerit": 1.8681870316341367e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8716339722095387e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.873763553702796e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.8681870316341367e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 46,
+      "merit": 1.8681870316341367e-05,
+      "trialMerit": 1.8669998677659823e-05,
+      "step": 0.0078125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 1.8681997890051904e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8669998677659823e-05,
+          "step": 0.0078125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.86821795307451e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.8681889408393776e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.868187063976306e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 1.868187024476899e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "iteration": 47,
+      "merit": 1.8669998677659823e-05,
+      "trialMerit": 1.860650240382924e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.1,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.865236743266223e-05,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.8670209760152013e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.860650240382924e-05,
+          "step": 1.0,
+          "accepted": true
+        }
+      ]
+    },
+    {
+      "iteration": 48,
+      "merit": 1.860650240382924e-05,
+      "trialMerit": 1.856819541168446e-05,
+      "step": 0.00390625,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.025,
+          "trialMerit": 1.860663999401663e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.0,
+          "trialMerit": 1.856819541168446e-05,
+          "step": 0.00390625,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.8606822462084936e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.8606523729191594e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.860650274986227e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 1.8606502339209666e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    },
+    {
+      "iteration": 49,
+      "merit": 1.856819541168446e-05,
+      "trialMerit": 1.8547595436831545e-05,
+      "step": 0.001953125,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.8547595436831545e-05,
+          "step": 0.001953125,
+          "accepted": true
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.85684932184372e-05,
+          "step": 0.000244140625,
+          "accepted": false
+        }
+      ]
+    }
+  ],
+  "newtonScaledResidual": 1.8547595436831545e-05,
+  "seedIteration": 16,
+  "seedRelativeUpdate": 0.0006453326756812559,
+  "error": "Hydraulic wall budget reached; unconverged seed only",
+  "elapsed_s": 12918.885630994,
+  "linear": {
+    "momentum": {
+      "solves": 143,
+      "iterations": 8495,
+      "attempts": 142,
+      "setups": 13,
+      "setupSeconds": 508.6046170310061,
+      "krylovSeconds": 8386.875178726998,
+      "preparationSeconds": 39.26668671599839,
+      "maximumResidual": 7.925114073371191e-10,
+      "reusedSolves": 130,
+      "warmStarts": 142,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 143,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 7.925114073371191e-10,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}
