@@ -69,7 +69,10 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
         J.sum_duplicates();J.eliminate_zeros()
         return J
     def matvec(v):
-        dv = v[i]-v[j]
+        # Keep nodal and edge vectors separate, including across sparse backends.
+        vector = np.asarray(v, dtype=float).reshape(n)
+        linear_product = np.asarray(H.dot(vector)).reshape(n)
+        dv = vector[i]-vector[j]
         dj = w*dv
         dn = scatter(dj)
         dd = sum_edges(signJump*dj)
@@ -77,7 +80,8 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
                        out=np.zeros(n), where=den>0)
         da = blend*exponent*ratio**(exponent-1)*dr
         ddiff = wl*hij*da[i]+wr*hji*da[j]
-        return H@v + scatter(d*dv+ddiff*dx)
+        edge_product = scatter(d*dv+ddiff*dx)
+        return linear_product + edge_product
     return matvec
 
 

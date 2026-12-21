@@ -22,7 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -e '.[dev,amg]' pypardiso
+      # Reproduce the locally exercised scalar algebra versions after the CI derivative failure.
+      - run: pip install -e '.[dev,amg]' pypardiso numpy==2.3.5 scipy==1.17.0
       - name: Validate direct Jacobian and original-system direct solves
         run: |
           mkdir -p "$RUNNER_TEMP/pardiso"
