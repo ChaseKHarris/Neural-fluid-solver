@@ -59,7 +59,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent):
 
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=20):
+                              maximumIterations=60):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -72,6 +72,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
     A, alpha, d = corrected(x)
     err = float(np.linalg.norm((A@x-q)[free])/scale)
     history = []
+    diagnostics = []
     factor = None
     for k in range(maximumIterations):
         if err < tolerance:
@@ -87,30 +88,42 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
             if factor is None or k%4 == 0:
                 factor = splu(A[free][:,free].tocsc())
             M = LinearOperator(J.shape,matvec=factor.solve,dtype=float)
-            delta, info = gmres(J,-residual,M=M,rtol=.1*linearTolerance,
-                                atol=0.,restart=50,maxiter=4)
-        except (RuntimeError, ValueError, np.linalg.LinAlgError):
+            # Inexact Newton direction only: a true relative linear defect
+            # below eta gives a descent direction for the residual norm.
+            # The nonlinear convergence check remains the exact unfloored
+            # residual, and Picard FE solves retain their strict tolerance.
+            eta = min(.2, max(1.e-3, np.sqrt(err)))
+            delta, info = gmres(J,-residual,M=M,rtol=.1*eta,
+                                atol=0.,restart=50,maxiter=10)
+        except (RuntimeError, ValueError, np.linalg.LinAlgError) as exc:
+            diagnostics.append(dict(iteration=k+1,residual=err,reason=str(exc)))
             break
         linearError = np.linalg.norm(J@delta+residual)/max(np.linalg.norm(residual),1e-30)
-        if not np.isfinite(delta).all() or not np.isfinite(linearError) or linearError>linearTolerance:
+        if not np.isfinite(delta).all() or not np.isfinite(linearError) or linearError>eta:
+            diagnostics.append(dict(iteration=k+1,residual=err,reason="direction defect",
+                linearResidual=float(linearError) if np.isfinite(linearError) else None,
+                forcing=float(eta),gmresInfo=int(info)))
             break
         step = 1.
         accepted = False
-        for _ in range(14):
+        for _ in range(24):
             candidate = x.copy()
             candidate[free] += step*delta
             B, beta, b = corrected(candidate)
             e = float(np.linalg.norm((B@candidate-q)[free])/scale)
             if np.isfinite(e) and e < err*(1.-1e-4*step):
                 history.append(dict(iteration=k+1,residual=err,trialResidual=e,
-                                    step=step,linearResidual=float(linearError)))
+                                    step=step,linearResidual=float(linearError),
+                                    forcing=float(eta),gmresInfo=int(info)))
                 x,A,alpha,d,err = candidate,B,beta,b,e
                 accepted = True
                 break
             step *= .5
         if not accepted:
+            diagnostics.append(dict(iteration=k+1,residual=err,reason="line search",
+                linearResidual=float(linearError),forcing=float(eta),gmresInfo=int(info)))
             break
-    return x,A,alpha,d,err,history
+    return x,A,alpha,d,err,history,diagnostics
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
@@ -189,12 +202,12 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             continue
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
-    newtonHistory=[]
+    newtonHistory=[];newtonDiagnostics=[]
     if err>=tolerance:
         reducer.clear()  # release Picard LU before allocating the Newton preconditioner
-        x,A,alpha,d,err,newtonHistory=_newtonDetectorCorrection(
+        x,A,alpha,d,err,newtonHistory,newtonDiagnostics=_newtonDetectorCorrection(
             H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent)
-    return x,A,dict(extremumNewtonHistory=newtonHistory,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    return x,A,dict(extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
 

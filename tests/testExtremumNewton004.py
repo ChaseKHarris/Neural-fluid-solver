@@ -51,5 +51,18 @@ def test_recovery_strict_residual_and_unchanged_dirichlet():
     assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8
     assert np.max(abs(np.asarray((A-H).sum(axis=0))))<1e-12
     assert np.max(abs(np.asarray((A-H).sum(axis=1))))<1e-12
-    assert all(h['trialResidual']<h['residual'] and h['linearResidual']<=1e-9
+    assert all(h['trialResidual']<h['residual'] and h['linearResidual']<=h['forcing']<=.2
                for h in d['extremumNewtonHistory'])
+
+
+def test_bad_direction_cannot_qualify():
+    from unittest.mock import patch
+    H,q = fixture()
+    def failed_direction(J, rhs, **kwargs):
+        return np.zeros_like(rhs), 1
+    with patch("numericalResearch.solvers.extremumSUPG.gmres", failed_direction):
+        x,A,d = solveExtremumLimited(H,q,np.array([0]),1e-9,maximumIterations=1)
+    assert not d["extremumConverged"]
+    assert d["extremumResidual"] >= 1e-8
+    assert d["extremumNewtonDiagnostics"][-1]["reason"] == "direction defect"
+    assert x[0] == 0.
