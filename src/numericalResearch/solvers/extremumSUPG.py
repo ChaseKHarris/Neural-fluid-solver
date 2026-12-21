@@ -19,7 +19,7 @@ from .sparseSystems import ReuseSettings, ReusedLinearSystems
 
 
 
-def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled=False):
+def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled=False, blend=1.):
     """Matrix-free generalized derivative of the *unfloored* FE residual.
 
     The absolute values and maximum use a zero subgradient at zero and
@@ -39,7 +39,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
     mag = np.hypot(jump, w*smoothing) if smoothing else abs(jump)
     den = sum_edges(mag)
     ratio = np.divide(abs(num), den, out=np.ones(n), where=den > 0)
-    alpha = ratio**exponent
+    alpha = (1.-blend)+blend*ratio**exponent
     left, right = alpha[i]*hij, alpha[j]*hji
     d = np.maximum(np.maximum(left, right), 0.)
     wl = ((left > right) & (left > 0)).astype(float)
@@ -62,7 +62,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
         m=len(i); ids=np.arange(m)
         E=coo_matrix((np.r_[np.ones(m),-np.ones(m)],(np.r_[i,j],np.r_[ids,ids])),shape=(n,m)).tocsr()
         Q=abs(E)
-        scale=np.divide(exponent*ratio**(exponent-1),den,out=np.zeros(n),where=den>0)
+        scale=np.divide(blend*exponent*ratio**(exponent-1),den,out=np.zeros(n),where=den>0)
         Da=diags(scale)@(diags(np.sign(num))@E-diags(ratio)@Q@diags(signJump))@diags(w)@E.T
         L=coo_matrix((np.r_[wl*hij,wr*hji],(np.r_[ids,ids],np.r_[i,j])),shape=(m,n)).tocsr()
         J=(H+E@(diags(d)@E.T+diags(dx)@L@Da)).tocsr()
@@ -75,7 +75,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
         dd = sum_edges(signJump*dj)
         dr = np.divide(np.sign(num)*dn-ratio*dd, den,
                        out=np.zeros(n), where=den>0)
-        da = exponent*ratio**(exponent-1)*dr
+        da = blend*exponent*ratio**(exponent-1)*dr
         ddiff = wl*hij*da[i]+wr*hji*da[j]
         return H@v + scatter(d*dv+ddiff*dx)
     return matvec
@@ -83,7 +83,7 @@ def _detectorJacobian(H, x, i, j, w, hij, hji, exponent, smoothing=0., assembled
 
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=60, smoothing=0., directNewton=False):
+                              maximumIterations=60, smoothing=0., directNewton=False, blend=1.):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -102,7 +102,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
         if err < tolerance:
             break
         residual = (A@x-q)[free]
-        Jv = _detectorJacobian(H,x,*edges,exponent,smoothing)
+        Jv = _detectorJacobian(H,x,*edges,exponent,smoothing,blend=blend)
         def product(z):
             v = np.zeros(n)
             v[free] = z
@@ -120,7 +120,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
             eta = min(.2, max(1.e-3, np.sqrt(err)))
             if directNewton:
                 from .outOfCore import EquilibratedPardiso
-                sparseJ=_detectorJacobian(H,x,*edges,exponent,smoothing,assembled=True)[free][:,free]
+                sparseJ=_detectorJacobian(H,x,*edges,exponent,smoothing,assembled=True,blend=blend)[free][:,free]
                 print("EXTREMUM_DIRECT_JACOBIAN",sparseJ.shape,sparseJ.nnz,"residual",err,flush=True)
                 direct=EquilibratedPardiso(sparseJ,4)
                 try:
@@ -165,7 +165,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None):
+                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None, detectorHomotopy=False):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -178,14 +178,14 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     edges=triu(G,k=1).tocoo()
     i,j,w=edges.row,edges.col,edges.data
     hij=np.asarray(H[i,j]).ravel();hji=np.asarray(H[j,i]).ravel()
-    def corrected(v, floor=0., smoothing=0.):
+    def corrected(v, floor=0., smoothing=0., blend=1.):
         jump=w*(v[i]-v[j])
         num=np.bincount(i,weights=jump,minlength=n)-np.bincount(j,weights=jump,minlength=n)
         mag=np.hypot(jump,w*smoothing) if smoothing else abs(jump)
         den=np.bincount(i,weights=mag,minlength=n)+np.bincount(j,weights=mag,minlength=n)
         # A constant patch has zero correction regardless of the detector.
         alpha=np.divide(abs(num),den,out=np.ones(n),where=den>0)**exponent
-        alpha=np.maximum(alpha,floor)
+        alpha=np.maximum((1.-blend)+blend*alpha,floor)
         d=np.maximum(np.maximum(alpha[i]*hij,alpha[j]*hji),0.)
         if smoothing:
             posL,posR=np.maximum(hij,0.),np.maximum(hji,0.)
@@ -252,13 +252,61 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             continue
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
-    newtonHistory=[];newtonDiagnostics=[]
-    if err>=tolerance:
+    newtonHistory=[];newtonDiagnostics=[];blendHistory=[]
+    if detectorHomotopy and err>=tolerance:
+        # Start at the known monotone linear equation, then continuously
+        # remove only artificial viscosity. Keep the best exact candidate
+        # separate from the continuation state; no intermediate is accepted.
+        from time import perf_counter
+        timer=perf_counter()
+        best=x.copy();bestErr=err
+        eps=1.e-6
+        trial=solve(corrected(np.zeros(n),smoothing=eps,blend=0.)[0])
+        reducer.clear()
+        lam=0.;increment=.2
+        stageEdges=(i,j,w,hij,hji)
+        for attempt in range(48):
+            target=min(1.,lam+increment)
+            stage=lambda v:corrected(v,smoothing=eps,blend=target)
+            nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
+                H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
+                maximumIterations=25,smoothing=eps,directNewton=directNewton,blend=target)
+            exactA,_,_=corrected(nextX)
+            exactErr=float(np.linalg.norm((exactA@nextX-q)[free])/scale)
+            accepted=bool(stageErr<tolerance)
+            blendHistory.append(dict(blend=target,smoothing_K=eps,stageResidual=stageErr,
+                exactResidual=exactErr,accepted=accepted,history=history,diagnostics=diag))
+            if np.isfinite(exactErr) and exactErr<bestErr:
+                best,bestErr=nextX.copy(),exactErr
+            if accepted:
+                trial=nextX;lam=target;increment=min(.3,1.4*increment)
+            else:
+                increment*=.5
+            print("EXTREMUM_BLEND_STAGE",target,stageErr,exactErr,accepted,flush=True)
+            if bestErr<tolerance or lam==1. or increment<1.e-4 or perf_counter()-timer>8400:
+                break
+        if lam==1. and bestErr>=tolerance:
+            for eps in (1.e-7,1.e-8,1.e-9,1.e-10,1.e-11,0.):
+                if perf_counter()-timer>9600:break
+                stage=lambda v:corrected(v,smoothing=eps)
+                trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
+                    H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
+                    maximumIterations=25,smoothing=eps,directNewton=directNewton)
+                exactA,_,_=corrected(trial)
+                exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
+                blendHistory.append(dict(blend=1.,smoothing_K=eps,stageResidual=stageErr,
+                    exactResidual=exactErr,accepted=bool(stageErr<tolerance),history=history,diagnostics=diag))
+                if np.isfinite(exactErr) and exactErr<bestErr:
+                    best,bestErr=trial.copy(),exactErr
+                if bestErr<tolerance:break
+        x=best;A,alpha,d=corrected(x)
+        err=float(np.linalg.norm((A@x-q)[free])/scale)
+    if err>=tolerance and not detectorHomotopy:
         reducer.clear()  # release Picard LU before allocating the Newton preconditioner
         x,A,alpha,d,err,newtonHistory,newtonDiagnostics=_newtonDetectorCorrection(
             H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent,directNewton=directNewton)
     smoothHistory=[]
-    if err>=tolerance and smoothRecovery:
+    if err>=tolerance and smoothRecovery and not detectorHomotopy:
         # Continuation on differentiable approximations is initialization only.
         # The exact nonlinear residual determines the best candidate and is
         # recomputed on the unfloored, unsmoothed equation before returning.
@@ -281,7 +329,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         x=best
         A,alpha,d=corrected(x)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
-    return x,A,dict(extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    return x,A,dict(extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
 

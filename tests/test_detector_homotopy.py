@@ -1,0 +1,39 @@
+"""Test artificial-viscosity continuation derivative and exact final equation."""
+import numpy as np
+from scipy.sparse import triu
+from numericalResearch.solvers.extremumSUPG import _detectorJacobian, solveExtremumLimited
+from testExtremumNewton004 import fixture
+
+def test_blended_derivative():
+    H,q=fixture()
+    e=triu(abs(H)+abs(H.T),k=1).tocoo()
+    i,j,w=e.row,e.col,e.data
+    hij,hji=np.asarray(H[i,j]).ravel(),np.asarray(H[j,i]).ravel()
+    rng=np.random.default_rng(12)
+    x=rng.random(len(q));v=rng.normal(size=len(q))
+    def scatter(z):
+        return np.bincount(i,weights=z,minlength=len(q))-np.bincount(j,weights=z,minlength=len(q))
+    for blend in (0.,.35,1.):
+        for sm in (0.,1.e-4):
+            def residual(y):
+                jump=w*(y[i]-y[j])
+                mag=np.hypot(jump,w*sm)
+                den=np.bincount(i,weights=mag,minlength=len(q))+np.bincount(j,weights=mag,minlength=len(q))
+                a=1-blend+blend*(abs(scatter(jump))/den)**2
+                left,right=a[i]*np.maximum(hij,0.),a[j]*np.maximum(hji,0.)
+                d=.5*(left+right+np.hypot(left-right,sm*(np.maximum(hij,0.)+np.maximum(hji,0.))))
+                return H@y+scatter(d*(y[i]-y[j]))-q
+            jv=_detectorJacobian(H,x,i,j,w,hij,hji,2,sm,blend=blend)(v)
+            J=_detectorJacobian(H,x,i,j,w,hij,hji,2,sm,assembled=True,blend=blend)
+            fd=(residual(x+1e-7*v)-residual(x-1e-7*v))/2e-7
+            assert np.linalg.norm(jv-fd)/np.linalg.norm(fd)<1e-7
+            assert np.allclose(J@v,jv,rtol=1e-12,atol=1e-12)
+
+def test_homotopy_returns_exact():
+    H,q=fixture()
+    x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=np.zeros(len(q)),detectorHomotopy=True)
+    assert d['extremumBlendHistory']
+    assert d['extremumConverged']
+    assert d['extremumResidual']<1e-8
+    assert x[0]==0.
+    assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8

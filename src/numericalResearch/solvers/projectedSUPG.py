@@ -79,7 +79,7 @@ def projectedSUPGTemperature(solver,u,diffusivity,source,fixed,values, *, stream
     if err>1e-8:raise RuntimeError("Projected SUPG flux identity failed")
     if extremum:
         from .extremumSUPG import solveExtremumLimited
-        x,A,limiterInfo=solveExtremumLimited(A,source,fixed,solver.settings.linearTolerance,directNewton=getattr(solver,'extremumDirectNewton',False),initialRise=getattr(solver,'extremumInitialRise',None))
+        x,A,limiterInfo=solveExtremumLimited(A,source,fixed,solver.settings.linearTolerance,directNewton=getattr(solver,'extremumDirectNewton',False),initialRise=getattr(solver,'extremumInitialRise',None),detectorHomotopy=getattr(solver,'extremumDetectorHomotopy',False))
     else:
         x=constrainedSolve(A,source,fixed,np.zeros_like(values),solver.settings.linearTolerance)
         limiterInfo={}
