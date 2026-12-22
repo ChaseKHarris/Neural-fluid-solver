@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: quadratic, level: 1, intervals: 18, artifact: ooc-directional-resume-t1-a18, run: 50985660999, stem: quadratic_t1_a18_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.5379066990713106 --viscosity-step-ratio 1.003 --viscosity-secant --newton-shifted --newton-incremental', label: t1-a18}
+          - {family: quadratic, level: 1, intervals: 18, artifact: ooc-directional-resume-t1-a18, run: 50985660999, stem: quadratic_t1_a18_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.5379066990713106 --viscosity-step-ratio 1.006 --viscosity-secant --newton-shifted --newton-incremental', label: t1-a18}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
