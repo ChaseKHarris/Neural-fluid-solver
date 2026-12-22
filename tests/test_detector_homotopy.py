@@ -74,3 +74,27 @@ def test_exact_detector_replay_checkpoints_original_merit():
     assert all(a>=b for a,b in zip(stages,stages[1:]))
     assert d['extremumConverged']
     assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8
+
+
+def test_resume_detector_recomputes_stage_and_preserves_exact_gate():
+    H,q=fixture()
+    stages=[]
+    def checkpoint(rise,blend,smoothing,residual):
+        stages.append(dict(rise=rise.copy(),blend=blend,smoothing=smoothing,stageResidual=residual))
+    initial=np.zeros(len(q))
+    solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=initial,
+        detectorHomotopy=True,detectorSmoothingStart=1.e-3,detectorCheckpoint=checkpoint)
+    saved=stages[0]
+    x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=initial,
+        detectorHomotopy=True,detectorResume=saved)
+    assert d['extremumResumeDiagnostic']['recomputedResidual']<1e-8
+    assert d['extremumBlendHistory'][0]['blend']>saved['blend']
+    assert d['extremumConverged']
+    assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8
+    invalid=dict(saved,rise=saved['rise']*1.1)
+    try:
+        solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=initial,detectorHomotopy=True,detectorResume=invalid)
+    except ValueError as e:
+        assert 'stage residual' in str(e)
+    else:
+        raise AssertionError('Invalid checkpoint was accepted')

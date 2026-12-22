@@ -3,7 +3,7 @@ import argparse,json,time
 import numpy as np
 from types import SimpleNamespace
 import run as r
-p=argparse.ArgumentParser();p.add_argument('case');p.add_argument('--schemes',default='supg,afc');p.add_argument('--direct-extremum-newton',action='store_true');p.add_argument('--scalar-initializer');p.add_argument('--detector-homotopy',action='store_true');p.add_argument('--detector-smoothing-start',type=float,default=1.e-6);p.add_argument('--detector-globalize',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('case');p.add_argument('--schemes',default='supg,afc');p.add_argument('--direct-extremum-newton',action='store_true');p.add_argument('--scalar-initializer');p.add_argument('--detector-homotopy',action='store_true');p.add_argument('--detector-smoothing-start',type=float,default=1.e-6);p.add_argument('--detector-globalize',action='store_true');p.add_argument('--detector-resume');a=p.parse_args()
 path=r.O/(a.case+'.json');row=json.loads(path.read_text());assert row['hydraulicConverged'] and row['caseHash']==r.CASE
 m=r.build(row['family'],row['transverseLevel'],row['nodeIntervals'],row.get('meshPolicy','original'))
 d=np.load(r.O/(a.case+'_hydraulic.npz'))
@@ -28,6 +28,13 @@ if a.detector_homotopy or a.detector_globalize:
             blend=blend,smoothing=smoothing,stageResidual=residual,qualified=False)
         os.replace(tmp,dest)
     s.extremumCheckpoint=checkpoint
+if a.detector_resume:
+    assert a.detector_homotopy and a.scalar_initializer
+    with np.load(a.detector_resume) as saved:
+        assert not bool(saved['qualified'])
+        assert all(np.array_equal(saved[k],d[k]) for k in ('points','velocity','pressure'))
+        s.extremumDetectorResume=dict(rise=saved['rise'].copy(),blend=float(saved['blend']),
+            smoothing=float(saved['smoothing']),stageResidual=float(saved['stageResidual']))
 if a.scalar_initializer:
     q=np.load(a.scalar_initializer)
     assert np.array_equal(q['points'],m.points) and np.array_equal(q['velocity'],u) and np.array_equal(q['pressure'],p)

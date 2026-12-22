@@ -206,7 +206,7 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
 
 
 def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations=600,
-                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None, detectorHomotopy=False, detectorSmoothingStart=1.e-6, detectorCheckpoint=None, globalize=False):
+                         tolerance=1e-8, exponent=2, smoothRecovery=True, directNewton=False, initialRise=None, detectorHomotopy=False, detectorSmoothingStart=1.e-6, detectorCheckpoint=None, globalize=False, detectorResume=None):
     H=H.tocsr()
     q=np.asarray(source)
     n=len(q); free=np.ones(n,bool);free[fixed]=False
@@ -293,7 +293,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             continue
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
-    newtonHistory=[];newtonDiagnostics=[];blendHistory=[]
+    newtonHistory=[];newtonDiagnostics=[];blendHistory=[];resumeDiagnostic=None
     if detectorHomotopy and err>=tolerance:
         # Start at the known monotone linear equation, then continuously
         # remove only artificial viscosity. Keep the best exact candidate
@@ -303,11 +303,32 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         best=x.copy();bestErr=err
         eps=float(detectorSmoothingStart)
         if not np.isfinite(eps) or eps<=0. or eps>1.:raise ValueError('Invalid homotopy smoothing start')
-        trial=solve(corrected(np.zeros(n),smoothing=eps,blend=0.)[0])
+        resumeDiagnostic=None
+        if detectorResume is None:
+            trial=solve(corrected(np.zeros(n),smoothing=eps,blend=0.)[0])
+            lam=0.;increment=.2
+        else:
+            # Restart only an independently recomputed stage root. Keep its
+            # field separate from the best original-equation candidate.
+            trial=np.asarray(detectorResume["rise"],dtype=float).copy()
+            lam=float(detectorResume["blend"]);eps=float(detectorResume["smoothing"])
+            recorded=float(detectorResume["stageResidual"])
+            if (trial.shape!=(n,) or not np.isfinite(trial).all() or
+                np.max(np.abs(trial[fixed]),initial=0.)>1e-10 or
+                not 0.<=lam<=1. or not 0.<eps<=1. or
+                not 0.<=recorded<tolerance):
+                raise ValueError("Invalid detector continuation checkpoint")
+            trial[fixed]=0.
+            stageA,_,_=corrected(trial,smoothing=eps,blend=lam)
+            check=float(np.linalg.norm((stageA@trial-q)[free])/scale)
+            if not np.isfinite(check) or check>=tolerance:
+                raise ValueError(f"Detector checkpoint failed original stage residual: {check:.6e}")
+            resumeDiagnostic=dict(blend=lam,smoothing_K=eps,recordedResidual=recorded,recomputedResidual=check)
+            print("EXTREMUM_BLEND_RESUME",resumeDiagnostic,flush=True)
+            increment=.002
         reducer.clear()
-        lam=0.;increment=.2
         stageEdges=(i,j,w,hij,hji)
-        for attempt in range(48):
+        for attempt in range(48 if lam<1. else 0):
             target=min(1.,lam+increment)
             stage=lambda v:corrected(v,smoothing=eps,blend=target)
             nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
@@ -326,27 +347,33 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             else:
                 increment*=.5
             print("EXTREMUM_BLEND_STAGE",target,stageErr,exactErr,accepted,flush=True)
-            if bestErr<tolerance or lam==1. or increment<1.e-4 or perf_counter()-timer>8400:
+            if bestErr<tolerance or lam==1. or increment<1.e-5 or perf_counter()-timer>8400:
                 break
         if lam==1. and bestErr>=tolerance:
-            schedule=[]
-            while eps>1.e-11:
-                eps*=.1;schedule.append(eps)
-            schedule.append(0.)
-            for eps in schedule:
+            # Remove smoothing from independently converged stage roots.
+            # A failed candidate may improve the exact residual but cannot
+            # replace the accepted continuation state.
+            logStep=np.log(10.)
+            for attempt in range(64):
                 if perf_counter()-timer>9600:break
-                stage=lambda v:corrected(v,smoothing=eps)
-                trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
+                target=0. if eps<=1.e-11 else max(1.e-11,eps*np.exp(-logStep))
+                stage=lambda v:corrected(v,smoothing=target)
+                nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
                     H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
-                    maximumIterations=25,smoothing=eps,directNewton=directNewton,globalize=globalize)
-                exactA,_,_=corrected(trial)
-                exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
-                blendHistory.append(dict(blend=1.,smoothing_K=eps,stageResidual=stageErr,
-                    exactResidual=exactErr,accepted=bool(stageErr<tolerance),history=history,diagnostics=diag))
+                    maximumIterations=25,smoothing=target,directNewton=directNewton,globalize=globalize)
+                exactA,_,_=corrected(nextX)
+                exactErr=float(np.linalg.norm((exactA@nextX-q)[free])/scale)
+                accepted=bool(stageErr<tolerance)
+                blendHistory.append(dict(blend=1.,smoothing_K=target,stageResidual=stageErr,
+                    exactResidual=exactErr,accepted=accepted,history=history,diagnostics=diag))
                 if np.isfinite(exactErr) and exactErr<bestErr:
-                    best,bestErr=trial.copy(),exactErr
-                if stageErr<tolerance and detectorCheckpoint is not None:detectorCheckpoint(trial,1.,eps,stageErr)
-                if bestErr<tolerance:break
+                    best,bestErr=nextX.copy(),exactErr
+                if accepted:
+                    trial=nextX;eps=target;logStep=min(np.log(10.),1.4*logStep)
+                    if detectorCheckpoint is not None:detectorCheckpoint(trial,1.,eps,stageErr)
+                else:logStep*=.5
+                print("EXTREMUM_SMOOTH_STAGE",target,stageErr,exactErr,accepted,flush=True)
+                if bestErr<tolerance or target==0. or logStep<1.e-3:break
         x=best;A,alpha,d=corrected(x)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
     if err>=tolerance and not detectorHomotopy:
@@ -380,7 +407,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         err=float(np.linalg.norm((A@x-q)[free])/scale)
     if detectorCheckpoint is not None and not detectorHomotopy:
         detectorCheckpoint(x,1.,0.,err)
-    return x,A,dict(extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    return x,A,dict(extremumResumeDiagnostic=resumeDiagnostic,extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
 
