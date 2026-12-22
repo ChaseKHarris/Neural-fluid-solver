@@ -34,3 +34,15 @@ def test_pardiso_ooc_fresh_factors():
         assert solver.reuses==0 and solver.factorizations==4
     finally:
         solver.clear()
+
+
+def test_damped_defect_correction_keeps_best_original_residual():
+    from scipy.sparse import eye
+    from numericalResearch.solvers.sparseSystems import _refineDirectDefect
+    class OvershootingFactor:
+        def solve(self,b):
+            return 3.*b
+    b=np.array([1.,2.,3.])
+    x,h=_refineDirectDefect(eye(3,format="csr"),b,np.zeros(3),OvershootingFactor(),1.e-12)
+    assert np.linalg.norm(x-b)<1.e-12
+    assert all(a>b for a,b in zip(h,h[1:]))

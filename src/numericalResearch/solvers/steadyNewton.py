@@ -81,6 +81,29 @@ def _scaledCauchyDirection(J, free, scale, residual):
     out=np.zeros(J.shape[0]);out[free]=p
     return out,float(np.linalg.norm(g))
 
+def _scaledLeastSquaresDirection(J, free, scale, residual, damping=1.e-3, maxiter=120):
+    """Damped least-squares descent in the original fixed scaled merit.
+
+    Column normalization keeps pressure and velocity increments comparable.
+    No normal equations are assembled; LSMR uses the exact free-row J and
+    its transpose. This is a globalization direction, not a qualified solve.
+    """
+    from scipy.sparse.linalg import lsmr, LinearOperator
+    K=J[free][:,free].multiply(scale[:,None]).tocsr()
+    r=scale*residual[free]
+    col=np.sqrt(np.asarray(K.power(2).sum(axis=0)).ravel())
+    inv=np.divide(1.,col,out=np.zeros_like(col),where=col>0.)
+    operator=LinearOperator(K.shape,matvec=lambda z:K@(inv*z),
+                            rmatvec=lambda z:inv*(K.T@z),dtype=float)
+    z,stop,it,*_=lsmr(operator,-r,damp=damping,atol=1.e-7,btol=1.e-7,maxiter=maxiter)
+    p=inv*z
+    q=K@p
+    slope=float(r@q)
+    predicted=float(np.linalg.norm(r+q)/max(np.linalg.norm(r),1.e-30))
+    out=np.zeros(J.shape[0]);out[free]=p
+    return out,dict(lsmrStop=int(stop),lsmrIterations=int(it),directionalSlope=slope,
+                    predictedRelativeResidual=predicted,damping=float(damping))
+
 def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
                  shiftedDirections=False, incrementalDirections=False):
     from dataclasses import replace
@@ -162,6 +185,23 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             # Prefer a useful decrease, not an arbitrarily short step at a
             # near-singular tangent. A tiny decrease is retained as fallback.
             if accepted and (not shiftedDirections or step>=1./32):break
+        if incrementalDirections and (best is None or best[1]<1./32) and (not wallLimit or perf_counter()-start<wallLimit):
+            # Near a singular tangent a velocity-only shift need not provide
+            # descent. Seek a damped least-squares direction in the same
+            # fixed merit, and retain only a true original-FE decrease.
+            delta,diagnostic=_scaledLeastSquaresDirection(J,free,scale,res)
+            step=1.;e=err;accepted=False
+            for _ in range(16):
+                if wallLimit and perf_counter()-start>=wallLimit:break
+                if not np.isfinite(delta).all() or diagnostic["directionalSlope"]>=0.:break
+                v=x+step*delta;v[fixed]=values
+                B,g,fi,va,r=assemble(v);e=merit(r)
+                if np.isfinite(e) and e<err*(1-1e-4*step):
+                    if best is None or e<best[0]:
+                        best=(e,step,0.,v,B,g,fi,va,r);accepted=True
+                    break
+                step*=.5
+            trials.append(dict(direction="damped scaled least squares",trialMerit=e,step=step,accepted=accepted,**diagnostic))
         if best is None and incrementalDirections and cauchyCount<5:
             # If all shifted Newton directions fail, try a scaled gradient
             # direction. This is not a solved linear system and cannot qualify

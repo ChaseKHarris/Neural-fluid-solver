@@ -74,3 +74,18 @@ def test_scaled_cauchy_descent_and_constraints():
     assert np.dot(scale*residual[free],scale*(A@p)[free])<0
     zero,g=_scaledCauchyDirection(A,free,scale,np.zeros(4))
     assert np.array_equal(zero,np.zeros(4)) and g==0.
+
+
+def test_scaled_least_squares_descent_and_constraints():
+    from scipy.sparse import csr_matrix
+    from numericalResearch.solvers.steadyNewton import _scaledLeastSquaresDirection
+    A=csr_matrix([[4.,-1.,1.,0.],[-1.,3.,1.,.2],[1.,1.,0.,0.],[0.,.2,0.,2.]])
+    free=np.array([True,True,True,False])
+    scale=np.array([.25,1./3.,1.])
+    r=np.array([2.,-.4,.5,0.])
+    p,diag=_scaledLeastSquaresDirection(A,free,scale,r)
+    assert p[-1]==0. and diag["directionalSlope"]<0.
+    assert np.linalg.norm(scale*(A@p+r)[free])<np.linalg.norm(scale*r[free])
+    assert diag["predictedRelativeResidual"]<1.
+    zero,_=_scaledLeastSquaresDirection(A,free,scale,np.zeros(4))
+    assert np.array_equal(zero,np.zeros(4))

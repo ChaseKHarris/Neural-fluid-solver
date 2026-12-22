@@ -55,6 +55,39 @@ def equilibrate(A, rhs, passes):
     return C, d, columns
 
 
+def _refineDirectDefect(B, rhs, v, lu, target, maximumCorrections=8):
+    """Retain the best original-system residual under defect correction.
+
+    A nearly singular matrix can make the full correction worsen the
+    rounded residual. Try a bounded damped correction and never discard
+    a better iterate. The caller still enforces its unchanged true gate.
+    """
+    defect=rhs-B@v
+    norm=float(np.linalg.norm(defect))
+    history=[norm]
+    for _ in range(maximumCorrections):
+        if not np.isfinite(norm) or norm<=target:break
+        delta=lu.solve(defect)
+        if not np.isfinite(delta).all():break
+        q=B@delta
+        denom=float(q@q)
+        alpha=float(defect@q)/denom if denom>0. else 0.
+        steps=list(dict.fromkeys([1.,min(2.,max(0.,alpha)),.5,.25]))
+        best=None
+        for step in steps:
+            if step<=0.:continue
+            candidate=v+step*delta
+            dc=rhs-B@candidate
+            nc=float(np.linalg.norm(dc))
+            if np.isfinite(nc) and nc<norm and (best is None or nc<best[0]):
+                best=(nc,candidate,dc)
+                if nc<=target:break
+        if best is None:break
+        norm,v,defect=best
+        history.append(norm)
+    return v,history
+
+
 class EquilibratedLU:
     """Factor a balanced matrix, but expose an inverse in physical coordinates."""
     def __init__(self, A, passes, permutation=None):
@@ -180,7 +213,13 @@ class ReusedLinearSystems:
             self._recordSetup(stat, perf_counter() - t)
             v = lu.solve(rhs)
             # Correct original-system roundoff after factoring the scaled system.
-            if self.settings.equilibrationPasses:
+            if method=="pardiso-ooc" and self.settings.equilibrationPasses:
+                v,defects=_refineDirectDefect(B,rhs,v,lu,target)
+                if len(defects)>1:
+                    stat["directDefectCorrections"]=stat.get("directDefectCorrections",0)+len(defects)-1
+                if self.settings.console and defects[0]>target:
+                    print(f"  {field}: direct defect residuals {[float(x/scale) for x in defects]}",flush=True)
+            elif self.settings.equilibrationPasses:
                 for _ in range(3):
                     correction=rhs-B@v
                     if np.linalg.norm(correction)<=target: break
