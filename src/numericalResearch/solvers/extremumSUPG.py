@@ -250,13 +250,26 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     # Continuation to the actual nonlinear detector. No floor is permitted
     # in the returned equation; evaluate residual with the unfrozen detector.
     iterations=0; accelerated=0
-    for floor in (() if initialRise is not None else (.5,.2,.05,0.)):
+    # Exact replay can stall on a nonsmooth detector active set. Explore
+    # frozen-operator Picard/Anderson maps before another Newton recovery.
+    # Preserve the lowest exact FE residual even if a map is nonmonotone.
+    replayPicard=initialRise is not None and globalize and not detectorHomotopy
+    replayHistory=[]
+    replayBest=x.copy() if replayPicard else None
+    replayBestErr=float(np.linalg.norm((corrected(x)[0]@x-q)[free])/scale) if replayPicard else None
+    for floor in ((0.,) if replayPicard else (() if initialRise is not None else (.5,.2,.05,0.))):
         A,alpha,d=corrected(x,floor)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
         histX=[];histG=[]
-        for k in range(maximumIterations):
+        for k in range(min(maximumIterations,80) if replayPicard else maximumIterations):
             if err<tolerance:break
-            y=solve(A);delta=y-x
+            try:
+                y=solve(A)
+            except (RuntimeError, ValueError, np.linalg.LinAlgError) as exc:
+                if not replayPicard:raise
+                replayHistory.append(dict(iteration=iterations+1,error=str(exc)))
+                break
+            delta=y-x
             histX.append(x.copy());histG.append(y.copy())
             if len(histX)>5:histX.pop(0);histG.pop(0)
             # Type-II Anderson candidate, accepted only against the actual
@@ -271,9 +284,14 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
                     if np.isfinite(candidate).all():
                         B,beta,b=corrected(candidate,floor)
                         e=float(np.linalg.norm((B@candidate-q)[free])/scale)
-                        if e<.8*err:
+                        if e<(1. if replayPicard else .8)*err:
                             x,A,alpha,d,err=candidate,B,beta,b,e
                             iterations+=1;accelerated+=1
+                            if replayPicard:
+                                replayHistory.append(dict(iteration=iterations,residual=err,direction="Anderson"))
+                                if err<replayBestErr:
+                                    replayBest,replayBestErr=x.copy(),err
+                                    if detectorCheckpoint is not None:detectorCheckpoint(replayBest,1.,0.,replayBestErr)
                             continue
                 except np.linalg.LinAlgError:
                     pass
@@ -288,9 +306,17 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             if not np.isfinite(e):raise RuntimeError("Nonfinite extremum-limited residual")
             x,A,alpha,d,err=v,B,beta,b,e
             iterations+=1
+            if replayPicard:
+                replayHistory.append(dict(iteration=iterations,residual=err,direction="Picard",step=step))
+                if err<replayBestErr:
+                    replayBest,replayBestErr=x.copy(),err
+                    if detectorCheckpoint is not None:detectorCheckpoint(replayBest,1.,0.,replayBestErr)
         if err>=tolerance and floor!=0.:
             # Can still attempt the true detector after incomplete continuation.
             continue
+    if replayPicard:
+        x=replayBest
+        print("EXTREMUM_EXACT_PICARD_REPLAY",iterations,replayBestErr,flush=True)
     A,alpha,d=corrected(x)
     err=float(np.linalg.norm((A@x-q)[free])/scale)
     newtonHistory=[];newtonDiagnostics=[];blendHistory=[];resumeDiagnostic=None
@@ -435,7 +461,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         err=float(np.linalg.norm((A@x-q)[free])/scale)
     if detectorCheckpoint is not None and not detectorHomotopy:
         detectorCheckpoint(x,1.,0.,err)
-    return x,A,dict(extremumResumeDiagnostic=resumeDiagnostic,extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
+    return x,A,dict(extremumReplayPicardHistory=replayHistory,extremumResumeDiagnostic=resumeDiagnostic,extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))
 

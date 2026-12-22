@@ -1,4 +1,4 @@
-name: Steady 004 T3 exact scalar directional globalization
+name: Steady 004 T3 exact frozen-operator recovery
 on:
   workflow_dispatch:
   push:
@@ -30,8 +30,8 @@ jobs:
           MKL_PARDISO_OOC_PATH="$RUNNER_TEMP/pardiso" python -m pytest -q tests/test_pardiso_ooc.py tests/test_assembled_extremum_jacobian.py tests/test_detector_homotopy.py
       - uses: actions/download-artifact@v4
         with:
-          name: legacy-t3-a36-exact-best-exact
-          run-id: 50995242899
+          name: legacy-t3-a36-globalized-exact
+          run-id: 51028193402
           github-token: ${{ github.token }}
           path: received
       - name: Verify original hydraulic state and exact unqualified scalar checkpoint
@@ -39,7 +39,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import json,numpy as np,shutil
-          stem='legacy_t3_a36_inlet_ooc_near_target_scalar_direct_blend_smooth_resume_retarget_exact_best-exact'
+          stem='legacy_t3_a36_globalized_exact'
           p=Path('received')
           d=json.loads((p/(stem+'.json')).read_text())
           assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
@@ -50,12 +50,12 @@ jobs:
           assert d['accepted'] is False
           with np.load(p/(stem+'_detector_checkpoint.npz')) as f, np.load(p/(stem+'_hydraulic.npz')) as h:
               assert not bool(f['qualified']) and float(f['blend'])==1. and float(f['smoothing'])==0.
-              assert 0 < float(f['stageResidual']) <= 8.076444552555621e-5
+              assert 0 < float(f['stageResidual']) <= 6.127550051863656e-5
               assert all(np.array_equal(f[k],h[k]) for k in ('points','velocity','pressure'))
               assert all(np.isfinite(f[k]).all() for k in f.files)
           out=Path('benchmarks/meshConvergence004/results');out.mkdir(exist_ok=True)
           for suffix in ('.json','_hydraulic.npz'):
-              shutil.copyfile(p/(stem+suffix),out/('legacy_t3_a36_globalized_exact'+suffix))
+              shutil.copyfile(p/(stem+suffix),out/('legacy_t3_a36_frozen_replay'+suffix))
           PY
       - name: Recompute exact scalar equation using best original-residual direction
         run: |
@@ -69,11 +69,11 @@ jobs:
           ) &
           watcher=$!
           trap 'kill "$watcher" 2>/dev/null || true' EXIT
-          /usr/bin/time -v python -u benchmarks/meshConvergence004/rethermal.py legacy_t3_a36_globalized_exact \
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/rethermal.py legacy_t3_a36_frozen_replay \
             --schemes extremum_supg --direct-extremum-newton --detector-globalize \
-            --scalar-initializer received/legacy_t3_a36_inlet_ooc_near_target_scalar_direct_blend_smooth_resume_retarget_exact_best-exact_detector_checkpoint.npz
+            --scalar-initializer received/legacy_t3_a36_globalized_exact_detector_checkpoint.npz
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: legacy-t3-a36-globalized-exact
-          path: benchmarks/meshConvergence004/results/legacy_t3_a36_globalized_exact*
+          name: legacy-t3-a36-frozen-replay
+          path: benchmarks/meshConvergence004/results/legacy_t3_a36_frozen_replay*

@@ -70,6 +70,7 @@ def test_exact_detector_replay_checkpoints_original_merit():
         stages.append(residual)
     x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,
         initialRise=np.zeros(len(q)),detectorCheckpoint=checkpoint,globalize=True)
+    assert d['extremumReplayPicardHistory']
     assert stages and stages[-1]<1e-8
     assert all(a>=b for a,b in zip(stages,stages[1:]))
     assert d['extremumConverged']

@@ -1,4 +1,4 @@
-name: Steady 004 quadratic fine axial checkpoint resume
+name: Steady 004 quadratic near-target short continuation
 on:
   workflow_dispatch:
   push:
@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: quadratic, level: 0, intervals: 72, artifact: ooc-directional-resume-t0-a72, run: 50967581114, stem: quadratic_t0_a72_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.162408976114021 --viscosity-step-ratio 1.012 --viscosity-secant --newton-shifted --newton-incremental', label: t0-a72}
+          - {family: quadratic, level: 0, intervals: 72, artifact: ooc-directional-resume-t0-a72, run: 51005052409, stem: quadratic_t0_a72_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.1486254704684002 --viscosity-step-ratio 1.006 --viscosity-secant --newton-shifted --newton-incremental', label: t0-a72}
+          - {family: quadratic, level: 0, intervals: 36, artifact: ooc-near-target-homotopy, run: 50816409476, stem: quadratic_t0_a36_inlet_ooc_near_target, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.0708040124034748 --viscosity-step-ratio 1.006 --viscosity-secant --newton-shifted --newton-incremental', label: t0-a36}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -131,7 +132,7 @@ jobs:
             --mesh-policy wall_inlet_graded --tag _inlet_ooc_directional_resume ${{ matrix.flags }} \
             --method pardiso-ooc --no-reuse --equilibration 4 --anderson --maxit 80 --cycles 3 --restart 60 \
             --warm --from-state seed/initializer.npz ${{ matrix.recovery }} \
-            --newton-iterations 18 --newton-wall-limit 14500 --checkpoint --wall-limit 16500 \
+            --newton-iterations 14 --newton-wall-limit 14500 --checkpoint --wall-limit 16500 \
             --linear-console --schemes extremum_supg
       - uses: actions/upload-artifact@v4
         if: always()
