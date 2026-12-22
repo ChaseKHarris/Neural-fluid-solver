@@ -21,14 +21,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: quadratic, level: 0, intervals: 72, artifact: ooc-directional-resume-t0-a72, run: 50930172092, stem: quadratic_t0_a72_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.4162824645888592 --viscosity-step-ratio 1.025 --viscosity-secant --newton-shifted --newton-incremental', label: t0-a72}
           - {family: quadratic, level: 1, intervals: 18, artifact: ooc-directional-resume-t1-a18, run: 50930172092, stem: quadratic_t1_a18_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.5379066990713106 --viscosity-step-ratio 1.012 --viscosity-secant --newton-shifted --newton-incremental', label: t1-a18}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install -e '.[dev,amg]' pypardiso
+      - run: pip install -e '.[dev,amg]' pypardiso numpy==2.3.5 scipy==1.17.0
       - name: Confirm disk and run strict algebra smoke test
         run: |
           df -h

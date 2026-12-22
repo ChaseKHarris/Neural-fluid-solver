@@ -1,0 +1,92 @@
+name: Steady 004 legacy finer directional refinement
+on:
+  workflow_dispatch:
+  push:
+    branches: [mesh/selective-sweep-refinement]
+    paths: ['.github/workflows/mesh-004-legacy-finer.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  MKL_PARDISO_OOC_MAX_CORE_SIZE: '4096'
+  MKL_PARDISO_OOC_MAX_SWAP_SIZE: '0'
+jobs:
+  refinement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {level: 2, intervals: 144, label: t2-a144}
+          - {level: 3, intervals: 72, label: t3-a72}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev,amg]' pypardiso numpy==2.3.5 scipy==1.17.0
+      - name: Confirm disk and original-system algebra
+        run: |
+          df -h
+          free -m
+          mkdir -p "$RUNNER_TEMP/pardiso"
+          echo "MKL_PARDISO_OOC_PATH=$RUNNER_TEMP/pardiso" >> "$GITHUB_ENV"
+          MKL_PARDISO_OOC_PATH="$RUNNER_TEMP/pardiso" python -m pytest -q tests/test_pardiso_ooc.py tests/testSteadyNewton004.py tests/testViscosityContinuation004.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: legacy-t2-a72-direct-scalar
+          run-id: 50949273473
+          github-token: ${{ github.token }}
+          path: seed
+      - name: Verify original material source for initialization only
+        run: |
+          python - <<'PY'
+          import json,numpy as np
+          from pathlib import Path
+          p=Path('seed/legacy_t2_a72_inlet_ooc_legacy_continuation_scalar_direct')
+          d=json.loads(p.with_suffix('.json').read_text())
+          assert d['caseHash']=='fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6'
+          assert d['hydraulicConverged'] and d['viscosityTargetRoot'] and d['viscosityLastAcceptedFactor']==1.
+          assert d['nonlinearUpdate']<2e-4 and d['linear']['momentum']['maximumStrictResidual']<=1e-9
+          assert d['extremum_supg']['thermalAccepted'] and d['extremum_supg']['pinGradientRelativeL2Error']<=.10
+          f=np.load(str(p)+'_hydraulic.npz')
+          assert len(f['points'])==d['nodes'] and all(np.isfinite(f[k]).all() for k in ('points','velocity','pressure'))
+          np.savez_compressed('seed/initializer.npz',points=f['points'],velocity=f['velocity'],pressure=f['pressure'])
+          PY
+      - name: Generate and preserve independent refined mesh metadata
+        run: python -u benchmarks/meshConvergence004/run.py --family legacy --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} --mesh-policy wall_inlet_graded --mesh-only --tag _mesh_metadata
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesh-legacy-finer-${{ matrix.label }}
+          if-no-files-found: error
+          path: benchmarks/meshConvergence004/results/*_mesh_metadata*
+      - name: Full original-case steady refinement
+        run: |
+          (
+            while true; do
+              free -m
+              df -m "$RUNNER_TEMP/pardiso"
+              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events 2>/dev/null || true
+              sleep 30
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
+          /usr/bin/time -v python -u benchmarks/meshConvergence004/run.py \
+            --family legacy --level ${{ matrix.level }} --intervals ${{ matrix.intervals }} \
+            --mesh-policy wall_inlet_graded --tag _inlet_ooc_finer \
+            --method pardiso-ooc --no-reuse --equilibration 4 --anderson --maxit 80 --cycles 3 --restart 60 \
+            --warm --from-state seed/initializer.npz \
+            --viscosity-continuation --viscosity-start-factor 4 --viscosity-step-ratio 1.5 --viscosity-secant --newton-shifted \
+            --newton-iterations 30 --newton-wall-limit 13500 --checkpoint --wall-limit 15500 \
+            --linear-console --schemes extremum_supg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy-finer-${{ matrix.label }}
+          path: benchmarks/meshConvergence004/results/*_inlet_ooc_finer*

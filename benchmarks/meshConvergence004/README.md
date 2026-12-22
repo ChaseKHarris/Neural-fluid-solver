@@ -988,3 +988,40 @@ Rather than repeating still smaller steps on the stalled fixed-smoothing path, t
 [Original JSON and progress](archive/run-50939939776/17511336334/) · [artifact](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50939939776/artifacts/17511336334) · ZIP SHA256 `83394e16ec5317e2e7198da95afd47196e014922541fcb9361d5e60cc4c4f30d`.
 
 The next quadratic run restarts the better Newton checkpoint and, only when LSMR reaches its short iteration cap with predicted residual ratio above 0.98, tries a longer 600-iteration, less-damped correction. The better predicted direction still must pass the actual original-equation line search; nothing changes the final fixed-point/conservation qualification. A local scaled least-squares sanity check passed; full FE regressions and original-system smoke tests remain mandatory. General CI [50967581170](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50967581170) had 271 passes and the same two entry-point convention failures (§44). Legacy T2/5° thermal and quadratic T0/5° and T1/20° hydraulic recovery remain active.
+
+
+## 49. Legacy T2/5° individually admissible, finer directional campaign (21 December)
+
+[Run 50949273473](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50949273473) solved the exact extremum-limited energy equation on the previously qualified original-material hydraulic state (108,528 nodes; 199,650 prisms; unchanged case and mesh hash). The exact detector residual is 7.05351755e-9, independently recomputed scalar residual 7.05351453e-9, and the individual physical checks pass. The exact unsmoothed residual, not the temporary smoothing parameter, determines acceptance.
+
+| Individual T2/5° metric | Result |
+|---|---:|
+| Nonlinear hydraulic relative update | 7.99921e-13 |
+| Maximum strict momentum residual | 1.39391e-14 |
+| Relative physical mass imbalance | 2.64939e-15 |
+| Relative physical heat imbalance | 0.0165616% |
+| Minimum temperature (K) | 293.149999999 |
+| Full pin-gradient relative L2 error | 4.15536% |
+| Peak pin rise (K) | 1.90086459 |
+| Wall mean rise (K) | 0.94032188 |
+| Bulk rise (K) | 0.03274929 |
+| Pressure drop (Pa) | 587.663011 |
+
+Thermal replay took 11,331.71 s; peak RSS 7,428,448 KiB. The top-level JSON acceptance flag intentionally remains specific to original SUPG; the unchanged `assess.examine` gate checks individual admissibility of the chosen `extremum_supg` scheme, not that top-level flag. This case is **individually admissible, not mesh converged**. [Raw result and actual directional checks](archive/run-50949273473/17514305072/) · [full field artifact](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50949273473/artifacts/17514305072) · ZIP SHA256 `ad201fe416dd7b04b4af99f0f2f46aa1b24f89b2110043f32e19eaefb7d8ef62`.
+
+The four previously admissible comparison meshes were retrieved and ZIP SHA256 checked against the earlier archive entries. All five cases have the same canonical original case hash, pass the unchanged individual hydraulic/thermal/gradient gate and have matching common sampling coordinates. The unmodified `assess.compare` yielded the following actual relative differences (fine denominator):
+
+| Direction | Peak rise | Mean wall rise | Bulk rise | Pressure drop | Wall-gradient RMS | Wall max normalized | Velocity RMS field | Gate |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| T2/20° to T2/10° | 20.308% | 13.942% | 0.725% | 14.362% | 0.0063% | 31.983% | 9.524% | FAIL |
+| T2/10° to T2/5° | 9.700% | 5.285% | 0.194% | 2.661% | 0.0769% | 30.119% | 5.172% | FAIL |
+| T1/5° to T2/5° | 9.314% | 5.061% | 0.112% | 7.949% | 0.7516% | 47.717% | 19.008% | FAIL |
+| T1/10° to T2/5° | 17.658% | 10.464% | 0.069% | 11.066% | 0.9800% | 48.171% | 19.500% | FAIL |
+
+No independent convergence claim is warranted. Bulk and wall-gradient integrals are much closer than the local temperature or velocity maps; the latter are not established as converged. The next original-case campaign independently extends axial resolution to T2/2.5° and transverse resolution to T3/5°, using the admissible T2/5° hydraulics solely as interpolation initialization. No geometry or boundary changes. Fresh disk-backed factors and original-material continuation/fixed-point checks remain mandatory; validate mesh metadata, memory and disk use before claiming either larger solve is feasible. Neither a new mesh nor a viscosity-stage root qualifies until all original gates pass. T3/10° thermal recovery and quadratic T0/10° and T0/5° hydraulic recovery remain in progress.
+
+### Quadratic T1/20° dependency/runtime exception
+
+[Run 50967581114, job 157344836954](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50967581114/job/157344836954) reproduced the input mesh and factor-1.53790669907 root at 8.46032437e-13, then raised `'numpy.ndarray' object has no attribute 'np'` during the next stage. No lower-factor root, original-material hydraulic solution or thermal field was obtained. 36 strict momentum solves; maximum residual 4.39754e-11, elapsed 3371.14 s, peak RSS 8,434,844 KiB. The known-good earlier checkpoint is still the valid restart; the newer NPZ only repeats that factor. [Raw JSON and progress](archive/run-50967581114/17512428583/) · [artifact](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50967581114/artifacts/17512428583) · ZIP SHA256 `edec22fe991d023a43095f4f01d7f0c29b3d5a1c226b2da1a22b718916355576`.
+
+Because the driver had retained only the exception message, the source of the attribute error is not established. Retry T1/20° alone with the previously exercised NumPy 2.3.5/SciPy 1.17.0 runtime and the improved least-squares code, leaving the active T0/5° job undisturbed. The driver now preserves full exception tracebacks and records the factor/residual as soon as an atomic homotopy checkpoint succeeds; these are diagnostic-only and do not relax qualification. General CI [50976500114](https://github.com/ChaseKHarris/Neural-fluid-solver/actions/runs/50976500114) had 272 passes and the two longstanding entry-point convention failures (§44).

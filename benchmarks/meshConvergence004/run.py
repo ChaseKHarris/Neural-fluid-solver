@@ -363,8 +363,10 @@ def run(a):
                 dest=O/(name+'_homotopy_seed.npz')
                 tmp=O/(name+'_homotopy_seed.tmp.npz')
                 np.savez_compressed(tmp,velocity=state.velocity,pressure=state.pressure,
-                                    points=m.points,viscosityFactor=factor,qualified=False)
+                                    points=m.points,viscosityFactor=factor,qualified=False,
+                                    scaledResidual=float(error))
                 os.replace(tmp,dest)
+                row.update(viscosityCheckpointFactor=float(factor),viscosityCheckpointResidual=float(error))
             init,diag=steadyViscosityContinuation(s,init,maximumIterations=a.newton_iterations,
                         wallLimit=a.newton_wall_limit,startFactor=a.viscosity_start_factor,
                         checkpoint=viscosityCheckpoint,
@@ -417,7 +419,10 @@ def run(a):
             row['accepted']=bool(row.get('supg',{}).get('thermalAccepted',False))
             # Preserve the original acceptance flag; candidate scheme has its own gate.
         else:row['error']='Nonlinear steady-state gate failed; no thermal solution accepted'
-    except Exception as exc:row['error']=str(exc)
+    except Exception as exc:
+        import traceback
+        row['error']=str(exc);row['errorTraceback']=traceback.format_exc()
+        print(row['errorTraceback'],flush=True)
     row['elapsed_s']=time.perf_counter()-start
     if reducer:row['linear']=reducer.statistics
     if progress:progress.save(O/(name+'_progress.csv'))
