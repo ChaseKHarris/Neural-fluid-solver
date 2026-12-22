@@ -426,6 +426,8 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
                 exactResidual=exactErr,history=history,diagnostics=diag))
             if np.isfinite(exactErr) and exactErr<bestErr:
                 best,bestErr=trial.copy(),exactErr
+                if detectorCheckpoint is not None:detectorCheckpoint(best,1.,0.,bestErr)
+            print("EXTREMUM_EXACT_RECOVERY_STAGE",eps,stageErr,exactErr,bestErr,flush=True)
             if bestErr<tolerance:
                 break
         x=best
