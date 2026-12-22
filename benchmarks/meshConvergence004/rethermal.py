@@ -38,7 +38,13 @@ if a.detector_resume:
 if a.scalar_initializer:
     q=np.load(a.scalar_initializer)
     assert np.array_equal(q['points'],m.points) and np.array_equal(q['velocity'],u) and np.array_equal(q['pressure'],p)
-    s.extremumInitialRise=q['temperature']-r.Tin
+    if 'rise' in q.files:
+        # Exact detector checkpoints retain rise without subtractive roundoff.
+        assert not bool(q['qualified']) and float(q['blend'])==1. and float(q['smoothing'])==0.
+        assert np.isfinite(q['rise']).all() and np.isfinite(q['stageResidual'])
+        s.extremumInitialRise=q['rise'].copy()
+    else:
+        s.extremumInitialRise=q['temperature']-r.Tin
 xy,z,vel=r.sample_velocity(m,u);np.savez_compressed(r.O/(a.case+'_velocity_samples.npz'),xy=xy,z=z,velocity=vel)
 for scheme in a.schemes.split(','):
     t=time.perf_counter()

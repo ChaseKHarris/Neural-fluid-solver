@@ -110,7 +110,6 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
     history = []
     diagnostics = []
     factor = None
-    cauchyCount=0
     for k in range(maximumIterations):
         if err < tolerance:
             break
@@ -155,47 +154,48 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                 linearResidual=float(linearError) if np.isfinite(linearError) else None,
                 forcing=float(eta),gmresInfo=int(info)))
             if not (globalize and directNewton):break
-        step = 1.
-        accepted = False
-        for _ in range(24 if directionOK else 0):
-            candidate = x.copy()
-            candidate[free] += step*delta
-            B, beta, b = corrected(candidate)
-            e = float(np.linalg.norm((B@candidate-q)[free])/scale)
-            if np.isfinite(e) and e < err*(1.-1e-4*step):
-                history.append(dict(iteration=k+1,residual=err,trialResidual=e,
-                                    step=step,linearResidual=float(linearError),
-                                    forcing=float(eta),gmresInfo=int(info)))
-                x,A,alpha,d,err = candidate,B,beta,b,e
-                if directNewton:print('EXTREMUM_DIRECT_ACCEPT',k+1,'smoothing',smoothing,'residual',err,'step',step,'linear defect',linearError,flush=True)
-                accepted = True
-                cauchyCount=0
-                break
-            step *= .5
-        if not accepted and globalize and directNewton and cauchyCount<3:
-            # A failed Newton step need not preclude descent in the exact
-            # scalar residual. Use the same free-row least-squares helper as
-            # the hydraulic recovery, with unit row scale (scalar merit).
+        # Compare alternate descent directions from the same iterate when
+        # the exact Newton direction is rejected or only accepts a tiny step.
+        # A tiny accepted step must not suppress a much better globalization
+        # direction. Every candidate uses the original stage residual.
+        best=None
+        def search(vector,record):
+            step=1.
+            for _ in range(24):
+                if not np.isfinite(vector).all() or not np.any(vector):break
+                candidate=x.copy()
+                candidate[free]+=step*vector
+                B,beta,b=corrected(candidate)
+                e=float(np.linalg.norm((B@candidate-q)[free])/scale)
+                if np.isfinite(e) and e<err*(1.-1.e-4*step):
+                    return candidate,B,beta,b,e,dict(iteration=k+1,residual=err,
+                        trialResidual=e,step=step,**record)
+                step*=.5
+            return None
+        if directionOK:
+            best=search(delta,dict(linearResidual=float(linearError),
+                                  forcing=float(eta),gmresInfo=int(info)))
+        if globalize and directNewton and (best is None or best[-1]['step']<.0625):
             from .steadyNewton import _scaledLeastSquaresDirection
             freeAll=np.ones(len(residual),dtype=bool)
             g,lsdiag=_scaledLeastSquaresDirection(sparseJ,freeAll,np.ones(len(residual)),residual)
+            if lsdiag['predictedRelativeResidual']>.95:
+                g,lsdiag=_scaledLeastSquaresDirection(sparseJ,freeAll,np.ones(len(residual)),
+                                                    residual,damping=1.e-4,maxiter=600)
             for direction,vector,extra in (
                 ("damped least squares",g,lsdiag),
                 ("scaled Cauchy",_scalarCauchyDirection(sparseJ,residual),{})):
-                step=1.
-                for _ in range(24):
-                    if not np.isfinite(vector).all() or not np.any(vector):break
-                    candidate=x.copy();candidate[free]+=step*vector
-                    B,beta,b=corrected(candidate)
-                    e=float(np.linalg.norm((B@candidate-q)[free])/scale)
-                    if np.isfinite(e) and e<err*(1.-1.e-4*step):
-                        history.append(dict(iteration=k+1,residual=err,trialResidual=e,
-                            step=step,direction=direction,**extra))
-                        x,A,alpha,d,err=candidate,B,beta,b,e
-                        accepted=True;cauchyCount+=1
-                        break
-                    step*=.5
-                if accepted:break
+                trial=search(vector,dict(direction=direction,**extra))
+                if trial is not None and (best is None or trial[4]<best[4]):
+                    best=trial
+        accepted=best is not None
+        if accepted:
+            x,A,alpha,d,err,record=best
+            history.append(record)
+            if directNewton:
+                print('EXTREMUM_DIRECT_ACCEPT',k+1,'smoothing',smoothing,'residual',err,
+                      'step',record['step'],'direction',record.get('direction','Newton'),
+                      'linear defect',record.get('linearResidual'),flush=True)
         if globalize and directNewton:del sparseJ
         if accepted and checkpoint is not None:checkpoint(x,blend,smoothing,err)
         if not accepted:
