@@ -98,3 +98,20 @@ def test_resume_detector_recomputes_stage_and_preserves_exact_gate():
         assert 'stage residual' in str(e)
     else:
         raise AssertionError('Invalid checkpoint was accepted')
+
+
+def test_resume_detector_increased_smoothing_requalifies_stage():
+    H,q=fixture()
+    stages=[]
+    def save(rise,blend,smoothing,residual):
+        stages.append(dict(rise=rise.copy(),blend=blend,smoothing=smoothing,stageResidual=residual))
+    initial=np.zeros(len(q))
+    solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=initial,
+        detectorHomotopy=True,detectorSmoothingStart=1.e-3,detectorCheckpoint=save)
+    saved=stages[0]
+    x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,initialRise=initial,
+        detectorHomotopy=True,detectorSmoothingStart=1.e-2,detectorResume=saved)
+    first=d['extremumBlendHistory'][0]
+    assert first['smoothingRetarget'] and first['blend']==saved['blend']
+    assert first['smoothing_K']>saved['smoothing'] and first['accepted'] and first['stageResidual']<1e-8
+    assert d['extremumConverged'] and np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8

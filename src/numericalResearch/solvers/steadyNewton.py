@@ -190,6 +190,15 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
             # descent. Seek a damped least-squares direction in the same
             # fixed merit, and retain only a true original-FE decrease.
             delta,diagnostic=_scaledLeastSquaresDirection(J,free,scale,res)
+            if (diagnostic["lsmrStop"]==7 and diagnostic["predictedRelativeResidual"]>.98
+                and (not wallLimit or perf_counter()-start<wallLimit)):
+                # The short LSMR solve can terminate before resolving an
+                # ill-conditioned pressure/velocity direction. Try a longer
+                # and less damped correction, but keep the better prediction.
+                larger,more=_scaledLeastSquaresDirection(J,free,scale,res,damping=1.e-4,maxiter=600)
+                if more["directionalSlope"]<0. and more["predictedRelativeResidual"]<diagnostic["predictedRelativeResidual"]:
+                    more["shortSolvePredictedRelativeResidual"]=diagnostic["predictedRelativeResidual"]
+                    delta,diagnostic=larger,more
             step=1.;e=err;accepted=False
             for _ in range(16):
                 if wallLimit and perf_counter()-start>=wallLimit:break

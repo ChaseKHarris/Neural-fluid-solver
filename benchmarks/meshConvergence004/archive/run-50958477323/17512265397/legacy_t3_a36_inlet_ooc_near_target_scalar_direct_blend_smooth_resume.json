@@ -1,0 +1,3990 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "legacy",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 3,
+  "nodeIntervals": 36,
+  "phaseStep_deg": 10.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso-ooc",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "equal_order",
+  "sectionNodes": 2294,
+  "fieldPlanes": 40,
+  "axialElements": 39,
+  "actualMaximumPhaseStep_deg": 10.000000000000014,
+  "minimumPhaseStep_deg": 0.15625,
+  "nodes": 91760,
+  "cells": 168948,
+  "meshHash": "ee130fb73fea2cc09a731465935d5e1798cc7651e673f0810ee30b1c77ac6564",
+  "minimumJacobian": 2.9613773224504427e-15,
+  "minimumScaledJacobian": 0.030427827018792663,
+  "inletArea_m2": 5.118474862981685e-05,
+  "inletScale": 0.9615835713108855,
+  "meshAndSetup_s": 19.942228909999997,
+  "viscosityContinuation": [
+    {
+      "viscosityFactor": 3.9472145876516533,
+      "scaledResidual": 7.639310866831254e-10,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": []
+    },
+    {
+      "viscosityFactor": 3.588376897865139,
+      "scaledResidual": 7.806589697561738e-11,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.00844171799510777,
+          "trialMerit": 0.0011664419567606796,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0011664419567606796,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0011664419567606796,
+          "trialMerit": 4.0684516742445714e-05,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.0684516742445714e-05,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 4.0684516742445714e-05,
+          "trialMerit": 2.8591894745471266e-08,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.8591894745471266e-08,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 2.8591894745471266e-08,
+          "trialMerit": 7.806589697561738e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 7.806589697561738e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 3.262160816241035,
+      "scaledResidual": 5.486785933654338e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0029505438083480637,
+          "trialMerit": 0.00019460961986267027,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00019460961986267027,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00019460961986267027,
+          "trialMerit": 1.2009909435287731e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.2009909435287731e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 1.2009909435287731e-06,
+          "trialMerit": 5.486785933654338e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.486785933654338e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.9656007420373043,
+      "scaledResidual": 2.057645886493766e-10,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0033469436971862105,
+          "trialMerit": 0.00031822992401444564,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00031822992401444564,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00031822992401444564,
+          "trialMerit": 2.7317192304509473e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.7317192304509473e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 2.7317192304509473e-06,
+          "trialMerit": 2.057645886493766e-10,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.057645886493766e-10,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.696000674579367,
+      "scaledResidual": 8.792327143442412e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.003987101580166977,
+          "trialMerit": 0.00033776242405308347,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00033776242405308347,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00033776242405308347,
+          "trialMerit": 2.30574317757875e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.30574317757875e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 2.30574317757875e-06,
+          "trialMerit": 8.792327143442412e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 8.792327143442412e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.450909704163061,
+      "scaledResidual": 6.726687279772945e-10,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.004634938679006337,
+          "trialMerit": 0.0002611216659553087,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0002611216659553087,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0002611216659553087,
+          "trialMerit": 5.825266587404812e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.825266587404812e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 5.825266587404812e-06,
+          "trialMerit": 6.726687279772945e-10,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 6.726687279772945e-10,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.228099731057328,
+      "scaledResidual": 3.9320002715842654e-10,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0045580313016459605,
+          "trialMerit": 0.00028086183797685396,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00028086183797685396,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00028086183797685396,
+          "trialMerit": 4.906513065345909e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.906513065345909e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 4.906513065345909e-06,
+          "trialMerit": 3.9320002715842654e-10,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 3.9320002715842654e-10,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 2.025545210052116,
+      "scaledResidual": 5.7625078114285536e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0038554472389248497,
+          "trialMerit": 0.00020458041651060893,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00020458041651060893,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00020458041651060893,
+          "trialMerit": 1.6101038298805236e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.6101038298805236e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 1.6101038298805236e-06,
+          "trialMerit": 5.7625078114285536e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.7625078114285536e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.8414047364110142,
+      "scaledResidual": 1.923254507284175e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0031990122368405994,
+          "trialMerit": 0.00012697108858653776,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00012697108858653776,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00012697108858653776,
+          "trialMerit": 4.299168498641814e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.299168498641814e-07,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 4.299168498641814e-07,
+          "trialMerit": 1.923254507284175e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.923254507284175e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.6740043058281946,
+      "scaledResidual": 6.321524833546906e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.002798808239872267,
+          "trialMerit": 9.096164894281063e-05,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 9.096164894281063e-05,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 9.096164894281063e-05,
+          "trialMerit": 2.648014943762357e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.648014943762357e-07,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 2.648014943762357e-07,
+          "trialMerit": 6.321524833546906e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 6.321524833546906e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.5218220962074496,
+      "scaledResidual": 1.5339978090837768e-10,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0025740700118342154,
+          "trialMerit": 0.00011389816701162121,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00011389816701162121,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00011389816701162121,
+          "trialMerit": 7.726996169834013e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 7.726996169834013e-07,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 7.726996169834013e-07,
+          "trialMerit": 1.5339978090837768e-10,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.5339978090837768e-10,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.3834746329158631,
+      "scaledResidual": 6.438132640622211e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.002505499921217238,
+          "trialMerit": 0.00019213078978679208,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00019213078978679208,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.00019213078978679208,
+          "trialMerit": 1.697641407249828e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.697641407249828e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 1.697641407249828e-06,
+          "trialMerit": 6.438132640622211e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 6.438132640622211e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.2577042117416937,
+      "scaledResidual": 3.853979056294429e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0027802302202015144,
+          "trialMerit": 0.0006402459396400657,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0006402459396400657,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0006402459396400657,
+          "trialMerit": 1.4635669564385584e-05,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.4635669564385584e-05,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 1.4635669564385584e-05,
+          "trialMerit": 4.598253439001161e-09,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.598253439001161e-09,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 4.598253439001161e-09,
+          "trialMerit": 3.853979056294429e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 3.853979056294429e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.1433674652197214,
+      "scaledResidual": 4.393432687614087e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.00492793020329934,
+          "trialMerit": 0.0014645676163927183,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0014645676163927183,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0014645676163927183,
+          "trialMerit": 0.00012476314452177038,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00012476314452177038,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.00012476314452177038,
+          "trialMerit": 4.194442175910913e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.194442175910913e-07,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 4.194442175910913e-07,
+          "trialMerit": 4.393432687614087e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.393432687614087e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.0394249683815648,
+      "scaledResidual": 7.63727863811637e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.012335428454205412,
+          "trialMerit": 0.006250560878295549,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.006250560878295549,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.006250560878295549,
+          "trialMerit": 0.0028208284315218136,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0028208284315218136,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0028208284315218136,
+          "trialMerit": 0.0003292508049974455,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0003292508049974455,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0003292508049974455,
+          "trialMerit": 8.252233372524747e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 8.252233372524747e-06,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 5,
+          "merit": 8.252233372524747e-06,
+          "trialMerit": 4.831916411871062e-09,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.831916411871062e-09,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 6,
+          "merit": 4.831916411871062e-09,
+          "trialMerit": 7.63727863811637e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 7.63727863811637e-11,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.0,
+      "scaledResidual": 5.797903746727504e-12,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.006741248752871219,
+          "trialMerit": 0.0017526182727743435,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0017526182727743435,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0017526182727743435,
+          "trialMerit": 0.00032846092106146287,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00032846092106146287,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.00032846092106146287,
+          "trialMerit": 1.4848170810974108e-05,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 1.4848170810974108e-05,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 1.4848170810974108e-05,
+          "trialMerit": 5.980501775441997e-08,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.980501775441997e-08,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        },
+        {
+          "iteration": 5,
+          "merit": 5.980501775441997e-08,
+          "trialMerit": 5.797903746727504e-12,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.797903746727504e-12,
+              "step": 1.0,
+              "accepted": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "viscosityTargetRoot": true,
+  "viscosityLastAcceptedFactor": 1.0,
+  "seedOnly": false,
+  "seedIteration": 1,
+  "seedRelativeUpdate": 3.978246215984312e-12,
+  "hydraulicConverged": true,
+  "nonlinearIterations": 1,
+  "nonlinearUpdate": 3.978246215984312e-12,
+  "hydraulic_s": 4954.999961768,
+  "nonlinearDiagnostics": {
+    "andersonProposals": 0,
+    "andersonAccepted": 0,
+    "andersonRejected": 0,
+    "predictorFields": [],
+    "evaluations": 1,
+    "strictEvaluations": 1,
+    "inexactEvaluations": 0,
+    "fieldUpdates": {
+      "velocity": 3.978246215984312e-12,
+      "pressure": 2.224756782597585e-12
+    },
+    "predictorLimitedNodes": {},
+    "momentumEvaluations": 1,
+    "turbulenceEvaluations": 0,
+    "turbulenceSeconds": 0.0,
+    "turbulenceSubproblems": 0,
+    "turbulenceConvergedSubproblems": 0,
+    "turbulenceAndersonProposals": 0,
+    "turbulenceAndersonAccepted": 0,
+    "turbulenceAndersonRejected": 0,
+    "turbulenceLimitedNodes": 0,
+    "nestedEnabled": false,
+    "coupledVerification": true,
+    "conservationRejections": 0,
+    "conservationVerified": true,
+    "lastLinearTolerance": 1e-09,
+    "candidateMass": {
+      "netVolumeFlux": 9.486769009248164e-20,
+      "inflowVolumeFlux": 4.094779890385366e-05,
+      "massImbalanceFraction": 2.316795838409607e-15,
+      "passed": true
+    },
+    "strictMapMass": {
+      "netVolumeFlux": -4.472333961502706e-19,
+      "inflowVolumeFlux": 4.094779890385366e-05,
+      "massImbalanceFraction": 1.0922037523931006e-14,
+      "passed": true
+    },
+    "returnedMass": {
+      "netVolumeFlux": 9.486769009248164e-20,
+      "inflowVolumeFlux": 4.094779890385366e-05,
+      "massImbalanceFraction": 2.316795838409607e-15,
+      "passed": true
+    },
+    "converged": true,
+    "relativeUpdate": 3.978246215984312e-12
+  },
+  "extremum_supg": {
+    "nodalMinimum_K": 293.14999916205346,
+    "quadratureMinimum_K": 293.14999958924386,
+    "quadratureMinimumXYZ_m": [
+      0.004969945832796752,
+      0.001499372945864793,
+      0.0025240193565949027
+    ],
+    "quadratureMinimumCell": 18776,
+    "quadratureBelowDatumCount": 26741,
+    "quadratureBelowGateCount": 0,
+    "quadratureBelowGateVolumeFraction": 0.0,
+    "wallMinimum_K": 293.1499999999999,
+    "wallMinimumTheta_deg": 23.219201633047795,
+    "wallMinimumZ_over_L": 0.0,
+    "pinGradientMean_K_m": 8282.196584330763,
+    "pinGradientRms_K_m": 8311.713704831325,
+    "pinGradientRelativeL2Error": 0.08420712321521018,
+    "conductiveEndHeat_W": 8.353199522106793e-05,
+    "energyImbalanceFraction": 0.0007910010587017234,
+    "peakPinRise_K": 1.71018958786334,
+    "peakPinTemperature_K": 294.8601895878633,
+    "peakNodeTemperature_K": 294.8623141771453,
+    "peakTheta_deg": 144.03264037464035,
+    "peakZ_over_L": 1.0,
+    "peakZ_over_heated_length": 1.0,
+    "wallMeanRise_K": 0.8421584626559638,
+    "wallP99Rise_K": 1.5402401943725044,
+    "bulkRise_K": 0.03265843630728124,
+    "pressureDrop_Pa": 604.5271950614776,
+    "meanInletSpeed_m_s": 0.8000000000000003,
+    "meanVolumeSpeed_m_s": 0.8571924878223935,
+    "maxQuadratureSpeed_m_s": 2.4188029585551862,
+    "rmsVolumeSpeed_m_s": 0.9283641071197217,
+    "massImbalanceFraction": 7.9433000174044e-15,
+    "heatInput_W": 5.594385421322232,
+    "advectiveHeat_W": 5.5898767245359595,
+    "volume_m3": 2.587226508734831e-06,
+    "pinArea_m2": 0.0011188770842644464,
+    "minTemperature_K": 293.14999916205346,
+    "thermal_s": 5914.048660996,
+    "thermalDiagnostics": {
+      "projectedRowError": 5.234432235605119e-14,
+      "projectedColumnError": 2.6173679462760395e-14,
+      "projectionRelativeCorrection": 0.012117821233411782,
+      "extremumResumeDiagnostic": {
+        "blend": 0.968419882171125,
+        "smoothing_K": 0.001,
+        "recordedResidual": 3.5798200575697366e-11,
+        "recomputedResidual": 3.5798200575697366e-11
+      },
+      "extremumBlendHistory": [
+        {
+          "blend": 0.970419882171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 3.0940145318521104e-07,
+          "exactResidual": 0.124688373023493,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0044276031597491735,
+              "trialResidual": 1.750953577042569e-05,
+              "step": 1.0,
+              "linearResidual": 1.873558634863609e-15,
+              "forcing": 0.06654023714827874,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 1.750953577042569e-05,
+              "trialResidual": 6.2479723944790325e-06,
+              "step": 1.0,
+              "linearResidual": 8.29771652656398e-15,
+              "forcing": 0.004184439720013384,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 6.2479723944790325e-06,
+              "trialResidual": 1.887551347594953e-06,
+              "step": 1.0,
+              "linearResidual": 5.0099826538610976e-15,
+              "forcing": 0.0024995944460009974,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 1.887551347594953e-06,
+              "trialResidual": 1.0872363274158907e-06,
+              "step": 1.0,
+              "linearResidual": 7.87360136712192e-15,
+              "forcing": 0.0013738818535794673,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.0872363274158907e-06,
+              "trialResidual": 1.0454820457707176e-06,
+              "step": 0.0625,
+              "linearResidual": 7.584185899045181e-14,
+              "forcing": 0.001042706251739142,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 1.0454820457707176e-06,
+              "trialResidual": 1.0448722688645084e-06,
+              "step": 0.001953125,
+              "linearResidual": 3.9243434310866806e-13,
+              "forcing": 0.0010224881641225573,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.0448722688645084e-06,
+              "trialResidual": 1.0446605637732345e-06,
+              "step": 0.0009765625,
+              "linearResidual": 4.582212990489418e-13,
+              "forcing": 0.001022189937763285,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 1.0446605637732345e-06,
+              "trialResidual": 1.0445482919716015e-06,
+              "step": 0.0009765625,
+              "linearResidual": 4.281338503252121e-13,
+              "forcing": 0.0010220863778434945,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 1.0445482919716015e-06,
+              "trialResidual": 1.044246027134089e-06,
+              "step": 0.0009765625,
+              "linearResidual": 3.138652622149889e-13,
+              "forcing": 0.0010220314535138346,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 1.044246027134089e-06,
+              "trialResidual": 1.044082496312226e-06,
+              "step": 0.00048828125,
+              "linearResidual": 5.568094686937513e-13,
+              "forcing": 0.001021883568286568,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 1.044082496312226e-06,
+              "trialResidual": 1.0440505976522663e-06,
+              "step": 0.000244140625,
+              "linearResidual": 9.716094378628476e-13,
+              "forcing": 0.0010218035507435987,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 1.0440505976522663e-06,
+              "trialResidual": 1.043972545385182e-06,
+              "step": 0.000244140625,
+              "linearResidual": 8.305006254359733e-13,
+              "forcing": 0.0010217879416259846,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 1.043972545385182e-06,
+              "trialResidual": 1.0439457713374416e-06,
+              "step": 0.0001220703125,
+              "linearResidual": 8.189900662834553e-13,
+              "forcing": 0.0010217497469464732,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 1.0439457713374416e-06,
+              "trialResidual": 1.0439383594715532e-06,
+              "step": 0.0001220703125,
+              "linearResidual": 9.300932365364598e-13,
+              "forcing": 0.0010217366448050309,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 1.0439383594715532e-06,
+              "trialResidual": 1.0438860007440286e-06,
+              "step": 0.0001220703125,
+              "linearResidual": 1.162640628108999e-12,
+              "forcing": 0.0010217330177064619,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 1.0438860007440286e-06,
+              "trialResidual": 1.0438797169408075e-06,
+              "step": 3.0517578125e-05,
+              "linearResidual": 1.9940453875009097e-12,
+              "forcing": 0.001021707394875866,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 1.0438797169408075e-06,
+              "trialResidual": 1.0438773679154123e-06,
+              "step": 3.0517578125e-05,
+              "linearResidual": 2.1664971691503775e-12,
+              "forcing": 0.0010217043197230829,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.0438773679154123e-06,
+              "trialResidual": 1.0438647727713853e-06,
+              "step": 3.0517578125e-05,
+              "linearResidual": 1.4850110522321402e-12,
+              "forcing": 0.0010217031701602048,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.0438647727713853e-06,
+              "trialResidual": 1.0438626330524578e-06,
+              "step": 7.62939453125e-06,
+              "linearResidual": 4.925964369937266e-12,
+              "forcing": 0.0010216970063435566,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.0438626330524578e-06,
+              "trialResidual": 1.0438611357059181e-06,
+              "step": 3.814697265625e-06,
+              "linearResidual": 7.667666684940615e-12,
+              "forcing": 0.0010216959592033521,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 1.0438611357059181e-06,
+              "trialResidual": 1.0438607524172766e-06,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.3440153131815763e-11,
+              "forcing": 0.0010216952264280764,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.0438607524172766e-06,
+              "trialResidual": 1.04386066702755e-06,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 3.195029718409724e-11,
+              "forcing": 0.001021695038853217,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.04386066702755e-06,
+              "trialResidual": 1.0438606624732889e-06,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 5.986598012738068e-11,
+              "forcing": 0.0010216949970649509,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 1.0438606624732889e-06,
+              "trialResidual": 1.0438606064577786e-06,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 2.2222922308834863e-11,
+              "forcing": 0.0010216949948361736,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 1.0438606064577786e-06,
+              "trialResidual": 3.0940145318521104e-07,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -5.455436019731339e-28,
+              "predictedRelativeResidual": 0.29368160032930285,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.969419882171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.0312863238503788e-07,
+          "exactResidual": 0.12545887539129694,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0022140083734333723,
+              "trialResidual": 4.131017967897439e-06,
+              "step": 1.0,
+              "linearResidual": 1.848319272302829e-15,
+              "forcing": 0.04705325040242568,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 4.131017967897439e-06,
+              "trialResidual": 3.9138563279939334e-06,
+              "step": 0.125,
+              "linearResidual": 2.2261868221177605e-14,
+              "forcing": 0.002032490582486777,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 3.9138563279939334e-06,
+              "trialResidual": 5.934526524078829e-07,
+              "step": 1.0,
+              "linearResidual": 5.971763863054504e-15,
+              "forcing": 0.0019783468674612987,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 5.934526524078829e-07,
+              "trialResidual": 4.148605208723164e-07,
+              "step": 1.0,
+              "linearResidual": 1.3680758408007985e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 4.148605208723164e-07,
+              "trialResidual": 3.812607761418233e-07,
+              "step": 0.125,
+              "linearResidual": 5.626565664782672e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 3.812607761418233e-07,
+              "trialResidual": 3.811582485057257e-07,
+              "step": 0.001953125,
+              "linearResidual": 4.53633983238107e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 3.811582485057257e-07,
+              "trialResidual": 3.810781182731105e-07,
+              "step": 0.0009765625,
+              "linearResidual": 1.1694412013783826e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 3.810781182731105e-07,
+              "trialResidual": 3.8104529760631865e-07,
+              "step": 0.000244140625,
+              "linearResidual": 2.8539624258030133e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 3.8104529760631865e-07,
+              "trialResidual": 3.810442331360826e-07,
+              "step": 3.0517578125e-05,
+              "linearResidual": 4.719819394603527e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 3.810442331360826e-07,
+              "trialResidual": 3.8104245667096936e-07,
+              "step": 1.52587890625e-05,
+              "linearResidual": 7.363646280447422e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 3.8104245667096936e-07,
+              "trialResidual": 3.81042152414135e-07,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.229223861630289e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 3.81042152414135e-07,
+              "trialResidual": 1.1581868882820296e-07,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -7.227452298085457e-29,
+              "predictedRelativeResidual": 0.3030104756187875,
+              "damping": 0.001
+            },
+            {
+              "iteration": 13,
+              "residual": 1.1581868882820296e-07,
+              "trialResidual": 1.158183291903053e-07,
+              "step": 6.103515625e-05,
+              "linearResidual": 9.859383042644965e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 1.158183291903053e-07,
+              "trialResidual": 1.1581756767485713e-07,
+              "step": 1.52587890625e-05,
+              "linearResidual": 2.044110592557505e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 1.1581756767485713e-07,
+              "trialResidual": 1.0492065110980986e-07,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.186122613690403e-30,
+              "predictedRelativeResidual": 0.9057506911085145,
+              "damping": 0.001
+            },
+            {
+              "iteration": 16,
+              "residual": 1.0492065110980986e-07,
+              "trialResidual": 1.0491357209556965e-07,
+              "step": 0.00048828125,
+              "linearResidual": 3.5788410895313754e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 1.0491357209556965e-07,
+              "trialResidual": 1.049133434845732e-07,
+              "step": 0.000244140625,
+              "linearResidual": 4.798139115834009e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.049133434845732e-07,
+              "trialResidual": 1.0490804916588564e-07,
+              "step": 0.0001220703125,
+              "linearResidual": 6.364927450054893e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.0490804916588564e-07,
+              "trialResidual": 1.0490796349344181e-07,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 4.2573866981438427e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.0490796349344181e-07,
+              "trialResidual": 1.035048950577175e-07,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.2514191696798881e-31,
+              "predictedRelativeResidual": 0.9866135966592542,
+              "damping": 0.001
+            },
+            {
+              "iteration": 21,
+              "residual": 1.035048950577175e-07,
+              "trialResidual": 1.0350375057461507e-07,
+              "step": 3.0517578125e-05,
+              "linearResidual": 1.2813816025113685e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.0350375057461507e-07,
+              "trialResidual": 1.0350371068839134e-07,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 6.396920273829939e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.0350371068839134e-07,
+              "trialResidual": 1.0350369584550865e-07,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 2.1534905098769531e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 1.0350369584550865e-07,
+              "trialResidual": 1.0312872992959127e-07,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.0209478204331046e-32,
+              "predictedRelativeResidual": 0.9963740920659034,
+              "damping": 0.001
+            },
+            {
+              "iteration": 25,
+              "residual": 1.0312872992959127e-07,
+              "trialResidual": 1.0312863238503788e-07,
+              "step": 7.62939453125e-06,
+              "linearResidual": 4.2742623837464485e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9689198821711249,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.7782907269049247e-08,
+          "exactResidual": 0.125855951668207,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0011070643567507126,
+              "trialResidual": 9.7849635753324e-07,
+              "step": 1.0,
+              "linearResidual": 1.9083033451012014e-15,
+              "forcing": 0.033272576647303896,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 9.7849635753324e-07,
+              "trialResidual": 6.893002952718875e-08,
+              "step": 1.0,
+              "linearResidual": 6.067275215292713e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 6.893002952718875e-08,
+              "trialResidual": 6.88935908033187e-08,
+              "step": 0.001953125,
+              "linearResidual": 1.2743872091681904e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 6.88935908033187e-08,
+              "trialResidual": 6.888074076163669e-08,
+              "step": 0.0009765625,
+              "linearResidual": 2.2786731473401198e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 6.888074076163669e-08,
+              "trialResidual": 6.886660650088314e-08,
+              "step": 0.00048828125,
+              "linearResidual": 1.9219603336410985e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 6.886660650088314e-08,
+              "trialResidual": 6.886529408168935e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 8.494121453928611e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 6.886529408168935e-08,
+              "trialResidual": 6.88648121624903e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 1.1959981474118206e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 6.88648121624903e-08,
+              "trialResidual": 6.886478743454366e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 7.492834867037157e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 6.886478743454366e-08,
+              "trialResidual": 6.886478563441357e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 1.0528830100910064e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 6.886478563441357e-08,
+              "trialResidual": 6.886478305753898e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 1.4736843586930477e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 6.886478305753898e-08,
+              "trialResidual": 6.886478301758615e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 1.466322171057074e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 6.886478301758615e-08,
+              "trialResidual": 6.886477670896154e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 1.5227499298889085e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 6.886477670896154e-08,
+              "trialResidual": 2.1028154904036472e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.3568617094651183e-30,
+              "predictedRelativeResidual": 0.3052208238878456,
+              "damping": 0.001
+            },
+            {
+              "iteration": 14,
+              "residual": 2.1028154904036472e-08,
+              "trialResidual": 2.1028138376326547e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.0232677182193656e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 2.1028138376326547e-08,
+              "trialResidual": 1.8698511586055165e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -4.2944813837661553e-32,
+              "predictedRelativeResidual": 0.8891828955914668,
+              "damping": 0.001
+            },
+            {
+              "iteration": 16,
+              "residual": 1.8698511586055165e-08,
+              "trialResidual": 1.869797663475322e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 3.452141941400375e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 1.869797663475322e-08,
+              "trialResidual": 1.8697963832659795e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.0378592590076677e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.8697963832659795e-08,
+              "trialResidual": 1.8697963752115495e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 5.29614517716494e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.8697963752115495e-08,
+              "trialResidual": 1.8697961318566683e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 3.168145493968236e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.8697961318566683e-08,
+              "trialResidual": 1.8697960251737554e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 6.274679349037927e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 1.8697960251737554e-08,
+              "trialResidual": 1.8030533498809425e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -9.447747628444637e-33,
+              "predictedRelativeResidual": 0.9642997330544959,
+              "damping": 0.001
+            },
+            {
+              "iteration": 22,
+              "residual": 1.8030533498809425e-08,
+              "trialResidual": 1.8030527414237862e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 7.112046826986371e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.8030527414237862e-08,
+              "trialResidual": 1.8030497198722995e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 9.465497029083341e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 1.8030497198722995e-08,
+              "trialResidual": 1.7782915149632116e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.143893216129405e-33,
+              "predictedRelativeResidual": 0.9862673352661464,
+              "damping": 0.001
+            },
+            {
+              "iteration": 25,
+              "residual": 1.7782915149632116e-08,
+              "trialResidual": 1.7782907269049247e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 2.369726533400823e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9686698821711249,
+          "smoothing_K": 0.001,
+          "stageResidual": 2.3537930110577716e-09,
+          "exactResidual": 0.12605740873780086,
+          "accepted": true,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0005535481221473779,
+              "trialResidual": 2.4181427617278473e-07,
+              "step": 1.0,
+              "linearResidual": 1.884167622711861e-15,
+              "forcing": 0.023527603408493986,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 2.4181427617278473e-07,
+              "trialResidual": 2.3537930110577716e-09,
+              "step": 1.0,
+              "linearResidual": 7.14819161347739e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9690198821711249,
+          "smoothing_K": 0.001,
+          "stageResidual": 3.4727014988533416e-08,
+          "exactResidual": 0.1257759123885582,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0007751353607463506,
+              "trialResidual": 5.517886135317156e-07,
+              "step": 1.0,
+              "linearResidual": 1.8840102194018194e-15,
+              "forcing": 0.02784125285877686,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 5.517886135317156e-07,
+              "trialResidual": 5.509961323876151e-07,
+              "step": 0.00390625,
+              "linearResidual": 8.485123872965034e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 5.509961323876151e-07,
+              "trialResidual": 4.3937915737371837e-07,
+              "step": 0.25,
+              "linearResidual": 5.4544535329112723e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 4.3937915737371837e-07,
+              "trialResidual": 1.3705473795761421e-07,
+              "step": 1.0,
+              "linearResidual": 1.7558578200270056e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.3705473795761421e-07,
+              "trialResidual": 1.3466046245054003e-07,
+              "step": 0.125,
+              "linearResidual": 9.237697256233807e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 1.3466046245054003e-07,
+              "trialResidual": 1.3387957743883428e-07,
+              "step": 0.125,
+              "linearResidual": 1.281451313481251e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.3387957743883428e-07,
+              "trialResidual": 1.3047549145638672e-07,
+              "step": 0.0625,
+              "linearResidual": 2.0051999503013988e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 1.3047549145638672e-07,
+              "trialResidual": 1.3021139229733198e-07,
+              "step": 0.0078125,
+              "linearResidual": 4.702157136722449e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 1.3021139229733198e-07,
+              "trialResidual": 1.3014104090451222e-07,
+              "step": 0.001953125,
+              "linearResidual": 8.002091194901701e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 1.3014104090451222e-07,
+              "trialResidual": 1.301217795138706e-07,
+              "step": 0.00048828125,
+              "linearResidual": 2.196611456108519e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 1.301217795138706e-07,
+              "trialResidual": 1.3012060478747586e-07,
+              "step": 0.0001220703125,
+              "linearResidual": 6.007950639485879e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 1.3012060478747586e-07,
+              "trialResidual": 1.3011703216260863e-07,
+              "step": 6.103515625e-05,
+              "linearResidual": 4.584165632404019e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 1.3011703216260863e-07,
+              "trialResidual": 1.3011701847970815e-07,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 3.970625773178627e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 1.3011701847970815e-07,
+              "trialResidual": 1.3011695880468726e-07,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 4.2514424806289745e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 1.3011695880468726e-07,
+              "trialResidual": 3.8879693523845157e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -8.46020556842038e-30,
+              "predictedRelativeResidual": 0.29851855840510255,
+              "damping": 0.001
+            },
+            {
+              "iteration": 16,
+              "residual": 3.8879693523845157e-08,
+              "trialResidual": 3.887957762117893e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 6.32379135932461e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 3.887957762117893e-08,
+              "trialResidual": 3.530309202036283e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.3110048364937874e-31,
+              "predictedRelativeResidual": 0.9079601930955369,
+              "damping": 0.001
+            },
+            {
+              "iteration": 18,
+              "residual": 3.530309202036283e-08,
+              "trialResidual": 3.530169584235345e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 1.1727698086930256e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 3.530169584235345e-08,
+              "trialResidual": 3.5301591244378573e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 4.655585283986072e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 3.5301591244378573e-08,
+              "trialResidual": 3.5301536877371767e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 1.0098493601682399e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 3.5301536877371767e-08,
+              "trialResidual": 3.5301535419099e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 5.114979875977375e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 3.5301535419099e-08,
+              "trialResidual": 3.484231297404437e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.381850558635059e-32,
+              "predictedRelativeResidual": 0.9869878094647196,
+              "damping": 0.001
+            },
+            {
+              "iteration": 23,
+              "residual": 3.484231297404437e-08,
+              "trialResidual": 3.484218643273433e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 4.770423655687518e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 3.484218643273433e-08,
+              "trialResidual": 3.4727033358101024e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.095187860361191e-33,
+              "predictedRelativeResidual": 0.9966941622813608,
+              "damping": 0.001
+            },
+            {
+              "iteration": 25,
+              "residual": 3.4727033358101024e-08,
+              "trialResidual": 3.4727014988533416e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 9.480755821504302e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.968844882171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 5.234578368499195e-09,
+          "exactResidual": 0.1259161898172206,
+          "accepted": true,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0003875749564645731,
+              "trialResidual": 1.393260569328672e-07,
+              "step": 1.0,
+              "linearResidual": 1.9019690535096242e-15,
+              "forcing": 0.019686923489071955,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 1.393260569328672e-07,
+              "trialResidual": 1.8169218137399337e-08,
+              "step": 1.0,
+              "linearResidual": 2.3162652892515185e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 1.8169218137399337e-08,
+              "trialResidual": 1.7848749411724292e-08,
+              "step": 0.125,
+              "linearResidual": 3.5193688518784044e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 1.7848749411724292e-08,
+              "trialResidual": 1.754008489861002e-08,
+              "step": 0.0625,
+              "linearResidual": 4.986005944992576e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.754008489861002e-08,
+              "trialResidual": 1.743300937974458e-08,
+              "step": 0.015625,
+              "linearResidual": 1.0809680426481454e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 1.743300937974458e-08,
+              "trialResidual": 1.742575985206351e-08,
+              "step": 0.0009765625,
+              "linearResidual": 4.020791105085686e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.742575985206351e-08,
+              "trialResidual": 1.742563288230562e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 1.3078184105446873e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 1.742563288230562e-08,
+              "trialResidual": 1.742543576391367e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 2.5807994999984825e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 1.742543576391367e-08,
+              "trialResidual": 1.742542245157608e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 7.146317941842282e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 1.742542245157608e-08,
+              "trialResidual": 1.7425418976374977e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.3261329679476652e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 1.7425418976374977e-08,
+              "trialResidual": 1.7425412226672986e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 8.321419087189425e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 1.7425412226672986e-08,
+              "trialResidual": 5.234578368499195e-09,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.5154518714204958e-31,
+              "predictedRelativeResidual": 0.3003624776492146,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.969089882171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 4.68660128147356e-08,
+          "exactResidual": 0.12572007413362923,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.000542688989701909,
+              "trialResidual": 4.389275379974722e-05,
+              "step": 1.0,
+              "linearResidual": 1.934821546082794e-15,
+              "forcing": 0.023295686074934756,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 4.389275379974722e-05,
+              "trialResidual": 8.181666883381032e-06,
+              "step": 1.0,
+              "linearResidual": 2.126085734523939e-15,
+              "forcing": 0.006625160662183764,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 8.181666883381032e-06,
+              "trialResidual": 2.6035823073318262e-06,
+              "step": 1.0,
+              "linearResidual": 4.835065609423372e-15,
+              "forcing": 0.0028603613204245776,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 2.6035823073318262e-06,
+              "trialResidual": 4.073097662755398e-07,
+              "step": 1.0,
+              "linearResidual": 6.716573571432412e-15,
+              "forcing": 0.0016135619936438223,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 4.073097662755398e-07,
+              "trialResidual": 2.2900225738229655e-07,
+              "step": 1.0,
+              "linearResidual": 8.342634037393687e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 2.2900225738229655e-07,
+              "trialResidual": 1.941905287450209e-07,
+              "step": 1.0,
+              "linearResidual": 2.7034792414703305e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.941905287450209e-07,
+              "trialResidual": 1.7760124250603485e-07,
+              "step": 0.25,
+              "linearResidual": 9.003828367286321e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 1.7760124250603485e-07,
+              "trialResidual": 1.772468293810251e-07,
+              "step": 0.125,
+              "linearResidual": 1.385102254066047e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 1.772468293810251e-07,
+              "trialResidual": 1.7296688172433264e-07,
+              "step": 0.0625,
+              "linearResidual": 1.547250958763449e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 1.7296688172433264e-07,
+              "trialResidual": 1.7252400314879344e-07,
+              "step": 0.0078125,
+              "linearResidual": 3.934675572694848e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 1.7252400314879344e-07,
+              "trialResidual": 1.724867204570566e-07,
+              "step": 0.0009765625,
+              "linearResidual": 1.9107430591691967e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 1.724867204570566e-07,
+              "trialResidual": 1.724686212908381e-07,
+              "step": 0.000244140625,
+              "linearResidual": 1.943518927770571e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 1.724686212908381e-07,
+              "trialResidual": 1.724683905113301e-07,
+              "step": 7.62939453125e-06,
+              "linearResidual": 2.09606662310956e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 1.724683905113301e-07,
+              "trialResidual": 1.7246833993188298e-07,
+              "step": 3.814697265625e-06,
+              "linearResidual": 3.103767512735419e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 1.7246833993188298e-07,
+              "trialResidual": 1.7246821349766744e-07,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 2.044416360284678e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 1.7246821349766744e-07,
+              "trialResidual": 1.724682060881479e-07,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 1.3945297353550122e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 1.724682060881479e-07,
+              "trialResidual": 5.224173566320726e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.481832973439914e-29,
+              "predictedRelativeResidual": 0.30251622176546805,
+              "damping": 0.001
+            },
+            {
+              "iteration": 18,
+              "residual": 5.224173566320726e-08,
+              "trialResidual": 5.2241521582963565e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 2.9200386821601166e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 5.2241521582963565e-08,
+              "trialResidual": 5.224150350266196e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.045543429937126e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 5.224150350266196e-08,
+              "trialResidual": 4.747963910049122e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.3477189774190577e-31,
+              "predictedRelativeResidual": 0.908782295202395,
+              "damping": 0.001
+            },
+            {
+              "iteration": 21,
+              "residual": 4.747963910049122e-08,
+              "trialResidual": 4.7477020009718587e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 1.4444053404457792e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 4.7477020009718587e-08,
+              "trialResidual": 4.747701571701098e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.8735816619411365e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 4.747701571701098e-08,
+              "trialResidual": 4.747701036068912e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 1.8933708344532087e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 4.747701036068912e-08,
+              "trialResidual": 4.747700915777885e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 3.9109102952049863e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 4.747700915777885e-08,
+              "trialResidual": 4.68660128147356e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.4813663766532245e-32,
+              "predictedRelativeResidual": 0.9871257450615109,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.968967382171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 2.5802798477740563e-08,
+          "exactResidual": 0.12581789285928532,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0002713478448467763,
+              "trialResidual": 5.0315046360422806e-05,
+              "step": 1.0,
+              "linearResidual": 1.9978964435758136e-15,
+              "forcing": 0.016472639279932536,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 5.0315046360422806e-05,
+              "trialResidual": 1.002493519668236e-05,
+              "step": 1.0,
+              "linearResidual": 2.203353806195829e-15,
+              "forcing": 0.007093309972109128,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 1.002493519668236e-05,
+              "trialResidual": 2.605426491993422e-06,
+              "step": 1.0,
+              "linearResidual": 4.812296949992932e-15,
+              "forcing": 0.0031662178062607065,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 2.605426491993422e-06,
+              "trialResidual": 7.602642877993333e-07,
+              "step": 1.0,
+              "linearResidual": 6.650683351114436e-15,
+              "forcing": 0.0016141333563226498,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 7.602642877993333e-07,
+              "trialResidual": 2.9243405061372053e-07,
+              "step": 1.0,
+              "linearResidual": 5.906685747834072e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 2.9243405061372053e-07,
+              "trialResidual": 1.101202771747861e-07,
+              "step": 1.0,
+              "linearResidual": 1.4116172736773826e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.101202771747861e-07,
+              "trialResidual": 9.632706691633765e-08,
+              "step": 0.5,
+              "linearResidual": 4.3984303754202277e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 9.632706691633765e-08,
+              "trialResidual": 9.394825690059812e-08,
+              "step": 0.0625,
+              "linearResidual": 2.0588780928560617e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 9.394825690059812e-08,
+              "trialResidual": 9.382273557337913e-08,
+              "step": 0.0078125,
+              "linearResidual": 1.0899327295566695e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 9.382273557337913e-08,
+              "trialResidual": 9.380652918615337e-08,
+              "step": 0.00390625,
+              "linearResidual": 1.1093930370614433e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 9.380652918615337e-08,
+              "trialResidual": 9.371993178608467e-08,
+              "step": 0.001953125,
+              "linearResidual": 9.934343679970595e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 9.371993178608467e-08,
+              "trialResidual": 9.371965552953878e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 2.01200598199071e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 9.371965552953878e-08,
+              "trialResidual": 9.371963909631439e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 8.002294031803524e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 9.371963909631439e-08,
+              "trialResidual": 2.877796254200669e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -4.361034896443954e-30,
+              "predictedRelativeResidual": 0.30685893268708114,
+              "damping": 0.001
+            },
+            {
+              "iteration": 15,
+              "residual": 2.877796254200669e-08,
+              "trialResidual": 2.6136942942575308e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -7.165743256940766e-32,
+              "predictedRelativeResidual": 0.9081895586623548,
+              "damping": 0.001
+            },
+            {
+              "iteration": 16,
+              "residual": 2.6136942942575308e-08,
+              "trialResidual": 2.6136705474549318e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 2.0113013507610488e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 2.6136705474549318e-08,
+              "trialResidual": 2.613624556009066e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 2.571204144723755e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 2.613624556009066e-08,
+              "trialResidual": 2.6136162018288436e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 7.625212912160868e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 2.6136162018288436e-08,
+              "trialResidual": 2.6136160481473636e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 5.782380706447836e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 2.6136160481473636e-08,
+              "trialResidual": 2.5802855594231e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -7.424856306661458e-33,
+              "predictedRelativeResidual": 0.9872447777030302,
+              "damping": 0.001
+            },
+            {
+              "iteration": 21,
+              "residual": 2.5802855594231e-08,
+              "trialResidual": 2.5802813005930292e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 1.1076805466607355e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 2.5802813005930292e-08,
+              "trialResidual": 2.580280143065119e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 9.016059160414642e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 2.580280143065119e-08,
+              "trialResidual": 2.5802799746465534e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 4.4890382402462807e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 2.5802799746465534e-08,
+              "trialResidual": 2.580279970207547e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 3.190479849347679e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 2.580279970207547e-08,
+              "trialResidual": 2.5802798477740563e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 6.207076119015717e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.968906132171125,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.52542019858744e-08,
+          "exactResidual": 0.12586698199521168,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 0.0001356747751504788,
+              "trialResidual": 6.497491471403696e-05,
+              "step": 1.0,
+              "linearResidual": 2.2196311175624868e-15,
+              "forcing": 0.011647951543103139,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 6.497491471403696e-05,
+              "trialResidual": 1.3159243060667805e-05,
+              "step": 1.0,
+              "linearResidual": 2.4963440676435963e-15,
+              "forcing": 0.008060701874777218,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 1.3159243060667805e-05,
+              "trialResidual": 3.029395959653262e-06,
+              "step": 1.0,
+              "linearResidual": 2.796336531747289e-15,
+              "forcing": 0.0036275670994025465,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 3.029395959653262e-06,
+              "trialResidual": 1.9365006661341104e-06,
+              "step": 1.0,
+              "linearResidual": 1.0277194034506751e-14,
+              "forcing": 0.0017405160038486466,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.9365006661341104e-06,
+              "trialResidual": 3.386613722964525e-07,
+              "step": 1.0,
+              "linearResidual": 3.1634378942553476e-15,
+              "forcing": 0.0013915820730859214,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 3.386613722964525e-07,
+              "trialResidual": 1.0751207422927171e-07,
+              "step": 1.0,
+              "linearResidual": 9.94621563744524e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.0751207422927171e-07,
+              "trialResidual": 5.8229268113468756e-08,
+              "step": 1.0,
+              "linearResidual": 2.047347983799615e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 5.8229268113468756e-08,
+              "trialResidual": 5.8010045945180454e-08,
+              "step": 0.0625,
+              "linearResidual": 2.7060039782383574e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 5.8010045945180454e-08,
+              "trialResidual": 5.716374480367226e-08,
+              "step": 0.03125,
+              "linearResidual": 3.7005086926119304e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 5.716374480367226e-08,
+              "trialResidual": 5.7144033412708134e-08,
+              "step": 0.0009765625,
+              "linearResidual": 2.337966143310612e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 5.7144033412708134e-08,
+              "trialResidual": 5.714167231598123e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 1.4425844497232095e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 5.714167231598123e-08,
+              "trialResidual": 5.7141276889995614e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 1.599968377107741e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 5.7141276889995614e-08,
+              "trialResidual": 5.714127186459624e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 1.144048490789742e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 5.714127186459624e-08,
+              "trialResidual": 5.7141269265554125e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 1.731791664172201e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 5.7141269265554125e-08,
+              "trialResidual": 5.714126814063751e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 2.775175403349505e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 5.714126814063751e-08,
+              "trialResidual": 1.7012953131630515e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.6328896525404554e-30,
+              "predictedRelativeResidual": 0.29761223034787193,
+              "damping": 0.001
+            },
+            {
+              "iteration": 17,
+              "residual": 1.7012953131630515e-08,
+              "trialResidual": 1.7012950360665867e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 4.458824675733598e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.7012950360665867e-08,
+              "trialResidual": 1.545028144282975e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.5082937883046905e-32,
+              "predictedRelativeResidual": 0.9081257706902461,
+              "damping": 0.001
+            },
+            {
+              "iteration": 19,
+              "residual": 1.545028144282975e-08,
+              "trialResidual": 1.5450062679091532e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 3.150518727532244e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.5450062679091532e-08,
+              "trialResidual": 1.5450004278595695e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 5.228122846872378e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 1.5450004278595695e-08,
+              "trialResidual": 1.5449994302825066e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 9.399345466678252e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.5449994302825066e-08,
+              "trialResidual": 1.5449987314058507e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.6087862004069423e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.5449987314058507e-08,
+              "trialResidual": 1.5254223532775674e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.5792511617400855e-33,
+              "predictedRelativeResidual": 0.9873277015419202,
+              "damping": 0.001
+            },
+            {
+              "iteration": 24,
+              "residual": 1.5254223532775674e-08,
+              "trialResidual": 1.525420333414948e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 1.586834735012773e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 1.525420333414948e-08,
+              "trialResidual": 1.52542019858744e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 3.6911018340881364e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9688755071711249,
+          "smoothing_K": 0.001,
+          "stageResidual": 9.977058577385624e-09,
+          "exactResidual": 0.1258915715509937,
+          "accepted": true,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 6.783760309603165e-05,
+              "trialResidual": 4.716016170626035e-05,
+              "step": 0.5,
+              "linearResidual": 3.570264012087667e-15,
+              "forcing": 0.008236358606570725,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 4.716016170626035e-05,
+              "trialResidual": 5.848459720437963e-06,
+              "step": 1.0,
+              "linearResidual": 1.6975331947070658e-15,
+              "forcing": 0.006867325658963637,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 5.848459720437963e-06,
+              "trialResidual": 2.6313819638326764e-06,
+              "step": 1.0,
+              "linearResidual": 4.276993409184557e-15,
+              "forcing": 0.002418358889916458,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 2.6313819638326764e-06,
+              "trialResidual": 3.433870029873244e-07,
+              "step": 1.0,
+              "linearResidual": 4.1087242949924785e-15,
+              "forcing": 0.0016221534957681029,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 3.433870029873244e-07,
+              "trialResidual": 1.0720023410959564e-07,
+              "step": 1.0,
+              "linearResidual": 7.33452990954306e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 1.0720023410959564e-07,
+              "trialResidual": 4.5325001245399084e-08,
+              "step": 1.0,
+              "linearResidual": 1.943788616932717e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 4.5325001245399084e-08,
+              "trialResidual": 3.763602823955382e-08,
+              "step": 0.5,
+              "linearResidual": 1.285370211308815e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 3.763602823955382e-08,
+              "trialResidual": 3.704409315799363e-08,
+              "step": 0.03125,
+              "linearResidual": 4.753260928248993e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 3.704409315799363e-08,
+              "trialResidual": 3.704242712406152e-08,
+              "step": 0.000244140625,
+              "linearResidual": 4.987760518742541e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 3.704242712406152e-08,
+              "trialResidual": 3.7041722312982094e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 1.3072656653126462e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 3.7041722312982094e-08,
+              "trialResidual": 3.7041119312855426e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 1.0307835916768238e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 3.7041119312855426e-08,
+              "trialResidual": 3.7040930175764e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 1.7636587261181685e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 3.7040930175764e-08,
+              "trialResidual": 3.7040899079157325e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 5.846199229531477e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 3.7040899079157325e-08,
+              "trialResidual": 1.111744785983865e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -6.849179025455124e-31,
+              "predictedRelativeResidual": 0.30006080418544795,
+              "damping": 0.001
+            },
+            {
+              "iteration": 15,
+              "residual": 1.111744785983865e-08,
+              "trialResidual": 1.1117445772925767e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 2.4652699084235246e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 1.1117445772925767e-08,
+              "trialResidual": 1.0104039488132898e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.0636053394015307e-32,
+              "predictedRelativeResidual": 0.9088309657071413,
+              "damping": 0.001
+            },
+            {
+              "iteration": 17,
+              "residual": 1.0104039488132898e-08,
+              "trialResidual": 1.0103919229000773e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 5.252256137448888e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.0103919229000773e-08,
+              "trialResidual": 1.0103919077730587e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.8646298804930564e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.0103919077730587e-08,
+              "trialResidual": 1.0103914778298245e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 2.9011696391526947e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.0103914778298245e-08,
+              "trialResidual": 9.977058577385624e-09,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.0928865204086692e-33,
+              "predictedRelativeResidual": 0.9874438909100006,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9689183821711249,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.7307927411084503e-08,
+          "exactResidual": 0.12585715467440184,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 9.497522647692968e-05,
+              "trialResidual": 7.193993700364972e-05,
+              "step": 0.5,
+              "linearResidual": 3.258318259889864e-15,
+              "forcing": 0.00974552340702795,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 7.193993700364972e-05,
+              "trialResidual": 1.0985027172335676e-05,
+              "step": 1.0,
+              "linearResidual": 1.652234105461626e-15,
+              "forcing": 0.008481741389811984,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 1.0985027172335676e-05,
+              "trialResidual": 2.729112466378444e-06,
+              "step": 1.0,
+              "linearResidual": 2.8585320607733436e-15,
+              "forcing": 0.0033143667830123564,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 2.729112466378444e-06,
+              "trialResidual": 1.2888133294155137e-06,
+              "step": 1.0,
+              "linearResidual": 1.044584781853608e-14,
+              "forcing": 0.0016520025624612222,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.2888133294155137e-06,
+              "trialResidual": 3.1762548835238414e-07,
+              "step": 1.0,
+              "linearResidual": 5.174637150264004e-15,
+              "forcing": 0.0011352591463694595,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 3.1762548835238414e-07,
+              "trialResidual": 1.0228208228547652e-07,
+              "step": 1.0,
+              "linearResidual": 7.47369418549382e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 1.0228208228547652e-07,
+              "trialResidual": 6.535300629675695e-08,
+              "step": 1.0,
+              "linearResidual": 3.4273135188280814e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 6.535300629675695e-08,
+              "trialResidual": 6.523583370692382e-08,
+              "step": 0.0078125,
+              "linearResidual": 5.999157829323222e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 6.523583370692382e-08,
+              "trialResidual": 6.52207770224616e-08,
+              "step": 0.00390625,
+              "linearResidual": 1.3645432879629312e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 6.52207770224616e-08,
+              "trialResidual": 6.515777839473871e-08,
+              "step": 0.001953125,
+              "linearResidual": 1.3784501422038047e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 6.515777839473871e-08,
+              "trialResidual": 6.515754963308988e-08,
+              "step": 1.52587890625e-05,
+              "linearResidual": 1.567276627776136e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 6.515754963308988e-08,
+              "trialResidual": 6.515742776506307e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 3.287347229736822e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 6.515742776506307e-08,
+              "trialResidual": 1.9363543713927322e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.1240928365351497e-30,
+              "predictedRelativeResidual": 0.2970406840647886,
+              "damping": 0.001
+            },
+            {
+              "iteration": 14,
+              "residual": 1.9363543713927322e-08,
+              "trialResidual": 1.9363536061647665e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 2.0413303503508802e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 1.9363536061647665e-08,
+              "trialResidual": 1.758721568814889e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.245610641175372e-32,
+              "predictedRelativeResidual": 0.9082391615514039,
+              "damping": 0.001
+            },
+            {
+              "iteration": 16,
+              "residual": 1.758721568814889e-08,
+              "trialResidual": 1.7586888228428065e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 4.940883447725335e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 17,
+              "residual": 1.7586888228428065e-08,
+              "trialResidual": 1.758684302287295e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 1.1173309645620567e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.758684302287295e-08,
+              "trialResidual": 1.758684160350193e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.9849101411377544e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.758684160350193e-08,
+              "trialResidual": 1.7586839288385945e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 3.3348468293746113e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.7586839288385945e-08,
+              "trialResidual": 1.7364101797435127e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.341156904842886e-33,
+              "predictedRelativeResidual": 0.987333287030108,
+              "damping": 0.001
+            },
+            {
+              "iteration": 21,
+              "residual": 1.7364101797435127e-08,
+              "trialResidual": 1.7364091537166188e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 8.015778668854513e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.7364091537166188e-08,
+              "trialResidual": 1.7364076458624008e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 1.7872311345276326e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.7364076458624008e-08,
+              "trialResidual": 1.736407349842461e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 1.6765729207487557e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 1.736407349842461e-08,
+              "trialResidual": 1.7364071901249368e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 4.093867857863084e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 1.7364071901249368e-08,
+              "trialResidual": 1.7307927411084503e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -7.55750186984498e-34,
+              "predictedRelativeResidual": 0.9967662017257412,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.968896944671125,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.3627006674452832e-08,
+          "exactResidual": 0.12587435566128213,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 4.748771837622427e-05,
+              "trialResidual": 4.4406794212195347e-05,
+              "step": 0.125,
+              "linearResidual": 1.0294294214142805e-14,
+              "forcing": 0.006891133315806934,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 4.4406794212195347e-05,
+              "trialResidual": 2.884552022039958e-06,
+              "step": 1.0,
+              "linearResidual": 1.9254222318916447e-15,
+              "forcing": 0.006663842300969865,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 2.884552022039958e-06,
+              "trialResidual": 4.0103824035752505e-07,
+              "step": 1.0,
+              "linearResidual": 6.3665881792982486e-15,
+              "forcing": 0.0016983968976773238,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 4.0103824035752505e-07,
+              "trialResidual": 1.593227092796986e-07,
+              "step": 1.0,
+              "linearResidual": 8.408399395223839e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 1.593227092796986e-07,
+              "trialResidual": 6.251025308556276e-08,
+              "step": 1.0,
+              "linearResidual": 1.6357921985816247e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 6.251025308556276e-08,
+              "trialResidual": 5.079562931249059e-08,
+              "step": 0.5,
+              "linearResidual": 9.474720985375227e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 5.079562931249059e-08,
+              "trialResidual": 5.059154112823711e-08,
+              "step": 0.015625,
+              "linearResidual": 5.38490161041391e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 5.059154112823711e-08,
+              "trialResidual": 5.051097380978589e-08,
+              "step": 0.00390625,
+              "linearResidual": 8.786607436140561e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 5.051097380978589e-08,
+              "trialResidual": 5.0508812330432124e-08,
+              "step": 0.000244140625,
+              "linearResidual": 4.936622662167892e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 5.0508812330432124e-08,
+              "trialResidual": 5.050771750501223e-08,
+              "step": 0.0001220703125,
+              "linearResidual": 5.8059635257921386e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 5.050771750501223e-08,
+              "trialResidual": 5.050723720839937e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 1.3089909840560884e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 5.050723720839937e-08,
+              "trialResidual": 5.0506862798738675e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 1.1600839353332067e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 5.0506862798738675e-08,
+              "trialResidual": 5.0506706647755975e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 3.686736752843172e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 5.0506706647755975e-08,
+              "trialResidual": 5.050669947461895e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 9.758434721885207e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 15,
+              "residual": 5.050669947461895e-08,
+              "trialResidual": 5.050669864496102e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 2.6131325114103925e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 5.050669864496102e-08,
+              "trialResidual": 1.524183757820692e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.2718072148949493e-30,
+              "predictedRelativeResidual": 0.30166978628231206,
+              "damping": 0.001
+            },
+            {
+              "iteration": 17,
+              "residual": 1.524183757820692e-08,
+              "trialResidual": 1.3846568301753015e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.0063851074130286e-32,
+              "predictedRelativeResidual": 0.9084378594019797,
+              "damping": 0.001
+            },
+            {
+              "iteration": 18,
+              "residual": 1.3846568301753015e-08,
+              "trialResidual": 1.384649277057606e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 3.354394715191496e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.384649277057606e-08,
+              "trialResidual": 1.3846384126935105e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 5.390018138775037e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.3846384126935105e-08,
+              "trialResidual": 1.3846372917102753e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 1.1260135854779273e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 1.3846372917102753e-08,
+              "trialResidual": 1.3846362072875348e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 1.2990648817847022e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.3846362072875348e-08,
+              "trialResidual": 1.3846357341938848e-08,
+              "step": 9.5367431640625e-07,
+              "linearResidual": 2.537638482996985e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 23,
+              "residual": 1.3846357341938848e-08,
+              "trialResidual": 1.3671442792429363e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -2.0645250798519917e-33,
+              "predictedRelativeResidual": 0.9873661386402222,
+              "damping": 0.001
+            },
+            {
+              "iteration": 24,
+              "residual": 1.3671442792429363e-08,
+              "trialResidual": 1.3671430045364717e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 2.345409819320814e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 25,
+              "residual": 1.3671430045364717e-08,
+              "trialResidual": 1.3627006674452832e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -4.711256981256999e-34,
+              "predictedRelativeResidual": 0.9967503039245792,
+              "damping": 0.001
+            }
+          ],
+          "diagnostics": []
+        },
+        {
+          "blend": 0.9688862259211249,
+          "smoothing_K": 0.001,
+          "stageResidual": 1.178600087417604e-08,
+          "exactResidual": 0.1258829617596866,
+          "accepted": false,
+          "history": [
+            {
+              "iteration": 1,
+              "residual": 2.3743887109669722e-05,
+              "trialResidual": 2.3475046383330185e-05,
+              "step": 0.015625,
+              "linearResidual": 4.586307050569119e-14,
+              "forcing": 0.004872769962728563,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 2,
+              "residual": 2.3475046383330185e-05,
+              "trialResidual": 3.785709079817339e-07,
+              "step": 1.0,
+              "linearResidual": 1.9460099661433453e-15,
+              "forcing": 0.0048451054047698675,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 3,
+              "residual": 3.785709079817339e-07,
+              "trialResidual": 1.2832542890717975e-07,
+              "step": 1.0,
+              "linearResidual": 7.718271896511977e-15,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 4,
+              "residual": 1.2832542890717975e-07,
+              "trialResidual": 5.3050441007345536e-08,
+              "step": 1.0,
+              "linearResidual": 2.2136742447550336e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 5,
+              "residual": 5.3050441007345536e-08,
+              "trialResidual": 4.4645430844400844e-08,
+              "step": 0.5,
+              "linearResidual": 8.27636653630969e-14,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 6,
+              "residual": 4.4645430844400844e-08,
+              "trialResidual": 4.425385344755071e-08,
+              "step": 0.0625,
+              "linearResidual": 3.775592440287236e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 7,
+              "residual": 4.425385344755071e-08,
+              "trialResidual": 4.374119774987739e-08,
+              "step": 0.03125,
+              "linearResidual": 3.497465836238443e-13,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 8,
+              "residual": 4.374119774987739e-08,
+              "trialResidual": 4.3701238448135524e-08,
+              "step": 0.001953125,
+              "linearResidual": 1.5240418354065522e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 9,
+              "residual": 4.3701238448135524e-08,
+              "trialResidual": 4.370081962283036e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 9.903687704632978e-12,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 10,
+              "residual": 4.370081962283036e-08,
+              "trialResidual": 4.370081332562548e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 5.708039106515554e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 11,
+              "residual": 4.370081332562548e-08,
+              "trialResidual": 4.3700788003584975e-08,
+              "step": 7.62939453125e-06,
+              "linearResidual": 3.630132144623346e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 12,
+              "residual": 4.3700788003584975e-08,
+              "trialResidual": 4.3700714034299564e-08,
+              "step": 3.814697265625e-06,
+              "linearResidual": 3.8650106433972715e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 13,
+              "residual": 4.3700714034299564e-08,
+              "trialResidual": 4.370071278263486e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 1.7447529588368173e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 14,
+              "residual": 4.370071278263486e-08,
+              "trialResidual": 1.317331856687052e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -9.52409949682677e-31,
+              "predictedRelativeResidual": 0.3013504378268214,
+              "damping": 0.001
+            },
+            {
+              "iteration": 15,
+              "residual": 1.317331856687052e-08,
+              "trialResidual": 1.3173316823858671e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 2.720014923335158e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 16,
+              "residual": 1.3173316823858671e-08,
+              "trialResidual": 1.1974417495602156e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.491064747652902e-32,
+              "predictedRelativeResidual": 0.9089732732612619,
+              "damping": 0.001
+            },
+            {
+              "iteration": 17,
+              "residual": 1.1974417495602156e-08,
+              "trialResidual": 1.19744097778989e-08,
+              "step": 6.103515625e-05,
+              "linearResidual": 4.1121961343605156e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 18,
+              "residual": 1.19744097778989e-08,
+              "trialResidual": 1.1974249446656021e-08,
+              "step": 3.0517578125e-05,
+              "linearResidual": 6.38047421578473e-11,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 19,
+              "residual": 1.1974249446656021e-08,
+              "trialResidual": 1.1974248665604546e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 3.809254522304893e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 20,
+              "residual": 1.1974248665604546e-08,
+              "trialResidual": 1.1974248388154208e-08,
+              "step": 2.384185791015625e-07,
+              "linearResidual": 6.104567478196462e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 21,
+              "residual": 1.1974248388154208e-08,
+              "trialResidual": 1.1974248053958298e-08,
+              "step": 1.1920928955078125e-07,
+              "linearResidual": 1.3911496719073076e-09,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 22,
+              "residual": 1.1974248053958298e-08,
+              "trialResidual": 1.1824015827619452e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -1.5336960779181797e-33,
+              "predictedRelativeResidual": 0.987452589718364,
+              "damping": 0.001
+            },
+            {
+              "iteration": 23,
+              "residual": 1.1824015827619452e-08,
+              "trialResidual": 1.1824005490886758e-08,
+              "step": 1.9073486328125e-06,
+              "linearResidual": 1.514704451410237e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            },
+            {
+              "iteration": 24,
+              "residual": 1.1824005490886758e-08,
+              "trialResidual": 1.1786003056125215e-08,
+              "step": 1.0,
+              "direction": "damped least squares",
+              "lsmrStop": 7,
+              "lsmrIterations": 120,
+              "directionalSlope": -3.4842001750316072e-34,
+              "predictedRelativeResidual": 0.9967857065614216,
+              "damping": 0.001
+            },
+            {
+              "iteration": 25,
+              "residual": 1.1786003056125215e-08,
+              "trialResidual": 1.178600087417604e-08,
+              "step": 4.76837158203125e-07,
+              "linearResidual": 4.720010441121899e-10,
+              "forcing": 0.001,
+              "gmresInfo": 0
+            }
+          ],
+          "diagnostics": []
+        }
+      ],
+      "extremumSmoothingHistory": [],
+      "extremumNewtonHistory": [],
+      "extremumNewtonDiagnostics": [],
+      "extremumIterations": 0,
+      "extremumAndersonAccepted": 0,
+      "extremumLinearSolves": {},
+      "extremumConverged": false,
+      "extremumResidual": 0.00014633101690432747,
+      "extremumMinimumRise_K": -8.379465157304367e-07,
+      "lowOrderPeakRise_K": null,
+      "extremumMaxViscosity": 5.635666059446906e-08,
+      "extremumMeanDetector": 0.23409648920623305,
+      "conservativeColumnError": 2.618203604213481e-14,
+      "scalarResidualRelative": 0.00014633088965051476,
+      "advectiveExcessTransport": 1.3372910824248685e-06,
+      "inletDirichletReaction": -1.0786826693263153e-09,
+      "outletBackflowFraction": 1.268115594597005e-08,
+      "streamlineMetric": false,
+      "strongResidual": false
+    },
+    "thermalReplay": true,
+    "thermalAccepted": false
+  },
+  "elapsed_s": 14097.611543434,
+  "linear": {
+    "momentum": {
+      "solves": 54,
+      "iterations": 451,
+      "attempts": 38,
+      "setups": 16,
+      "setupSeconds": 1794.2320921270002,
+      "krylovSeconds": 1393.0270481609996,
+      "preparationSeconds": 17.554170365996498,
+      "maximumResidual": 9.914907857356847e-10,
+      "reusedSolves": 38,
+      "warmStarts": 39,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 54,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 9.914907857356847e-10,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}

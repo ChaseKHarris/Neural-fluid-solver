@@ -1,0 +1,1677 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 36,
+  "phaseStep_deg": 10.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso-ooc",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1162,
+  "fieldPlanes": 43,
+  "axialElements": 21,
+  "actualMaximumPhaseStep_deg": 10.000000000000014,
+  "minimumPhaseStep_deg": 0.15625,
+  "nodes": 49966,
+  "cells": 8736,
+  "meshHash": "2ac28531931c7707f660be4e10485186f4afc78f97ae95e456758436aa0b5980",
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9457301560708248,
+  "meshAndSetup_s": 4.394242173999999,
+  "minimumScaledJacobian": 0.21486714001464408,
+  "pressureNodes": 8206,
+  "seedOnly": true,
+  "newtonSeedIteration": 26,
+  "newtonSeedScaledResidual": 5.582685982646989e-06,
+  "newtonHistory": [
+    {
+      "iteration": 1,
+      "merit": 1.7147790631837808e-05,
+      "trialMerit": 1.0588508928911793e-05,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "error": "Full-order residual failure momentum: 1.063e-09"
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.7147790792210296e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 7.096382966146904e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.7147790716532822e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.3519484574859238e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.7147790674986056e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 8.992029557101974e-16,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 1.7147790654043475e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 7.137233999224562e-16,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 1.0588508928911793e-05,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.1080862560454257e-06,
+          "predictedRelativeResidual": 0.6174803141465335,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "merit": 1.0588508928911793e-05,
+      "trialMerit": 9.043786279500955e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 1.0588507806339061e-05,
+          "step": 2.384185791015625e-07,
+          "accepted": true,
+          "relativeIncrementDefect": 2.154658471154139e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 1.058850907087332e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.091595822646133e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 1.0588508942596325e-05,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.545633223981542e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 1.058830819823677e-05,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.250062753890793e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 1.0588507692941018e-05,
+          "step": 0.000244140625,
+          "accepted": true,
+          "relativeIncrementDefect": 5.892534145791128e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 9.043786279500955e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.4833392192001231e-07,
+          "predictedRelativeResidual": 0.8541120118687983,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "merit": 9.043786279500955e-06,
+      "trialMerit": 8.322020463131248e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 9.04378065783258e-06,
+          "step": 7.62939453125e-06,
+          "accepted": true,
+          "relativeIncrementDefect": 1.038665977190955e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 9.043786386268897e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.1886030923645145e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 9.043697652139441e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 6.976129595641588e-12,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 9.043631996842698e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2147877160350537e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 9.043786281993966e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 5.065044482782917e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 8.322020463131248e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -5.170468018075486e-08,
+          "predictedRelativeResidual": 0.9201924372174504,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "merit": 8.322020463131248e-06,
+      "trialMerit": 7.914345706796488e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 8.321992714666096e-06,
+          "step": 7.62939453125e-06,
+          "accepted": true,
+          "relativeIncrementDefect": 1.000792358228844e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 8.322020618700313e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.2966526112542066e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 8.322020477233188e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.985246988428737e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 8.322005881423806e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2374524997422685e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 8.3220204632926e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 4.66372678734954e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 7.914345706796488e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.5061443310072852e-08,
+          "predictedRelativeResidual": 0.9510129637479089,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "merit": 7.914345706796488e-06,
+      "trialMerit": 7.575637836716427e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 7.914318232451703e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 1.4457016809597366e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 7.914345822694244e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.30361820771923e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 7.914341580743405e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 5.871907315149855e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 7.91425814057704e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2662538660775216e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 7.914345707461214e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 4.425570267379426e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 7.575637836716427e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.926454611926496e-08,
+          "predictedRelativeResidual": 0.9572039072994811,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 6,
+      "merit": 7.575637836716427e-06,
+      "trialMerit": 7.337744580100541e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 7.575595256978513e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.80239043897709e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 7.575637974228466e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.3543211632954472e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 7.5756378435472495e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 4.18319330360504e-12,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 7.575610441128817e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.234861961777262e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 7.575637822308468e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 4.0804663465338695e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 7.337744580100541e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.2682273067518505e-08,
+          "predictedRelativeResidual": 0.9685980766731265,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 7,
+      "merit": 7.337744580100541e-06,
+      "trialMerit": 7.117568797512171e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 7.337672703939113e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 8.282565642991983e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 7.3377446943878596e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.4724831338340849e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 7.3377324341497645e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 5.3962847338188996e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 7.337681384990065e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2388808858819143e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 7.3377445802800846e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 4.065932217721963e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 7.117568797512171e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.126245665306894e-08,
+          "predictedRelativeResidual": 0.9699945661660105,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 8,
+      "merit": 7.117568797512171e-06,
+      "trialMerit": 6.951921918721344e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 7.117495431008535e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 8.2127752072225e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 7.117568925151845e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 4.979832158745767e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 7.117568801396461e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.249912004753159e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 7.1175375613557795e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2360572222467628e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 7.1175687840908685e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.8285768008413385e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.951921918721344e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -8.13492900796979e-09,
+          "predictedRelativeResidual": 0.9767273942779081,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 9,
+      "merit": 6.951921918721344e-06,
+      "trialMerit": 6.790693668685249e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.951838352275567e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.605542029621153e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.9519220302437955e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.5123411281775252e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.9519105136446435e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 4.255420611248364e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.951876409989688e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.264310331020152e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.951921918777761e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 3.829977272200859e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.790693668685249e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -7.699030865730122e-09,
+          "predictedRelativeResidual": 0.9768084564394837,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 10,
+      "merit": 6.790693668685249e-06,
+      "trialMerit": 6.6650635825805405e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.790611467385199e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.644168766498644e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.790693789241094e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.4909294306374726e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.790693670961533e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.0137097363033723e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.790662365871608e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.3030831142083661e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.790693658037406e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.733224097882507e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.6650635825805405e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -5.822063723956849e-09,
+          "predictedRelativeResidual": 0.9814999191651511,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 11,
+      "merit": 6.6650635825805405e-06,
+      "trialMerit": 6.538957047409932e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.6649769637382435e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.300292742652842e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.665063690822658e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.5463907655996407e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.665050569130258e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 7.885832900033683e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.665029296837847e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2578502857006137e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.6650635825672285e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 3.725607024184819e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.538957047409932e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -5.721474716412812e-09,
+          "predictedRelativeResidual": 0.9810797283204282,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 12,
+      "merit": 6.538957047409932e-06,
+      "trialMerit": 6.438470215762819e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.538872260503472e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.25720261881514e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.538957162164827e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.5287376472057447e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.5389570486129635e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 5.715232338304509e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.538926145569635e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2205877226316597e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.538957036000773e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.6043740201209504e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.438470215762819e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -4.452167111485649e-09,
+          "predictedRelativeResidual": 0.9846327744306413,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 13,
+      "merit": 6.438470215762819e-06,
+      "trialMerit": 6.33539717438061e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.438383225721131e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.241370605298959e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.4384703206134485e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.5655751942548145e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.438464083032392e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 4.148450698910203e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.438443042406006e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.284922258124842e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.438470215702187e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 3.52381098577022e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.33539717438061e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -4.489561022398145e-09,
+          "predictedRelativeResidual": 0.983991261685124,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 14,
+      "merit": 6.33539717438061e-06,
+      "trialMerit": 6.252030288981046e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.335311923259298e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.296911902816666e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.335397284176044e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.5913574145132024e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.335397174800976e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 3.411967699197359e-11,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.335366678105263e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.3213700238595763e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.335397154920569e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.428511251362349e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.252030288981046e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -3.5604937891671517e-09,
+          "predictedRelativeResidual": 0.986841235081878,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 15,
+      "merit": 6.252030288981046e-06,
+      "trialMerit": 6.165132696634097e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.252015382195692e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.0555228709241044e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.252030390548907e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.571032955661004e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.252017822139728e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.695742913286772e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.25200791702199e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.189983252224866e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.252030279111826e-06,
+          "step": 1.52587890625e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.3541546383188477e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.165132696634097e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -3.658802111866267e-09,
+          "predictedRelativeResidual": 0.9861010519234154,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 16,
+      "merit": 6.165132696634097e-06,
+      "trialMerit": 6.094063835570482e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.165110608075579e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.93323135301894e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.1651328021269735e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6090724074735204e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.16513253177815e-06,
+          "step": 0.000244140625,
+          "accepted": true,
+          "relativeIncrementDefect": 6.084859721292601e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.1651026348642155e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2036281255034902e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.165132672209612e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.229950999709834e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.094063835570482e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.942505567194965e-09,
+          "predictedRelativeResidual": 0.98847256103408,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 17,
+      "merit": 6.094063835570482e-06,
+      "trialMerit": 6.019022519653717e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.09402588474542e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.866126201563472e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.094063934084453e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6070349362773414e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.094045345507071e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 3.8999737302508026e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.094045049580771e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.290626195334392e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.094063815470294e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 3.067144101057925e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 6.019022519653717e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -3.069205588877226e-09,
+          "predictedRelativeResidual": 0.9876862826811463,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 18,
+      "merit": 6.019022519653717e-06,
+      "trialMerit": 5.957169247048828e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 6.018979652812272e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.740384552457806e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 6.019022621394347e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6267320629978986e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 6.019020371607725e-06,
+          "step": 0.0009765625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.7997663199790227e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 6.018992976239601e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2509843375453286e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 6.019022492182746e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.908817538613693e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.957169247048828e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.4929628306899874e-09,
+          "predictedRelativeResidual": 0.9897237882945384,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 19,
+      "merit": 5.957169247048828e-06,
+      "trialMerit": 5.89137554111031e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.9571147624745605e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.684309369439e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.957169342761862e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6568271633211675e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.957145408206069e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 4.87208980858717e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.957153418117857e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2595355662316672e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.957169222524222e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.8231558886877577e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.89137554111031e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.6234217961472216e-09,
+          "predictedRelativeResidual": 0.9889556397513002,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 20,
+      "merit": 5.89137554111031e-06,
+      "trialMerit": 5.835024744106097e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.89131760292679e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.721851284088473e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.891375639565826e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6028461488601453e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.8913713904455595e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 5.667222065906693e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.891346616933169e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.1896839968899588e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.891375512796218e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.6286948586085685e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.835024744106097e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.2182436788673575e-09,
+          "predictedRelativeResidual": 0.9904351108639489,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 21,
+      "merit": 5.835024744106097e-06,
+      "trialMerit": 5.776881890897055e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.834957832243151e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 7.987494416086351e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.8350248372311445e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.7069651877637575e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.8349961310854255e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 5.664583016649503e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.8350115054319095e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2877276029800593e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.83502471815831e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.550537659135753e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.776881890897055e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.2658373711377863e-09,
+          "predictedRelativeResidual": 0.9900356226526901,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 22,
+      "merit": 5.776881890897055e-06,
+      "trialMerit": 5.7275058838757915e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.776812557568709e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.636536283353884e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.776881986427968e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6398198810648978e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.776872864841345e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 7.617282419092293e-14,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.776853709241807e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2492534011417242e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.7768818637942896e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.384519341185369e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.7275058838757915e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.902162060736664e-09,
+          "predictedRelativeResidual": 0.9914528871949317,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 23,
+      "merit": 5.7275058838757915e-06,
+      "trialMerit": 5.675022085473399e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.72742973054497e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 1.1094961957987902e-09,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.7275059747107645e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6410795317868914e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.727473569793232e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 3.786834259492885e-12,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.7274951616491994e-06,
+          "step": 0.015625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2671660489205361e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.727505858528591e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.382198953122231e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.675022085473399e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -2.00415821678642e-09,
+          "predictedRelativeResidual": 0.9908366024239251,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 24,
+      "merit": 5.675022085473399e-06,
+      "trialMerit": 5.630463007080402e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.674944231027861e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.361964166099585e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.67502217843395e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.6814523412481441e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.675009182329379e-06,
+          "step": 0.001953125,
+          "accepted": true,
+          "relativeIncrementDefect": 2.1206122777084965e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.674994719699634e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2746800347717613e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.675022060826207e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.373928749210166e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.630463007080402e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.683754533218037e-09,
+          "predictedRelativeResidual": 0.9921482608601802,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 25,
+      "merit": 5.630463007080402e-06,
+      "trialMerit": 5.5827703939937134e-06,
+      "step": 1.0,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.630379764398968e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 6.300222855568496e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.630463095847215e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.7221924449290756e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.1,
+          "trialMerit": 5.630427715565966e-06,
+          "step": 0.00390625,
+          "accepted": true,
+          "relativeIncrementDefect": 1.1918265287429702e-13,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 1.0,
+          "trialMerit": 5.630429859862619e-06,
+          "step": 0.0078125,
+          "accepted": true,
+          "relativeIncrementDefect": 1.2212878982845663e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 10.0,
+          "trialMerit": 5.6304629840695695e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 2.263820008443057e-15,
+          "directionalDerivativeError": null
+        },
+        {
+          "direction": "damped scaled least squares",
+          "trialMerit": 5.5827703939937134e-06,
+          "step": 1.0,
+          "accepted": true,
+          "lsmrStop": 7,
+          "lsmrIterations": 120,
+          "directionalSlope": -1.7877796300287015e-09,
+          "predictedRelativeResidual": 0.9915295969603912,
+          "damping": 0.001
+        }
+      ]
+    },
+    {
+      "iteration": 26,
+      "merit": 5.5827703939937134e-06,
+      "trialMerit": 5.582685982646989e-06,
+      "step": 3.0517578125e-05,
+      "accepted": true,
+      "shift": 0.0,
+      "directionTrials": [
+        {
+          "shift": 0.0,
+          "trialMerit": 5.582685982646989e-06,
+          "step": 3.0517578125e-05,
+          "accepted": true,
+          "relativeIncrementDefect": 8.637996964414341e-10,
+          "directionalDerivativeError": null
+        },
+        {
+          "shift": 0.01,
+          "trialMerit": 5.5827704846691215e-06,
+          "step": 5.960464477539063e-08,
+          "accepted": false,
+          "relativeIncrementDefect": 1.677969845936291e-13,
+          "directionalDerivativeError": null
+        }
+      ]
+    }
+  ],
+  "newtonScaledResidual": 5.582685982646989e-06,
+  "seedIteration": 60,
+  "seedRelativeUpdate": 0.0018133636665351104,
+  "hydraulicConverged": false,
+  "nonlinearIterations": 60,
+  "nonlinearUpdate": 0.0018133636665351104,
+  "hydraulic_s": 12716.947204352,
+  "nonlinearDiagnostics": {
+    "andersonProposals": 5,
+    "andersonAccepted": 5,
+    "andersonRejected": 0,
+    "predictorFields": [],
+    "evaluations": 60,
+    "strictEvaluations": 60,
+    "inexactEvaluations": 0,
+    "fieldUpdates": {
+      "velocity": 0.0018133636665351104,
+      "pressure": 0.0002453475424705067
+    },
+    "predictorLimitedNodes": {},
+    "momentumEvaluations": 60,
+    "turbulenceEvaluations": 0,
+    "turbulenceSeconds": 0.0,
+    "turbulenceSubproblems": 0,
+    "turbulenceConvergedSubproblems": 0,
+    "turbulenceAndersonProposals": 0,
+    "turbulenceAndersonAccepted": 0,
+    "turbulenceAndersonRejected": 0,
+    "turbulenceLimitedNodes": 0,
+    "nestedEnabled": false,
+    "coupledVerification": false,
+    "conservationRejections": 0,
+    "conservationVerified": false,
+    "lastLinearTolerance": 1e-09,
+    "returnedMass": {
+      "netVolumeFlux": -6.098637220230962e-20,
+      "inflowVolumeFlux": 4.0989058716569005e-05,
+      "massImbalanceFraction": 1.4878695464567257e-15,
+      "passed": true
+    },
+    "converged": false,
+    "relativeUpdate": 0.0018133636665351104
+  },
+  "error": "Nonlinear steady-state gate failed; no thermal solution accepted",
+  "elapsed_s": 12721.3757158,
+  "linear": {
+    "momentum": {
+      "solves": 187,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 187,
+      "setupSeconds": 4788.073569228012,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 64.83838694700228,
+      "maximumResidual": 9.681276889307784e-10,
+      "reusedSolves": 0,
+      "warmStarts": 185,
+      "directFallbacks": 0,
+      "failedSolves": 1,
+      "strictSolves": 187,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 9.681276889307784e-10,
+      "maximumInexactResidual": 0.0,
+      "directDefectCorrections": 8
+    }
+  }
+}

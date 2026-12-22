@@ -302,6 +302,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         timer=perf_counter()
         best=x.copy();bestErr=err
         eps=float(detectorSmoothingStart)
+        requestedSmoothing=eps
         if not np.isfinite(eps) or eps<=0. or eps>1.:raise ValueError('Invalid homotopy smoothing start')
         resumeDiagnostic=None
         if detectorResume is None:
@@ -328,7 +329,32 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             increment=.002
         reducer.clear()
         stageEdges=(i,j,w,hij,hji)
-        for attempt in range(48 if lam<1. else 0):
+        # An accepted checkpoint can sit at a fold of the fixed-smoothing
+        # blend path. Re-target smoothing at the same accepted blend first,
+        # checking every new root; never reinterpret the old field as one.
+        if detectorResume is not None and requestedSmoothing>eps:
+            logStep=np.log(requestedSmoothing/eps)
+            for attempt in range(12):
+                target=min(requestedSmoothing,eps*np.exp(logStep))
+                stage=lambda v:corrected(v,smoothing=target,blend=lam)
+                nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
+                    H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,exponent,
+                    maximumIterations=25,smoothing=target,directNewton=directNewton,blend=lam,globalize=globalize)
+                exactA,_,_=corrected(nextX)
+                exactErr=float(np.linalg.norm((exactA@nextX-q)[free])/scale)
+                accepted=bool(stageErr<tolerance)
+                blendHistory.append(dict(blend=lam,smoothing_K=target,stageResidual=stageErr,
+                    exactResidual=exactErr,accepted=accepted,history=history,diagnostics=diag,
+                    smoothingRetarget=True))
+                if np.isfinite(exactErr) and exactErr<bestErr:
+                    best,bestErr=nextX.copy(),exactErr
+                if accepted:
+                    trial=nextX;eps=target;logStep=min(np.log(requestedSmoothing/eps),1.4*logStep)
+                    if detectorCheckpoint is not None:detectorCheckpoint(trial,lam,eps,stageErr)
+                else:logStep*=.5
+                print("EXTREMUM_SMOOTH_RETARGET",lam,target,stageErr,exactErr,accepted,flush=True)
+                if eps>=requestedSmoothing or logStep<1.e-3 or perf_counter()-timer>3600 or bestErr<tolerance:break
+        for attempt in range(48 if lam<1. and bestErr>=tolerance else 0):
             target=min(1.,lam+increment)
             stage=lambda v:corrected(v,smoothing=eps,blend=target)
             nextX,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(

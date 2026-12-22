@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: quadratic, level: 0, intervals: 36, artifact: ooc-incremental-t0-a36, metadata: mesh-ooc-incremental-t0-a36, run: 50908823494, stem: quadratic_t0_a36_inlet_ooc_incremental, flags: '--mixed-pressure', recovery: '--newton-initialize --newton-shifted --newton-incremental', label: t0-a36}
+          - {family: quadratic, level: 0, intervals: 36, artifact: ooc-least-squares-t0-a36, metadata: mesh-ooc-least-squares-t0-a36, run: 50939939776, stem: quadratic_t0_a36_inlet_ooc_least_squares, flags: '--mixed-pressure', recovery: '--newton-initialize --newton-shifted --newton-incremental', label: t0-a36}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -61,7 +61,7 @@ jobs:
           assert d['accepted'] is False and d['meshPolicy']=='wall_inlet_graded'
           f=np.load('seed/'+os.environ['STEM']+'_newton_seed.npz')
           assert set(f.files)=={'points','velocity','pressure','qualified','scaledResidual'}
-          assert not bool(f['qualified']) and float(f['scaledResidual'])<=1.7141729463570058e-5
+          assert not bool(f['qualified']) and float(f['scaledResidual'])<=5.582685982646989e-6
           assert len(f['points'])==d['nodes'] and all(np.isfinite(f[k]).all() for k in f.files)
           np.savez_compressed('seed/initializer.npz',points=f['points'],velocity=f['velocity'],pressure=f['pressure'])
           PY
