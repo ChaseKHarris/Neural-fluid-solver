@@ -370,7 +370,8 @@ def run(a):
                         checkpoint=viscosityCheckpoint,
                         stepRatio=getattr(a,'viscosity_step_ratio',1.6),
                         secantPredictor=getattr(a,'viscosity_secant',False),
-                        shiftedDirections=getattr(a,'newton_shifted',False))
+                        shiftedDirections=getattr(a,'newton_shifted',False),
+                        incrementalDirections=getattr(a,'newton_incremental',False))
             assert s.liquid==original
             row.update(diag)
         elif getattr(a,'newton_initialize',False):

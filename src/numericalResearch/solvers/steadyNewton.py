@@ -234,7 +234,7 @@ def steadyNewton(s,state,*,maximumIterations=16,wallLimit=0.,checkpoint=None,
 
 def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
                                 startFactor=8.,checkpoint=None,stepRatio=1.6,secantPredictor=False,
-                                shiftedDirections=False):
+                                shiftedDirections=False,incrementalDirections=False):
     """Steady initialization by viscosity homotopy, never a physical result.
 
     Accept intermediate roots only at the exact Newton merit threshold.
@@ -277,7 +277,8 @@ def steadyViscosityContinuation(s,state,*,maximumIterations=20,wallLimit=0.,
                     guess=replace(accepted,velocity=u,pressure=target*(pn+t*(pn-pp)))
                     predictor=True
             trial,diag=steadyNewton(s,guess,maximumIterations=maximumIterations,
-                                   wallLimit=remaining,shiftedDirections=shiftedDirections)
+                                   wallLimit=remaining,shiftedDirections=shiftedDirections,
+                                   incrementalDirections=incrementalDirections)
             err=diag['newtonScaledResidual']
             ok=bool(np.isfinite(err) and err<1e-9)
             history.append(dict(viscosityFactor=target,scaledResidual=err,

@@ -21,8 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {family: quadratic, level: 0, intervals: 72, artifact: ooc-quad-continuation-t0-a72, run: 50886233390, stem: quadratic_t0_a72_inlet_ooc_quad_continuation, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.7841080160321614 --viscosity-step-ratio 1.08 --viscosity-secant --newton-shifted', label: t0-a72}
-          - {family: quadratic, level: 1, intervals: 18, artifact: ooc-quad-continuation-t1-a18, run: 50886233390, stem: quadratic_t1_a18_inlet_ooc_quad_continuation, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.6257684296093071 --viscosity-step-ratio 1.025 --viscosity-secant --newton-shifted', label: t1-a18}
+          - {family: quadratic, level: 0, intervals: 72, artifact: ooc-directional-resume-t0-a72, run: 50930172092, stem: quadratic_t0_a72_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.4162824645888592 --viscosity-step-ratio 1.025 --viscosity-secant --newton-shifted --newton-incremental', label: t0-a72}
+          - {family: quadratic, level: 1, intervals: 18, artifact: ooc-directional-resume-t1-a18, run: 50930172092, stem: quadratic_t1_a18_inlet_ooc_directional_resume, suffix: _homotopy_seed, flags: '--mixed-pressure', recovery: '--viscosity-continuation --viscosity-start-factor 1.5379066990713106 --viscosity-step-ratio 1.012 --viscosity-secant --newton-shifted --newton-incremental', label: t1-a18}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,7 +35,7 @@ jobs:
           free -m
           mkdir -p "$RUNNER_TEMP/pardiso"
           echo "MKL_PARDISO_OOC_PATH=$RUNNER_TEMP/pardiso" >> "$GITHUB_ENV"
-          MKL_PARDISO_OOC_PATH="$RUNNER_TEMP/pardiso" python -m pytest -q tests/test_pardiso_ooc.py
+          MKL_PARDISO_OOC_PATH="$RUNNER_TEMP/pardiso" python -m pytest -q tests/test_pardiso_ooc.py tests/testSteadyNewton004.py tests/testViscosityContinuation004.py
       - uses: actions/download-artifact@v4
         with:
           name: ${{ matrix.artifact }}
@@ -132,7 +132,7 @@ jobs:
             --mesh-policy wall_inlet_graded --tag _inlet_ooc_directional_resume ${{ matrix.flags }} \
             --method pardiso-ooc --no-reuse --equilibration 4 --anderson --maxit 160 --cycles 3 --restart 60 \
             --warm --from-state seed/initializer.npz ${{ matrix.recovery }} \
-            --newton-iterations 80 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
+            --newton-iterations 40 --newton-wall-limit 10800 --checkpoint --wall-limit 12900 \
             --linear-console --schemes extremum_supg
       - uses: actions/upload-artifact@v4
         if: always()

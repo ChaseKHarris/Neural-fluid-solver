@@ -1,0 +1,1033 @@
+{
+  "caseHash": "fd9b847d712c50af5b23d0142313b1c6f3c09d902f80c9e17c2a10a188ee87f6",
+  "family": "quadratic",
+  "meshPolicy": "wall_inlet_graded",
+  "transverseLevel": 0,
+  "nodeIntervals": 72,
+  "phaseStep_deg": 5.0,
+  "case": {
+    "case": "004 developing single heated wire-wrapped pin",
+    "geometry": {
+      "pinDiameter_m": 0.00762,
+      "wireDiameter_m": 0.0015,
+      "wireOverlap_m": 0.0001,
+      "junctionFill": 0.7,
+      "pitch_m": 0.0508,
+      "length_m": 0.0508,
+      "ductRadius_m": 0.00561,
+      "minimumTipClearance_m": 0.0004
+    },
+    "material": {
+      "density_kg_m3": 1000.0,
+      "viscosity_Pa_s": 0.001,
+      "conductivity_W_mK": 0.6,
+      "cp_J_kgK": 4180.0
+    },
+    "boundary": {
+      "meanInletVelocity_m_s": 0.8,
+      "inletAxialProfile": "min(1, max(0, local wall clearance / 0.00020)) * (1 + 0.5 * x / ductRadius), normalized by FE inlet flux / FE inlet area",
+      "inletTemperature_K": 293.15,
+      "pinHeatFlux_W_m2": 5000.0,
+      "wireHeatFlux_W_m2": 0.0,
+      "ductHeatFlux_W_m2": 0.0,
+      "outletGaugeTraction_Pa": 0.0,
+      "allSolidWalls": "no slip"
+    },
+    "physics": "steady Cartesian 3D constant-property laminar incompressible Navier-Stokes and scalar energy; no buoyancy, no turbulence, no periodic or screw-reduced boundary conditions"
+  },
+  "method": "pardiso-ooc",
+  "pressure": "amg",
+  "assembly": "csr",
+  "equilibration": 4,
+  "schurVelocityBlockSize": 1,
+  "initialization": "seed/initializer.npz",
+  "accepted": false,
+  "pressureDiscretization": "mixed",
+  "sectionNodes": 1162,
+  "fieldPlanes": 79,
+  "axialElements": 39,
+  "actualMaximumPhaseStep_deg": 5.000000000000007,
+  "minimumPhaseStep_deg": 0.078125,
+  "nodes": 91798,
+  "cells": 16224,
+  "meshHash": "df419e8528036cdc790d3744384e2e1ed0b3eb61c4004028236f901c6f63cfb8",
+  "inletArea_m2": 5.123632339571125e-05,
+  "inletScale": 0.9457301560708248,
+  "meshAndSetup_s": 13.619513787000002,
+  "minimumScaledJacobian": 0.21486714001464388,
+  "pressureNodes": 14920,
+  "viscosityContinuation": [
+    {
+      "viscosityFactor": 1.7841080160321614,
+      "scaledResidual": 1.726817124008255e-14,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": []
+    },
+    {
+      "viscosityFactor": 1.6519518666964457,
+      "scaledResidual": 2.424847346173687e-11,
+      "accepted": true,
+      "secantPredictor": false,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.010502822954674177,
+          "trialMerit": 0.002477200441613127,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.002477200441613127,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.002477200441613127,
+          "trialMerit": 0.0001355239990955121,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0001355239990955121,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0001355239990955121,
+          "trialMerit": 7.284123429189572e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 7.284123429189572e-07,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 7.284123429189572e-07,
+          "trialMerit": 2.424847346173687e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.424847346173687e-11,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.529585061755968,
+      "scaledResidual": 2.4006477167693003e-15,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.0048897313685869895,
+          "trialMerit": 0.0011579741225297684,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0011579741225297684,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.0011579741225297684,
+          "trialMerit": 0.0001852483680098825,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0001852483680098825,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.0001852483680098825,
+          "trialMerit": 4.130475635339093e-06,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 4.130475635339093e-06,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 4.130475635339093e-06,
+          "trialMerit": 3.452546399963288e-09,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 3.452546399963288e-09,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 5,
+          "merit": 3.452546399963288e-09,
+          "trialMerit": 2.4006477167693003e-15,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 2.4006477167693003e-15,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.4162824645888592,
+      "scaledResidual": 5.502216884712666e-11,
+      "accepted": true,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.00556255616051909,
+          "trialMerit": 0.005219491199255769,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.005219491199255769,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.005219491199255769,
+          "trialMerit": 0.00509663430730987,
+          "step": 0.125,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.00509663430730987,
+              "step": 0.125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.00509663430730987,
+          "trialMerit": 0.0050436972746474105,
+          "step": 0.25,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0050436972746474105,
+              "step": 0.25,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 0.0050436972746474105,
+          "trialMerit": 0.004973932668371174,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.004973932668371174,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 5,
+          "merit": 0.004973932668371174,
+          "trialMerit": 0.002725965287124421,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.002725965287124421,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 6,
+          "merit": 0.002725965287124421,
+          "trialMerit": 0.0007792941475042747,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0007792941475042747,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 7,
+          "merit": 0.0007792941475042747,
+          "trialMerit": 3.312723747290898e-05,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 3.312723747290898e-05,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 8,
+          "merit": 3.312723747290898e-05,
+          "trialMerit": 6.684027894089697e-07,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 6.684027894089697e-07,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 9,
+          "merit": 6.684027894089697e-07,
+          "trialMerit": 5.502216884712666e-11,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 5.502216884712666e-11,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "viscosityFactor": 1.3113726523970917,
+      "scaledResidual": 0.0009472773122919089,
+      "accepted": false,
+      "secantPredictor": true,
+      "newtonHistory": [
+        {
+          "iteration": 1,
+          "merit": 0.027632316985465248,
+          "trialMerit": 0.024620573962733778,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.024620573962733778,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 2,
+          "merit": 0.024620573962733778,
+          "trialMerit": 0.024427581740964054,
+          "step": 0.0625,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.024427581740964054,
+              "step": 0.0625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 3,
+          "merit": 0.024427581740964054,
+          "trialMerit": 0.015484209320807036,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.015484209320807036,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 4,
+          "merit": 0.015484209320807036,
+          "trialMerit": 0.011543409895795675,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.011543409895795675,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 5,
+          "merit": 0.011543409895795675,
+          "trialMerit": 0.010173511444845353,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.010173511444845353,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 6,
+          "merit": 0.010173511444845353,
+          "trialMerit": 0.008390300924653654,
+          "step": 0.25,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.008390300924653654,
+              "step": 0.25,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 7,
+          "merit": 0.008390300924653654,
+          "trialMerit": 0.006074786838446967,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.006074786838446967,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 8,
+          "merit": 0.006074786838446967,
+          "trialMerit": 0.004078626949759271,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.004078626949759271,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 9,
+          "merit": 0.004078626949759271,
+          "trialMerit": 0.0034343070366143775,
+          "step": 0.25,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0034343070366143775,
+              "step": 0.25,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 10,
+          "merit": 0.0034343070366143775,
+          "trialMerit": 0.0029099229544307555,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0029099229544307555,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 11,
+          "merit": 0.0029099229544307555,
+          "trialMerit": 0.002536830734786841,
+          "step": 0.25,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.002536830734786841,
+              "step": 0.25,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 12,
+          "merit": 0.002536830734786841,
+          "trialMerit": 0.002241098318194265,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.002241098318194265,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 13,
+          "merit": 0.002241098318194265,
+          "trialMerit": 0.0015822851106241855,
+          "step": 0.5,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.002224932429325405,
+              "step": 0.015625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0015822851106241855,
+              "step": 0.5,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 14,
+          "merit": 0.0015822851106241855,
+          "trialMerit": 0.0012149019148110592,
+          "step": 1.0,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.0012149019148110592,
+              "step": 1.0,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 15,
+          "merit": 0.0012149019148110592,
+          "trialMerit": 0.0010995285252038342,
+          "step": 0.25,
+          "accepted": true,
+          "shift": 0.000625,
+          "directionTrials": [
+            {
+              "shift": 0.000625,
+              "trialMerit": 0.0010995285252038342,
+              "step": 0.25,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 16,
+          "merit": 0.0010995285252038342,
+          "trialMerit": 0.0010971368740796035,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.00015625,
+          "directionTrials": [
+            {
+              "shift": 0.00015625,
+              "trialMerit": 0.0010971368740796035,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 17,
+          "merit": 0.0010971368740796035,
+          "trialMerit": 0.0010892303546993518,
+          "step": 0.0625,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 3.90625e-05,
+              "trialMerit": 0.001096083646526018,
+              "step": 0.001953125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0010960654432624057,
+              "step": 0.001953125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0010892303546993518,
+              "step": 0.0625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 18,
+          "merit": 0.0010892303546993518,
+          "trialMerit": 0.00106516472352663,
+          "step": 0.125,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.00106516472352663,
+              "step": 0.125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 19,
+          "merit": 0.00106516472352663,
+          "trialMerit": 0.0010481499822075444,
+          "step": 0.125,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 0.000625,
+              "trialMerit": 0.0010631335344580756,
+              "step": 0.015625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.0,
+              "trialMerit": 0.001062642324416891,
+              "step": 0.015625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0010481499822075444,
+              "step": 0.125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 20,
+          "merit": 0.0010481499822075444,
+          "trialMerit": 0.0010080600827190964,
+          "step": 0.125,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.0010080600827190964,
+              "step": 0.125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 21,
+          "merit": 0.0010080600827190964,
+          "trialMerit": 0.0010078185520946603,
+          "step": 0.00048828125,
+          "accepted": true,
+          "shift": 0.0,
+          "directionTrials": [
+            {
+              "shift": 0.000625,
+              "trialMerit": 0.0010079567261236646,
+              "step": 0.00048828125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0010078185520946603,
+              "step": 0.00048828125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0010079793522539031,
+              "step": 0.0625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 22,
+          "merit": 0.0010078185520946603,
+          "trialMerit": 0.0009959041206614543,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0010093618852418855,
+              "step": 0.000244140625,
+              "accepted": false,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0009959041206614543,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 23,
+          "merit": 0.0009959041206614543,
+          "trialMerit": 0.000984589024515743,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.000984589024515743,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 24,
+          "merit": 0.000984589024515743,
+          "trialMerit": 0.00097457426701113,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 0.000625,
+              "trialMerit": 0.00098642611249983,
+              "step": 0.000244140625,
+              "accepted": false,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.0,
+              "trialMerit": 0.0010033430853354454,
+              "step": 0.000244140625,
+              "accepted": false,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.00097457426701113,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 25,
+          "merit": 0.00097457426701113,
+          "trialMerit": 0.0009616474737123876,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.0009616474737123876,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 26,
+          "merit": 0.0009616474737123876,
+          "trialMerit": 0.0009570557018043983,
+          "step": 0.03125,
+          "accepted": true,
+          "shift": 0.01,
+          "directionTrials": [
+            {
+              "shift": 0.000625,
+              "trialMerit": 0.0009613630080760987,
+              "step": 0.0009765625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.0,
+              "trialMerit": 0.000961426887404704,
+              "step": 0.00048828125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            },
+            {
+              "shift": 0.01,
+              "trialMerit": 0.0009570557018043983,
+              "step": 0.03125,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        },
+        {
+          "iteration": 27,
+          "merit": 0.0009570557018043983,
+          "trialMerit": 0.0009472773122919089,
+          "step": 0.0625,
+          "accepted": true,
+          "shift": 0.0025,
+          "directionTrials": [
+            {
+              "shift": 0.0025,
+              "trialMerit": 0.0009472773122919089,
+              "step": 0.0625,
+              "accepted": true,
+              "relativeIncrementDefect": null,
+              "directionalDerivativeError": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "viscosityTargetRoot": false,
+  "viscosityLastAcceptedFactor": 1.4162824645888592,
+  "seedOnly": true,
+  "seedIteration": 19,
+  "seedRelativeUpdate": 0.02224758652729899,
+  "error": "Hydraulic wall budget reached; unconverged seed only",
+  "elapsed_s": 12929.940753425999,
+  "linear": {
+    "momentum": {
+      "solves": 76,
+      "iterations": 0,
+      "attempts": 0,
+      "setups": 76,
+      "setupSeconds": 10207.501362370998,
+      "krylovSeconds": 0.0,
+      "preparationSeconds": 42.05820429100592,
+      "maximumResidual": 5.866654988456173e-15,
+      "reusedSolves": 0,
+      "warmStarts": 72,
+      "directFallbacks": 0,
+      "failedSolves": 0,
+      "strictSolves": 76,
+      "inexactSolves": 0,
+      "maximumStrictResidual": 5.866654988456173e-15,
+      "maximumInexactResidual": 0.0
+    }
+  }
+}

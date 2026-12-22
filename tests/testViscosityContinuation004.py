@@ -61,3 +61,17 @@ def test_small_log_steps_and_secant_predictor(monkeypatch):
             np.testing.assert_allclose(guess.velocity,exact.velocity)
             np.testing.assert_allclose(guess.pressure,exact.pressure)
     assert any(h['secantPredictor'] for h in d['viscosityContinuation'])
+
+
+def test_continuation_forwards_homogeneous_increment_option(monkeypatch):
+    original=Water()
+    solver=SimpleNamespace(liquid=original,linearReducer=None)
+    seen=[]
+    def fake(s,state,**kw):
+        seen.append((kw['incrementalDirections'],kw['shiftedDirections']))
+        return state,dict(newtonScaledResidual=1.e-12,newtonHistory=[])
+    monkeypatch.setattr(mod,'steadyNewton',fake)
+    _,diag=mod.steadyViscosityContinuation(solver,State(np.ones(1)),startFactor=1.1,
+        stepRatio=1.2,shiftedDirections=True,incrementalDirections=True)
+    assert solver.liquid is original and diag['viscosityTargetRoot']
+    assert seen and all(x==(True,True) for x in seen)
