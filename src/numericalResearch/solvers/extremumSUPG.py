@@ -95,7 +95,7 @@ def _scalarCauchyDirection(J, residual):
 
 def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                               tolerance, linearTolerance, exponent,
-                              maximumIterations=60, smoothing=0., directNewton=False, blend=1., globalize=False):
+                              maximumIterations=60, smoothing=0., directNewton=False, blend=1., globalize=False, checkpoint=None):
     """Residual-decreasing Newton-Krylov recovery, strictly on the final equation.
 
     The frozen corrected FE matrix preconditions the derivative; neither
@@ -173,23 +173,31 @@ def _newtonDetectorCorrection(H, q, fixed, x, edges, corrected,
                 break
             step *= .5
         if not accepted and globalize and directNewton and cauchyCount<3:
-            # A failed Newton direction need not prevent a residual-descent
-            # step. No linear-solve qualification is claimed for this direction.
-            g=_scalarCauchyDirection(sparseJ,residual)
-            step=1.
-            for _ in range(24):
-                if not np.isfinite(g).all() or not np.any(g):break
-                candidate=x.copy();candidate[free]+=step*g
-                B,beta,b=corrected(candidate)
-                e=float(np.linalg.norm((B@candidate-q)[free])/scale)
-                if np.isfinite(e) and e<err*(1.-1.e-4*step):
-                    history.append(dict(iteration=k+1,residual=err,trialResidual=e,
-                        step=step,direction="scaled Cauchy"))
-                    x,A,alpha,d,err=candidate,B,beta,b,e
-                    accepted=True;cauchyCount+=1
-                    break
-                step*=.5
+            # A failed Newton step need not preclude descent in the exact
+            # scalar residual. Use the same free-row least-squares helper as
+            # the hydraulic recovery, with unit row scale (scalar merit).
+            from .steadyNewton import _scaledLeastSquaresDirection
+            freeAll=np.ones(len(residual),dtype=bool)
+            g,lsdiag=_scaledLeastSquaresDirection(sparseJ,freeAll,np.ones(len(residual)),residual)
+            for direction,vector,extra in (
+                ("damped least squares",g,lsdiag),
+                ("scaled Cauchy",_scalarCauchyDirection(sparseJ,residual),{})):
+                step=1.
+                for _ in range(24):
+                    if not np.isfinite(vector).all() or not np.any(vector):break
+                    candidate=x.copy();candidate[free]+=step*vector
+                    B,beta,b=corrected(candidate)
+                    e=float(np.linalg.norm((B@candidate-q)[free])/scale)
+                    if np.isfinite(e) and e<err*(1.-1.e-4*step):
+                        history.append(dict(iteration=k+1,residual=err,trialResidual=e,
+                            step=step,direction=direction,**extra))
+                        x,A,alpha,d,err=candidate,B,beta,b,e
+                        accepted=True;cauchyCount+=1
+                        break
+                    step*=.5
+                if accepted:break
         if globalize and directNewton:del sparseJ
+        if accepted and checkpoint is not None:checkpoint(x,blend,smoothing,err)
         if not accepted:
             diagnostics.append(dict(iteration=k+1,residual=err,reason="line search",
                 linearResidual=float(linearError),forcing=float(eta),gmresInfo=int(info)))
@@ -344,7 +352,8 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
     if err>=tolerance and not detectorHomotopy:
         reducer.clear()  # release Picard LU before allocating the Newton preconditioner
         x,A,alpha,d,err,newtonHistory,newtonDiagnostics=_newtonDetectorCorrection(
-            H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent,directNewton=directNewton)
+            H,q,fixed,x,(i,j,w,hij,hji),corrected,tolerance,linearTolerance,exponent,directNewton=directNewton,globalize=globalize,checkpoint=detectorCheckpoint)
+        if detectorCheckpoint is not None:detectorCheckpoint(x,1.,0.,err)
     smoothHistory=[]
     if err>=tolerance and smoothRecovery and not detectorHomotopy:
         # Continuation on differentiable approximations is initialization only.
@@ -357,7 +366,7 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
             stage=lambda v:corrected(v,smoothing=eps)
             trial,_,_,_,stageErr,history,diag=_newtonDetectorCorrection(
                 H,q,fixed,trial,stageEdges,stage,tolerance,linearTolerance,
-                exponent,maximumIterations=40,smoothing=eps,directNewton=directNewton)
+                exponent,maximumIterations=40,smoothing=eps,directNewton=directNewton,globalize=globalize)
             exactA,_,_=corrected(trial)
             exactErr=float(np.linalg.norm((exactA@trial-q)[free])/scale)
             smoothHistory.append(dict(smoothing_K=eps,stageResidual=stageErr,
@@ -369,6 +378,8 @@ def solveExtremumLimited(H, source, fixed, linearTolerance, *, maximumIterations
         x=best
         A,alpha,d=corrected(x)
         err=float(np.linalg.norm((A@x-q)[free])/scale)
+    if detectorCheckpoint is not None and not detectorHomotopy:
+        detectorCheckpoint(x,1.,0.,err)
     return x,A,dict(extremumBlendHistory=blendHistory,extremumSmoothingHistory=smoothHistory,extremumNewtonHistory=newtonHistory,extremumNewtonDiagnostics=newtonDiagnostics,extremumIterations=iterations,extremumAndersonAccepted=accelerated,extremumLinearSolves=reducer.statistics.get("scalar",{}),extremumConverged=bool(err<tolerance),
         extremumResidual=err,extremumMinimumRise_K=float(x.min()),lowOrderPeakRise_K=lowPeak,
         extremumMaxViscosity=float(d.max(initial=0)),extremumMeanDetector=float(alpha[free].mean()))

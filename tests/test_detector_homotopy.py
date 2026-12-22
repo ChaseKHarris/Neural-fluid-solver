@@ -60,3 +60,17 @@ def test_scalar_cauchy_reduces_linearized_residual():
     assert np.linalg.norm(J@p+r)<np.linalg.norm(r)
     assert np.dot(r,J@p)<0
     assert np.array_equal(_scalarCauchyDirection(J,np.zeros(3)),np.zeros(3))
+
+
+def test_exact_detector_replay_checkpoints_original_merit():
+    H,q=fixture()
+    stages=[]
+    def checkpoint(rise,blend,smoothing,residual):
+        assert blend==1. and smoothing==0. and rise[0]==0.
+        stages.append(residual)
+    x,A,d=solveExtremumLimited(H,q,np.array([0]),1e-9,
+        initialRise=np.zeros(len(q)),detectorCheckpoint=checkpoint,globalize=True)
+    assert stages and stages[-1]<1e-8
+    assert all(a>=b for a,b in zip(stages,stages[1:]))
+    assert d['extremumConverged']
+    assert np.linalg.norm((A@x-q)[1:])/np.linalg.norm(q[1:])<1e-8

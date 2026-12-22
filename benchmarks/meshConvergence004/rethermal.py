@@ -15,11 +15,12 @@ assert m.fingerprint()==row['meshHash']
 args=SimpleNamespace(nonlinear_tol=2e-4,maxit=100,pseudo=0,method='lu',pressure='ilu',cycles=4,restart=100,no_reuse=False,direct_fallback=False,assembly='csr',mixed_pressure=row.get('pressureDiscretization')=='mixed')
 s,*_=r.setup(m,args);u,p=d['velocity'],d['pressure'];assert np.array_equal(d['points'],m.points),'Saved field coordinates do not match mesh'
 if a.direct_extremum_newton:s.extremumDirectNewton=True
+s.extremumGlobalize=a.detector_globalize
 if a.detector_homotopy:
-    import os
     s.extremumDetectorHomotopy=True
     s.extremumSmoothingStart=a.detector_smoothing_start
-    s.extremumGlobalize=a.detector_globalize
+if a.detector_homotopy or a.detector_globalize:
+    import os
     def checkpoint(rise,blend,smoothing,residual):
         tmp=r.O/(a.case+'_detector_checkpoint.tmp.npz')
         dest=r.O/(a.case+'_detector_checkpoint.npz')
